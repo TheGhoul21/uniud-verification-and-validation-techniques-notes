@@ -413,7 +413,7 @@ finitely many visits to $f$.
 
 If a transition offers two choices, follow each as a separate run
 on the same input. One accepting run is enough. We will use this
-when the automaton guesses that the last save has already happened.
+when different runs leave the initial state at different positions.
 
 \begin{definition}[$\omega$-regular language]
 \label{def:omega-regular-language}
@@ -563,13 +563,23 @@ A B\"uchi automaton $\mathcal{A}_1$ recognising $L_1$ uses two states: a non-acc
 {\small\itshape Automaton $\mathcal{A}_1$ recognising $L_1$: $a$ occurs infinitely often.}
 \end{center}
 
-Think of $a$ as the editor's \texttt{save} event. How could a run certify
-that saving eventually stops? It can guess that the last save is already
-behind it. If it guesses too soon, the next save ends that branch. If
-there really is a last save, a branch can wait until after it and then
-commit to the guess.
+The complement $\overline{L_1}$ contains the words with finitely
+many $a$'s. Equivalently, there is a position from which every
+remaining letter is a $b$ or a $c$. We build an automaton whose
+runs can start checking this suffix at different positions.
 
-The complement $\overline{L_1} = \Sigma^\omega \setminus L_1$ is the language in which $a$ occurs only \emph{finitely often}---equivalently, from some point on the trace contains only $b$'s and $c$'s.  The complement automaton $\bar{\mathcal{A}}_1$ is nondeterministic: it may stay in the initial state while reading any symbol and, on some $b$ or $c$, guess that no further $a$ will occur.  It then moves to an accepting state $f$, where only $b$ and $c$ are allowed; any later $a$ kills that run branch.  This guess may occur on the first symbol, so words containing no $a$ are included as well:
+Look at the arrows out of $q$ in the second diagram. If the next
+letter is $b$, the graph permits two continuations on that same
+letter. One stays in $q$. The other moves to $f$. The same is true
+on $c$. You can picture each path as a parallel world. All worlds
+read the \emph{same} word, one letter at a time. At a fork, copy the
+path so far and follow one arrow in each copy. If a path has no
+arrow for the next letter, it stops.
+
+For a finite-word NFA, one path must reach an accepting state
+after reading the last letter. Here the word is infinite. We need
+one path that keeps reading and visits $f$ infinitely often. The
+two paths below show why a single visit to $f$ is insufficient.
 
 \begin{center}
 \begin{tikzpicture}[
@@ -587,18 +597,34 @@ The complement $\overline{L_1} = \Sigma^\omega \setminus L_1$ is the language in
 \end{tikzpicture}
 
 \medskip
-{\small\itshape Complement automaton $\bar{\mathcal{A}}_1$ recognising $\Sigma^\omega\setminus L_1$: $a$ occurs only finitely often.  The nondeterministic transition from $q$ to $f$ guesses the beginning of an $a$-free suffix.}
+{\small\itshape Complement automaton $\bar{\mathcal{A}}_1$ recognising $\Sigma^\omega\setminus L_1$: $a$ occurs only finitely often.  The transition from $q$ to $f$ starts checking the suffix, including the letter on that transition.}
 \end{center}
 
-Try $aba\,b^\omega$. One branch moves to $f$ on the first $b$
-and gets stuck on the next $a$. Another branch stays in $q$
-through that $a$, moves to $f$ on the next $b$, and then stays
-there forever. This second branch accepts the word.
+Try $aba\,b^\omega$. Both paths stay in $q$ on the first $a$.
+At the first $b$, use the two different arrows.
+\[
+\begin{aligned}
+ &q \xrightarrow{a} q \xrightarrow{b} f
+     &&\text{stops on the next } a,\\
+ &q \xrightarrow{a} q \xrightarrow{b} q \xrightarrow{a} q
+      \xrightarrow{b} f \xrightarrow{b} f \xrightarrow{b}\cdots
+     &&\text{visits } f \text{ infinitely often}.
+\end{aligned}
+\]
+There is also a run that stays in $q$ forever. It reads the whole
+input and visits no accepting state.
 
-Swapping the double circles in $\mathcal{A}_1$ would still
-accept $(ab)^\omega$, since its run visits both states infinitely
-often. In the complement automaton above, a branch that commits
-to the guess has to survive every remaining symbol.
+Now explain why the graph works on every word. If there are finitely
+many $a$'s, there is a path that stays in $q$ up to the first letter
+after the last $a$, then takes the arrow to $f$ on that letter.
+If there are no $a$'s, that path can take the arrow on the first
+letter. Either way it stays in $f$ forever. If there are infinitely
+many $a$'s, every path that enters $f$ eventually gets stuck on
+another $a$. Staying forever in $q$ gives an infinite run, but that
+run is rejecting. So in this case there is no accepting run.
+
+Swapping the double circles in $\mathcal{A}_1$ would still accept
+$(ab)^\omega$, since its run visits both states infinitely often.
 \Cref{ch:omega-complementation} develops the general construction.
 
 \end{example}
@@ -667,112 +693,238 @@ block-restart mechanism; the remaining constructions reuse that mechanism
 or standard product constructions.
 
 \paragraph{Property (1) --- $\omega$-power ($V^\omega$, full construction).}
-The main difficulty is not recognising one block from $V$---the
-finite-word automaton $\mathcal{A}$ already does that.  We must make the
-boundary between consecutive blocks visible to the B\"uchi acceptance
-condition, which can only talk about states recurring infinitely often.
-The construction therefore turns every completed $V$-block into a return
-to one distinguished accepting checkpoint: visiting that checkpoint
-infinitely often will mean that infinitely many blocks have been
-completed.
+We use $V=b^*a^+$ throughout the four steps. In general we start
+with a finite-word automaton for $V\setminus\{\varepsilon\}$.
+Removing empty blocks leaves the same infinite concatenations.
 
-Let $\mathcal{A}=(Q,\Sigma,\Delta,q_0,F)$ recognise $V$.  Two harmless
-assumptions simplify the argument.  First, $\varepsilon\notin V$: an
-empty block contributes no symbol to an infinite concatenation, so
-discarding it changes nothing.  Second, $q_0$ has no incoming
-transitions; if it does, add a fresh copy $q_0'$ with the same outgoing
-transitions and no incoming ones, and make $q_0'$ initial---every run
-then leaves $q_0'$ once, at the very start, and never returns.
-To stitch blocks together without $\varepsilon$-moves, whenever a
-transition $q\tto{a}q_f$ enters an accepting state $q_f\in F$, add a
-parallel transition $q\tto{a}q_0$ back to the start.  Do
-\emph{not} remove the original transitions into or out of $F$: a word of
-$V$ may pass through an accepting state, keep reading, and be accepted only at
-a later one, so deleting them would lose words.  Finally, strip $F$ of
-its accepting status and make $q_0$ the \emph{only} accepting state.  A
-run now visits $q_0$ infinitely often iff it splits the input into
-infinitely many consecutive blocks each accepted by $\mathcal{A}$---that
-is, iff the input lies in $V^\omega$.  (The new automaton does give
-$q_0$ incoming transitions, but that costs nothing: should a later
-construction need an incoming-free initial state, apply the $q_0'$ trick
-once more.)
+\begingroup
+\tikzset{
+  bs/.style={circle,draw,thick,minimum size=8mm,fill=blue!8},
+  bf/.style={bs,double,fill=teal!12},
+  ba/.style={-Stealth,thick},
+  br/.style={ba,dashed,teal!65!black}
+}
 
-\paragraph{Property (2) --- Concatenation ($V\cdot L$, sketch).}
-Take a finite-word automaton for $V$ and a B\"uchi automaton for $L$, with
-disjoint state sets.  Run the first and, on finishing a prefix in $V$,
-hand control to the second.  Without $\varepsilon$-moves, inspect every
-transition $p\tto{a}p_f$ of the $V$-automaton that enters an
-accepting state and add a parallel transition $p\tto{a}q_0^L$
-into the initial state of the $L$-automaton.  The accepting states of
-the combined machine are exactly those of $L$, since the first component
-only reads the finite prefix and then defers.  If $\varepsilon\in V$,
-also duplicate the outgoing transitions of $q_0^L$ at the combined
-initial state, allowing the $L$-phase to begin on the first input symbol.
+\noindent\textbf{Step 1. Recognise one finite block.}
+The double circle marks where a block can end. Both $ba$ and
+$baa$ reach $f$, so both belong to $V$.
 
-\paragraph{Property (3) --- Union ($L_1\cup L_2$, sketch).}
-Run B\"uchi automata for $L_1$ and $L_2$ side by side and add a new initial state
-whose outgoing transitions duplicate those of both original initial
-states.  A run guesses, at the first step, which automaton will accept
-and commits to it.  This guess makes the construction inherently
-nondeterministic, even when both inputs are deterministic.
+\begin{center}
+\begin{tikzpicture}[ba]
+\node[bs] (q) at (0,0) {$q_0$};
+\node[bf] (f) at (3,0) {$f$};
+\draw ([xshift=-8mm]q.west) -- (q);
+\draw (q) edge[loop above] node {$b$} (q) -- node[above] {$a$} (f);
+\draw (f) edge[loop above] node {$a$} (f);
+\end{tikzpicture}
+\end{center}
 
-\paragraph{Property (3, cont.) --- Intersection ($L_1\cap L_2$, Thomas alternating product).}
-Suppose $L_1$ is recognised by
-$\mathcal{A}_1=(Q_1,\Sigma_1,\Delta_1,q_1,F_1)$ and $L_2$ by
-$\mathcal{A}_2=(Q_2,\Sigma_2,\Delta_2,q_2,F_2)$.  The naive product with
-    accepting set $F_1\times F_2$ is too strict: one run may visit $F_1$
-    only at even steps while the other visits $F_2$ only at odd steps, so
-    they never land in $F_1\times F_2$ together even though each meets its
-    own B\"uchi condition individually.
+\noindent\textbf{Step 2. Add a fresh start.}
+If the old start has incoming arrows, copy its outgoing transitions
+to a new start $q'_0$. Here the $b$-arrow from $q'_0$ goes to the old
+$q_0$, just as the original loop does. No arrow enters $q'_0$ yet.
 
-    The fix, due to Thomas, introduces a \emph{third component} $c\in\{0,1,2\}$
-    alongside the product state $(q_1,q_2)$.  This component is not a copy
-    of either automaton's state: it is a small controller that remembers
-    which acceptance obligation the product is currently waiting for.
-    Concretely, $c=0$ is phase~1---``wait for $F_1$''; $c=1$ is
-    phase~2---``an $F_1$-state has just been seen, now wait for $F_2$'';
-    and $c=2$ is a fleeting marker recording that both obligations have
-    just been discharged, immediately resetting the controller to $c=0$ so
-    a new round can begin (see \cref{fig:buchi-intersection-phases}).
-    Making $c=2$ the accepting value therefore forces the product to
-    complete infinitely many such rounds, and hence to see both $F_1$ and
-    $F_2$ infinitely often.  The combined automaton is
-    \[
-      \mathcal{A} = (Q_1\times Q_2\times\{0,1,2\},\;\Sigma,\;\Delta,\;(q_1,q_2,0),\;F)
-    \]
-    where the transition relation $\Delta$ copies $\Delta_1$ and $\Delta_2$ in
-    the first two components, and updates the third component as follows:
-    \begin{itemize}[nosep]
-      \item The counter changes from $0$ to $1$ whenever an $F_1$-state
-            appears in the first component.
-      \item It changes from $1$ to $2$ whenever subsequently an $F_2$-state
-            appears in the second component.
-      \item It resets immediately from $2$ back to $0$.
-    \end{itemize}
-    The accepting set is $F := Q_1\times Q_2\times\{2\}$: a state is
-    accepting when the counter has just completed one full cycle.  Then $2$
-    occurs infinitely often as the third component of a run if and only if,
-    in the first two components, some $F_1$-state occurs infinitely often
-    \emph{and} some $F_2$-state occurs infinitely often---precisely the
-    B\"uchi condition of the intersection.
-\end{proof}
+\begin{center}
+\begin{tikzpicture}[ba]
+\node[bs] (q) at (3,0) {$q_0$};
+\node[bf] (f) at (6,0) {$f$};
+\node[bs] (s) at (0,0) {$q'_0$};
+\draw ([xshift=-8mm]s.west) -- (s);
+\draw (s) -- node[above] {$b$} (q);
+\draw (s) .. controls +(65:2.8cm) and +(115:2.8cm) .. node[pos=.32, above] {$a$} (f);
+\draw (q) edge[loop above] node {$b$} (q) -- node[above] {$a$} (f);
+\draw (f) edge[loop above] node {$a$} (f);
+\end{tikzpicture}
+\end{center}
+
+\noindent\textbf{Step 3. Add restart arrows.}
+Look at the solid arrows in Step 2. For each arrow
+$p\xrightarrow{x}g$ whose destination $g$ is a finite-word accepting
+state, keep that arrow and add a dashed arrow $p\xrightarrow{x}q'_0$.
+The two arrows leave the same state $p$ and read the same letter $x$.
+Their destinations differ.
+
+For example, the solid arrow $q'_0\xrightarrow{a}f$ gives the dashed
+loop $q'_0\xrightarrow{a}q'_0$. This loop reads and closes the
+one-letter block $a$. On the first $a$ of $baa$, the dashed arrow
+from $q_0$ closes the block $ba$, while the solid arrow from $q_0$
+lets the run continue reading the longer block $baa$.
+
+\begin{center}
+\begin{tikzpicture}[ba]
+\node[bs] (q) at (3,0) {$q_0$};
+\node[bf] (f) at (6,0) {$f$};
+\node[bs] (s) at (0,0) {$q'_0$};
+\draw ([xshift=-8mm]s.west) -- (s);
+\draw (s) -- node[above] {$b$} (q);
+\draw (s) .. controls +(65:2.8cm) and +(115:2.8cm) .. node[pos=.32, above] {$a$} (f);
+\draw (q) edge[loop above] node {$b$} (q) -- node[above] {$a$} (f);
+\draw (f) edge[loop above] node {$a$} (f);
+\draw[br] (s) edge[loop below] node {$a$} (s);
+\draw[br] (q) to[bend left=28] node[below] {$a$} (s);
+\draw[br] (f) to[bend left=35] node[below] {$a$} (s);
+\end{tikzpicture}
+\end{center}
+
+\noindent\textbf{Step 4. Mark the block boundary.}
+Make $q'_0$ the only accepting state. On $(baa)^\omega$, follow
+the $b$-arrow to $q_0$, the first $a$ to $f$, and the second $a$
+back to $q'_0$. Repeat these three moves. Every return to $q'_0$
+marks the end of one $baa$ block.
+
+\begin{center}
+\begin{tikzpicture}[ba]
+\node[bs] (q) at (3,0) {$q_0$};
+\node[bs] (f) at (6,0) {$f$};
+\node[bf] (s) at (0,0) {$q'_0$};
+\draw ([xshift=-8mm]s.west) -- (s);
+\draw (s) -- node[above] {$b$} (q);
+\draw (s) .. controls +(65:2.8cm) and +(115:2.8cm) .. node[pos=.32, above] {$a$} (f);
+\draw (q) edge[loop above] node {$b$} (q) -- node[above] {$a$} (f);
+\draw (f) edge[loop above] node {$a$} (f);
+\draw[br] (s) edge[loop below] node {$a$} (s);
+\draw[br] (q) to[bend left=28] node[below] {$a$} (s);
+\draw[br] (f) to[bend left=35] node[below] {$a$} (s);
+\end{tikzpicture}
+\end{center}
+
+\endgroup
+
+To see why this works in general, take an accepting run and cut
+the input at every return to the start. The last arrow of each
+block is a restart arrow. Replace it with the original transition
+into a finite-word accepting state to see that the block belongs
+to $V$. Conversely, given infinitely many non-empty $V$-blocks,
+follow a finite accepting run for each block and take the restart
+arrow on its last letter. This gives infinitely many visits to
+the start, so the B\"uchi automaton accepts.
+
+\paragraph{Property (2) --- Concatenation ($V\cdot L$).}
+A run reads a finite prefix with the automaton for $V$, then reads
+the remaining infinite word with the automaton for $L$. The switch
+must consume the last letter of the prefix. For example, if the
+prefix is $ba$, the $b$ is processed in the first automaton and the
+$a$ lands at the start of the second.
+
+Take disjoint state sets and keep all transitions of both automata.
+Use the start of the $V$-automaton as the combined start. For every
+transition $p\xrightarrow{x}g$ entering a finite-word accepting
+state $g$, add $p\xrightarrow{x}q_L$, where $q_L$ is the start of
+the B\"uchi automaton for $L$. If $\varepsilon\in V$, also copy
+each outgoing transition of $q_L$ at the combined start. This lets
+the second automaton process the first letter. The accepting states
+of the combined automaton are exactly the accepting states for $L$.
+
+\begin{center}
+\begin{tikzpicture}[arr/.style={-Stealth,thick}]
+  \node[draw,rounded corners] (p) at (0,0) {$p$ in the automaton for $V$};
+  \node[draw,rounded corners] (g) at (6,0) {$g$ in the automaton for $V$};
+  \node[draw,rounded corners,fill=teal!10] (l) at (6,-1.4) {$q_L$ in the automaton for $L$};
+  \draw[arr] (p) -- node[above] {$x$} (g);
+  \draw[arr,dashed,teal!65!black] (p) -- node[below,sloped] {$x$ ends the prefix} (l);
+\end{tikzpicture}
+\end{center}
+
+If a word is $u\beta$ with $u\in V$ and $\beta\in L$, take an
+accepting finite run on $u$. Use the added transition on its last
+letter, then follow an accepting run on $\beta$. For $u=\varepsilon$,
+start with the copied first transition of that run on $\beta$.
+Omitting its initial state has no effect on infinitely many visits.
+
+Conversely, an accepting combined run must enter the second
+automaton, since the first has no B\"uchi accepting states. It
+can enter only once, since no arrow leads back. If it enters by
+the added prefix-ending transition, the original arrow into $g$
+certifies that the consumed prefix belongs to $V$. If it starts
+with a copied transition from $q_L$, the prefix is empty and
+$\varepsilon\in V$. In either case the remaining run certifies
+membership in $L$, restoring $q_L$ as the initial state when the
+first transition was copied.
+
+\paragraph{Property (3) --- Union ($L_1\cup L_2$).}
+Take disjoint copies of the two B\"uchi automata, with starts
+$s_1,s_2$ and accepting sets $F_1,F_2$. Add a fresh start $s$.
+For each arrow $s_i\xrightarrow{x}t_i$, give $s$ an arrow
+$s\xrightarrow{x}t_i$. Keep the arrows within each copy and
+take $F_1\cup F_2$ as the accepting set.
+
+\begin{center}
+\begin{tikzpicture}[box/.style={draw,rounded corners,align=center,minimum width=35mm},
+                    arr/.style={-Stealth,thick}]
+  \node[draw,circle] (s) at (0,0) {$s$};
+  \node[box,fill=blue!8] (t1) at (5,1) {$t_1$ in the first copy};
+  \node[box,fill=teal!10] (t2) at (5,-1) {$t_2$ in the second copy};
+  \draw[arr] (s) -- node[above,sloped] {$x$ from $s_1$} (t1);
+  \draw[arr] (s) -- node[below,sloped] {$x$ from $s_2$} (t2);
+\end{tikzpicture}
+\end{center}
+
+When both copies can read the first letter $x$, trace both
+branches. Each stays in its own copy after that. An accepting
+run in either original automaton gives an accepting run in the
+union by taking its copied first arrow. Conversely, replace $s$
+in any accepting union run with the original start of the copy
+it enters. This restores a run of that automaton on the entire
+word. In both directions only the initial state changes, so the
+infinitely recurring visits are the same.
+
+\paragraph{Property (3, cont.) --- Intersection ($L_1\cap L_2$).}
+Suppose the two runs hit their accepting states on alternating
+steps. Both may accept even though the pair never enters
+$F_1\times F_2$. The alternating product, due to Thomas, records
+which visit we are waiting for.
+
+Let the component automata have states $Q_1,Q_2$, starts $s_1,s_2$,
+and accepting sets $F_1,F_2$ over the common alphabet $\Sigma$.
+Use states $(p_1,p_2,c)$ with $p_i\in Q_i$ and $c\in\{0,1,2\}$,
+start at $(s_1,s_2,0)$, and mark exactly the states with $c=2$.
+On each letter, take one transition in each component on that
+letter. Let $t_1,t_2$ be their destinations. Update $c$ using
+\cref{fig:buchi-intersection-phases}. In state $2$ the next
+input letter resets the phase to $0$.
 
 \begin{figure}[ht]
 \centering
 \begin{tikzpicture}[
-  phase/.style={draw, rounded corners=3pt, minimum width=25mm, minimum height=10mm, align=center},
-  arr/.style={-Stealth, thick},
+  phase/.style={draw,rounded corners,align=center,minimum width=20mm,minimum height=9mm},
+  arr/.style={-Stealth,thick}
 ]
-  \node[phase, fill=orange!10] (p1) {phase 1\\wait for $F_1$};
-  \node[phase, fill=teal!10, right=32mm of p1] (p2) {phase 2\\wait for $F_2$};
-  \draw[arr, bend left=18] (p1) to node[above] {hit $F_1$} (p2);
-  \draw[arr, bend left=18] (p2) to node[below] {hit $F_2$} (p1);
-  \node[below=10mm of p1, xshift=28mm, font=\small, align=center]
-    {The product accepts only if both phases are completed infinitely often.};
+  \node[phase,fill=orange!10] (p0) at (0,0) {$0$\\wait for $F_1$};
+  \node[phase,fill=teal!10] (p1) at (4,0) {$1$\\wait for $F_2$};
+  \node[phase,double] (p2) at (8,0) {$2$\\round complete};
+  \draw[arr] (p0) -- node[above] {$t_1\in F_1$} (p1);
+  \draw[arr] (p1) -- node[above] {$t_2\in F_2$} (p2);
+  \draw[arr] (p0) edge[loop above] node {$t_1\notin F_1$} (p0);
+  \draw[arr] (p1) edge[loop above] node {$t_2\notin F_2$} (p1);
+  \draw[arr] (p2) to[bend left=25] node[below] {on the next letter} (p0);
 \end{tikzpicture}
-\caption{Asynchronous B\"uchi intersection handled by alternating obligations (Thomas product).}
+\caption{The controller updates on each input letter using the
+destinations of the two component transitions.}
 \label{fig:buchi-intersection-phases}
 \end{figure}
+
+For example, suppose the first component visits $F_1$ on odd
+steps and the second visits $F_2$ on even steps. The first visit
+to $F_1$ moves the phase to $1$ and the first visit to $F_2$
+moves it to $2$. The third step resets to $0$. The controller
+then waits for the next visit to $F_1$. Both components keep
+visiting their accepting states, so the wait in each phase ends.
+
+To prove correctness, first take an accepting product run.
+Projecting onto either component gives a run on the same input.
+Between successive visits to phase $2$, the controller must
+go through $0$ and $1$, witnessing a visit to $F_1$ and a later
+visit to $F_2$. Infinitely many rounds therefore make both
+projections accepting.
+
+Conversely, take an accepting run of each component on the same
+word. Pair their transitions and update the phase as shown.
+Whenever phase $0$ starts, a later visit to $F_1$ takes it to $1$.
+A later visit to $F_2$ then takes it to $2$. After the reset
+there are still infinitely many visits available in each
+component. The paired run reaches $2$ infinitely often and
+is therefore accepting.
+\end{proof}
 
 \begin{corollary}[Vectorial closure of a regular language]
 \label{cor:regular-vectorial-closure}
