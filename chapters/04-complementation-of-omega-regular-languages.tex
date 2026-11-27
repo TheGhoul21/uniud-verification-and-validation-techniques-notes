@@ -1174,24 +1174,24 @@ out by this same argument, without needing to inspect $\alpha$ by hand.
   }
   \draw[arr, orange!80!black] (0.5,0.35) to[bend left=22] node[above] {$V$} (2.4,0.35);
   \draw[arr, orange!80!black] (2.4,0.35) to[bend left=22] node[above] {$V$} (4.3,0.35);
-  \draw[arr, violet!75!black] (0.5,0.95) to[bend left=22] node[above] {$V$} (4.3,0.95);
-  \node[font=\small, align=center] at (4.4,-0.9)
-    {Adjacent blocks, and their merge, all belong to the same class $V$.};
+  \draw[arr, orange!80!black] (0.5,0.95) to[bend left=22] node[above] {$V$} (4.3,0.95);
 \end{tikzpicture}
-\caption{The target picture for the lemma below: cut $\alpha$ at an
-increasing sequence of positions so that every block between
-consecutive cuts, and every block obtained by merging adjacent cuts,
-lies in one class $V$.}
+\caption{The two consecutive blocks and the block spanning both carry
+the same colour $V$.}
 \label{fig:ramsey-cuts}
 \end{figure}
 
-\Cref{fig:ramsey-cuts} is the picture to keep in mind for the rest of
-this section.  We want to cut $\alpha$ at an increasing sequence of
-positions $k_0<k_1<k_2<\cdots$ so that the segments between consecutive
-cuts all carry the same congruence colour $V$ --- and so that this
-colour is stable under merging adjacent blocks, since the resulting
-decomposition must support arbitrarily long repetitions of $V$-blocks,
-not just single ones.
+Think of each position as a possible cut. Colour the edge from cut $i$
+to cut $j$ by the congruence class of $\alpha[i,j)$, the block between
+them. This is the edge-colouring viewpoint from
+\href{https://people.math.harvard.edu/~lurie/155notes/lecture26.pdf}{Jacob
+Lurie's lecture on infinite Ramsey theory}. If the cuts we keep all
+have edges of colour $V$, look at the first three in
+\cref{fig:ramsey-cuts}. Following the two short edges gives a block in
+class $V\cdot V$. Taking the long edge reads the same block, whose
+class is $V$. The congruence makes this class product independent of
+the representatives, so one triangle gives $V\cdot V=V$. The lemma
+below constructs the cuts using the position-merge relation.
 
 \begin{lemma}[Ramsey decomposition for $\omega$-words]
 \label{lem:ramsey-decomposition}

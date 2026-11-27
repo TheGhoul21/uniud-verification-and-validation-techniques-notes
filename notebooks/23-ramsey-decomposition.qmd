@@ -29,6 +29,23 @@ The chapter's witness is the non-periodic word
 $$ \alpha = \underbrace{abc}_{v_1}\ \underbrace{abcc}_{v_2}\ \underbrace{abccc}_{v_3}\cdots,\qquad v_i = ab\,c^{\,i}. $$
 The number of trailing $c$'s grows forever, so $\alpha$ is not ultimately periodic. Yet — because an extra $c$ only loops at $s_2$ — every block $v_i$ has the **same** $\approx_{\mathcal A}$-profile. They all belong to one class $V$, and $V$ is idempotent. So $\alpha=[\varepsilon]\,V^{\omega}$: prefix class $U=[\varepsilon]$, then $V$ forever.
 
+
+Look at the first three cuts. Both routes read the same seven letters.
+
+$$
+\begin{aligned}
+0 &\xrightarrow{abc\;\in\;V} 3 \xrightarrow{abcc\;\in\;V} 7 \\
+0 &\xrightarrow{\qquad abcabcc\;\in\;V\qquad} 7
+\end{aligned}
+$$
+
+The top route composes the profiles of two blocks of different lengths.
+The bottom route reads their concatenation in one step. Its profile is
+still $V$, so $V\cdot V=V$. The same edge-colouring idea applies to
+arbitrary words: colour each pair of cuts by the class of its intervening
+block, then look for infinitely many cuts with all edges of one colour.
+See [Jacob Lurie's lecture on infinite Ramsey theory](https://people.math.harvard.edu/~lurie/155notes/lecture26.pdf).
+
 ---
 
 ## Widget: the blocks collapse to one class

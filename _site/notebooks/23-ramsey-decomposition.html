@@ -246,6 +246,14 @@ window.Quarto = {
 <h1>The Ramsey Decomposition</h1>
 <p>The last ingredient of complementation is a combinatorial fact: <strong>every</strong> <span class="math inline">\(\omega\)</span>-word factors as <span class="math display">\[ \alpha \in U\,V^{\omega}, \]</span> a prefix from one class <span class="math inline">\(U\)</span> followed by infinitely many blocks from a <strong>single idempotent</strong> class <span class="math inline">\(V\)</span> (idempotent means <span class="math inline">\(V\cdot V=V\)</span>). This holds even when <span class="math inline">\(\alpha\)</span> is <strong>not</strong> ultimately periodic.</p>
 <p>The chapter’s witness is the non-periodic word <span class="math display">\[ \alpha = \underbrace{abc}_{v_1}\ \underbrace{abcc}_{v_2}\ \underbrace{abccc}_{v_3}\cdots,\qquad v_i = ab\,c^{\,i}. \]</span> The number of trailing <span class="math inline">\(c\)</span>’s grows forever, so <span class="math inline">\(\alpha\)</span> is not ultimately periodic. Yet — because an extra <span class="math inline">\(c\)</span> only loops at <span class="math inline">\(s_2\)</span> — every block <span class="math inline">\(v_i\)</span> has the <strong>same</strong> <span class="math inline">\(\approx_{\mathcal A}\)</span>-profile. They all belong to one class <span class="math inline">\(V\)</span>, and <span class="math inline">\(V\)</span> is idempotent. So <span class="math inline">\(\alpha=[\varepsilon]\,V^{\omega}\)</span>: prefix class <span class="math inline">\(U=[\varepsilon]\)</span>, then <span class="math inline">\(V\)</span> forever.</p>
+<p>Look at the first three cuts. Both routes read the same seven letters.</p>
+<p><span class="math display">\[
+\begin{aligned}
+0 &amp;\xrightarrow{abc\;\in\;V} 3 \xrightarrow{abcc\;\in\;V} 7 \\
+0 &amp;\xrightarrow{\qquad abcabcc\;\in\;V\qquad} 7
+\end{aligned}
+\]</span></p>
+<p>The top route composes the profiles of two blocks of different lengths. The bottom route reads their concatenation in one step. Its profile is still <span class="math inline">\(V\)</span>, so <span class="math inline">\(V\cdot V=V\)</span>. The same edge-colouring idea applies to arbitrary words: colour each pair of cuts by the class of its intervening block, then look for infinitely many cuts with all edges of one colour. See <a href="https://people.math.harvard.edu/~lurie/155notes/lecture26.pdf">Jacob Lurie’s lecture on infinite Ramsey theory</a>.</p>
 <hr>
 <section id="widget-the-blocks-collapse-to-one-class" class="level2">
 <h2 class="anchored" data-anchor-id="widget-the-blocks-collapse-to-one-class">Widget: the blocks collapse to one class</h2>

@@ -11,42 +11,23 @@ one finite output and stop.  Their
 behaviour is an infinite interaction
 with the environment.}
 
-Finite-word automata, as developed in the first two chapters, are well
-suited to terminating computations: a compiler receives a finite program,
-a parser receives a finite string, and a protocol message has a finite
-body.  Once the input ends, the automaton reports an answer.  The decision
-problems introduced with this model also have a direct verification
-interpretation.
+The editor in \cref{ex:editor-session-dfa} had a \texttt{close} event.
+Once it arrived, we could inspect the final state and decide whether the
+session was accepted. Now imagine leaving the editor open indefinitely.
+After watching a hundred saves, can we tell whether there will be another?
 
-For example, if an automaton represents the models of a specification,
-the \emph{emptiness problem} becomes a satisfiability check: does the
-specification admit at least one behaviour?  Emptiness is therefore a
-basic consistency test rather than merely a question about an accidentally
-empty automaton.
+Take the same finite history ending with the hundredth \texttt{save}.
+It could continue with \texttt{edit}, \texttt{save},
+\texttt{edit}, \texttt{save}, and so on. Or it could continue with
+\texttt{edit}, \texttt{idle}, \texttt{edit}, \texttt{idle}, forever.
+The first execution saves infinitely often. The second has already made
+its last save. The history we saw fits both futures.
 
-The \emph{inclusion problem} asks whether the language of one automaton is
-contained in that of another.  If the first language represents all system
-behaviours and the second all behaviours permitted by a property, inclusion
-states that the system satisfies the property.  Closure under intersection
-and complementation then reduces this verification question to emptiness.
-
-Reactive systems introduce a different time model.  Operating systems,
-controllers, servers, and embedded devices are designed to interact with
-their environment indefinitely rather than compute one answer and halt.
-Their correctness therefore cannot be assessed only at a final
-configuration; it must constrain the entire execution.  For a document
-editor, for instance, the relevant property is not merely that the document
-is saved once, but that saving remains possible and actually recurs while
-editing continues.  Such executions are naturally represented by
-\emph{infinite} words.
-
-The transition graph can remain finite, but finite-word acceptance no
-longer applies: an infinite input has no last symbol after which to inspect
-the state.  Membership remains a well-defined semantic relation, although
-it cannot be tested by waiting for the scan to finish.  We must instead use
-an acceptance condition that describes the limiting behaviour of a run.
-Emptiness and inclusion remain the central verification questions in this
-setting.
+We can still use a finite graph to track the events. The question changes
+from where the run ends to which states it keeps visiting. We can then
+ask the same verification questions as before. Does the specification
+admit any execution (emptiness)? Does every execution of the system
+satisfy the property (inclusion)?
 
 \begin{chapteropening}
 \textbf{Where we are.}  \Cref{ch:fsa,ch:regular-decision} developed the
@@ -82,18 +63,8 @@ the following chapters.
 \label{sec:omega-words}
 % ============================================================
 
-In \cref{ch:regular-decision}, our analysis of systems was restricted to
-finite execution traces.  For instance, the document editor session in
-\cref{ex:editor-session-dfa} concluded with an explicit terminating event
-\texttt{close}.  However, the majority of critical software systems---operating
-systems, network routers, embedded control loops, reactive microservices, and
-interactive applications---are not intended to terminate after computing a
-result.  Instead, they are designed to run indefinitely, maintaining an ongoing
-interaction with their operational environment.
-
-To model such ongoing reactive executions, we consider an editor that is opened
-once and subsequently remains active forever, generating an unending sequence of
-events over the alphabet
+In the running example, the editor opens once and stays active. We record
+its events using the alphabet
 \[
   \Sigma_{\mathrm{edit}}
   =\{\texttt{open},\texttt{edit},\texttt{save},\texttt{idle}\}.
@@ -103,11 +74,9 @@ One possible execution of this active editor is
   \texttt{open}\ \texttt{edit}\ \texttt{save}\ \texttt{idle}\
   \texttt{edit}\ \texttt{save}\cdots .
 \]
-The trailing dots are not an ellipsis omitting an eventual termination, nor are
-they shorthand for a long finite string.  They are a primary feature of the
-system model: the component is expected to keep receiving user commands and
-producing observations forever.  This requires words indexed by the natural
-numbers $0,1,2,\ldots$ rather than words endowed with a final position.
+Every position has a next position. We can still zoom in on any finite
+prefix, but the full execution has a symbol at every index
+$0,1,2,\ldots$.
 
 \begin{definition}[$\omega$-word]
 \label{def:omega-word}
@@ -285,15 +254,14 @@ characterisation of deterministic B\"uchi languages.
 \label{sec:buchi-automata}
 % ============================================================
 
-A B\"uchi automaton has the same graph shape as an NFA---a finite set of
-states, labelled transitions, an initial state, and a set of accepting
-states---but it reads an infinite input rather than a finite one.  Since
-the input never ends, there is no ``final state after the last symbol''.
-Instead, the automaton asks a long-run question: does the run keep
-returning to an accepting state, or does it eventually stay away
-forever?  The tuple below captures exactly this setup: the graph is
-finite, but the acceptance condition talks about what happens in the
-limit.
+Return to the two editor executions. Mark a state as accepting and arrange
+for the automaton to enter it whenever it reads \texttt{save} and to leave
+it on any other event. Both runs visit the marked state during their
+shared history. After they split, only the first keeps visiting it
+infinitely often.
+
+This is the B\"uchi acceptance rule. The graph has the same components as
+an NFA. The marked states now tell us what to look for along the run.
 
 \begin{definition}[B\"uchi automaton]
 \label{def:buchi}
@@ -603,6 +571,12 @@ A B\"uchi automaton $\mathcal{A}_1$ recognising $L_1$ uses two states: a non-acc
 \medskip
 {\small\itshape Automaton $\mathcal{A}_1$ recognising $L_1$: $a$ occurs infinitely often.}
 \end{center}
+
+Think of $a$ as the editor's \texttt{save} event. How could a run certify
+that saving eventually stops? It can guess that the last save is already
+behind it. If it guesses too soon, the next save ends that branch. If
+there really is a last save, a branch can wait until after it and then
+commit to the guess.
 
 The complement $\overline{L_1} = \Sigma^\omega \setminus L_1$ is the language in which $a$ occurs only \emph{finitely often}---equivalently, from some point on the trace contains only $b$'s and $c$'s.  The complement automaton $\bar{\mathcal{A}}_1$ is nondeterministic: it may stay in the initial state while reading any symbol and, on some $b$ or $c$, guess that no further $a$ will occur.  It then moves to an accepting state $f$, where only $b$ and $c$ are allowed; any later $a$ kills that run branch.  This guess may occur on the first symbol, so words containing no $a$ are included as well:
 
@@ -1025,14 +999,35 @@ complement can then be assembled from the rejecting products.
 \label{sec:buchi-emptiness}
 % ============================================================
 
-The expression theorem tells us what $\omega$-regular languages look
-like, but it does not yet give us a direct way to decide whether a
-particular automaton accepts anything.  At first this seems to require
-searching through infinite runs one by one.  The finite transition graph
-makes that unnecessary: an accepting run exists exactly when a finite
-path reaches an accepting state that can be revisited along a cycle.  The
-infinite witness therefore collapses to a finite stem-and-loop pattern,
-and B\"uchi emptiness reduces to a finite graph problem.
+How can we exhibit one accepting execution without writing out an
+infinite run? Start at $q_0$ in \cref{fig:buchi-lasso}. Follow the stem to
+the accepting state $f$, then follow the loop back to $f$. These two
+finite paths specify the whole run. Each lap contributes another visit
+to $f$. The theorem shows that whenever an accepting run exists, we can
+find a witness of this shape in the finite graph.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  node distance=2.2cm,
+  state/.style={circle, draw, thick, minimum size=9mm, fill=blue!8},
+  acc/.style={circle, draw, double, thick, minimum size=9mm, fill=teal!12},
+  arr/.style={-Stealth, thick},
+]
+  \node[state] (q0) {$q_0$};
+  \node[state, right=of q0] (q1) {$q_1$};
+  \node[acc, right=of q1] (f) {$f$};
+  \node[state, below=1.3cm of f] (q2) {$q_2$};
+  \draw[arr] (q0) -- (q1);
+  \draw[arr] (q1) -- (f);
+  \draw[arr] (f) to[bend left=22] (q2);
+  \draw[arr] (q2) to[bend left=22] (f);
+  \node[below=7mm of q2, font=\small, align=center]
+    {A reachable accepting cycle yields an infinite accepting run.};
+\end{tikzpicture}
+\caption{The lasso witness for non-emptiness: a finite prefix followed by a repeated cycle.}
+\label{fig:buchi-lasso}
+\end{figure}
 
 \begin{theorem}[Decidability of B\"uchi emptiness]
 \label{thm:buchi-emptiness}
@@ -1071,33 +1066,6 @@ $\Oh(|Q|+|\Delta|)$ time.
 \aside{A counterexample in model checking
 often has this shape: a finite prefix
 followed by a repeated cycle.}
-
-\Cref{fig:buchi-lasso} is the finite witness hidden inside the infinite
-run: a prefix reaches an accepting cycle, and the cycle can then be
-repeated without end.
-
-\begin{figure}[ht]
-\centering
-\begin{tikzpicture}[
-  node distance=2.2cm,
-  state/.style={circle, draw, thick, minimum size=9mm, fill=blue!8},
-  acc/.style={circle, draw, double, thick, minimum size=9mm, fill=teal!12},
-  arr/.style={-Stealth, thick},
-]
-  \node[state] (q0) {$q_0$};
-  \node[state, right=of q0] (q1) {$q_1$};
-  \node[acc, right=of q1] (f) {$f$};
-  \node[state, below=1.3cm of f] (q2) {$q_2$};
-  \draw[arr] (q0) -- node[above] {$u$} (q1);
-  \draw[arr] (q1) -- (f);
-  \draw[arr] (f) -- node[right] {$v$} (q2);
-  \draw[arr] (q2) -- (f);
-  \node[below=7mm of q2, font=\small, align=center]
-    {A reachable accepting cycle yields an infinite accepting run.};
-\end{tikzpicture}
-\caption{The lasso witness for non-emptiness: a finite prefix followed by a repeated cycle.}
-\label{fig:buchi-lasso}
-\end{figure}
 
 \begin{definition}[Ultimately periodic word]
 \label{def:ultimately-periodic}
