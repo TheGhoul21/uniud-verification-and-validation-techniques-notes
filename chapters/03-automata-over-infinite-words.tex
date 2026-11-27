@@ -94,15 +94,11 @@ $L\subseteq\Sigma^\omega$---exactly as a language of finite words is a
 subset of $\Sigma^*$.
 \end{definition}
 
-An $\omega$-word is a function from the natural numbers to $\Sigma$:
-position $0$ gets a symbol, position $1$ gets a symbol, and so on
-without end.  We deliberately write $\alpha(i)$ rather than $\alpha_i$
-to keep this functional reading in view---$\alpha$ is the sequence, and
-$\alpha(i)$ is what you get by evaluating it at position $i$.  The key
-operational difference from finite words is that there is no ``last
-symbol'' to inspect, so every property of an $\omega$-word must be
-phrased in terms of what happens eventually or repeatedly, never in
-terms of how the word ends.
+Read $\alpha(i)$ as the event at position $i$. In the editor trace
+above, $\alpha(0)=\texttt{open}$ and $\alpha(2)=\texttt{save}$.
+Any finite prefix has a last event. For instance, the prefix of length
+three ends with that save. What happens after it is part of the word too,
+so the prefix alone cannot tell us whether saves keep occurring.
 
 We use $u,v,w$ for finite words and Greek letters such as
 $\alpha,\beta$ for infinite words.  This distinction matters because
@@ -118,9 +114,11 @@ by lifting familiar finite-word operations to the infinite setting.
 \label{sec:omega-language-ops}
 % ============================================================
 
-To describe sets of infinite words, we begin by lifting finite-word
-operations to the infinite setting.  In particular, finite-word
-languages provide blocks from which some $\omega$-languages can be built.
+Cut the editor trace just after each \texttt{save}. After the initial
+\texttt{open}, we might get a block \texttt{edit save}, then a block
+\texttt{idle edit save}, then a block consisting of \texttt{save} alone.
+To describe all such traces at once, we need an operation that keeps
+choosing and concatenating finite blocks forever.
 
 \begin{definition}[$\omega$-power]
 \label{def:omega-power}
@@ -129,12 +127,14 @@ If $W\subseteq\Sigma^*$, then
   W^\omega =
   \{w_0w_1w_2\cdots : w_i\in W\text{ for every }i\geq 0\}
 \]
-is the set of infinite concatenations of blocks from $W$.
+is the set of concatenations that produce infinite words. If $W$
+contains $\varepsilon$, the chosen sequence must contain infinitely
+many non-empty blocks.
 \end{definition}
 
-Usually we assume $\varepsilon\notin W$ when using $W^\omega$, because
-empty blocks do not help construct an infinite word and can obscure the
-intended decomposition.
+The block choices can vary. For $W=\{a,bb\}$, both $a^\omega$ and
+$(abb)^\omega$ are in $W^\omega$. To explain why, give the sequence
+of block choices in each case.
 
 \paragraph{Running example: recurring saves in the active editor.}
 With the $\omega$-power defined, we can now express the intended infinite
@@ -149,17 +149,12 @@ In other words, every block drawn from $V$ culminates in a \texttt{save}, ensuri
 that no matter how far along the execution we look, another save is guaranteed
 to occur in the future.
 
-By contrast, consider the trace
-\[
-  \beta = \texttt{open}\ \texttt{save}\,(\texttt{edit}\ \texttt{idle})^\omega.
-\]
-This trace satisfies the initial opening protocol and performs one successful
-save, but from that point onward it alternates strictly between editing and
-idling.  Because saving eventually vanishes forever, $\beta \notin UV^\omega$.
-This fundamental distinction between an event occurring \emph{eventually} (or
-finitely many times) and occurring \emph{recurringly} (infinitely often) is the
-central semantic thread through the chapter, and it motivates the precise
-position-based quantifiers introduced next.
+To explain the equality, argue in both directions. If a trace is
+built from these blocks, each block contributes a save. If a
+well-formed trace saves infinitely often, cut just after every save
+to get the required blocks. Try the same cuts on
+$\texttt{open}\ \texttt{save}\,(\texttt{edit}\ \texttt{idle})^\omega$.
+You can cut after the first save, but there is no second cut.
 
 The vectorial closure, which we define at the end of this section, will
 ask whether infinitely many finite \emph{prefixes} of $\alpha$ belong to $W$.
@@ -202,13 +197,14 @@ $\neg(\exists^\omega n.\,P(n))$: if $P$ does not hold at infinitely many
 positions, it holds at only finitely many, and conversely.
 \end{definition}
 
-The quantifier $\exists^\omega n.\,P(n)$ will reappear in every acceptance
-condition in the sections that follow---from the vectorial closure below to the
-B\"uchi runs in \cref{sec:buchi-automata}.
+Imagine pausing at any position $m$ and asking whether a save occurs
+at some position $n\geq m$. If the answer is yes for every $m$, there
+are infinitely many saves. If the saves are finite, choose $m$ after
+the last one. This is how to explain the quantifier in words.
 
-We can now turn a set of distinguished finite prefixes into an
-$\omega$-language by requiring membership in that set at infinitely many
-prefix lengths.
+Now keep a record of the lengths at which the editor has just saved.
+Each recorded length gives a whole prefix starting at \texttt{open}.
+Vectorial closure asks whether this list of lengths is infinite.
 
 \begin{definition}[Vectorial closure]
 \label{def:vectorial-closure}
@@ -219,9 +215,10 @@ For $W\subseteq\Sigma^*$, define
 \]
 \end{definition}
 
-The language $\overrightarrow{W}$ contains the infinite words whose
-finite prefixes hit $W$ infinitely often---the $\exists^\omega n$
-notation from \cref{def:exists-omega} says exactly this in one symbol.
+In $W^\omega$ we take successive blocks and each starts where the
+previous one ends. In $\overrightarrow{W}$ every piece we check starts
+at position zero. For the editor, the second prefix includes the
+first save as well as the second.
 
 \begin{example}[Vectorial closure on the running example]
 \label{ex:vectorial-closure-save}
@@ -331,21 +328,25 @@ $\mathcal{A}=(Q,\Sigma,\Delta,q_0,F)$ with the components shown below.
 \end{center}
 \end{definition}
 
-Read the tuple as a finite directed graph whose edges are labelled by
-symbols: $Q$ is the set of nodes, $\Delta$ is the set of labelled edges,
-$q_0$ marks the starting node, and $F$ marks the checkpoints that the
-run must keep visiting.  Everything is identical to an NFA except the
-role of $F$: in an NFA, $F$ says where a run must \emph{end}; in a
-B\"uchi automaton, $F$ says where a run must \emph{return} infinitely
-often.
-
-Because a run has no last state, acceptance must depend on its long-run
-behaviour.  The following infinity set records precisely which values recur
-without bound.
+Follow the editor one event at a time. It starts in
+$q_{\mathrm{before}}$. Let $q$ be the active state and $f$ the
+accepting state reached on a save.
+\[
+q_{\mathrm{before}}\xrightarrow{\texttt{open}}q
+\xrightarrow{\texttt{edit}}q\xrightarrow{\texttt{save}}f
+\xrightarrow{\texttt{idle}}q\cdots
+\]
+The labels above the arrows form the input word. The states along
+the arrows form the run. In the word we can ask whether
+\texttt{save} occurs infinitely often. In the run we can ask
+whether $f$ does.
 
 \begin{definition}[Infinitely often]
 \label{def:inf-set}
-For an infinite sequence $\alpha$ over a finite alphabet $\Sigma$, define
+For an infinite sequence $\alpha$ over a finite alphabet $\Sigma$, let
+$In(\alpha)$ collect the symbols that occur infinitely often. The
+notation $\exists^\omega n$ means there are infinitely many
+positions $n$. Then
 \[
   In(\alpha)=\{\sigma\in\Sigma : \exists^\omega n.\ \alpha(n)=\sigma\}.
 \]
@@ -376,8 +377,13 @@ infinity set.  Thus $In(\alpha)$ retains exactly the information needed to
 distinguish recurrent saving from a save confined to a finite prefix.
 \end{example}
 
-Applying the infinity-set construction to the sequence of visited states
-gives the B\"uchi acceptance condition.
+Now follow the states on the two editor traces above. On $\alpha$,
+each repetition of \texttt{edit}, \texttt{save}, \texttt{idle} takes
+the run through $q$, $f$, and back to $q$. On $\beta$, the first save
+takes the run to $f$ once, and the idle events keep it in $q$ after
+that. The first run has two states that occur infinitely often,
+$q$ and $f$. The second has only $q$. The acceptance rule asks
+whether at least one of those recurring states belongs to $F$.
 
 \begin{definition}[Run and B\"uchi acceptance]
 \label{def:buchi-run}
@@ -400,21 +406,14 @@ The word $\alpha$ is accepted if there exists at least one accepting run
 on $\alpha$.
 \end{definition}
 
-For finite words, we ask where the run ends.  For infinite words, there
-is no end.  B\"uchi acceptance instead asks whether the run visits some
-accepting state infinitely many times.
+The editor can idle for one step before the next save, then for ten,
+then for a hundred. Even if the gaps keep growing, each new save
+brings the run back to $f$. Idling forever after a save leaves only
+finitely many visits to $f$.
 
-This condition imposes no bound on the distance between visits to $F$ and
-places no restriction on the recurrence of non-accepting states.  It
-requires only that at least one accepting state occur infinitely often;
-equivalently, an accepting run cannot eventually remain outside $F$.
-This matches the qualitative nature of liveness: the required event must
-continue to occur, but need not follow a fixed schedule.
-
-Consequently, membership cannot be checked by simulating to the end and
-inspecting one final state.  Decision procedures instead analyse the
-finite transition graph for patterns whose recurrence can witness the
-infinite acceptance condition.
+If a transition offers two choices, follow each as a separate run
+on the same input. One accepting run is enough. We will use this
+when the automaton guesses that the last save has already happened.
 
 \begin{definition}[$\omega$-regular language]
 \label{def:omega-regular-language}
@@ -422,10 +421,8 @@ A language $L\subseteq\Sigma^\omega$ is \textbf{$\omega$-regular} if it
 is accepted by some B\"uchi automaton.
 \end{definition}
 
-This is the infinite-word counterpart of ``regular language''.  It tells
-us that the class of properties expressible by B\"uchi automata has a
-name and will turn out to have the same robust characterisations
-(expressions, closure, decidable emptiness) that regular languages enjoy.
+The next example exhibits an automaton for the editor traces with
+infinitely many saves, which shows that this language is $\omega$-regular.
 
 \begin{example}[Infinitely many saves]
 \label{ex:buchi-infinitely-many-save}
@@ -468,50 +465,44 @@ run must keep returning to.
 
 \begin{example}[Parity between occurrences]
 \label{ex:buchi-parity-thomas}
-For a more detailed construction, adapted from Wolfgang Thomas, consider
-the following language over $\Sigma=\{a,b,c\}$:
-\begin{quote}
-``Between any two consecutive occurrences of $a$, there is an even number of occurrences of $b$ and $c$ combined.''
-\end{quote}
-For instance, $a\,b\,c\,a$ is accepted (two symbols between the $a$'s), but $a\,b\,b\,b\,a$ is rejected (three symbols).  Words with no occurrences of $a$, or only one, vacuously satisfy the condition.
+Every $a$ after the first one closes a gap. The rule is to reject
+the word if any closed gap contains an odd number of letters. Both
+$b$ and $c$ count as one letter. For instance, the gap in $a\,bc\,a$
+has length two, the gap in $a\,bbb\,a$ has length three, and the
+gap in $aa$ has length zero.
 
-We construct the automaton by assigning each state a precise invariant.
-The initial state $q_0$ represents the phase before the first $a$.
-Symbols $b$ and $c$ preserve this phase, so both transitions loop on
-$q_0$.  Words that contain no $a$ satisfy the property vacuously; hence
-$q_0$ is accepting.
+How much does the automaton need to remember while the gap is still
+open? In the construction adapted from Wolfgang Thomas
+(\cref{fig:buchi-parity}), $q_0$ means we are still waiting for the
+first $a$. After that, $q_1$ means the gap has even length so far
+and $q_2$ means it has odd length. The first $a$ starts the count
+at zero, so it takes us from $q_0$ to $q_1$. Each $b$ or $c$ then
+flips the parity.
 
-On reading the first $a$, the automaton moves to $q_1$.  This state records
-that an even number of $b/c$ symbols has occurred since the most recent
-$a$, with zero counted as even.  Another $a$ therefore preserves $q_1$
-and completes a gap of length zero.  State $q_1$ is accepting because an
-infinite suffix of $a$'s satisfies the condition.
+Read the beginning of $abca\,b^\omega$ one letter at a time.
+\[
+q_0 \xrightarrow{a} q_1 \xrightarrow{b} q_2
+    \xrightarrow{c} q_1 \xrightarrow{a} q_1
+    \xrightarrow{b} q_2 \xrightarrow{b} q_1 \cdots
+\]
+The second $a$ arrives in $q_1$. It closes an even gap and starts
+a new count at zero. Now try $abbba\,b^\omega$. The three $b$'s
+take the run through $q_2$, $q_1$, and back to $q_2$. There is no outgoing $a$-transition from $q_2$, so the run stops there.
 
-Reading $b$ or $c$ from $q_1$ moves to $q_2$, which records an odd number
-of $b/c$ symbols since the most recent $a$.  A further $b$ or $c$ returns
-to $q_1$.  Reading $a$ in $q_2$ instead completes an odd-length gap and
-violates the property.  A complete automaton sends this transition to a
-non-accepting sink; in a partial automaton the transition may remain
-undefined.
-
-The accepting status of $q_2$ does not affect the recognised language.
-Two cases exhaust every infinite suffix from here.  If no further $a$
-ever occurs, the run reads an infinite tail of $b$'s and $c$'s, and $b/c$
-transitions bounce forever between $q_1$ and $q_2$; the run therefore
-visits $q_1$ infinitely often regardless of what we decree about $q_2$,
-and $q_1$ alone already witnesses acceptance.  If another $a$ does occur
-while the run sits in $q_2$, that transition leads to the non-accepting
-sink (or is simply undefined), killing the run outright---independently
-of whether $q_2$ was marked accepting.  So an infinite accepting run can
-only survive by reading every later $a$ from $q_1$, which is why $q_2$
-never needs to carry acceptance information of its own.
-
-The states therefore carry a clean semantic reading:
+Why are $q_0$ and $q_1$ double-circled? Consider the words that
+never close an odd gap.
 \begin{itemize}[nosep]
-  \item $q_0$: before the first $a$, or words with no $a$ at all.
-  \item $q_1$: even number of $b/c$ symbols since the last $a$ (including zero).
-  \item $q_2$: odd number of $b/c$ symbols since the last $a$.
+  \item With no $a$ at all, the run stays in $q_0$ forever.
+  \item With infinitely many $a$'s, every $a$ takes the run to $q_1$.
+  \item With a last $a$, the remaining $b$'s and $c$'s make the run
+        alternate between $q_1$ and $q_2$ forever, as in the display.
+        The gap after the last $a$ never closes, so its changing
+        parity never violates the rule.
 \end{itemize}
+In each case the run visits a double-circled state infinitely often.
+Every word that does close an odd gap loses its run at the offending
+$a$.
+
 \end{example}
 
 \aside{This automaton is deterministic: from each state, each symbol leads to
@@ -599,9 +590,17 @@ The complement $\overline{L_1} = \Sigma^\omega \setminus L_1$ is the language in
 {\small\itshape Complement automaton $\bar{\mathcal{A}}_1$ recognising $\Sigma^\omega\setminus L_1$: $a$ occurs only finitely often.  The nondeterministic transition from $q$ to $f$ guesses the beginning of an $a$-free suffix.}
 \end{center}
 
-\aside{Complementing a B\"uchi automaton is not generally achieved by exchanging accepting and non-accepting states: for a deterministic B\"uchi automaton, that exchange yields a co-B\"uchi condition.  The present complement has a simple B\"uchi automaton because nondeterminism can guess the beginning of the suffix with no further $a$'s.  The general complementation construction is developed in \cref{ch:omega-complementation}.}
+Try $aba\,b^\omega$. One branch moves to $f$ on the first $b$
+and gets stuck on the next $a$. Another branch stays in $q$
+through that $a$, moves to $f$ on the next $b$, and then stays
+there forever. This second branch accepts the word.
 
-Finally, note the $\omega$-language $L_2\subseteq\Sigma^\omega$ already encountered in \cref{ex:buchi-parity-thomas}: in every word of $L_2$, between any two consecutive occurrences of $a$ there is an even number of $b$'s and $c$'s.  The automaton from \cref{fig:buchi-parity} recognises $L_2$; in Thomas's book it appears as the third concrete example illustrating how B\"uchi automata capture purely qualitative, infinitary conditions.
+Swapping the double circles in $\mathcal{A}_1$ would still
+accept $(ab)^\omega$, since its run visits both states infinitely
+often. In the complement automaton above, a branch that commits
+to the guess has to survive every remaining symbol.
+\Cref{ch:omega-complementation} develops the general construction.
+
 \end{example}
 
 
@@ -610,35 +609,21 @@ Finally, note the $\omega$-language $L_2\subseteq\Sigma^\omega$ already encounte
 \label{sec:omega-closure-expressions}
 % ============================================================
 
-The examples above show how to design individual automata.  For
-verification, however, we also need to combine specifications.  If one
-automaton describes ``the editor saves infinitely often'' and another
-describes ``the interface refreshes infinitely often'', then model
-checking will ask about their conjunction, disjunction, or about a finite
-initialisation phase followed by an infinite behaviour.  Closure
-properties tell us that these combinations stay inside the same automata
-model.
+Suppose one automaton checks that saves keep occurring and another
+checks that the interface keeps refreshing. To check both on the same
+input, run the two automata side by side. A save and a refresh could
+occur on alternating steps. If the component automata mark those
+events, their accepting states are never visited simultaneously.
+The construction for intersection will need to remember which
+component we are waiting for.
 
-Two closure operations are particularly important for verification:
-\emph{complementation} and \emph{intersection}.  Recall the
-reduction from \cref{ch:regular-decision}: the model checking question
-``does every behaviour of the system satisfy the property?'' is equivalent
-to asking whether $L_1 \cap \overline{L_2} = \emptyset$, where $L_1$
-describes the system and $L_2$ describes the property.  This reduction
-works whenever the language class is closed under complementation and
-intersection, because then both operands stay in the class and we are
-left with an emptiness question---which we already know how to solve.
-Complementation for $\omega$-regular languages is more delicate than in
-the finite case and is treated separately in
-\cref{ch:omega-complementation}; intersection, however, follows directly
-from the constructions below.
-
-In the finite-word theory the regular languages were closed under union,
-intersection, complementation, concatenation, and Kleene star, each
-established by an explicit construction on automata.  A natural question
-is how many of these operations still make sense---and still keep us
-inside the class---once the words are infinite.  The next theorem
-collects the ones that do.
+Closure also matters when we look for counterexamples. If $L_1$
+describes the system and $L_2$ describes the permitted behaviours,
+ask whether there is a word in $L_1\cap\overline{L_2}$. Such a word is
+a system execution that violates the property. If the intersection
+is empty, the system satisfies the property. This section builds the
+intersection automaton. \Cref{ch:omega-complementation} handles the
+complement.
 
 \Needspace{18\baselineskip}
 \begin{theorem}[Basic closure properties]
@@ -803,6 +788,11 @@ visits an accepting state infinitely often exactly when infinitely many
 prefixes of its input belong to $W$.  Thus its language is
 $\overrightarrow{W}$.
 \end{proof}
+
+The editor gives us an expression already. Read one \texttt{open},
+then keep choosing finite blocks ending in \texttt{save}. To describe
+other behaviours, we can change the allowed prefixes or the allowed
+blocks, or offer several pairs of choices.
 
 \begin{definition}[$\omega$-regular expression]
 \label{def:omega-regular-expression}
@@ -1050,9 +1040,14 @@ If an accepting state $f$ is reachable and lies on a cycle, follow the
 path to $f$ once and then repeat the cycle forever.  This produces an
 infinite run that visits $f$ infinitely often.
 
-Conversely, any accepting run visits some accepting state $f$ infinitely
-many times.  Between two visits to $f$ there is a non-empty finite path
-from $f$ back to $f$, hence a cycle reachable from $q_0$.
+For the other direction, start with any accepting run. Pick an
+accepting state $f$ that occurs infinitely often, and circle its
+first two occurrences in the run. The part before the first circle
+reaches $f$. The part between the circles uses at least one edge
+and brings us back to $f$. We can repeat the latter part because
+each repetition starts at the same state. The path from $f$ back
+to $f$ also contains a directed cycle through $f$: remove any
+detours that repeat an intermediate state.
 
 This characterization gives a decision procedure on the finite transition
 graph.  First compute the states reachable from $q_0$, then compute its
