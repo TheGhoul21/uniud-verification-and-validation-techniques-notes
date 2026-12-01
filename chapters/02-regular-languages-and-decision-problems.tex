@@ -1667,7 +1667,11 @@ For a language $L\subseteq\Sigma^*$, its \textbf{Myhill--Nerode equivalence rela
 \]
 \end{definition}
 
-Read $x \sim_L y$ as a universal future-continuation test comparing two prefixes $x$ and $y$: for every candidate suffix $z \in \Sigma^*$, extending both prefixes by $z$ must yield the same membership verdict in $L$. Notice that taking the empty suffix $z = \varepsilon$ already forces $x \in L \iff y \in L$, so equivalent prefixes must agree on immediate acceptance before any further input arrives; quantifying over all $z \in \Sigma^*$ ensures they continue to agree after every future extension. Operationally, this gives a sharp separation criterion: to prove $x \not\sim_L y$, it suffices to exhibit \emph{one distinguishing witness suffix} $z \in \Sigma^*$ such that one of $xz, yz$ belongs to $L$ and the other does not. Returning to \cref{ex:myhill-nerode-preview} (words over $\{a,b\}$ ending in~$a$), we have $aa \sim_L ba$ because every suffix $z$ leaves $aaz$ and $baz$ with the same last symbol, whereas $b \not\sim_L ba$ is witnessed immediately by $z = \varepsilon$ ($b\varepsilon \notin L$ while $ba\varepsilon \in L$).
+Read $x \sim_L y$ as a universal future-continuation test comparing two prefixes $x$ and $y$: for every candidate suffix $z \in \Sigma^*$, extending both prefixes by $z$ must yield the same membership verdict in $L$. Equivalently, assign to each prefix $x$ its \textbf{continuation profile} (or left quotient)
+\[
+  \Phi_L(x) = x^{-1}L = \{z \in \Sigma^* \mid xz \in L\},
+\]
+viewed as an infinite $\{0,1\}$-vector indexed by all suffixes $z\in\Sigma^*$; then $x \sim_L y \iff \Phi_L(x) = \Phi_L(y)$. Notice that taking the empty suffix $z = \varepsilon$ already forces $x \in L \iff y \in L$, so equivalent prefixes must agree on immediate acceptance before any further input arrives; quantifying over all $z \in \Sigma^*$ ensures they continue to agree after every future extension. Operationally, this gives a sharp separation criterion: to prove $x \not\sim_L y$, it suffices to exhibit \emph{one distinguishing witness suffix} $z \in \Sigma^*$ such that one of $xz, yz$ belongs to $L$ and the other does not. Returning to \cref{ex:myhill-nerode-preview} (words over $\{a,b\}$ ending in~$a$), we have $aa \sim_L ba$ because every suffix $z$ leaves $aaz$ and $baz$ with the same last symbol, whereas $b \not\sim_L ba$ is witnessed immediately by $z = \varepsilon$ ($b\varepsilon \notin L$ while $ba\varepsilon \in L$).
 
 What makes $\sim_L$ special among all partitions satisfying \cref{def:right-invariant-equivalence}? Suppose $\sim$ is \emph{any} right-invariant equivalence relation compatible with $L$. Whenever $x \sim y$, right-invariance forces $xz \sim yz$ for every suffix $z \in \Sigma^*$, and compatibility with $L$ forces $xz \in L \iff yz \in L$, which means $x \sim_L y$. Thus every $\sim$-class sits entirely inside a single $\sim_L$-class: any right-invariant partition compatible with $L$ can make extra, redundant splits within the $\sim_L$-classes (such as tracking $a$-counts modulo~$4$ rather than modulo~$2$), but can never merge two distinct $\sim_L$-classes. As we will verify formally in \cref{lem:myhill-nerode-right-invariant}, $\sim_L$ itself is an equivalence relation, right-invariant, and compatible with $L$. It is therefore the \emph{coarsest} (most relaxed, fewest-class) right-invariant equivalence compatible with $L$---the grouping that keeps only the prefix distinctions that $L$ genuinely observes through future continuations.
 
@@ -1730,6 +1734,104 @@ future computations identical: $\widehat{\delta}(q_0,xz) = \widehat{\delta}(\wid
 It has finite index because the equivalence classes partition the set
 of finite words according to the finite number of states reached. Finally, it is compatible with $L(\mathcal{A})$ because words in the same class reach the same state, so they are either both accepted or both rejected.
 \end{proof}
+
+\paragraph{A matrix-and-vector lens on $\sim_{\mathcal{A}}$ and congruences.}
+Another way to see why $\sim_{\mathcal{A}}$ is right-invariant---yet not necessarily two-sided---is to encode the action of each word $u\in\Sigma^*$ as a $|Q|\times|Q|$ Boolean \textbf{transition matrix} $T(u)$ over $\{0,1\}$, with
+\[
+  T(u)_{p,q} =
+  \begin{cases}
+    1 & \text{if } \widehat{\delta}(p,u) = q,\\
+    0 & \text{otherwise.}
+  \end{cases}
+\]
+Because running $uv$ from $p$ first runs $u$ to some intermediate state $r$ and then $v$ from $r$, the matrix of a concatenation is simply the Boolean matrix product $T(uv) = T(u)\,T(v)$.  Notice what $\sim_{\mathcal{A}}$ actually compares: instead of keeping the whole matrix $T(u)$, it only keeps the \emph{single row} corresponding to the initial state $q_0$, namely the one-hot row vector $v(u) = e_{q_0}\,T(u)$ whose unique $1$ sits at column $\widehat{\delta}(q_0,u)$.  Appending a suffix $z$ on the right multiplies on the right:
+\[
+  v(uz) = e_{q_0}\,T(u)\,T(z) = v(u)\,T(z),
+\]
+so $v(u)=v(v)$ immediately implies $v(uz)=v(vz)$ (right-invariance).  By contrast, prepending a prefix $w$ on the left replaces $e_{q_0}$ by $e_{q_0}\,T(w)$, shifting to a potentially different starting state $p$; since $v(u)$ forgot what $u$ does from states $p\neq q_0$, $\sim_{\mathcal{A}}$ need not be left-invariant.  If instead we declare two words equivalent when their \emph{entire} transition matrices coincide ($T(u)=T(v)$), then $T(uv)=T(u)\,T(v)$ immediately gives a two-sided \textbf{congruence} ($u\equiv v$ and $u'\equiv v'\implies uu'\equiv vv'$) of finite index at most $|Q|^{|Q|}$---the finite-word precursor of the $\{0,1,2\}$-valued transition matrices we will use for B\"uchi automata in Chapter~4 (\cref{fig:vector-vs-matrix-profiles}).
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  panel/.style={rounded corners=5pt, thick},
+  lbl/.style={font=\small\sffamily\bfseries},
+  mat/.style={font=\small}
+]
+  % Left panel: Row vector v(u) = e_{q_0} T(u)
+  \draw[panel, draw=vvteal!55, fill=vvteal!4] (-6.3,-1.85) rectangle (-0.25,1.85);
+  \node[lbl, text=vvteal!80!black] at (-3.275,1.45) {Right-invariant: $\sim_{\mathcal{A}}$};
+  \node[font=\scriptsize, text=graphite] at (-3.275,1.02) {Tracks only the $q_0$-row $v(u) = e_{q_0}T(u)$};
+  \node[mat] at (-3.275,0.20) {$v(u) = \begin{bmatrix} 1 & 0 \end{bmatrix}$ \quad ($\widehat{\delta}(q_0,u)=e$)};
+  \node[font=\scriptsize, text=vvteal!75!black] at (-3.275,-0.55) {Append $+z$ on right: $v(uz) = v(u)\,T(z)$ \checkmark};
+  \node[font=\scriptsize, text=tomato!80!black] at (-3.275,-1.08) {Prepend $w+$ on left: needs $T(u)$, not just $v(u)$ $\times$};
+  \node[font=\scriptsize, text=graphite!85] at (-3.275,-1.52) {Index $\le |Q|$ (2 classes for parity DFA)};
+
+  % Right panel: Full matrix T(u)
+  \draw[panel, draw=brightsky!65, fill=brightsky!4] (0.25,-1.85) rectangle (6.3,1.85);
+  \node[lbl, text=brightsky!75!black] at (3.275,1.45) {Two-sided congruence: $T(u)=T(v)$};
+  \node[font=\scriptsize, text=graphite] at (3.275,1.02) {Tracks all pairs $(p,q)$ in $T(u)\in\{0,1\}^{|Q|\times|Q|}$};
+  \node[mat] at (3.275,0.18) {$T(a) = \begin{bmatrix} 0 & 1 \\ 1 & 0 \end{bmatrix}$,\quad $T(b) = \begin{bmatrix} 1 & 0 \\ 0 & 1 \end{bmatrix}$};
+  \node[font=\scriptsize, text=brightsky!80!black] at (3.275,-0.62) {Concatenation: $T(uv) = T(u)\,T(v)$ \checkmark};
+  \node[font=\scriptsize, text=graphite!85] at (3.275,-1.10) {Both left and right contexts preserved};
+  \node[font=\scriptsize, text=graphite!85] at (3.275,-1.52) {Finite-word analogue of $M(u)$ in Ch.~4};
+\end{tikzpicture}
+\caption{For the two-state parity DFA ($Q=\{e,o\}$), $\sim_{\mathcal{A}}$ summarizes a word by a single state-vector $v(u)$ starting from $q_0=e$, which suffices for right-invariance. Retaining the full transition matrix $T(u)$ yields a two-sided congruence under matrix multiplication.}
+\label{fig:vector-vs-matrix-profiles}
+\end{figure}
+
+\paragraph{Flipping the perspective: from words to state-pair languages.}
+We can also read the exact same relationship in reverse. Instead of fixing a word $u$ and asking which states it connects, fix a state (or pair of states) and ask: \emph{which words $u\in\Sigma^*$ can realize that transition?}
+\begin{itemize}[nosep]
+  \item For $\sim_{\mathcal{A}}$, fix the initial state $q_0$ and vary the target state $q\in Q$. Each state $q$ collects its \textbf{reaching language} $L_q = \{u\in\Sigma^* \mid \widehat{\delta}(q_0,u)=q\}$. Because $\mathcal{A}$ is deterministic, the sets $\{L_q\}_{q\in Q}$ are pairwise disjoint and partition $\Sigma^*$---so the classes of $\sim_{\mathcal{A}}$ are literally the languages $L_q$.
+  \item For the two-sided congruence $T(u)=T(v)$, fix any pair $(p,q)\in Q\times Q$ and consider its \textbf{path language} $W_{p,q} = \{u\in\Sigma^* \mid \widehat{\delta}(p,u)=q\}$. Every pair $(p,q)$ splits $\Sigma^*$ into $W_{p,q}$ and $\overline{W_{p,q}}$, and each congruence class is a single cell (atom) in the Venn diagram obtained by intersecting these regions across all pairs $(p,q)$ (\cref{fig:dual-reaching-languages}).
+\end{itemize}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  panel/.style={rounded corners=5pt, thick},
+  lbl/.style={font=\small\sffamily\bfseries},
+  sublbl/.style={font=\scriptsize, text=graphite}
+]
+  % Left panel: Flipped view of ~_A (disjoint L_q buckets)
+  \draw[panel, draw=vvteal!55, fill=vvteal!4] (-6.3,-2.0) rectangle (-0.25,2.0);
+  \node[lbl, text=vvteal!80!black] at (-3.275,1.62) {Flipped $\sim_{\mathcal{A}}$: disjoint $L_q$};
+  \node[sublbl] at (-3.275,1.22) {Fix $(q_0, q)$ $\mapsto$ words reaching $q$};
+
+  \draw[thick, draw=vvteal!75!black, fill=vvteal!12, rounded corners=4pt] (-5.85,-1.15) rectangle (-3.35,0.85);
+  \node[font=\scriptsize\sffamily\bfseries, text=vvteal!80!black] at (-4.6,0.52) {$L_e$ (even $a$'s)};
+  \node[font=\small] at (-4.6,-0.10) {$\varepsilon,\; b,\; aa,\; aba$};
+  \node[font=\scriptsize, text=graphite!80] at (-4.6,-0.75) {row $v(u)=[1\;0]$};
+
+  \draw[thick, draw=brightsky!80!black, fill=brightsky!12, rounded corners=4pt] (-3.10,-1.15) rectangle (-0.60,0.85);
+  \node[font=\scriptsize\sffamily\bfseries, text=brightsky!75!black] at (-1.85,0.52) {$L_o$ (odd $a$'s)};
+  \node[font=\small] at (-1.85,-0.10) {$a,\; ab,\; ba,\; aaa$};
+  \node[font=\scriptsize, text=graphite!80] at (-1.85,-0.75) {row $v(u)=[0\;1]$};
+
+  \node[sublbl] at (-3.275,-1.62) {Partition of $\Sigma^*$ into disjoint state languages};
+
+  % Right panel: Flipped view of congruence T(u)=T(v) (Venn atoms of W_{p,q})
+  \draw[panel, draw=brightsky!65, fill=brightsky!4] (0.25,-2.0) rectangle (6.3,2.0);
+  \node[lbl, text=brightsky!75!black] at (3.275,1.62) {Flipped congruence: Venn atoms};
+  \node[sublbl] at (3.275,1.22) {Fix $(p,q)$ $\mapsto$ path language $W_{p,q}$};
+
+  \draw[thick, draw=graphite!60, fill=white, rounded corners=4pt] (0.75,-1.15) rectangle (5.80,0.90);
+  \node[font=\scriptsize, text=graphite!80] at (5.38,0.68) {$\Sigma^*$};
+
+  \draw[thick, draw=vvteal!80!black, fill=vvteal!15, fill opacity=0.7] (2.55,-0.15) ellipse (1.35cm and 0.78cm);
+  \draw[thick, draw=vvorange!85!black, fill=vvorange!15, fill opacity=0.7] (4.00,-0.15) ellipse (1.35cm and 0.78cm);
+
+  \node[font=\scriptsize\sffamily\bfseries, text=vvteal!80!black] at (1.72,0.32) {$W_{p,q}$};
+  \node[font=\scriptsize\sffamily\bfseries, text=vvorange!80!black] at (4.85,0.32) {$W_{r,s}$};
+  \node[font=\scriptsize, text=graphite!90] at (3.275,-0.15) {$W_{p,q}\cap W_{r,s}$};
+  \node[font=\scriptsize, text=graphite!80] at (1.85,-0.32) {$u$};
+  \node[font=\scriptsize, text=graphite!80] at (4.70,-0.32) {$w$};
+
+  \node[sublbl] at (3.275,-1.62) {Each Venn cell = one matrix $T(u)$};
+\end{tikzpicture}
+\caption{The dual (flipped) view of automaton relations. Fixing the target state $q$ turns $\sim_{\mathcal{A}}$ into a partition of $\Sigma^*$ into disjoint reaching languages $L_q$ (left). Fixing arbitrary state pairs $(p,q)$ yields path languages $W_{p,q}$ whose Venn-diagram intersections are the congruence classes of $T(u)=T(v)$ (right).}
+\label{fig:dual-reaching-languages}
+\end{figure}
 
 That settles how any existing DFA induces a finite-index right-invariant relation compatible with its language. Next, we verify the dual, automaton-free side: starting from an arbitrary language $L\subseteq\Sigma^*$ (whether regular or not), the canonical relation $\sim_L$ always satisfies those same three structural properties.
 
@@ -1847,35 +1949,97 @@ or back within $C$ for another suffix $z'$). This is precisely what
 allows an automaton to store a single state for both prefixes---after
 the append, both computations still represent the same future behaviour.
 
-With \cref{prop:automaton-relation-properties,lem:myhill-nerode-right-invariant} established, we are ready to prove \cref{thm:myhill-nerode} by tracing the three-implication cycle $(1)\implies(2)\implies(3)\implies(1)$.
+With \cref{prop:automaton-relation-properties,lem:myhill-nerode-right-invariant} established, we have all the ingredients for \cref{thm:myhill-nerode}.  The proof is a cycle: $(1)\implies(2)$ turns a DFA into a finite classification, $(2)\implies(3)$ shows that \emph{any} such classification can only be finer than $\sim_L$, and $(3)\implies(1)$ turns the classes of $\sim_L$ back into a DFA.  The middle step needs one new word, which we introduce through a picture.
+
+\begin{definition}[Refinement]
+\label{def:refinement}
+Let $\sim$ and $\approx$ be two equivalence relations on $\Sigma^*$.  We say that $\sim$ \textbf{refines} $\approx$ if for all $x,y\in\Sigma^*$,
+\[
+  x\sim y \quad\Longrightarrow\quad x\approx y.
+\]
+\end{definition}
+
+How to read it: every class of $\sim$ is contained in a single class of $\approx$, so each class of $\approx$ is a union of classes of $\sim$.  Consequently, $\approx$ has at most as many classes as $\sim$.  Refinement is the formal version of ``the grid of $\sim$ is finer than the grid of $\approx$''; see \cref{fig:refinement-grid}.
+
+\aside{In the lecture, refinement was drawn on the blackboard as two grids: the grid of $\sim$ and, with double lines, the coarser grid of $\sim_L$.}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  pt/.style={font=\small, inner sep=1.5pt},
+  cell/.style={font=\scriptsize, text=graphite!70},
+]
+  \fill[vvteal!8] (0,0) rectangle (2,3);
+  \fill[brightsky!10] (2,1.5) rectangle (6,3);
+  \fill[vvorange!10] (2,0) rectangle (6,1.5);
+  \draw[gray!60, thin] (4,0) -- (4,3);
+  \draw[gray!60, thin] (0,1.5) -- (2,1.5);
+  \draw[graphite, very thick] (0,0) rectangle (6,3);
+  \draw[graphite, very thick] (2,0) -- (2,3);
+  \draw[graphite, very thick] (2,1.5) -- (6,1.5);
+  \node[cell] at (1.0,2.75) {class of $\sim_L$};
+  \node[cell] at (4.0,2.75) {class of $\sim_L$};
+  \node[cell] at (4.0,0.25) {class of $\sim_L$};
+  \node[pt] (x) at (0.7,2.1) {$x$};
+  \node[pt] (y) at (1.3,2.2) {$y$};
+  \node[pt] (u) at (3.0,2.1) {$u$};
+  \node[pt] (v) at (5.0,2.1) {$v$};
+  \node[pt] (w) at (3.0,0.75) {$w$};
+  \node[font=\scriptsize, anchor=west] at (6.2,2.3) {$x\sim y$ and $x\sim_L y$};
+  \node[font=\scriptsize, anchor=west] at (6.2,1.9) {$u\not\sim v$ but $u\sim_L v$};
+  \node[font=\scriptsize, anchor=west] at (6.2,1.5) {$u\not\sim_L w$};
+\end{tikzpicture}
+\caption{The thin lines are the grid of $\sim$ and the thick lines are the coarser grid of $\sim_L$.  Words in the same thin cell ($x,y$) are always in the same thick cell.  Two different thin cells may share a thick cell ($u,v$): $\sim$ may make redundant distinctions.  What cannot happen is a thin cell crossing a thick line.}
+\label{fig:refinement-grid}
+\end{figure}
+
+We now walk around the cycle.  Throughout, the running example is $L_{\mathrm{even}}$, the words over $\{a,b\}$ with an even number of $a$'s (\cref{ex:predicate-versus-automaton}), recognized by the two-state parity DFA $\mathcal{A}$ with states $e$ (initial, accepting) and $o$.
 
 \begin{walkthrough}{Myhill--Nerode equivalence cycle}
-  \wtstep{(1) $\implies$ (2): Find a finite memory structure}{
-    Assume $L$ is regular, so it is recognized by some DFA $\mathcal{A}=(Q,\Sigma,\delta,q_0,F)$. By \cref{prop:automaton-relation-properties}, the automaton relation $\sim_{\mathcal{A}}$ is a right-invariant equivalence relation of finite index that is compatible with $L$. Thus $L$ is a union of some classes of $\sim_{\mathcal{A}}$.
+  \wtstep{(1) $\implies$ (2), setup: the DFA already provides the classification}{
+    Assume $L$ is regular, so $L=L(\mathcal{A})$ for a DFA $\mathcal{A}=(Q,\Sigma,\delta,q_0,F)$.  By \cref{prop:automaton-relation-properties}, $\sim_{\mathcal{A}}$ is an equivalence relation that is right-invariant and has finite index.  What is left for statement~(2) is to show that $L$ is a union of classes of $\sim_{\mathcal{A}}$.
   }{
-    Given the parity DFA for ``even number of $a$'s'', $\sim_{\mathcal{A}}$ cleanly partitions all words into just two classes based on which state they reach: the \emph{even} class and the \emph{odd} class.
+    Here $\sim_{\mathcal{A}}$ has two classes: $C_e$, the words with an even number of $a$'s (they reach $e$), and $C_o$, the words with an odd number (they reach $o$).
   }
 
-  \wtstep{(2) $\implies$ (3): Any valid grouping refines $\sim_L$}{
-    Assume there exists some right-invariant equivalence $\sim$ of finite index compatible with $L$. If $x \sim y$, then for any continuation $z$, $xz \sim yz$ by right-invariance. Because $\sim$ is compatible with $L$, $xz \sim yz$ implies $xz \in L \iff yz \in L$. But this is exactly the definition of $x \sim_L y$. 
-
-    Therefore, $x \sim y \implies x \sim_L y$. This means every $\sim$-class is contained in a single $\sim_L$-class. Therefore $\sim_L$ has no more classes than $\sim$, meaning $\sim_L$ also has finite index.
+  \wtstep{(1) $\implies$ (2), choosing the classes}{
+    Put a class $[x]_{\mathcal{A}}$ in the union exactly when it contains a word $x$ with $\widehat{\delta}(q_0,x)\in F$.  One witness is enough: every word of the class reaches the same state as $x$, so the whole class reaches a final state.  Hence $w\in L$ iff $\widehat{\delta}(q_0,w)\in F$ iff $[w]_{\mathcal{A}}$ is in the union, that is, $L$ is the union of these classes.
   }{
-    Because \emph{even} and \emph{odd} words have strictly different futures in the language, our initial even/odd grouping perfectly matched $\sim_L$. But even if we started with a clunkier relation (like grouping by modulo~$4$), it would still refine down to $\sim_L$.
+    The word $\varepsilon\in C_e$ reaches $e\in F$, so $C_e$ is chosen.  The word $a\in C_o$ reaches $o\notin F$, so $C_o$ is not.  The union is $C_e=L_{\mathrm{even}}$.
   }
 
-  \wtstep{(3) $\implies$ (1): Quotient automaton construction}{
-    Assume $\sim_L$ has finite index. We construct the \emph{quotient DFA}:
-    \[
-      A_L=(\Sigma^*/{\sim_L},\Sigma,\delta,[\varepsilon],F_L)
-    \]
-    where $\Sigma^*/{\sim_L}$ is the set of equivalence classes. We define:
-    \[
-      \delta([w],a)=[wa] \quad\text{and}\quad F_L=\{[w]\mid w\in L\}.
-    \]
-    By \cref{lem:myhill-nerode-right-invariant}, $\sim_L$ is right-invariant (so $\delta$ does not depend on the representative $w$) and compatible with $L$ (so $F_L$ is well-defined). By induction on $|w|$, $\widehat{\delta}([\varepsilon],w)=[w]$, hence $w\in L(A_L)\iff [w]\in F_L\iff w\in L$.
+  \wtstep{(2) $\implies$ (3), what must be shown}{
+    Let $\sim$ be \emph{any} right-invariant equivalence relation of finite index such that $L$ is a union of its classes.  In particular, each class of $\sim$ lies entirely inside $L$ or entirely outside $L$.  We claim that $\sim$ refines $\sim_L$ (\cref{def:refinement}).  This suffices: each class of $\sim_L$ is a union of classes of $\sim$, so $\sim_L$ has at most as many classes as $\sim$, which is finite.
   }{
-    Since $\sim_L$ has two classes, we build a 2-state quotient DFA starting at $[\varepsilon]$ (even), with $F_L=\{[\varepsilon]\}$. Reading $a$ moves between $[\varepsilon]$ and $[a]$ (odd), while $b$ loops in each class.
+    Take $\sim$ to be ``same number of $a$'s modulo $4$'': four classes, finite index, and $L_{\mathrm{even}}$ is the union of the classes of $0$ and $2$.  We want to see that it refines the parity relation $\sim_L$.
+  }
+
+  \wtstep{(2) $\implies$ (3), proving the refinement}{
+    Let $x\sim y$ and fix an arbitrary suffix $z$.  By right-invariance, $xz\sim yz$.  These two words lie in the same class of $\sim$, and that class is inside $L$ or outside $L$, so $xz\in L\iff yz\in L$.  Since $z$ was arbitrary, this is exactly $x\sim_L y$.
+  }{
+    $\varepsilon$ and $aaaa$ are both in the class of $0$ modulo $4$, and indeed they are $\sim_L$-equivalent.  But $a\not\sim aaa$ (counts $1$ and $3$) while $a\sim_L aaa$: the finer relation separates more, never less.
+  }
+
+  \wtstep{(3) $\implies$ (1), defining the DFA}{
+    Assume $\sim_L$ has finite index.  Define the \emph{quotient DFA} $A_L=(\Sigma^*/{\sim_L},\Sigma,\delta_L,[\varepsilon],F_L)$, where the states are the classes of $\sim_L$ (finitely many, by assumption), the initial state is the class of the empty word, and
+    \[
+      \delta_L([x],a)=[xa],\qquad F_L=\{[x]\mid x\in L\}.
+    \]
+    A state is a class, but we describe its moves through any word $x$ of the class.
+  }{
+    $\sim_L$ has two classes, $[\varepsilon]=C_e$ and $[a]=C_o$.  Then $\delta_L([\varepsilon],a)=[a]$, $\delta_L([a],a)=[aa]=[\varepsilon]$, both $b$-moves are loops, and $F_L=\{[\varepsilon]\}$.
+  }
+
+  \wtstep{(3) $\implies$ (1), the definition does not depend on the representative}{
+    Since $[x]$ has many members, we must check that the definition does not depend on which $x$ we pick.  For $\delta_L$: if $x\sim_L y$, then $xa\sim_L ya$ by right-invariance of $\sim_L$ (\cref{lem:myhill-nerode-right-invariant}), so $[xa]=[ya]$.  For $F_L$: if $x\sim_L y$ and $x\in L$, then $y\in L$, by compatibility with $L$ (the case $z=\varepsilon$ of the definition).
+  }{
+    $aa\sim_L\varepsilon$, and reading $a$ from either gives the same class: $[aaa]=[a]$.  Both $aa$ and $\varepsilon$ belong to $L_{\mathrm{even}}$, so they agree on being accepting.
+  }
+
+  \wtstep{(3) $\implies$ (1), the run lands on the class of the word}{
+    We show by induction on $|w|$ that $\widehat{\delta}_L([\varepsilon],w)=[w]$.  For $w=\varepsilon$ this is the choice of the initial state.  For $wa$, $\widehat{\delta}_L([\varepsilon],wa)=\delta_L(\widehat{\delta}_L([\varepsilon],w),a)=\delta_L([w],a)=[wa]$.  Therefore $w\in L(A_L)$ iff $[w]\in F_L$ iff $w\in L$, using compatibility again.  So $L(A_L)=L$ and $L$ is regular.
+  }{
+    The word $aab$ visits $[\varepsilon]\to[a]\to[\varepsilon]\to[\varepsilon]$, ending in $[aab]=[\varepsilon]$, which is accepting; indeed $aab$ has two $a$'s.
   }
 \end{walkthrough}
 
@@ -1898,6 +2062,114 @@ Moreover, if a DFA $\mathcal{A}$ recognizing $L$ achieves this exact minimum sta
 
 \paragraph{Settling non-regularity for abstract predicates.}
 The equivalence $(1)\iff(3)$ in \cref{thm:myhill-nerode} is equally decisive in the negative direction: to prove that a language $L$ admits \emph{no} finite-state recognizer, it suffices to exhibit an infinite family of prefixes that are pairwise separated by suffixes in $\Sigma^*$. Returning to the counting predicate $P_{=}(w)$ of \cref{ex:predicate-versus-automaton}---which defines $L_{=}=\{w\in\{a,b\}^*\mid |w|_a=|w|_b\}$---consider the infinite sequence of prefixes $x_n=a^n$ for $n\ge 0$. Whenever $m\neq n$, the suffix $z=b^m$ separates $x_m$ from $x_n$ because $a^m b^m \in L_{=}$ whereas $a^n b^m \notin L_{=}$. Thus the prefixes $a^0, a^1, a^2, \ldots$ lie in pairwise distinct $\sim_{L_{=}}$-classes, proving rigorously that $\sim_{L_{=}}$ has infinite index and that $L_{=}$ is not regular.
+
+In terms of continuation profiles $\Phi_L(x) = x^{-1}L$, we can visualize $\sim_L$ as an infinite Boolean table whose rows are prefixes $x$ and whose columns are suffixes $z$, with entry $1$ if $xz\in L$ and $0$ otherwise (\cref{fig:infinite-profile-table}). A language is regular precisely when this infinite table has only \emph{finitely many distinct rows}; for $L_{=}$, the subtable on prefixes $a^n$ and suffixes $b^m$ forms an infinite identity matrix, forcing infinitely many distinct rows. (In the same spirit, replacing right-contexts $z$ by two-sided contexts $(x,z)$ with $xuz\in L$ yields the canonical \emph{syntactic congruence} $\equiv_L$, which plays for two-sided congruences the same automaton-free role that $\sim_L$ plays for right-invariant equivalences.)
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  panel/.style={rounded corners=5pt, thick},
+  lbl/.style={font=\small\sffamily\bfseries},
+  hdr/.style={font=\scriptsize\ttfamily, text=graphite!85},
+  one/.style={font=\scriptsize\bfseries, text=vvteal!80!black},
+  zero/.style={font=\scriptsize, text=graphite!55}
+]
+  % Left panel: L_even (2 distinct rows)
+  \draw[panel, draw=vvteal!55, fill=vvteal!4] (-6.3,-2.05) rectangle (-0.25,1.85);
+  \node[lbl, text=vvteal!80!black] at (-3.275,1.45) {Finite index: $L_{\mathrm{even}}$};
+  \node[font=\scriptsize, text=graphite] at (-3.275,1.02) {Infinite table, only $2$ distinct rows};
+
+  % Table headers
+  \node[hdr] at (-5.4,0.45) {$x \backslash z$};
+  \node[hdr] at (-4.3,0.45) {$\varepsilon$};
+  \node[hdr] at (-3.4,0.45) {$a$};
+  \node[hdr] at (-2.5,0.45) {$b$};
+  \node[hdr] at (-1.6,0.45) {$aa$};
+  \node[hdr] at (-0.85,0.45) {$\cdots$};
+  \draw[graphite!40] (-5.75,0.25) -- (-0.55,0.25);
+
+  % Rows
+  \node[hdr] at (-5.4,-0.05) {$\varepsilon$};
+  \node[one] at (-4.3,-0.05) {1}; \node[zero] at (-3.4,-0.05) {0}; \node[one] at (-2.5,-0.05) {1}; \node[one] at (-1.6,-0.05) {1}; \node[zero] at (-0.85,-0.05) {$\cdots$};
+
+  \node[hdr] at (-5.4,-0.50) {$a$};
+  \node[zero] at (-4.3,-0.50) {0}; \node[one] at (-3.4,-0.50) {1}; \node[zero] at (-2.5,-0.50) {0}; \node[zero] at (-1.6,-0.50) {0}; \node[zero] at (-0.85,-0.50) {$\cdots$};
+
+  \node[hdr] at (-5.4,-0.95) {$aa$};
+  \node[one] at (-4.3,-0.95) {1}; \node[zero] at (-3.4,-0.95) {0}; \node[one] at (-2.5,-0.95) {1}; \node[one] at (-1.6,-0.95) {1}; \node[zero] at (-0.85,-0.95) {$\cdots$};
+
+  \node[hdr] at (-5.4,-1.40) {$aba$};
+  \node[one] at (-4.3,-1.40) {1}; \node[zero] at (-3.4,-1.40) {0}; \node[one] at (-2.5,-1.40) {1}; \node[one] at (-1.6,-1.40) {1}; \node[zero] at (-0.85,-1.40) {$\cdots$};
+
+  \node[font=\scriptsize, text=vvteal!80!black] at (-3.275,-1.78) {$\Phi_{L_{\mathrm{even}}}(\varepsilon)=\Phi_{L_{\mathrm{even}}}(aa)=\Phi_{L_{\mathrm{even}}}(aba)$};
+
+  % Right panel: L_= (infinite identity diagonal)
+  \draw[panel, draw=tomato!55, fill=tomato!4] (0.25,-2.05) rectangle (6.3,1.85);
+  \node[lbl, text=tomato!80!black] at (3.275,1.45) {Infinite index: $L_{=}$};
+  \node[font=\scriptsize, text=graphite] at (3.275,1.02) {Every prefix $a^n$ has a unique row};
+
+  \node[hdr] at (1.15,0.45) {$x \backslash z$};
+  \node[hdr] at (2.25,0.45) {$\varepsilon$};
+  \node[hdr] at (3.15,0.45) {$b$};
+  \node[hdr] at (4.05,0.45) {$b^2$};
+  \node[hdr] at (4.95,0.45) {$b^3$};
+  \node[hdr] at (5.70,0.45) {$\cdots$};
+  \draw[graphite!40] (0.80,0.25) -- (6.00,0.25);
+
+  \node[hdr] at (1.15,-0.05) {$\varepsilon$};
+  \node[one] at (2.25,-0.05) {1}; \node[zero] at (3.15,-0.05) {0}; \node[zero] at (4.05,-0.05) {0}; \node[zero] at (4.95,-0.05) {0}; \node[zero] at (5.70,-0.05) {$\cdots$};
+
+  \node[hdr] at (1.15,-0.50) {$a$};
+  \node[zero] at (2.25,-0.50) {0}; \node[one] at (3.15,-0.50) {1}; \node[zero] at (4.05,-0.50) {0}; \node[zero] at (4.95,-0.50) {0}; \node[zero] at (5.70,-0.50) {$\cdots$};
+
+  \node[hdr] at (1.15,-0.95) {$a^2$};
+  \node[zero] at (2.25,-0.95) {0}; \node[zero] at (3.15,-0.95) {0}; \node[one] at (4.05,-0.95) {1}; \node[zero] at (4.95,-0.95) {0}; \node[zero] at (5.70,-0.95) {$\cdots$};
+
+  \node[hdr] at (1.15,-1.40) {$a^3$};
+  \node[zero] at (2.25,-1.40) {0}; \node[zero] at (3.15,-1.40) {0}; \node[zero] at (4.05,-1.40) {0}; \node[one] at (4.95,-1.40) {1}; \node[zero] at (5.70,-1.40) {$\cdots$};
+
+  \node[font=\scriptsize, text=tomato!80!black] at (3.275,-1.78) {Infinite diagonal $\implies$ infinitely many classes};
+\end{tikzpicture}
+\caption{Viewing $\sim_L$ as a continuation table with entry $1$ when $xz\in L$ and $0$ when $xz\notin L$. Regularity means finitely many distinct rows (left: $L_{\mathrm{even}}$); non-regularity appears as an infinite family of distinct rows (right: $L_{=}$).}
+\label{fig:infinite-profile-table}
+\end{figure}
+
+We can flip this table by $90^\circ$ as well (\cref{fig:dual-row-vs-column}). Fixing a row $x$ gives the continuation set $x^{-1}L=\{z\mid xz\in L\}$ (``which suffixes complete $x$?''); fixing a column $z$ gives the \textbf{prefix bucket} $Lz^{-1}=\{x\mid xz\in L\}$ (``which prefixes are accepted by $z$?''). Two prefixes $x,y$ are $\sim_L$-equivalent precisely when they fall into the exact same collection of column buckets $Lz^{-1}$ across all $z\in\Sigma^*$.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  panel/.style={rounded corners=5pt, thick},
+  lbl/.style={font=\small\sffamily\bfseries},
+  sublbl/.style={font=\scriptsize, text=graphite}
+]
+  % Left: Row slice (fix x)
+  \draw[panel, draw=vvteal!55, fill=vvteal!4] (-6.3,-1.45) rectangle (-0.25,1.55);
+  \node[lbl, text=vvteal!80!black] at (-3.275,1.18) {Direct: fix row $x$};
+  \node[sublbl] at (-3.275,0.78) {Continuation profile $x^{-1}L$};
+
+  \draw[graphite!50, fill=white] (-5.3,-0.65) rectangle (-1.25,0.45);
+  \fill[vvteal!22] (-5.3,-0.18) rectangle (-1.25,0.06);
+  \draw[vvteal!80!black, thick] (-5.3,-0.18) rectangle (-1.25,0.06);
+  \node[font=\scriptsize, text=vvteal!80!black] at (-5.6, -0.06) {$x$};
+  \node[font=\scriptsize, text=graphite] at (-3.275, 0.27) {$z \in \Sigma^*$};
+  \node[sublbl] at (-3.275,-1.05) {$x \sim_L y \iff \text{row } x = \text{row } y$};
+
+  % Right: Column slice (fix z)
+  \draw[panel, draw=vvorange!65, fill=vvorange!4] (0.25,-1.45) rectangle (6.3,1.55);
+  \node[lbl, text=vvorange!80!black] at (3.275,1.18) {Flipped: fix column $z$};
+  \node[sublbl] at (3.275,0.78) {Prefix bucket $Lz^{-1} = \{x \mid xz \in L\}$};
+
+  \draw[graphite!50, fill=white] (1.25,-0.65) rectangle (5.3,0.45);
+  \fill[vvorange!22] (3.05,-0.65) rectangle (3.35,0.45);
+  \draw[vvorange!80!black, thick] (3.05,-0.65) rectangle (3.35,0.45);
+  \node[font=\scriptsize, text=vvorange!80!black] at (3.20, 0.60) {$z$};
+  \node[font=\scriptsize, text=graphite] at (1.58, -0.10) {$x$};
+  \node[sublbl] at (3.275,-1.05) {$x \sim_L y \iff x,y$ sit in the same $Lz^{-1}$'s};
+\end{tikzpicture}
+\caption{Row-versus-column duality for $\sim_L$: slicing the $(x,z)$-table horizontally fixes a prefix $x$ and compares continuation profiles $x^{-1}L$; slicing vertically fixes a suffix $z$ and compares membership in the prefix buckets $Lz^{-1}$.}
+\label{fig:dual-row-vs-column}
+\end{figure}
 
 \medskip\noindent
 In summary, the Myhill--Nerode theorem provides both a fundamental characterization and a constructive synthesis tool: it removes exactly those distinctions between past prefixes that no future continuation can observe. In other words, its equivalence classes represent the optimal, coarsest memory state that any recognizer must maintain, establishing that the quotient DFA $A_L$ is the unique minimal deterministic automaton for $L$ up to isomorphism.
