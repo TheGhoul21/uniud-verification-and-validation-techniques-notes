@@ -222,10 +222,17 @@ introduced later in this chapter has exactly this
 shape, with a much richer label set.
 
 A finite summary supports complementation only if it also determines
-language membership uniformly.  Saturation states precisely this
-additional requirement: once the class of a prefix and the class of all
-subsequent blocks are fixed, membership may no longer depend on the
-particular representatives chosen from those classes.
+language membership uniformly.  For instance, test $\equiv_{\mathrm{par}}$
+against the language $L\subseteq\{a,b\}^\omega$ of words containing
+infinitely many $a$'s: taking $U$ to be the even-length class and $V$
+the odd-length class, the product $UV^\omega$ contains both
+$\varepsilon\cdot a\cdot a\cdot a\cdots = a^\omega\in L$ and
+$\varepsilon\cdot b\cdot b\cdot b\cdots = b^\omega\notin L$, so the
+classes do not settle membership uniformly.  Saturation states precisely
+the additional requirement that rules out such mixed products: once the
+class of a prefix and the class of all subsequent blocks are fixed,
+membership may no longer depend on the particular representatives chosen
+from those classes.
 
 \begin{definition}[Saturation]
 \label{def:saturation}
@@ -246,7 +253,7 @@ is either entirely contained in $L$ or disjoint from $L$.
                   inner sep=7pt, align=left, font=\small},
   arr/.style={-Stealth, shorten >=2pt, shorten <=2pt, color=graphite!60,
               thin},
-  arrlbl/.style={font=\scriptsize\itshape, color=graphite!70, align=center},
+  arrlbl/.style={font=\scriptsize\itshape, color=black, align=center},
 ]
 
   % === Column 1: Saturated (inside L) ===
@@ -262,7 +269,7 @@ is either entirely contained in $L$ or disjoint from $L$.
     \filldraw[thick, fill=blue!12, draw=blue!50!black]
       (-0.3,-0.2) ellipse (1.1cm and 0.6cm)
       coordinate (uv1);
-    \node[font=\small] at (-0.3,-0.2) {$UV^\omega \subseteq L$};
+    \node[font=\small,text=black] at (-0.3,-0.2) {$UV^\omega \subseteq L$};
 
     % word box
     \node[wordbox] (box1) at (0, -3.2) {%
@@ -289,7 +296,7 @@ is either entirely contained in $L$ or disjoint from $L$.
     \filldraw[thick, fill=blue!12, draw=blue!50!black]
       (2.8,-0.2) ellipse (1.0cm and 0.55cm)
       coordinate (uv2);
-    \node[font=\small, align=center] at (2.8,-0.2)
+    \node[font=\small,text=black,align=center] at (2.8,-0.2)
       {$UV^\omega \cap L$\\[-1pt]$= \emptyset$};
 
     % word box
@@ -316,7 +323,7 @@ is either entirely contained in $L$ or disjoint from $L$.
               draw=orange!70!black]
       (-1.2,-0.2) ellipse (1.3cm and 0.7cm)
       coordinate (uv3);
-    \node[font=\small] at (-1.6,-0.2) {$UV^\omega$};
+    \node[font=\small,text=black] at (-1.6,-0.2) {$UV^\omega$};
 
     % red cross on the overlap zone
     \draw[tomato, ultra thick] (-0.7,-0.5) -- (0.0, 0.3);
@@ -522,6 +529,75 @@ $\approx_{\mathcal A}$-equivalent.  They can then replace one another between th
 same boundary states while preserving the accepting visits relevant to
 an infinite run.
 
+A compact way to record these answers is to assemble them into a single
+$|Q|\times|Q|$ \textbf{transition matrix} $M(u)$ over $\{0,1,2\}$, with
+rows indexed by starting states and columns by ending states:
+\[
+  M(u)_{p,q} =
+  \begin{cases}
+    0 & \text{if there is no path } p\tto{u}q \quad (u\notin W_{p,q}),\\
+    1 & \text{if } p\tto{u}q \text{ holds, but not } p\tto{u}_{F}q
+        \quad (u\in W_{p,q}\setminus W^F_{p,q}),\\
+    2 & \text{if } p\tto{u}_{F}q \text{ holds} \quad (u\in W^F_{p,q}).
+  \end{cases}
+\]
+An entry of $2$ records that \emph{at least one} $u$-labelled path from
+$p$ to $q$ visits $F$; in a nondeterministic automaton, other paths on
+the same word may still avoid $F$ (\cref{fig:profile-path-sets}).  For
+the empty word $\varepsilon$, only diagonal entries are nonzero, with
+$M(\varepsilon)_{p,p}=2$ if $p\in F$ and $M(\varepsilon)_{p,p}=1$
+otherwise.
+
+Thus two words are equivalent precisely when their matrices coincide:
+\[
+  u\approx_{\mathcal A}v
+  \quad\Longleftrightarrow\quad
+  M(u)=M(v).
+\]
+Each $\approx_{\mathcal A}$-class $U$ is therefore represented by a
+single matrix, which we denote by $M_U$.  In the proofs below, this
+lets us manipulate a class $U$ directly through $M_U$ without fixing a
+particular representative word.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  st/.style={circle,draw,minimum size=6mm,inner sep=1pt},
+  hit/.style={st,double,fill=teal!12},
+  arr/.style={-Stealth,thick},
+  hdr/.style={font=\small\bfseries,anchor=west}
+]
+  \node[hdr] at (0,1.55) {Paths on $ab$};
+  \node[st] (p) at (.3,0) {$p$};
+  \node[st] (r) at (1.85,.85) {$r$};
+  \node[hit] (f) at (1.85,-.85) {$f$};
+  \node[st] (q) at (3.4,0) {$q$};
+  \draw[arr] (p) -- node[above] {$a$} (r);
+  \draw[arr] (r) -- node[above] {$b$} (q);
+  \draw[arr,teal!65!black] (p) -- node[below] {$a$} (f);
+  \draw[arr,teal!65!black] (f) -- node[below] {$b$} (q);
+  \draw[arr,densely dashed] (p) -- node[above] {$b$} (q);
+
+  \node[hdr] at (4.25,1.55) {Path languages};
+  \draw[fill=blue!5] (5.7,0) ellipse (1.46cm and 1cm);
+  \node at (5.15,.59) {$W_{p,q}$};
+  \draw[fill=teal!12] (6.11,-.18) ellipse (.81cm and .54cm);
+  \node at (6.11,.02) {$W^F_{p,q}$};
+  \node at (6.11,-.37) {$ab$};
+  \node at (4.87,-.25) {$b$};
+  \node[hdr] at (7.55,1.55) {Entry $M(\cdot)_{p,q}$};
+  \node[font=\small,anchor=west] at (7.58,.65) {$a\ \mapsto\ 0$};
+  \node[font=\small,anchor=west] at (7.58,0) {$b\ \mapsto\ 1$};
+  \node[font=\small,anchor=west,text=teal!65!black] at (7.58,-.65) {$ab\ \mapsto\ 2$};
+\end{tikzpicture}
+\caption{Take $F=\{f\}$ in the graph on the left.  The two paths
+labelled $ab$ have the same endpoints; the one through $f$ puts $ab$
+in $W^F_{p,q}$ and gives $M(ab)_{p,q}=2$, even though another path
+avoids $f$.  The dashed arrow gives a path on $b$ that avoids $F$
+($M(b)_{p,q}=1$).  No path on $a$ alone reaches $q$ ($M(a)_{p,q}=0$).}
+\label{fig:profile-path-sets}
+\end{figure}
+
 \begin{lemma}[Properties of \texorpdfstring{$\approx_{\mathcal A}$}{≈𝒜}]
 \label{lem:approx-a-properties}
 For every B\"uchi automaton $\mathcal A$, the relation
@@ -531,40 +607,61 @@ $3^{n^2}$.
 \end{lemma}
 
 \begin{proof}
-\emph{Equivalence relation.}
-Every word $u$ determines two Boolean relations on $Q\times Q$: whether
-$p\tto{u}q$ holds and whether $p\tto{u}_{F}q$ holds.  The relation
-$u\approx_{\mathcal A}v$ is equality of these two tables.  It is therefore
-reflexive, symmetric, and transitive.
+\emph{Equivalence relation and finite index.}
+Since $u\approx_{\mathcal A}v$ is equality of matrices $M(u)=M(v)$, it
+is reflexive, symmetric, and transitive.  Each of the $n^2$ entries
+$M(u)_{p,q}$ records one of three mutually exclusive statuses ($0$: no
+path; $1$: path without $F$; $2$: path visiting $F$), so there are at
+most $3^{n^2}$ distinct matrices and hence at most $3^{n^2}$ equivalence
+classes.
 
 \emph{Congruence.}
-Suppose that $u\approx_{\mathcal A}v$ and
-$u'\approx_{\mathcal A}v'$.  A path labelled $uu'$ from $p$ to $q$
-exists exactly when there is some $r\in Q$ such that
-
+To compute the entry $(p,q)$ of $M(uv)$, try each intermediate state $r$
+as the boundary between $u$ and $v$.  Combine the two entries
+$M(u)_{p,r}$ and $M(v)_{r,q}$ by the rule
 \[
-  p\tto{u}r \quad\text{and}\quad r\tto{u'}q.
+  x\odot y =
+  \begin{cases}
+    0 & \text{if } x=0 \text{ or } y=0,\\
+    \max(x,y) & \text{otherwise.}
+  \end{cases}
+\]
+For example, $2\odot 0=0$ because the second path is missing,
+whereas $1\odot 2=2$ because the paths join at $r$ and the
+second can visit $F$.  Take the maximum over all possible
+boundary states:
+\[
+  M(uv)_{p,q}=\max_{r\in Q}\bigl(M(u)_{p,r}\odot M(v)_{r,q}\bigr).
 \]
 
-The same intermediate state $r$ witnesses a path labelled $vv'$, and
-the converse follows symmetrically.  Moreover, the $uu'$-path visits
-$F$ exactly when its $u$-part or its $u'$-part visits $F$.  The two
-equivalences in the definition preserve both alternatives, so the same
-accepting-visit fact holds for $vv'$.  Hence
-$uu'\approx_{\mathcal A}vv'$.
+\begin{center}
+\begin{tikzpicture}[
+  st/.style={circle,draw,minimum size=6mm,inner sep=1pt},
+  arr/.style={-Stealth,thick},
+  usable/.style={arr,teal!65!black}
+]
+  \node[st] (p) at (0,0) {$p$};
+  \node[st] (r) at (3,1) {$r$};
+  \node[st] (t) at (3,-1) {$t$};
+  \node[st] (q) at (6,0) {$q$};
+  \node[font=\small] at (1.5,1.65) {Read $u$};
+  \node[font=\small] at (4.5,1.65) {Read $v$};
+  \draw[arr] (p) -- node[above] {$2$} (r);
+  \draw[densely dotted,gray] (r) -- node[above,text=black,font=\small] {$0$ (no path)} (q);
+  \draw[usable] (p) -- node[below] {$1$} (t);
+  \draw[usable] (t) -- node[below] {$2$} (q);
+\end{tikzpicture}
+\end{center}
+The upper choice contributes $2\odot0=0$ because the two
+paths cannot be joined at $r$. The lower choice contributes
+$1\odot2=2$. With these two intermediate states, the maximum
+is $2$.
 
-\emph{Finite index.}
-Fix a word $u$ and a pair $(p,q)\in Q\times Q$.  There are only three
-possible statuses:
-\begin{enumerate}[nosep]
-  \item no path labelled $u$ goes from $p$ to $q$;
-  \item such a path exists, but none visits $F$;
-  \item such a path exists and one visits $F$.
-\end{enumerate}
-For $n^2$ ordered pairs, a word therefore determines one of at most
-$3^{n^2}$ tables.  Words with the same table are
-$\approx_{\mathcal A}$-equivalent, so the index is finite and bounded by
-$3^{n^2}$.
+
+Call this matrix product $M(u)\star M(v)$. Splitting a path at
+the boundary, or joining two paths at $r$, gives exactly this
+rule. Hence the matrix of the concatenation depends only on
+the two input matrices, which proves congruence.
 
 \emph{Saturation of $L(\mathcal A)$.}
 Let $U,V$ be $\approx_{\mathcal A}$-classes and suppose that
@@ -622,16 +719,18 @@ occur at a boundary state.
 Infinitely many of these finite segments visit $F$; otherwise the run
 itself would visit $F$ only finitely often.
 
-Now take an arbitrary
-$\beta=u'v'_1v'_2\cdots\in UV^\omega$, where $u'\in U$ and
-$v'_i\in V$ for $i\geq 1$.  Since
-$u\approx_{\mathcal A}u'$, there is a $u'$-labelled path from $q_0$
-to the same boundary state $s_1$.  For every $i\geq 1$, since
-$v_i\approx_{\mathcal A}v'_i$, there is likewise a $v'_i$-labelled path
-from $s_i$ to $s_{i+1}$.  Whenever the corresponding $v_i$-segment
-visits $F$, the $v'_i$-segment can be chosen to visit $F$ as well.
-Stitching these paths together gives a run on $\beta$ that visits $F$
-infinitely often.  Thus $\beta\in L(\mathcal A)$.
+Now take any $\beta=u'v'_1v'_2\cdots\in UV^\omega$ with
+$u'\in U$ and $v'_i\in V$. Keep the boundary states
+$q_0,s_1,s_2,\ldots$ from the original run. For $u'$, look up
+$(q_0,s_1)$ in $M_U$. For each $v'_i$, look up $(s_i,s_{i+1})$
+in the same matrix $M_V$. These entries are all nonzero, since
+the original run crossed each boundary. At every segment
+marked $F$ in the figure, the corresponding entry is $2$.
+We can therefore pick a path on $v'_i$ that visits $F$ at each
+of those marked segments. The paths join because each one
+ends at the state where the next begins. Infinitely many
+segments still visit $F$, so the resulting run on $\beta$
+is accepting.
 
 Since $\beta$ was arbitrary,
 $UV^\omega\subseteq L(\mathcal A)$.  Therefore
@@ -690,47 +789,54 @@ Every ``no path'' entry below relies on this.}
 \begin{example}[Two \texorpdfstring{$\approx_{\mathcal A}$}{≈𝒜}-classes on a small automaton]
 \label{ex:profile-table}
 Consider the B\"uchi automaton $\mathcal A$ of \cref{fig:profile-automaton}, with
-$F=\{s_1\}$.  We compare the summaries induced by
-$\approx_{\mathcal A}$ for two short words.  Row $p$, column $q$ of
-each grid records the status of the pair $(p,q)$: ``$-$'' for no path,
-plain $q$ for a path that reaches $q$ without visiting $F$, and $q^F$
-for a path that reaches $q$ while visiting $F$.
+$F=\{s_1\}$.  We compare the transition matrices $M(u)$ induced by
+$\approx_{\mathcal A}$ for two short words, with rows and columns
+ordered as $s_0,s_1,s_2$ ($0$ for no path, $1$ for a path avoiding $F$,
+and $2$ for a path visiting $F$):
 \[
+M(c) =
 \begin{array}{c|ccc}
-  u=c  & s_0 & s_1 & s_2 \\ \hline
-  s_0  & -   & -   & -   \\
-  s_1  & -   & -   & -   \\
-  s_2  & -   & -   & s_2 \\
+      & s_0 & s_1 & s_2 \\ \hline
+  s_0 & 0   & 0   & 0   \\
+  s_1 & 0   & 0   & 0   \\
+  s_2 & 0   & 0   & 1   \\
 \end{array}
 \qquad\qquad
+M(ab) =
 \begin{array}{c|ccc}
-  u=ab & s_0 & s_1 & s_2   \\ \hline
-  s_0  & -   & -   & s_2^F \\
-  s_1  & -   & -   & -     \\
-  s_2  & -   & -   & s_2^F \\
+      & s_0 & s_1 & s_2 \\ \hline
+  s_0 & 0   & 0   & 2   \\
+  s_1 & 0   & 0   & 0   \\
+  s_2 & 0   & 0   & 2   \\
 \end{array}
 \]
 
-For $u=c$, the only non-trivial entry is
-$s_2\tto{c}s_2$, and it does \emph{not} visit $F$ (the path
-stays in $s_2\notin F$).  Every other pair $(p,q)$ has no $c$-labelled
-path --- in particular $s_0$ and $s_1$ have no outgoing $c$-transition
-at all, so their entire rows are empty.
+For $u=c$, the only nonzero entry is $M(c)_{s_2,s_2}=1$: we have
+$s_2\tto{c}s_2$, and the path stays in $s_2\notin F$.  Every other pair
+$(p,q)$ has no $c$-labelled path --- in particular $s_0$ and $s_1$ have
+no outgoing $c$-transition at all, so their entire rows are $0$.
 
 For $u=ab$, we have $s_0\tto{ab}_{F}s_2$ along the path
 $s_0\tto{a}s_1\tto{b}s_2$, which visits $s_1\in F$, and
 $s_2\tto{ab}_{F}s_2$ along the path
-$s_2\tto{a}s_1\tto{b}s_2$, which also visits $s_1$.  No
-other pair has an $ab$-labelled path: in particular $s_1$ has no
-outgoing $a$-transition, so $s_1\tto{ab}q$ never holds and row $s_1$ is
-empty.
+$s_2\tto{a}s_1\tto{b}s_2$, which also visits $s_1$.  Both give entry $2$.
+No other pair has an $ab$-labelled path: in particular $s_1$ has no
+outgoing $a$-transition, so row $s_1$ is all $0$.
 
-The two grids above are literally the compared summaries: the table for
-$c$ has a single non-$F$ entry at $(s_2,s_2)$, while the table for $ab$
-has two $F$-entries, at $(s_0,s_2)$ and $(s_2,s_2)$ --- different
-entries at the very same position, so $c\not\approx_{\mathcal A}ab$.
-This grid is the kind of finite summary that $\approx_{\mathcal A}$
-attaches to every finite word.
+Since $M(c)\neq M(ab)$ --- they already disagree at $(s_2,s_2)$, where
+$1\neq 2$ --- we have $c\not\approx_{\mathcal A}ab$.  The product rule
+$M(uv)=M(u)\star M(v)$ also lets us compose blocks directly: in
+$M(abc)=M(ab)\star M(c)$, the only nonzero intermediate state is
+$r=s_2$, giving
+\[
+  M(abc)_{s_0,s_2}=2\odot 1=2,
+  \qquad
+  M(abc)_{s_2,s_2}=2\odot 1=2,
+\]
+and $0$ elsewhere.  Thus $M(abc)=M(ab)$, so $abc\approx_{\mathcal A}ab$
+(and repeating the same product shows $abc^k\approx_{\mathcal A}ab$ for
+every $k\ge 0$).  Similarly, $M(ab)\star M(ab)=M(ab)$, which means the
+class of $ab$ is idempotent under concatenation.
 \end{example}
 
 \begin{formaldetails}[Replacement principle]
@@ -797,12 +903,15 @@ To use this fact for complementation, however, we must first know that
 these class products cover every $\omega$-word.
 
 For the congruence $\approx_{\mathcal A}$ used in this chapter, an
-equivalence class is best read as a \emph{finite behavioural profile}.
-The profile of a finite block records how the block can move
-$\mathcal A$ between states and whether an accepting state can be
-visited along the way.  Thus a class $V$ is not one particular word:
-it collects all finite blocks that have the same observable effect on
-the automaton.
+equivalence class is best read as a \emph{finite behavioural profile},
+encoded concretely by its transition matrix.  The profile of a finite
+block records how the block can move $\mathcal A$ between states and
+whether an accepting state can be visited along the way.  Thus a class
+$V$ is not one particular word: it collects all finite blocks sharing
+the same matrix $M_V$.  When the decomposition lemma below gives
+$V\cdot V\subseteq V$, it says in matrix terms that $M_V\star M_V=M_V$:
+joining two blocks of profile $M_V$ produces a block with the same
+profile.
 
 This is the important difference between $uv^\omega$ and
 $UV^\omega$.  The word $uv^\omega=uvvv\cdots$ repeats one fixed block
@@ -1763,6 +1872,8 @@ successor (S1S), is the subject of \cref{ch:s1s-buchi}.}
   $UV^\omega$ & class product: a word from $U$ followed by $\omega$-many from $V$ \\
   $p \tto{u} q$ & there is a path from $p$ to $q$ labelled $u$ \\
   $p \tto{u}_{F} q$ & such a path exists and visits an accepting state \\
+  $M(u), M_U$ & $\{0,1,2\}$-valued transition matrix of a word $u$ or class $U$ \\
+  $\star$ & product of transition matrices ($M(uv)=M(u)\star M(v)$) \\
   $3^{n^2}$ & upper bound on the number of $\approx_{\mathcal A}$-classes ($n=|Q|$) \\
   $\overline{L}$ & complement $\Sigma^\omega\setminus L$ \\
 \end{tabular}
