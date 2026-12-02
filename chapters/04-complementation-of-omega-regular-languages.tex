@@ -961,15 +961,12 @@ To use this fact for complementation, however, we must first know that
 these class products cover every $\omega$-word.
 
 For the congruence $\approx_{\mathcal A}$ used in this chapter, an
-equivalence class is best read as a \emph{finite behavioural profile},
-encoded concretely by its transition matrix.  The profile of a finite
-block records how the block can move $\mathcal A$ between states and
-whether an accepting state can be visited along the way.  Thus a class
-$V$ is not one particular word: it collects all finite blocks sharing
-the same matrix $M_V$.  When the decomposition lemma below gives
-$V\cdot V\subseteq V$, it says in matrix terms that $M_V\star M_V=M_V$:
-joining two blocks of profile $M_V$ produces a block with the same
-profile.
+equivalence class is a \emph{finite behavioural profile}, encoded by
+its transition matrix.  A class $V$ is therefore not one particular
+word: it collects all finite blocks sharing the same matrix $M_V$, and
+the idempotence condition $V\cdot V\subseteq V$ in the lemma below
+means simply $M_V\star M_V=M_V$ --- joining two blocks with profile
+$M_V$ produces a block with the same profile.
 
 This is the important difference between $uv^\omega$ and
 $UV^\omega$.  The word $uv^\omega=uvvv\cdots$ repeats one fixed block
@@ -987,9 +984,9 @@ the increasingly long blocks
   \mathtt{abccc},\quad\ldots
 \]
 and is not periodic in its symbols.  Nevertheless, all these blocks
-have the same effect on the running automaton, so they belong to one
-class $V$: the word repeatedly presents the automaton with the same
-finite behaviour.
+have the same transition matrix on the running automaton, so they
+belong to one class $V$: the word repeatedly presents the automaton
+with the same finite behaviour.
 
 The missing fact is that every $\omega$-word can be cut, after a finite
 prefix, into blocks that all belong to one congruence class.  If we
@@ -998,9 +995,9 @@ segments of the word, this becomes a combinatorial statement about an
 infinite sequence coloured with finitely many colours.  It is the
 instance of Ramsey's theorem proved in this section.
 
-\aside{In the lecture, this argument was connected to Ramsey's theorem,
+\aside{This argument is an instance of Ramsey's theorem,
 a general combinatorial principle: knowing Ramsey's theorem is not
-required for what follows, the argument below is self-contained. For
+required for what follows, as the argument below is self-contained. For
 readers who do know it, here is the shape: colour every pair of
 positions by the $\equiv$-class of the segment between them, using the
 finitely many classes of $\equiv$ as the palette. Ramsey's theorem
@@ -1008,18 +1005,170 @@ guarantees an infinite set of positions that is monochromatic --
 pairwise the same colour. That combinatorial engine fires twice below,
 once on positions and once on segments.}
 
-Two different kinds of objects are in play throughout this section, and
-keeping them apart is the main thing to hold onto while reading the
+\begin{lemma}[Ramsey decomposition for $\omega$-words]
+\label{lem:ramsey-decomposition}
+Let $\equiv$ be a finite-index congruence on $\Sigma^*$.  Every
+$\omega$-word $\alpha$ belongs to $UV^\omega$ for some
+$\equiv$-classes $U,V$ satisfying
+\[
+  V\cdot V \subseteq V.
+\]
+\end{lemma}
+\prooflablink{proofs/chapter-04/ramsey-decomposition.html}{%
+Pigeonhole the positions of $\alpha$, then its segment classes, and use
+persistence to turn infinitely many good prefixes into consecutive
+$V$-blocks.}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  cut/.style={circle, fill=teal!65!black, inner sep=1.8pt},
+  arr/.style={-Stealth, thick},
+]
+  \draw[thick] (0,0) -- (8.6,0);
+  \foreach \x/\lab in {0.5/$k_0$,2.4/$k_1$,4.3/$k_2$,6.2/$k_3$,8.1/$k_4$} {
+    \node[cut] at (\x,0) {};
+    \node[below=3mm] at (\x,0) {\lab};
+  }
+  \draw[arr, orange!80!black] (0.5,0.35) to[bend left=22] node[above] {$V$} (2.4,0.35);
+  \draw[arr, orange!80!black] (2.4,0.35) to[bend left=22] node[above] {$V$} (4.3,0.35);
+  \draw[arr, orange!80!black] (0.5,0.95) to[bend left=22] node[above] {$V$} (4.3,0.95);
+\end{tikzpicture}
+\caption{The two consecutive blocks and the block spanning both carry
+the same colour $V$.}
+\label{fig:ramsey-cuts}
+\end{figure}
+
+Think of each position along $\alpha$ as a possible cut, and colour the
+edge from cut $i$ to cut $j$ by the congruence class of the segment
+$\alpha(i,j)$ between them (the edge-colouring viewpoint from
+\href{https://people.math.harvard.edu/~lurie/155notes/lecture26.pdf}{Jacob
+Lurie's lecture on infinite Ramsey theory}).  If we can single out
+infinitely many cuts $k_0<k_1<k_2<\cdots$ whose edges all carry the
+same colour $V$, then the first three cuts already force idempotence
+(\cref{fig:ramsey-cuts}): following the two short edges reads a
+concatenation of two $V$-blocks, while the long edge reads the very
+same word and still lies in $V$.  By congruence, the class of a
+concatenation depends only on the classes of its factors, so one such
+triangle already yields $V\cdot V\subseteq V$.
+
+\begin{example}[Ramsey decomposition on the running automaton]
+\label{ex:ramsey-running}
+Before proving the lemma in general, it is worth seeing its conclusion
+verified directly on one automaton, by inspection rather than by
+running any pigeonhole argument.  Return to the automaton
+$\mathcal A$ of \cref{fig:profile-automaton}.  Consider the $\omega$-word
+\[
+  \alpha =
+  \underbrace{abc}_{\textstyle v_1}
+  \underbrace{abcc}_{\textstyle v_2}
+  \underbrace{abccc}_{\textstyle v_3}\cdots .
+\]
+The number of trailing $c$'s grows from block to block, so $\alpha$ is
+not ultimately periodic.  Nevertheless, we already computed in
+\cref{ex:profile-table} that every block $v_i=abc^i$ has the same
+transition matrix as $ab$:
+\[
+  M(v_i) = M(ab) =
+  \begin{pmatrix}
+    0 & 0 & 2 \\
+    0 & 0 & 0 \\
+    0 & 0 & 2
+  \end{pmatrix}.
+\]
+Every $v_i$ takes $s_0$ to $s_2$ and $s_2$ to $s_2$, visiting
+$s_1\in F$ in both cases, while $s_1$ has no outgoing $a$-transition.
+All blocks $v_i$ therefore lie in the same $\approx_{\mathcal A}$-class
+$V=[ab]_{\approx_{\mathcal A}}$ with matrix $M_V = M(ab)$.
+
+Be careful not to identify $V$ with the narrow family $\{abc^i : i\ge 1\}$
+of blocks that appear in $\alpha$.  A finite word has transition matrix
+$M(ab)$ whenever it starts with $ab$ (reaching $s_2$ from $s_0$ or $s_2$
+through $s_1\in F$, and blocking $s_1$) and then continues with any
+sequence of $c$'s and $ab$'s that returns to $s_2$:
+\[
+  V = (abc^*)^+ = ab(c+ab)^*.
+\]
+In particular, trailing $c$'s are optional ($ab\in V$), and joining two
+blocks of $\alpha$ --- such as $v_1v_2=\mathtt{abcabcc}$ --- leaves the
+subset $\{abc^i : i\ge 1\}$ yet remains inside $V$, reflecting the
+matrix identity $M_V\star M_V = M_V$.
+
+\begin{center}
+\begin{tikzpicture}[
+  outer/.style={draw=blue!55!black, thick, rounded corners=8pt, fill=blue!6},
+  inner/.style={draw=vvteal!75!black, thick, rounded corners=6pt, fill=vvteal!10},
+  wbox/.style={font=\small\ttfamily, inner sep=2pt},
+  arr/.style={-Stealth, thick, draw=orange!80!black},
+]
+  \draw[outer] (0,0) rectangle (10.4,3.1);
+  \node[anchor=north west, font=\small\bfseries, text=blue!55!black]
+    at (0.25,2.95) {$V = (abc^*)^+ = ab(c+ab)^*$ \quad (all words with matrix $M_V$)};
+
+  \draw[inner] (0.35,0.35) rectangle (4.75,2.2);
+  \node[anchor=north west, font=\scriptsize\bfseries, text=vvteal!75!black]
+    at (0.5,2.1) {blocks of $\alpha$: $\{abc^i : i\ge 1\}$};
+  \node[wbox] (v1) at (1.15,1.2) {abc};
+  \node[wbox] (v2) at (2.45,1.2) {abcc};
+  \node[wbox] (v3) at (3.95,1.2) {abccc};
+  \node[font=\scriptsize, text=graphite!75] at (2.55,0.68)
+    {$v_1,\; v_2,\; v_3,\; \ldots$};
+
+  \node[wbox] (ab) at (6.6,2.05) {ab};
+  \node[wbox] (abab) at (8.6,2.05) {abab};
+  \node[wbox, draw=orange!80!black, rounded corners=3pt, fill=orange!10,
+        inner sep=4pt] (v12) at (8.35,1.05) {abcabcc};
+  \node[font=\scriptsize, text=orange!80!black, below=2pt of v12]
+    {$v_1 v_2 \in V \setminus \{abc^i\}$};
+
+  \draw[arr] (4.75,1.05) -- node[midway, above=3pt, font=\scriptsize,
+    text=orange!80!black] {$M_V\star M_V = M_V$} (v12.west);
+\end{tikzpicture}
+\end{center}
+
+This is exactly the decomposition promised by
+\cref{lem:ramsey-decomposition}, with prefix class $U=[\varepsilon]$
+(an empty prefix, since $\alpha$ already starts with a $V$-block) and
+infinitely many non-empty blocks from the idempotent class $V$.
+\end{example}
+
+To prove \cref{lem:ramsey-decomposition} for an arbitrary $\omega$-word
+$\alpha$ and an arbitrary finite-index congruence $\equiv$, we cannot
+rely on inspecting a particular automaton by hand.  We need a general
+mechanism to find an infinite sequence of cuts $k_0<k_1<k_2<\cdots$
+whose consecutive gaps $\alpha(k_i,k_{i+1})$ all belong to the same
+class $V$.  Applying the pigeonhole principle directly to cumulative
+prefixes $\alpha(0,m)$ gives infinitely many prefixes in one class, but
+congruence does not let us cancel a prefix on the left to deduce the
+class of an inner gap $\alpha(k_i,k_{i+1})$.
+
+Instead, picture two readers scanning $\alpha$ from different starting
+positions $k < k'$, each keeping only the finite $\equiv$-summary of
+the segment it has read so far (for $\approx_{\mathcal A}$, its
+transition matrix).  At some later checkpoint $m$, the head-start
+$\alpha(k,k')$ accumulated by the earlier reader may be completely
+absorbed, so that both readers reach $m$ with the exact same summary:
+$\alpha(k,m)\equiv\alpha(k',m)$.  When that happens, the two starting
+positions have \emph{synchronized} at $m$: from $m$ onward both readers
+see the exact same letters, so they can never fall out of sync again.
+More importantly for our goal, if $k_0$ and $k_i$ have synchronized by
+$m$, then the cumulative segment $\alpha(k_0,m)$ and the inner gap
+$\alpha(k_i,m)$ carry the exact same class --- transferring the class
+of the cumulative prefix onto the gap without ever needing to cancel
+$\alpha(k_0,k_i)$.
+
+Two different kinds of objects are therefore in play in what follows,
+and keeping them apart is the main thing to hold onto while reading the
 proof.  \textbf{Positions} are natural numbers $0,1,2,\ldots$ marking
 places along $\alpha$.  \textbf{Segments} are the finite words
 $\alpha(k,m)$ sitting between two positions.  The construction below
 defines a new equivalence relation \emph{on positions} by inspecting
-the $\equiv$-class of the segment between them: a fact about segments
-(finite words, classified by the congruence $\equiv$) is used to
-manufacture a fact about positions (natural numbers, classified by how
-they sit relative to one another).  Losing track of which of the two
-you are reasoning about at a given moment is the most common source of
-confusion in what follows.
+the $\equiv$-class of the segments ending at a common future point: a
+fact about segments (finite words, classified by the congruence
+$\equiv$) is used to manufacture a fact about positions (natural
+numbers, classified by how they sit relative to one another).  Losing
+track of which of the two you are reasoning about at a given moment is
+the most common source of confusion in what follows.
 
 Before the general definition, it helps to see what ``two positions
 behave the same'' can mean in the simplest possible case: the parity
@@ -1089,11 +1238,10 @@ real work.
 The general definition mirrors this example, replacing
 $\equiv_{\mathrm{par}}$ by an arbitrary finite-index congruence.  It
 also needs its own symbol: the relation being defined lives on
-\emph{positions}, and reusing $\equiv$ for it would blur exactly the
-distinction just drawn between positions and segments.  In the
-lecture, this relation was written as an equals sign with a tilde
-above it, subscripted by $\alpha$ and (at first) by $m$; we follow that
-notation here, writing $k\posmerge{\alpha,m}k'$.
+\emph{positions}, and reusing $\equiv$ for it would blur the
+distinction just drawn between positions and segments.  We write
+$k\posmerge{\alpha,m}k'$, keeping both the word $\alpha$ and the
+checkpoint $m$ in the subscript.
 
 \begin{definition}[Merging positions]
 \label{def:position-merge}
@@ -1144,13 +1292,20 @@ alphabet is used.}
 \label{fig:position-merge}
 \end{figure}
 
-How to read it: $k\posmerge{\alpha,m}k'$ compares two \emph{segments}
-carved out of $\alpha$ --- the piece from $k$ to $m$ and the piece from
-$k'$ to $m$, pictured in \cref{fig:position-merge} --- through the
-finite label that $\equiv$ assigns to each.  The stopping point $m$ is
-chosen by us; the same two positions can fail to merge at one $m$ and
-succeed at a later one, though the next proposition shows that
-success, once reached, never reverses.
+How to read it: $k\posmerge{\alpha,m}k'$ asks whether a reader starting
+at $k$ and a reader starting at $k'$ have synchronized by checkpoint
+$m$ --- that is, whether the two segments $\alpha(k,m)$ and
+$\alpha(k',m)$ in \cref{fig:position-merge} have accumulated the same
+$\equiv$-summary (for $\approx_{\mathcal A}$, the same transition
+matrix $M(\alpha(k,m)) = M(\alpha(k',m))$).  The checkpoint $m$ matters
+at first: the extra head-start $\alpha(k,k')$ may take several symbols
+to be absorbed, so two positions can fail to merge at one $m$ and
+succeed at a later one.  Once they synchronize, however, the next
+proposition shows that the match never reverses.
+
+\aside{Watch two readers update their $3\times 3$ transition matrices
+letter by letter and synchronize live in
+\href{https://vvt.aliteia.com/notebooks/22-position-merge.html}{Notebook~22}.}
 
 \begin{proposition}[Persistence: merging cannot be broken]
 \label{prop:merge-persistence}
@@ -1168,14 +1323,16 @@ For $m'\geq m$,
 Both segments extend the merging segments by the same suffix
 $\alpha(m,m')$.  Since $\alpha(k,m)\equiv\alpha(k',m)$ and $\equiv$ is
 a congruence, concatenating the same word on the right of both sides
-preserves the equivalence.
+preserves the equivalence (for $\approx_{\mathcal A}$, right-multiplying
+two equal matrices $M(\alpha(k,m))=M(\alpha(k',m))$ by the same suffix
+matrix $M(\alpha(m,m'))$ yields equal products).
 \end{proof}
 
-\aside{In the lecture, this persistence property was pictured as a
-marriage that cannot be broken: once two positions merge, they stay
-together for the rest of the word.  What is fixed forever is only the
-fact that the two positions share \emph{some} class from that point on
---- the shared class itself can still change at later merge points.}
+\aside{Think of persistence as a marriage that cannot be broken:
+once two positions merge, they stay together for the rest of the word.
+What is fixed forever is only the fact that the two positions share
+\emph{some} class from that point on --- the shared class itself can
+still change at later merge points.}
 
 Persistence licenses a simplification used repeatedly below: once
 merged, we no longer need to remember which point witnessed the merge.
@@ -1215,14 +1372,11 @@ the $r+1$ positions as pairwise non-merging.  Hence $\posmerge{\alpha}$
 has at most $r$ classes.
 \end{proof}
 
-The lemma is completely abstract: an equivalence relation on the
-natural numbers, of finite index, built from an equivalence relation on
-finite words.  Before moving on, it is worth seeing what its classes
-actually look like for one concrete $\alpha$, so that ``finitely many
-classes of positions'' stops being an abstract promise and becomes
-something you can point at.
+Before assembling the proof of \cref{lem:ramsey-decomposition}, it is
+worth seeing what the $\posmerge{\alpha}$-classes look like on our
+running example, so that ``finitely many classes of positions'' stops
+being an abstract promise and becomes something you can point at.
 
-\clearpage
 \begin{example}[The \texorpdfstring{$\posmerge{\alpha}$}{merge}-classes on the running automaton]
 \label{ex:position-classes-running}
 Take $\equiv\,=\,\approx_{\mathcal A}$ for the automaton $\mathcal A$ of
@@ -1233,15 +1387,16 @@ Take $\equiv\,=\,\approx_{\mathcal A}$ for the automaton $\mathcal A$ of
   \underbrace{abcc}_{\textstyle v_2}
   \underbrace{abccc}_{\textstyle v_3}\cdots ,
 \]
-the same growing-gap word used throughout this chapter.  Because
+the same growing-gap word from \cref{ex:ramsey-running}.  Because
 $\mathcal A$ is deterministic and each of its three states has an
-outgoing transition on at most one letter ($s_0$ only on $a$, $s_1$
-only on $b$, $s_2$ only on $a$ and $c$), the very first symbol of a
-segment already decides which rows of its behaviour table can ever be
-non-empty: a segment starting with $a$ can only be read from $s_0$ or
-$s_2$; one starting with $b$ only from $s_1$; one starting with $c$
-only from $s_2$.  This split by first symbol turns out to be exactly
-the $\posmerge{\alpha}$-partition of the positions of $\alpha$.
+outgoing transition on only a restricted set of letters ($s_0$ only on
+$a$, $s_1$ only on $b$, $s_2$ only on $a$ and $c$), the very first
+symbol of a segment already determines which rows of its transition
+matrix $M(\cdot)$ can ever be nonzero: a segment starting with $a$ can
+only be read from $s_0$ or $s_2$; one starting with $b$ only from
+$s_1$; one starting with $c$ only from $s_2$.  This split by first
+symbol turns out to be exactly the $\posmerge{\alpha}$-partition of the
+positions of $\alpha$.
 
 \begin{center}
 \begin{tikzpicture}[
@@ -1280,38 +1435,46 @@ Three concrete checks make the partition tangible:
 \begin{itemize}[nosep]
   \item \emph{$0$ and $3$ merge, and quickly.}  At $m=4$,
         $\alpha(0,4)=\mathtt{abca}$ and $\alpha(3,4)=\mathtt{a}$ have
-        the identical table $\{(s_0,s_1)\mapsto\text{reach+}F,\,
-        (s_2,s_1)\mapsto\text{reach+}F\}$ (row $s_1$ empty in both,
-        since both start with a symbol $s_1$ cannot read).  So
-        $0\posmerge{\alpha,4}3$, hence $0\posmerge{\alpha}3$.  (They
-        also merge at $m=7$, the choice used later in this chapter ---
-        once merged, every later $m$ works too, by
-        \cref{prop:merge-persistence}.)
+        the identical transition matrix
+        \[
+          M(\mathtt{abca}) = M(\mathtt{a}) =
+          \begin{pmatrix}
+            0 & 2 & 0 \\
+            0 & 0 & 0 \\
+            0 & 2 & 0
+          \end{pmatrix}
+        \]
+        (row $s_1$ is all $0$ in both, since both words start with $a$,
+        which $s_1$ cannot read).  So $0\posmerge{\alpha,4}3$, hence
+        $0\posmerge{\alpha}3$.  (They also merge at $m=7$, the choice
+        used in the walkthrough below --- once merged, every later $m$
+        works too, by \cref{prop:merge-persistence}.)
   \item \emph{$0$ and $1$ never merge.}  Every segment starting at
-        position $0$ begins with $a$, so its row $s_1$ is empty at
-        every $m$; every segment starting at position $1$ begins with
-        $b$, so its rows $s_0$ and $s_2$ are empty at every $m$.  These
-        two ``permanently empty'' patterns can never coincide, so no
-        $m$ ever makes $\alpha(0,m)\equiv\alpha(1,m)$: positions $0$
-        and $1$ stay in different classes forever.
+        position $0$ begins with $a$, so row $s_1$ of its matrix is $0$
+        at every $m$; every segment starting at position $1$ begins
+        with $b$, so rows $s_0$ and $s_2$ are $0$ at every $m$.  These
+        two zero-row patterns can never coincide, so no $m$ ever makes
+        $M(\alpha(0,m))=M(\alpha(1,m))$: positions $0$ and $1$ stay in
+        different classes forever.
   \item \emph{$2$ and $5$ merge, but not right away.}  Both positions
-        read $c$ first, so rows $s_0,s_1$ stay empty throughout
+        read $c$ first, so rows $s_0$ and $s_1$ are always $0$
         (the aside after \cref{fig:profile-automaton}); only row $s_2$
-        can ever hold an entry, and the table below tracks exactly that
-        row across the four segments compared:
+        can hold a nonzero entry.  Tracking row $s_2$ across $m=7$ and
+        $m=8$ gives:
         \[
         \begin{array}{c|cccc}
-          \text{row }s_2 & \alpha(2,7) & \alpha(5,7) & \alpha(2,8) & \alpha(5,8) \\ \hline
-                         & s_2^F        & s_2         & s_1^F        & s_1^F
+          \text{segment} & \alpha(2,7) & \alpha(5,7) & \alpha(2,8) & \alpha(5,8) \\
+          \text{word} & \mathtt{cabcc} & \mathtt{cc} & \mathtt{cabcca} & \mathtt{cca} \\ \hline
+          \text{row }s_2\text{ of }M(\cdot) & (0,0,2) & (0,0,1) & (0,2,0) & (0,2,0)
         \end{array}
         \]
-        At $m=7$ the entries disagree: $\alpha(2,7)=\mathtt{cabcc}$
-        reaches $s_2$ \emph{having visited} $F$ along the way, while
-        $\alpha(5,7)=\mathtt{cc}$ reaches $s_2$ \emph{without} visiting
-        $F$ --- same endpoint, different $F$-status, so
-        $2\not\posmerge{\alpha,7}5$.  Waiting one more block, at $m=8$
-        both $\alpha(2,8)=\mathtt{cabcca}$ and $\alpha(5,8)=\mathtt{cca}$
-        reach $s_1$ while visiting $F$: the entries now agree, so
+        At $m=7$ the entries at $(s_2,s_2)$ disagree:
+        $\alpha(2,7)=\mathtt{cabcc}$ reaches $s_2$ having visited
+        $s_1\in F$ (entry $2$), while $\alpha(5,7)=\mathtt{cc}$ reaches
+        $s_2$ without visiting $F$ (entry $1$), so
+        $2\not\posmerge{\alpha,7}5$.  Waiting one more symbol, at $m=8$
+        both $\alpha(2,8)$ and $\alpha(5,8)$ reach $s_1\in F$, giving
+        the same row $(0,2,0)$ and hence $M(\alpha(2,8))=M(\alpha(5,8))$:
         $2\posmerge{\alpha,8}5$.  This is the concrete instance of the
         warning already given after \cref{def:position-merge}: the same
         two positions can fail to merge at one $m$ and succeed only at
@@ -1324,91 +1487,14 @@ $\Sigma^*$ (\cref{lem:approx-a-properties}): that bound counts the
 classes available to \emph{any} word, while a single $\alpha$ only ever
 visits finitely many of them.  The infinite class
 $\{0,3,7,12,\ldots\}$ found here is exactly the sequence the
-``Pigeonhole on positions'' step of the walkthrough below will single
-out by this same argument, without needing to inspect $\alpha$ by hand.
+``Pigeonhole on positions'' step of the proof below will single out
+without needing to inspect $\alpha$ by hand.
 \end{example}
 
-\begin{figure}[ht]
-\centering
-\begin{tikzpicture}[
-  cut/.style={circle, fill=teal!65!black, inner sep=1.8pt},
-  arr/.style={-Stealth, thick},
-]
-  \draw[thick] (0,0) -- (8.6,0);
-  \foreach \x/\lab in {0.5/$k_0$,2.4/$k_1$,4.3/$k_2$,6.2/$k_3$,8.1/$k_4$} {
-    \node[cut] at (\x,0) {};
-    \node[below=3mm] at (\x,0) {\lab};
-  }
-  \draw[arr, orange!80!black] (0.5,0.35) to[bend left=22] node[above] {$V$} (2.4,0.35);
-  \draw[arr, orange!80!black] (2.4,0.35) to[bend left=22] node[above] {$V$} (4.3,0.35);
-  \draw[arr, orange!80!black] (0.5,0.95) to[bend left=22] node[above] {$V$} (4.3,0.95);
-\end{tikzpicture}
-\caption{The two consecutive blocks and the block spanning both carry
-the same colour $V$.}
-\label{fig:ramsey-cuts}
-\end{figure}
-
-Think of each position as a possible cut. Colour the edge from cut $i$
-to cut $j$ by the congruence class of $\alpha[i,j)$, the block between
-them. This is the edge-colouring viewpoint from
-\href{https://people.math.harvard.edu/~lurie/155notes/lecture26.pdf}{Jacob
-Lurie's lecture on infinite Ramsey theory}. If the cuts we keep all
-have edges of colour $V$, look at the first three in
-\cref{fig:ramsey-cuts}. Following the two short edges gives a block in
-class $V\cdot V$. Taking the long edge reads the same block, whose
-class is $V$. The congruence makes this class product independent of
-the representatives, so one triangle gives $V\cdot V=V$. The lemma
-below constructs the cuts using the position-merge relation.
-
-\begin{lemma}[Ramsey decomposition for $\omega$-words]
-\label{lem:ramsey-decomposition}
-Let $\equiv$ be a finite-index congruence on $\Sigma^*$.  Every
-$\omega$-word $\alpha$ belongs to $UV^\omega$ for some
-$\equiv$-classes $U,V$ satisfying
-\[
-  V\cdot V \subseteq V.
-\]
-\end{lemma}
-\prooflablink{proofs/chapter-04/ramsey-decomposition.html}{%
-Pigeonhole the positions of $\alpha$, then its segment classes, and use
-persistence to turn infinitely many good prefixes into consecutive
-$V$-blocks.}
-
-\begin{example}[Ramsey decomposition on the running automaton]
-\label{ex:ramsey-running}
-Before proving the lemma in general, it is worth seeing its conclusion
-verified directly on one automaton, by inspection rather than by
-running any pigeonhole argument.  Return to the automaton
-$\mathcal A$ of \cref{fig:profile-automaton}.  Consider the $\omega$-word
-\[
-  \alpha =
-  \underbrace{abc}_{\textstyle v_1}
-  \underbrace{abcc}_{\textstyle v_2}
-  \underbrace{abccc}_{\textstyle v_3}\cdots .
-\]
-The number of trailing $c$'s grows from block to block, so $\alpha$ is
-not ultimately periodic.  Nevertheless, every block $v_i=ab c^i$ has
-the same $\approx_{\mathcal A}$-class: it takes $s_0$ to $s_2$ while visiting
-$s_1\in F$, and takes $s_2$ to $s_2$ while visiting $s_1\in F$; from
-$s_1$ itself, no path labelled $v_i$ exists at all, since $s_1$ has no
-outgoing $a$-transition.  Therefore all the $v_i$ belong to one class
-$V$, and so does every concatenation of consecutively chosen $v_i$'s,
-since composing two paths of the shape ``$s_0$ or $s_2$ into $s_2$,
-visiting $F$'' yields a path of exactly the same shape.  Concatenating
-any two such blocks therefore yields the same $\approx_{\mathcal A}$-class
-again, so $V$ is idempotent.  This is exactly the decomposition
-promised by \cref{lem:ramsey-decomposition}, with prefix class
-$U=[\varepsilon]$ (an empty prefix, since $\alpha$ already starts with
-a $V$-block) and infinitely many non-empty blocks from the same
-idempotent class $V$.
-\end{example}
-
-The walkthrough below traces the same decomposition through the
-general machinery --- the pigeonhole arguments that would have found
-it even without \cref{ex:ramsey-running}'s shortcut of inspecting the
-automaton directly.  Each step carries its own diagram, so the cuts,
-cumulative segments, and eventual $V$-blocks can be followed as they
-change during the proof.
+We now have all the pieces needed to prove
+\cref{lem:ramsey-decomposition}.  The walkthrough below traces the
+general pigeonhole-and-thinning argument step by step, paired at each
+stage with our running word from \cref{ex:ramsey-running}.
 
 \begin{walkthrough}{Ramsey decomposition for $\omega$-words}
   \wtstep{Setup}{
@@ -1501,8 +1587,8 @@ change during the proof.
     Take $\equiv\,=\,\approx_{\mathcal A}$.  The block boundaries
     $k_0=0,k_1=3,k_2=7,k_3=12,\ldots$ (the cumulative lengths of
     $v_1,v_2,v_3,\ldots$) are pairwise merging: for instance,
-    $\alpha(0,7)=v_1v_2$ and $\alpha(3,7)=v_2$ are both in $V$, so
-    positions $0$ and $3$ merge at $7$.  In general, locating such a
+    $\alpha(0,7)=v_1v_2$ and $\alpha(3,7)=v_2$ both have matrix $M_V$,
+    so positions $0$ and $3$ merge at $7$.  In general, locating such a
     sequence takes the pigeonhole argument just cited, not inspection.
   }
 
@@ -1576,11 +1662,10 @@ change during the proof.
     nothing yet, on its own, about the individual pieces between
     consecutive cuts.
   }{
-    Every block $v_i=abc^i$ already lies in one class $V$
+    Every block $v_i=abc^i$ has matrix $M_V$
     (\cref{ex:ramsey-running}), so every cumulative prefix
-    $\alpha(k_0,k_i)=v_1v_2\cdots v_i$ is a concatenation of
-    $V$-blocks, and one checks directly (as in
-    \cref{ex:ramsey-running}) that it lands back in $V$ itself.  Here
+    $\alpha(k_0,k_i)=v_1v_2\cdots v_i$ has matrix
+    $M_V\star\cdots\star M_V = M_V$ and lands back in $V$ itself.  Here
     $U=[\varepsilon]$, because $k_0=0$: $\alpha$
     happens to start with a $V$-block right away.
   }
@@ -1699,9 +1784,9 @@ change during the proof.
     \end{tikzpicture}
     \end{center}
   }{
-    Concatenating any two blocks $v_i,v_j$ again lands in $V$
-    (\cref{ex:ramsey-running}), matching the abstract argument: $V$ is
-    closed under self-concatenation.
+    For any two blocks $v_i,v_j\in V$, we have
+    $M(v_i v_j)=M_V\star M_V=M_V$ (\cref{ex:ramsey-running}), matching
+    the abstract argument: $V$ is closed under self-concatenation.
   }
 \end{walkthrough}
 
@@ -1912,13 +1997,13 @@ This is the automata-theoretic backbone of model checking: search for an
 execution of the system that violates the specification.  If none
 exists, inclusion holds.
 
-\aside{In the lecture, the professor pointed out that complementation
---- the technical core of everything in this chapter --- is also the
-key ingredient of what the literature calls B\"uchi's theorem.
-Complementation itself was not B\"uchi's original goal; it was an
-instrumental step toward it.  The original goal, connecting B\"uchi
-automata to the decidability of a monadic second-order logic of one
-successor (S1S), is the subject of \cref{ch:s1s-buchi}.}
+\aside{Complementation --- the technical core of everything in this
+chapter --- is also the key ingredient of what the literature calls
+B\"uchi's theorem.  Complementation itself was not B\"uchi's original
+goal; it was an instrumental step toward it.  The original goal,
+connecting B\"uchi automata to the decidability of a monadic
+second-order logic of one successor (S1S), is the subject of
+\cref{ch:s1s-buchi}.}
 
 \subsection*{Notation Recap}
 

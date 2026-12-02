@@ -1,7 +1,7 @@
 ---
 title: "Notebook 22: Merging Positions & Persistence"
 pagetitle: "NB 22: Position Merge — VVT UniUD"
-description: "Two positions of an ω-word merge at m when the segments reaching m fall in the same congruence class. See merging under the parity congruence, and why merging, once achieved, can never be broken."
+description: "Watch two readers scan an ω-word from different starting positions k and k′, updating their 3×3 transition matrices letter by letter until they synchronize (merge) at a checkpoint m — and stay synchronized forever."
 format:
   html:
     toc: true
@@ -19,22 +19,1128 @@ format:
 </script>
 ```
 
-# Merging Positions
+# Two Readers Synchronizing on $\alpha$
 
-The Ramsey decomposition needs a second finite-index equivalence, this time on the **positions** of an $\omega$-word. Fix a congruence $\equiv$ on finite words. For positions $k,k'$ and a later position $m>\max\{k,k'\}$, say $k$ and $k'$ **merge at $m$**, written $k\mathrel{\widetilde{=}}_{\alpha,m}k'$, if the two segments reaching $m$ agree:
+The Ramsey decomposition builds a finite-index equivalence on the **positions** of an $\omega$-word $\alpha$. Fix a congruence $\equiv$ on finite words. Two starting positions $k$ and $k'$ **merge at checkpoint $m > \max\{k,k'\}$**, written $k\mathrel{\widetilde{=}}_{\alpha,m}k'$, when the segments reaching $m$ lie in the same class:
 $$ \alpha(k,m)\ \equiv\ \alpha(k',m). $$
 
-The stopping point $m$ is ours to choose; the same two positions may fail to merge at one $m$ and succeed at a later one. But **[persistence](#persistence)** says: once merged, always merged.
+For the automaton congruence $\approx_{\mathcal A}$, picture **two readers** scanning the same word $\alpha$ from $k$ and $k'$, each maintaining only the $3\times 3$ transition matrix $M(\cdot)\in\{0,1,2\}^{Q\times Q}$ of what it has read so far. Each new letter $\sigma$ updates both matrices by right-multiplication with the same single-letter matrix $M(\sigma)$:
+$$ M(w\sigma) = M(w)\star M(\sigma). $$
 
-We illustrate with the smallest possible congruence — **parity of length** $\equiv_{\mathrm{par}}$ — on the word from the chapter figure, $\alpha = b\,a\,b\,c\,c\,a\,b\,c\cdots$. Since $\equiv_{\mathrm{par}}$ ignores symbols, $\alpha(k,m)$ and $\alpha(k',m)$ have lengths $m-k$ and $m-k'$; they share parity **iff $k$ and $k'$ have the same parity as natural numbers**. (With a richer congruence like $\approx_{\mathcal A}$, merging becomes a genuine, symbol-dependent event.)
+- Before $m$ reaches $\max\{k,k'\}$, the earlier reader accumulates a head-start $\alpha(k,k')$.
+- Once both readers are running, they read the **exact same letters** in lockstep.
+- If the head-start is eventually absorbed so that $M(\alpha(k,m)) = M(\alpha(k',m))$, the two readers have **synchronized** — and because every subsequent letter multiplies both equal matrices on the right by the same $M(\sigma)$, they can **never fall out of sync again** (*persistence*).
 
 ---
 
-## Widget: pick two positions
+## Interactive Animator: Matrix Evolution & Merge
+
+Edit the word (alphabet `{a, b, c}`, up to 40 symbols), pick two starting positions $k$ and $k'$ — or try one of the presets from Chapter 4 — and press **Play** or drag the checkpoint $m$.
 
 ```{=html}
 <style>
-:root { --sc-primary:#30bced; --sc-bg:#fffaff; --sc-border:#d7d7dc; --sc-text:#050401; --sc-label:#303036; }
+:root {
+  --sc-primary: #30bced;
+  --sc-primary-soft: #daf3fc;
+  --sc-bg: #fffaff;
+  --sc-surface: #f7f8fb;
+  --sc-border: #d7d7dc;
+  --sc-text: #050401;
+  --sc-label: #303036;
+  --sc-teal: #00897b;
+  --sc-teal-soft: #d4f7ef;
+  --sc-orange: #f28e2c;
+  --sc-orange-soft: #fde8d6;
+  --sc-violet: #7e57c2;
+  --sc-tomato: #fc5130;
+}
+
+.pm-lab {
+  background: var(--sc-bg);
+  border: 1px solid var(--sc-border);
+  border-radius: 12px;
+  padding: 20px;
+  margin: 1.2rem 0 2.2rem;
+  font-family: 'Cabin', system-ui, sans-serif;
+}
+
+.pm-controls-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+  margin-bottom: 12px;
+}
+
+.pm-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pm-field label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--sc-label);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+.pm-word-input {
+  padding: 8px 12px;
+  border: 1.5px solid var(--sc-border);
+  border-radius: 7px;
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  font-size: 1rem;
+  letter-spacing: .08em;
+  width: 260px;
+  max-width: 100%;
+  background: #fff;
+  color: var(--sc-text);
+  transition: border-color .15s;
+}
+.pm-word-input:focus {
+  outline: none;
+  border-color: var(--sc-primary);
+}
+
+.pm-select {
+  padding: 8px 10px;
+  border: 1.5px solid var(--sc-border);
+  border-radius: 7px;
+  font-family: ui-monospace, monospace;
+  font-size: 0.95rem;
+  background: #fff;
+  color: var(--sc-text);
+}
+
+.pm-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.pm-chip {
+  border: 1px solid var(--sc-border);
+  background: var(--sc-surface);
+  color: var(--sc-label);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .15s ease;
+}
+.pm-chip:hover {
+  border-color: var(--sc-primary);
+  background: var(--sc-primary-soft);
+}
+.pm-chip.active {
+  border-color: var(--sc-primary);
+  background: var(--sc-primary);
+  color: #fff;
+}
+
+.pm-hint {
+  font-size: 0.8rem;
+  color: #666;
+  margin: -4px 0 10px;
+}
+
+.pm-panel {
+  background: #fff;
+  border: 1px solid var(--sc-border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-top: 12px;
+}
+
+.pm-panel-hdr {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.pm-panel-hdr h4 {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--sc-label);
+  text-transform: uppercase;
+  letter-spacing: .05em;
+}
+
+/* ── Tape ── */
+.pm-tape-wrap {
+  overflow-x: auto;
+  padding: 8px 2px 6px;
+}
+
+.pm-tape {
+  display: inline-flex;
+  position: relative;
+  gap: 4px;
+  padding-bottom: 44px;
+  padding-top: 22px;
+  min-width: 100%;
+}
+
+.pm-cell {
+  width: 34px;
+  flex: 0 0 34px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  cursor: pointer;
+  user-select: none;
+}
+
+.pm-sym {
+  width: 32px;
+  height: 32px;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: ui-monospace, monospace;
+  font-weight: 700;
+  font-size: 0.98rem;
+  background: #f0f2f7;
+  border: 1.5px solid #d5dae5;
+  color: var(--sc-text);
+  transition: transform .18s ease, background .18s ease, border-color .18s ease;
+}
+
+.pm-cell:hover .pm-sym {
+  border-color: var(--sc-primary);
+}
+
+.pm-cell.is-current .pm-sym {
+  transform: translateY(-2px) scale(1.07);
+  background: #fff4d6;
+  border-color: var(--sc-orange);
+  box-shadow: 0 2px 8px rgba(242,142,44,0.28);
+}
+
+.pm-cell.is-k .pm-sym {
+  border-color: var(--sc-primary);
+  box-shadow: 0 0 0 2px rgba(48,188,237,0.25);
+}
+
+.pm-cell.is-kp .pm-sym {
+  border-color: var(--sc-orange);
+  box-shadow: 0 0 0 2px rgba(242,142,44,0.25);
+}
+
+.pm-idx {
+  font-size: 0.7rem;
+  color: #777;
+  margin-top: 3px;
+  font-family: ui-monospace, monospace;
+}
+
+.pm-tag {
+  position: absolute;
+  top: -20px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 4px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.pm-tag-k { background: var(--sc-primary-soft); color: #0b6f93; border: 1px solid var(--sc-primary); }
+.pm-tag-kp { background: var(--sc-orange-soft); color: #9c4d08; border: 1px solid var(--sc-orange); }
+.pm-tag-both { background: var(--sc-teal-soft); color: var(--sc-teal); border: 1px solid var(--sc-teal); }
+
+/* Checkpoint vertical line */
+.pm-playhead {
+  position: absolute;
+  top: 14px;
+  bottom: 4px;
+  width: 2.5px;
+  background: var(--sc-label);
+  border-radius: 2px;
+  pointer-events: none;
+  transition: left .24s cubic-bezier(.22,.9,.32,1), background .2s;
+  z-index: 4;
+}
+.pm-playhead.merged {
+  background: var(--sc-teal);
+}
+.pm-playhead-label {
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--sc-label);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-family: ui-monospace, monospace;
+  white-space: nowrap;
+  transition: background .2s;
+}
+.pm-playhead.merged .pm-playhead-label {
+  background: var(--sc-teal);
+}
+
+/* Segment bars under tape */
+.pm-segbar {
+  position: absolute;
+  height: 11px;
+  border-radius: 5px;
+  pointer-events: none;
+  transition: left .24s cubic-bezier(.22,.9,.32,1), width .24s cubic-bezier(.22,.9,.32,1), background .2s, border-color .2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.65rem;
+  font-weight: 700;
+  font-family: ui-monospace, monospace;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.pm-segbar-1 {
+  bottom: 22px;
+  background: rgba(48,188,237,0.22);
+  border: 1.5px solid var(--sc-primary);
+  color: #0b6f93;
+}
+.pm-segbar-2 {
+  bottom: 6px;
+  background: rgba(242,142,44,0.22);
+  border: 1.5px solid var(--sc-orange);
+  color: #9c4d08;
+}
+.pm-segbar.merged {
+  background: rgba(0,137,123,0.2);
+  border-color: var(--sc-teal);
+  color: var(--sc-teal);
+}
+
+/* ── Transport ── */
+.pm-transport {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.pm-btn {
+  border: 1px solid var(--sc-border);
+  background: var(--sc-surface);
+  color: var(--sc-label);
+  border-radius: 7px;
+  padding: 6px 12px;
+  font-weight: 700;
+  font-size: 0.88rem;
+  cursor: pointer;
+  transition: all .15s;
+}
+.pm-btn:hover:not(:disabled) {
+  border-color: var(--sc-primary);
+  background: var(--sc-primary-soft);
+}
+.pm-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.pm-btn-primary {
+  background: var(--sc-primary);
+  border-color: var(--sc-primary);
+  color: #fff;
+}
+.pm-btn-primary:hover:not(:disabled) {
+  background: #1ea6d6;
+  border-color: #1ea6d6;
+}
+
+.pm-slider-wrap {
+  flex: 1;
+  min-width: 180px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pm-slider {
+  flex: 1;
+  accent-color: var(--sc-primary);
+  cursor: pointer;
+}
+.pm-m-readout {
+  font-family: ui-monospace, monospace;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--sc-label);
+  min-width: 66px;
+  text-align: right;
+}
+
+/* ── Stage: Matrices + Step Op ── */
+.pm-stage {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 14px;
+  align-items: center;
+  margin-top: 6px;
+}
+@media (max-width: 780px) {
+  .pm-stage {
+    grid-template-columns: 1fr;
+  }
+}
+
+.pm-reader-card {
+  border: 2px solid var(--sc-border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: var(--sc-bg);
+  transition: border-color .25s ease, box-shadow .25s ease, background .25s ease;
+}
+.pm-reader-card.reader1 { border-color: var(--sc-primary); }
+.pm-reader-card.reader2 { border-color: var(--sc-orange); }
+.pm-reader-card.is-merged {
+  border-color: var(--sc-teal);
+  background: #f2fbf9;
+  box-shadow: 0 0 0 3px rgba(0,137,123,0.14);
+}
+.pm-reader-card.is-waiting {
+  opacity: 0.65;
+  border-style: dashed;
+}
+
+.pm-reader-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.pm-reader-name {
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+.pm-reader-seg {
+  font-family: ui-monospace, monospace;
+  font-size: 0.85rem;
+  color: var(--sc-label);
+  background: #eef1f7;
+  padding: 2px 7px;
+  border-radius: 5px;
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pm-mat {
+  border-collapse: collapse;
+  margin: 0 auto;
+  font-family: ui-monospace, monospace;
+  font-size: 0.95rem;
+}
+.pm-mat th, .pm-mat td {
+  border: 1px solid #d5dae5;
+  width: 42px;
+  height: 36px;
+  text-align: center;
+  transition: background .22s ease, color .22s ease, transform .22s ease;
+}
+.pm-mat th {
+  background: #eef1f7;
+  font-size: 0.8rem;
+  color: var(--sc-label);
+  font-weight: 700;
+}
+.pm-mat td.val-0 { color: #b4b8c2; background: #fff; }
+.pm-mat td.val-1 { color: #165e85; background: #e8f6fc; font-weight: 700; }
+.pm-mat td.val-2 { color: #0c6b5f; background: #d4f7ef; font-weight: 800; }
+.pm-mat td.cell-diff {
+  background: #ffe3c4 !important;
+  color: #9c4d08 !important;
+  box-shadow: inset 0 0 0 2px var(--sc-orange);
+}
+@keyframes pmPulse {
+  0% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+.pm-mat td.cell-changed {
+  animation: pmPulse .32s ease;
+}
+
+.pm-center-op {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 4px;
+}
+.pm-op-badge {
+  font-family: ui-monospace, monospace;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--sc-label);
+  background: var(--sc-surface);
+  border: 1px solid var(--sc-border);
+  border-radius: 6px;
+  padding: 3px 8px;
+}
+.pm-mat-mini th, .pm-mat-mini td {
+  width: 28px;
+  height: 24px;
+  font-size: 0.78rem;
+}
+
+/* ── Status Banner ── */
+.pm-status {
+  margin-top: 12px;
+  border-radius: 9px;
+  padding: 11px 15px;
+  font-size: 0.94rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  transition: background .25s, border-color .25s;
+}
+.pm-status-waiting {
+  background: #f2f4f8;
+  border: 1.5px dashed #aeb5c4;
+  color: var(--sc-label);
+}
+.pm-status-diff {
+  background: var(--sc-orange-soft);
+  border: 1.5px dashed var(--sc-orange);
+  color: #7d3c06;
+}
+.pm-status-merged {
+  background: var(--sc-teal-soft);
+  border: 2px solid var(--sc-teal);
+  color: #08554b;
+}
+
+/* ── Automaton strip ── */
+.pm-auto-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.pm-edge {
+  stroke: #9aa0ad;
+  stroke-width: 2;
+  fill: none;
+  transition: stroke .2s, stroke-width .2s;
+}
+.pm-edge.active {
+  stroke: var(--sc-primary);
+  stroke-width: 3.5;
+}
+.pm-edge-lbl {
+  fill: #666;
+  font-weight: 700;
+  font-size: 13px;
+  transition: fill .2s;
+}
+.pm-edge-lbl.active {
+  fill: #0b6f93;
+}
+.pm-legend {
+  font-size: 0.82rem;
+  color: var(--sc-label);
+  line-height: 1.55;
+}
+.pm-dot {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  vertical-align: -1px;
+  margin-right: 4px;
+}
+</style>
+
+<div class="pm-lab" id="pm-app">
+  <div class="pm-controls-top">
+    <div class="pm-field">
+      <label for="pm-word">Word α (editable, a/b/c, max 40)</label>
+      <input id="pm-word" class="pm-word-input" type="text" maxlength="40" value="abcabccabcccabcccc" spellcheck="false" autocomplete="off">
+    </div>
+    <div class="pm-field">
+      <label for="pm-k">Reader 1 (k)</label>
+      <select id="pm-k" class="pm-select"></select>
+    </div>
+    <div class="pm-field">
+      <label for="pm-kp">Reader 2 (k′)</label>
+      <select id="pm-kp" class="pm-select"></select>
+    </div>
+  </div>
+
+  <div class="pm-presets" id="pm-presets">
+    <button type="button" class="pm-chip active" data-word="abcabccabcccabcccc" data-k="2" data-kp="5">Delayed merge: k=2, k′=5 (merges at m=8)</button>
+    <button type="button" class="pm-chip" data-word="abcabccabcccabcccc" data-k="0" data-kp="3">Fast merge: k=0, k′=3 (merges at m=4)</button>
+    <button type="button" class="pm-chip" data-word="abcabccabcccabcccc" data-k="0" data-kp="1">Never merge: k=0, k′=1</button>
+    <button type="button" class="pm-chip" data-word="abccabcccabcc" data-k="1" data-kp="5">Custom pair: k=1, k′=5</button>
+  </div>
+  <div class="pm-hint" id="pm-hint">Tip: click any letter on the tape to move k (or Shift+click to move k′).</div>
+
+  <div class="pm-panel">
+    <div class="pm-panel-hdr">
+      <h4>Word Tape &amp; Checkpoint m</h4>
+      <span id="pm-merge-summary" style="font-size:0.84rem;font-weight:700;color:var(--sc-label);"></span>
+    </div>
+    <div class="pm-tape-wrap">
+      <div class="pm-tape" id="pm-tape"></div>
+    </div>
+    <div class="pm-transport">
+      <button type="button" class="pm-btn" id="pm-reset" title="Reset to start">⏮ Reset</button>
+      <button type="button" class="pm-btn" id="pm-prev">◀ Step</button>
+      <button type="button" class="pm-btn pm-btn-primary" id="pm-play">▶ Play</button>
+      <button type="button" class="pm-btn" id="pm-next">Step ▶</button>
+      <button type="button" class="pm-btn" id="pm-speed" title="Playback speed">1×</button>
+      <div class="pm-slider-wrap">
+        <input type="range" id="pm-slider" class="pm-slider" min="0" max="18" value="2">
+        <span class="pm-m-readout" id="pm-m-readout">m = 2</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="pm-panel">
+    <div class="pm-stage">
+      <div class="pm-reader-card reader1" id="pm-card1">
+        <div class="pm-reader-title">
+          <span class="pm-reader-name" style="color:#0b6f93;" id="pm-r1-label">Reader 1 (from k=2)</span>
+          <span class="pm-reader-seg" id="pm-r1-seg">ε</span>
+        </div>
+        <div id="pm-mat1"></div>
+      </div>
+
+      <div class="pm-center-op">
+        <div class="pm-op-badge" id="pm-op-label">★ M(σ)</div>
+        <div id="pm-mat-step"></div>
+        <div style="font-size:0.74rem;color:#666;text-align:center;" id="pm-op-sub">right-multiply</div>
+      </div>
+
+      <div class="pm-reader-card reader2" id="pm-card2">
+        <div class="pm-reader-title">
+          <span class="pm-reader-name" style="color:#9c4d08;" id="pm-r2-label">Reader 2 (from k′=5)</span>
+          <span class="pm-reader-seg" id="pm-r2-seg">waiting…</span>
+        </div>
+        <div id="pm-mat2"></div>
+      </div>
+    </div>
+
+    <div class="pm-status pm-status-waiting" id="pm-status"></div>
+  </div>
+
+  <div class="pm-panel">
+    <div class="pm-auto-row">
+      <div>
+        <h4 style="margin:0 0 6px;font-size:0.82rem;color:var(--sc-label);text-transform:uppercase;letter-spacing:.05em;">Running Automaton 𝒜 &nbsp;(F = {s₁})</h4>
+        <svg viewBox="0 0 300 96" style="width:310px;max-width:100%;height:auto;" role="img" aria-label="Büchi automaton A with states s0, s1 (accepting), s2">
+          <defs>
+            <marker id="pm-arr" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L7,3 z" fill="#9aa0ad"/>
+            </marker>
+            <marker id="pm-arr-on" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L7,3 z" fill="#30bced"/>
+            </marker>
+          </defs>
+          <line x1="4" y1="48" x2="26" y2="48" stroke="#303036" stroke-width="2" marker-end="url(#pm-arr)"/>
+          <path id="pm-e-a1" class="pm-edge" d="M 62 48 L 105 48" marker-end="url(#pm-arr)"/>
+          <text id="pm-l-a1" class="pm-edge-lbl" x="83" y="39" text-anchor="middle">a</text>
+          <path id="pm-e-b" class="pm-edge" d="M 145 48 L 190 48" marker-end="url(#pm-arr)"/>
+          <text id="pm-l-b" class="pm-edge-lbl" x="167" y="39" text-anchor="middle">b</text>
+          <path id="pm-e-c" class="pm-edge" d="M 225 32 C 218 6, 246 6, 239 32" marker-end="url(#pm-arr)"/>
+          <text id="pm-l-c" class="pm-edge-lbl" x="232" y="13" text-anchor="middle">c</text>
+          <path id="pm-e-a2" class="pm-edge" d="M 205 62 C 176 86, 148 86, 132 65" marker-end="url(#pm-arr)"/>
+          <text id="pm-l-a2" class="pm-edge-lbl" x="168" y="89" text-anchor="middle">a</text>
+
+          <g transform="translate(45,48)">
+            <circle r="17" fill="#eef1f7" stroke="#6c7585" stroke-width="2"/>
+            <text text-anchor="middle" dy="5" font-weight="700" font-size="14">s&#8320;</text>
+          </g>
+          <g transform="translate(125,48)">
+            <circle r="21" fill="#d4f7ef" stroke="#00897b" stroke-width="1.6"/>
+            <circle r="16" fill="#d4f7ef" stroke="#00897b" stroke-width="2"/>
+            <text text-anchor="middle" dy="5" font-weight="700" font-size="14" fill="#08554b">s&#8321;</text>
+          </g>
+          <g transform="translate(212,48)">
+            <circle r="17" fill="#eef1f7" stroke="#6c7585" stroke-width="2"/>
+            <text text-anchor="middle" dy="5" font-weight="700" font-size="14">s&#8322;</text>
+          </g>
+        </svg>
+      </div>
+      <div class="pm-legend">
+        <div><span class="pm-dot" style="background:#fff;border:1px solid #ccc;"></span><strong>0</strong>: no path</div>
+        <div><span class="pm-dot" style="background:#e8f6fc;border:1px solid #30bced;"></span><strong>1</strong>: path avoiding <em>F</em></div>
+        <div><span class="pm-dot" style="background:#d4f7ef;border:1px solid #00897b;"></span><strong>2</strong>: path visiting <em>F</em> = {s&#8321;}</div>
+        <div><span class="pm-dot" style="background:#ffe3c4;border:1px solid #f28e2c;"></span>highlighted cell: readers currently disagree</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const STATES = ['s₀', 's₁', 's₂'];
+  const M_EPS = [
+    [1, 0, 0],
+    [0, 2, 0],
+    [0, 0, 1]
+  ];
+  const M_LETTER = {
+    a: [[0,2,0],[0,0,0],[0,2,0]],
+    b: [[0,0,0],[0,0,2],[0,0,0]],
+    c: [[0,0,0],[0,0,0],[0,0,1]]
+  };
+
+  function odot(x, y) {
+    return (x === 0 || y === 0) ? 0 : Math.max(x, y);
+  }
+  function matMul(A, B) {
+    const C = [[0,0,0],[0,0,0],[0,0,0]];
+    for (let p = 0; p < 3; p++) {
+      for (let q = 0; q < 3; q++) {
+        let best = 0;
+        for (let r = 0; r < 3; r++) {
+          const v = odot(A[p][r], B[r][q]);
+          if (v > best) best = v;
+        }
+        C[p][q] = best;
+      }
+    }
+    return C;
+  }
+  function matEq(A, B) {
+    for (let p = 0; p < 3; p++)
+      for (let q = 0; q < 3; q++)
+        if (A[p][q] !== B[p][q]) return false;
+    return true;
+  }
+  function matForSegment(word, start, end) {
+    let M = M_EPS;
+    for (let i = start; i < end; i++) {
+      M = matMul(M, M_LETTER[word[i]]);
+    }
+    return M;
+  }
+  function findFirstMerge(word, k, kp) {
+    const start = Math.max(k, kp) + 1;
+    for (let m = start; m <= word.length; m++) {
+      if (matEq(matForSegment(word, k, m), matForSegment(word, kp, m))) {
+        return m;
+      }
+    }
+    return null;
+  }
+
+  // DOM
+  const wordInput = document.getElementById('pm-word');
+  const kSel = document.getElementById('pm-k');
+  const kpSel = document.getElementById('pm-kp');
+  const tapeEl = document.getElementById('pm-tape');
+  const sliderEl = document.getElementById('pm-slider');
+  const mReadout = document.getElementById('pm-m-readout');
+  const mergeSummary = document.getElementById('pm-merge-summary');
+  const hintEl = document.getElementById('pm-hint');
+
+  const card1 = document.getElementById('pm-card1');
+  const card2 = document.getElementById('pm-card2');
+  const r1Label = document.getElementById('pm-r1-label');
+  const r2Label = document.getElementById('pm-r2-label');
+  const r1Seg = document.getElementById('pm-r1-seg');
+  const r2Seg = document.getElementById('pm-r2-seg');
+  const mat1El = document.getElementById('pm-mat1');
+  const mat2El = document.getElementById('pm-mat2');
+  const matStepEl = document.getElementById('pm-mat-step');
+  const opLabelEl = document.getElementById('pm-op-label');
+  const opSubEl = document.getElementById('pm-op-sub');
+  const statusEl = document.getElementById('pm-status');
+
+  const btnReset = document.getElementById('pm-reset');
+  const btnPrev = document.getElementById('pm-prev');
+  const btnPlay = document.getElementById('pm-play');
+  const btnNext = document.getElementById('pm-next');
+  const btnSpeed = document.getElementById('pm-speed');
+  const presetBtns = Array.from(document.querySelectorAll('#pm-presets .pm-chip'));
+
+  // State
+  let word = 'abcabccabcccabcccc';
+  let k = 2;
+  let kp = 5;
+  let m = 2;
+  let prevM1 = null;
+  let prevM2 = null;
+  let timer = null;
+  const speeds = [1100, 650, 340];
+  const speedLabels = ['0.5×', '1×', '2×'];
+  let speedIdx = 1;
+
+  function stopPlay() {
+    if (timer) {
+      clearInterval(timer);
+      timer = null;
+    }
+    btnPlay.textContent = '▶ Play';
+  }
+
+  function populateSelects() {
+    const N = word.length;
+    kSel.innerHTML = '';
+    kpSel.innerHTML = '';
+    for (let i = 0; i < N; i++) {
+      kSel.add(new Option(i, i));
+      kpSel.add(new Option(i, i));
+    }
+    if (k >= N) k = Math.max(0, N - 2);
+    if (kp >= N) kp = Math.max(0, N - 1);
+    kSel.value = k;
+    kpSel.value = kp;
+    sliderEl.min = Math.min(k, kp);
+    sliderEl.max = N;
+    if (m < +sliderEl.min) m = +sliderEl.min;
+    if (m > N) m = N;
+    sliderEl.value = m;
+  }
+
+  function renderMatrixTable(M, otherM, prevM, compareActive, mini) {
+    let html = `<table class="pm-mat${mini ? ' pm-mat-mini' : ''}"><tr><th></th>`;
+    for (let q = 0; q < 3; q++) html += `<th>${STATES[q]}</th>`;
+    html += '</tr>';
+    for (let p = 0; p < 3; p++) {
+      html += `<tr><th>${STATES[p]}</th>`;
+      for (let q = 0; q < 3; q++) {
+        const v = M[p][q];
+        const diff = compareActive && otherM && v !== otherM[p][q];
+        const changed = prevM && prevM[p][q] !== v;
+        const cls = `val-${v}${diff ? ' cell-diff' : ''}${changed ? ' cell-changed' : ''}`;
+        html += `<td class="${cls}">${v}</td>`;
+      }
+      html += '</tr>';
+    }
+    html += '</table>';
+    return html;
+  }
+
+  function highlightAutomaton(sym) {
+    const map = {
+      a: ['pm-e-a1', 'pm-e-a2'],
+      b: ['pm-e-b'],
+      c: ['pm-e-c']
+    };
+    const lmap = {
+      a: ['pm-l-a1', 'pm-l-a2'],
+      b: ['pm-l-b'],
+      c: ['pm-l-c']
+    };
+    ['pm-e-a1','pm-e-a2','pm-e-b','pm-e-c'].forEach(id => {
+      const el = document.getElementById(id);
+      const on = sym && map[sym].includes(id);
+      el.classList.toggle('active', !!on);
+      el.setAttribute('marker-end', on ? 'url(#pm-arr-on)' : 'url(#pm-arr)');
+    });
+    ['pm-l-a1','pm-l-a2','pm-l-b','pm-l-c'].forEach(id => {
+      const el = document.getElementById(id);
+      const on = sym && lmap[sym].includes(id);
+      el.classList.toggle('active', !!on);
+    });
+  }
+
+  function render() {
+    const N = word.length;
+    const lo = Math.min(k, kp);
+    const hi = Math.max(k, kp);
+    const firstMerge = findFirstMerge(word, k, kp);
+    const active1 = m >= k;
+    const active2 = m >= kp;
+    const comparing = m > hi;
+    const M1 = active1 ? matForSegment(word, k, m) : M_EPS;
+    const M2 = active2 ? matForSegment(word, kp, m) : M_EPS;
+    const isMerged = comparing && matEq(M1, M2);
+
+    // Summary badge
+    if (k === kp) {
+      mergeSummary.textContent = 'Same starting position (trivially merged)';
+      mergeSummary.style.color = 'var(--sc-teal)';
+    } else if (firstMerge !== null) {
+      mergeSummary.textContent = `First merge within word: m = ${firstMerge}`;
+      mergeSummary.style.color = 'var(--sc-teal)';
+    } else {
+      mergeSummary.textContent = `No merge within the first ${N} symbols`;
+      mergeSummary.style.color = '#9c4d08';
+    }
+
+    // Tape
+    const CELL_STEP = 38; // 34px + 4px gap
+    tapeEl.innerHTML = '';
+    for (let i = 0; i < N; i++) {
+      const cell = document.createElement('div');
+      let cls = 'pm-cell';
+      if (i === k) cls += ' is-k';
+      if (i === kp) cls += ' is-kp';
+      if (m > lo && i === m - 1) cls += ' is-current';
+      cell.className = cls;
+
+      let tagHtml = '';
+      if (i === k && i === kp) tagHtml = '<span class="pm-tag pm-tag-both">k, k′</span>';
+      else if (i === k) tagHtml = '<span class="pm-tag pm-tag-k">k</span>';
+      else if (i === kp) tagHtml = '<span class="pm-tag pm-tag-kp">k′</span>';
+
+      cell.innerHTML = `${tagHtml}<div class="pm-sym">${word[i]}</div><div class="pm-idx">${i}</div>`;
+      cell.addEventListener('click', (ev) => {
+        stopPlay();
+        if (ev.shiftKey) kp = i;
+        else k = i;
+        kSel.value = k;
+        kpSel.value = kp;
+        sliderEl.min = Math.min(k, kp);
+        m = Math.min(k, kp);
+        sliderEl.value = m;
+        prevM1 = null; prevM2 = null;
+        clearPresetActive();
+        render();
+      });
+      tapeEl.appendChild(cell);
+    }
+
+    // Playhead at boundary m
+    const playhead = document.createElement('div');
+    playhead.className = 'pm-playhead' + (isMerged ? ' merged' : '');
+    const playheadLeft = Math.max(0, m * CELL_STEP - 2);
+    playhead.style.left = `${playheadLeft}px`;
+    playhead.innerHTML = `<span class="pm-playhead-label">m=${m}</span>`;
+    tapeEl.appendChild(playhead);
+
+    // Segment bar 1: k..m
+    if (m > k) {
+      const b1 = document.createElement('div');
+      b1.className = 'pm-segbar pm-segbar-1' + (isMerged ? ' merged' : '');
+      b1.style.left = `${k * CELL_STEP}px`;
+      b1.style.width = `${(m - k) * CELL_STEP - 4}px`;
+      b1.textContent = (m - k >= 2) ? `α(${k},${m})` : '';
+      tapeEl.appendChild(b1);
+    }
+    // Segment bar 2: kp..m
+    if (m > kp) {
+      const b2 = document.createElement('div');
+      b2.className = 'pm-segbar pm-segbar-2' + (isMerged ? ' merged' : '');
+      b2.style.left = `${kp * CELL_STEP}px`;
+      b2.style.width = `${(m - kp) * CELL_STEP - 4}px`;
+      b2.textContent = (m - kp >= 2) ? `α(${kp},${m})` : '';
+      tapeEl.appendChild(b2);
+    }
+
+    // Slider & transport buttons
+    sliderEl.value = m;
+    mReadout.textContent = `m = ${m}`;
+    btnPrev.disabled = (m <= lo);
+    btnNext.disabled = (m >= N);
+
+    // Reader cards
+    r1Label.textContent = `Reader 1 (k = ${k})`;
+    r2Label.textContent = `Reader 2 (k′ = ${kp})`;
+    r1Seg.textContent = active1 ? (m === k ? 'ε' : word.slice(k, m)) : 'waiting…';
+    r2Seg.textContent = active2 ? (m === kp ? 'ε' : word.slice(kp, m)) : 'waiting…';
+
+    card1.classList.toggle('is-merged', isMerged);
+    card2.classList.toggle('is-merged', isMerged);
+    card1.classList.toggle('is-waiting', !active1);
+    card2.classList.toggle('is-waiting', !active2);
+
+    mat1El.innerHTML = renderMatrixTable(M1, M2, prevM1, comparing, false);
+    mat2El.innerHTML = renderMatrixTable(M2, M1, prevM2, comparing, false);
+
+    // Center step matrix
+    const lastSym = (m > lo) ? word[m - 1] : null;
+    if (lastSym) {
+      opLabelEl.textContent = `★ M(${lastSym})`;
+      opSubEl.textContent = comparing ? 'applied to both' : 'head-start step';
+      matStepEl.innerHTML = renderMatrixTable(M_LETTER[lastSym], null, null, false, true);
+    } else {
+      opLabelEl.textContent = 'M(ε)';
+      opSubEl.textContent = 'initial identity';
+      matStepEl.innerHTML = renderMatrixTable(M_EPS, null, null, false, true);
+    }
+    highlightAutomaton(lastSym);
+
+    // Status banner
+    statusEl.className = 'pm-status';
+    if (!comparing) {
+      statusEl.classList.add('pm-status-waiting');
+      if (m === lo) {
+        statusEl.innerHTML = `<span><strong>Ready at m = ${m}.</strong> Press <em>Play</em> or <em>Step</em> to watch the earlier reader accumulate its head-start before both readers advance together.</span>`;
+      } else {
+        const lead = (k < kp) ? `Reader 1 (k=${k})` : `Reader 2 (k′=${kp})`;
+        statusEl.innerHTML = `<span><strong>Head-start phase (m = ${m} ≤ ${hi}):</strong> ${lead} is scanning <code>${word.slice(lo, m)}</code> while the other reader waits to start at position ${hi}.</span>`;
+      }
+    } else if (isMerged) {
+      statusEl.classList.add('pm-status-merged');
+      const persistNote = (firstMerge !== null && m > firstMerge)
+        ? ` — <strong>persistence in action</strong>: first merged at m = ${firstMerge}, and right-multiplying both equal matrices by M(${lastSym}) keeps them locked together.`
+        : ` — the head-start <code>${word.slice(lo, hi)}</code> has been completely absorbed! Step forward to see persistence keep them equal.`;
+      statusEl.innerHTML = `<span><strong>Synchronized (merged) at m = ${m}!</strong> M(α(${k},${m})) = M(α(${kp},${m}))${persistNote}</span>`;
+    } else {
+      statusEl.classList.add('pm-status-diff');
+      let diffs = 0;
+      for (let p = 0; p < 3; p++)
+        for (let q = 0; q < 3; q++)
+          if (M1[p][q] !== M2[p][q]) diffs++;
+      statusEl.innerHTML = `<span><strong>Not merged at m = ${m}</strong> — matrices disagree in ${diffs} ${diffs === 1 ? 'entry' : 'entries'} (highlighted in amber). Both readers will read <code>${m < N ? word[m] : '…'}</code> next.</span>`;
+    }
+
+    prevM1 = M1;
+    prevM2 = M2;
+  }
+
+  function clearPresetActive() {
+    presetBtns.forEach(b => b.classList.remove('active'));
+  }
+
+  // Events
+  wordInput.addEventListener('input', () => {
+    stopPlay();
+    const raw = wordInput.value.toLowerCase();
+    const cleaned = raw.replace(/[^abc]/g, '').slice(0, 40);
+    if (cleaned !== raw) {
+      wordInput.value = cleaned;
+      hintEl.textContent = 'Only symbols a, b, c are allowed (non-alphabet characters were removed).';
+    } else {
+      hintEl.textContent = 'Tip: click any letter on the tape to move k (or Shift+click to move k′).';
+    }
+    if (cleaned.length < 2) {
+      hintEl.textContent = 'Enter at least 2 symbols from {a, b, c}.';
+      return;
+    }
+    word = cleaned;
+    clearPresetActive();
+    populateSelects();
+    m = Math.min(k, kp);
+    prevM1 = null; prevM2 = null;
+    render();
+  });
+
+  kSel.addEventListener('change', () => {
+    stopPlay();
+    k = +kSel.value;
+    clearPresetActive();
+    sliderEl.min = Math.min(k, kp);
+    m = Math.min(k, kp);
+    prevM1 = null; prevM2 = null;
+    render();
+  });
+
+  kpSel.addEventListener('change', () => {
+    stopPlay();
+    kp = +kpSel.value;
+    clearPresetActive();
+    sliderEl.min = Math.min(k, kp);
+    m = Math.min(k, kp);
+    prevM1 = null; prevM2 = null;
+    render();
+  });
+
+  sliderEl.addEventListener('input', () => {
+    stopPlay();
+    m = +sliderEl.value;
+    render();
+  });
+
+  btnReset.addEventListener('click', () => {
+    stopPlay();
+    m = Math.min(k, kp);
+    prevM1 = null; prevM2 = null;
+    render();
+  });
+
+  btnPrev.addEventListener('click', () => {
+    stopPlay();
+    if (m > Math.min(k, kp)) {
+      m--;
+      render();
+    }
+  });
+
+  btnNext.addEventListener('click', () => {
+    stopPlay();
+    if (m < word.length) {
+      m++;
+      render();
+    }
+  });
+
+  btnPlay.addEventListener('click', () => {
+    if (timer) {
+      stopPlay();
+      return;
+    }
+    if (m >= word.length) {
+      m = Math.min(k, kp);
+      prevM1 = null; prevM2 = null;
+      render();
+    }
+    btnPlay.textContent = '⏸ Pause';
+    timer = setInterval(() => {
+      if (m < word.length) {
+        m++;
+        render();
+      } else {
+        stopPlay();
+      }
+    }, speeds[speedIdx]);
+  });
+
+  btnSpeed.addEventListener('click', () => {
+    speedIdx = (speedIdx + 1) % speeds.length;
+    btnSpeed.textContent = speedLabels[speedIdx];
+    if (timer) {
+      stopPlay();
+      btnPlay.click();
+    }
+  });
+
+  presetBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      stopPlay();
+      clearPresetActive();
+      btn.classList.add('active');
+      word = btn.dataset.word;
+      wordInput.value = word;
+      k = +btn.dataset.k;
+      kp = +btn.dataset.kp;
+      populateSelects();
+      m = Math.min(k, kp);
+      prevM1 = null; prevM2 = null;
+      render();
+    });
+  });
+
+  // Init
+  populateSelects();
+  m = Math.min(k, kp);
+  render();
+})();
+</script>
+```
+
+---
+
+## Warmup: the Parity Congruence $\equiv_{\mathrm{par}}$
+
+For comparison, here is the simplest possible congruence — **parity of length** $\equiv_{\mathrm{par}}$ — on $\alpha = b\,a\,b\,c\,c\,a\,b\,c\cdots$. Because $\equiv_{\mathrm{par}}$ ignores symbols altogether, two positions merge iff they share parity as natural numbers.
+
+```{=html}
+<style>
 .sc-lab { background:var(--sc-bg); border:1px solid var(--sc-border); border-radius:10px; padding:18px; margin:1.2rem 0 2rem; font-family:system-ui,sans-serif; }
 .sc-panel { background:var(--sc-bg); border:1px solid var(--sc-border); border-radius:10px; padding:14px; margin-top:14px; }
 .sc-panel h4 { margin:0 0 10px; font-size:0.9rem; color:var(--sc-label); text-transform:uppercase; letter-spacing:.04em; }
@@ -70,22 +1176,20 @@ We illustrate with the smallest possible congruence — **parity of length** $\e
 
 <script>
 (function(){
-  const word=['b','a','b','c','c','a','b','c'];  // positions 0..7
+  const word=['b','a','b','c','c','a','b','c'];
   const N=word.length;
   const kSel=document.getElementById('nb22-k'), kpSel=document.getElementById('nb22-kp');
   for(let i=0;i<N-1;i++){ kSel.add(new Option(i,i)); kpSel.add(new Option(i,i)); }
   kSel.value=1; kpSel.value=3;
 
   function firstMerge(k,kp){
-    // parity congruence: segment lengths (m-k),(m-kp); merge iff same parity <=> k,kp same parity
-    if(k%2!==kp%2) return null;               // never merge
-    return Math.max(k,kp)+1;                   // earliest valid m
+    if(k%2!==kp%2) return null;
+    return Math.max(k,kp)+1;
   }
   function render(){
     let k=+kSel.value, kp=+kpSel.value;
     const line=document.getElementById('nb22-line'); const detail=document.getElementById('nb22-detail');
     const m=firstMerge(k,kp);
-    // draw line
     line.innerHTML='';
     for(let i=0;i<N;i++){
       const cell=document.createElement('div');
@@ -102,7 +1206,6 @@ We illustrate with the smallest possible congruence — **parity of length** $\e
     let html=`<div class="seg">α(${k},${m}) = "${word.slice(k,m).join('')}" &nbsp; length ${lk} (${lk%2?'odd':'even'})</div>`;
     html+=`<div class="seg">α(${kp},${m}) = "${word.slice(kp,m).join('')}" &nbsp; length ${lkp} (${lkp%2?'odd':'even'})</div>`;
     html+=`<div class="verdict-box verdict-pass"><strong>${k} ⋍ ${kp} at m = ${m}.</strong> Both segments have ${lk%2?'odd':'even'} length, hence the same ≡par-class.</div>`;
-    // persistence table
     html+=`<h4 style="margin-top:14px;">Persistence: once merged, always merged</h4><table class="ptable"><tr><th>m′</th>`;
     const ms=[]; for(let j=0;j<6;j++) ms.push(m+j);
     ms.forEach(mm=>html+=`<th>${mm}</th>`); html+='</tr><tr><th>len α(k,m′)%2</th>';
@@ -117,5 +1220,3 @@ We illustrate with the smallest possible congruence — **parity of length** $\e
 })();
 </script>
 ```
-
-The default choice $k=1$, $k'=3$ reproduces the chapter's figure: the segments $\alpha(1,4)$ and $\alpha(3,4)$ have lengths $3$ and $1$, both odd, so they merge at $m=4$. For the parity congruence every even position merges with every even position and every odd with every odd — no real "sifting" is needed. The general Ramsey argument (**[Notebook 23](23-ramsey-decomposition.qmd)**) runs the same pigeonhole on a *richer* congruence, where finding an infinite pairwise-merging set takes genuine work.
