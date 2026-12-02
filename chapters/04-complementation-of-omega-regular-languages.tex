@@ -1670,7 +1670,6 @@ stage with our running word from \cref{ex:ramsey-running}.
     happens to start with a $V$-block right away.
   }
 
-  \newpage
   \wtstep{Thinning to real blocks}{
     Thin the sequence once more, this time using persistence to link
     the two pigeonhole arguments together.  Having chosen
@@ -1688,38 +1687,41 @@ stage with our running word from \cref{ex:ramsey-running}.
     \begin{center}
     \begin{tikzpicture}[
       x=1cm,
-      y=0.72cm,
+      y=0.75cm,
       kept/.style={circle, fill=vvteal!75!black, inner sep=2pt},
       dropped/.style={circle, fill=graphite!38, inner sep=1.6pt},
       seg/.style={-Stealth, thick},
     ]
-      \draw[thick, draw=graphite!70] (0.2,0) -- (8.8,0);
-      \node[kept] (q0) at (0.6,0) {};
-      \node[kept] (qi) at (2.25,0) {};
-      \node[below=2mm, font=\scriptsize] at (q0) {$k_0$};
-      \node[below=2mm, font=\scriptsize] at (qi) {$k_i$};
-      \foreach \x in {3.25,4.15,5.05} {
+      \draw[thick, draw=graphite!70] (0.1,0) -- (9.1,0);
+      \node[kept] (q0) at (0.5,0) {};
+      \node[kept] (qi) at (2.1,0) {};
+      \node[below=2.5mm, font=\scriptsize] at (q0) {$k_0$};
+      \node[below=2.5mm, font=\scriptsize] at (qi) {$k_i$};
+      \foreach \x in {3.1,4.0,4.9} {
         \node[dropped] at (\x,0) {};
       }
-      \node[below=2mm, font=\scriptsize, text=graphite!60]
-        at (4.15,0) {discard};
-      \draw[draw=vvorange, thick] (5.75,-0.2) -- (5.75,0.2);
-      \node[below=2mm, font=\scriptsize, text=vvorange!80!black]
-        at (5.75,0) {$M$};
-      \node[kept] (qn) at (8.15,0) {};
-      \node[below=2mm, font=\scriptsize, align=center] at (qn)
+      \node[below=2.5mm, font=\scriptsize, text=graphite!60]
+        at (4.0,0) {discard};
+      \draw[draw=vvorange, thick] (5.65,-0.22) -- (5.65,0.22);
+      \node[below=2.5mm, font=\scriptsize, text=vvorange!80!black]
+        at (5.65,0) {$M$};
+      \node[kept] (qn) at (8.45,0) {};
+      \node[anchor=north west, font=\scriptsize, align=center] at (8.32,-0.28)
         {new $k_{i+1}$\\[-1pt] $(>M)$};
 
-      \draw[seg, draw=vvlogic] (q0.north) to[bend left=22]
-        node[above, font=\scriptsize, fill=white, inner sep=1pt]
-          {$\alpha(k_0,k_{i+1})\in V$} (qn.north);
-      \draw[seg, draw=vvorange] (qi.south) to[bend right=22]
-        node[below, font=\scriptsize, align=center, fill=white, inner sep=1pt]
-          {persistence: equivalent to the top segment\\
-           $\alpha(k_i,k_{i+1})\in V$} (qn.south);
       \draw[-Stealth, draw=vvteal!70!black, thick]
-        (5.95,0.55) -- node[above, font=\scriptsize\sffamily]
-          {next retained cut} (7.9,0.55);
+        (5.85,0.36) -- node[above=1.5pt, font=\scriptsize\sffamily]
+          {next retained cut} (8.05,0.36);
+
+      \draw[seg, draw=vvlogic] (q0.north)
+        .. controls (2.0,2.75) and (7.85,2.75) ..
+        node[above=2pt, font=\scriptsize, fill=white, inner sep=1.5pt]
+          {$\alpha(k_0,k_{i+1})\in V$} (qn.north);
+      \draw[seg, draw=vvorange] (qi.south)
+        .. controls (3.0,-1.85) and (6.8,-1.85) ..
+        node[below=4pt, font=\scriptsize, align=center, fill=white, inner sep=1.5pt]
+          {persistence: equivalent to the top segment\\
+           $\alpha(k_i,k_{i+1})\in V$} (qn.south west);
     \end{tikzpicture}
     \end{center}
 
@@ -1751,7 +1753,7 @@ stage with our running word from \cref{ex:ramsey-running}.
     \begin{center}
     \begin{tikzpicture}[
       x=1cm,
-      y=0.85cm,
+      y=0.80cm,
       block/.style={draw=vvlogic!45, rounded corners=2pt,
                     fill=vvlogic!8, minimum width=1.35cm,
                     minimum height=0.68cm, align=center,
@@ -1761,25 +1763,25 @@ stage with our running word from \cref{ex:ramsey-running}.
       flow/.style={-Stealth, thick, draw=graphite!60},
       equiv/.style={dashed, thick, draw=vvorange!75!black},
     ]
-      \node[block] (a) at (0.8,1.15) {$a\in V$};
-      \node[font=\small] at (1.75,1.15) {$\cdot$};
-      \node[block] (b) at (2.7,1.15) {$b\in V$};
-      \node[block] (ab) at (5.05,1.15) {$ab\in V$};
-      \draw[flow] (b.east) -- node[above, font=\scriptsize\sffamily]
+      \node[block] (a) at (0.75,1.25) {$a\in V$};
+      \node[font=\small] at (1.65,1.25) {$\cdot$};
+      \node[block] (b) at (2.55,1.25) {$b\in V$};
+      \node[block] (ab) at (5.65,1.25) {$ab\in V$};
+      \draw[flow] (b.east) -- node[above=3pt, font=\scriptsize\sffamily]
         {adjacent gaps} (ab.west);
 
-      \node[block] (x) at (0.8,-0.45) {$x\in V$};
-      \node[font=\small] at (1.75,-0.45) {$\cdot$};
-      \node[block] (y) at (2.7,-0.45) {$y\in V$};
-      \node[block] (xy) at (5.05,-0.45) {$xy\in V$};
-      \node[result] (closed) at (7.85,-0.45) {$V\cdot V\subseteq V$};
-      \draw[flow] (y.east) -- node[below, font=\scriptsize\sffamily]
+      \node[block] (x) at (0.75,-0.55) {$x\in V$};
+      \node[font=\small] at (1.65,-0.55) {$\cdot$};
+      \node[block] (y) at (2.55,-0.55) {$y\in V$};
+      \node[block] (xy) at (5.65,-0.55) {$xy\in V$};
+      \node[result] (closed) at (8.35,-0.55) {$V\cdot V\subseteq V$};
+      \draw[flow] (y.east) -- node[below=3pt, font=\scriptsize\sffamily]
         {congruence} (xy.west);
       \draw[flow, draw=vvteal!70!black] (xy.east) -- (closed.west);
 
-      \draw[equiv] (x.north) -- node[left, font=\scriptsize] {$\equiv$} (a.south);
-      \draw[equiv] (y.north) -- node[right, font=\scriptsize] {$\equiv$} (b.south);
-      \draw[equiv] (xy.north) -- node[right, font=\scriptsize]
+      \draw[equiv] (x.north) -- node[left=3pt, font=\scriptsize] {$\equiv$} (a.south);
+      \draw[equiv] (y.north) -- node[right=3pt, font=\scriptsize] {$\equiv$} (b.south);
+      \draw[equiv] (xy.north) -- node[right=3pt, font=\scriptsize]
         {$xy\equiv ab$} (ab.south);
     \end{tikzpicture}
     \end{center}
