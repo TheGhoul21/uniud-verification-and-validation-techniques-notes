@@ -1593,20 +1593,29 @@ stage with our running word from \cref{ex:ramsey-running}.
   }
 
   \wtstep{Pigeonhole on segments: vectorial closure}{
-    The segments $\alpha(k_0,k_i)$ for $i\geq1$ belong to only finitely
-    many $\equiv$-classes.  Keep $k_0$ fixed and pass to an infinite
-    subsequence of $k_1,k_2,\ldots$ whose corresponding segments all
-    lie in one class $V$; rename that subsequence again as
+    The infinitely many segments $\alpha(k_0,k_i)$ for $i\geq1$ (all
+    distinct, since their lengths $k_i-k_0$ strictly increase) fall into
+    only finitely many $\equiv$-classes.  By the pigeonhole principle,
+    at least one class $V$ receives infinitely many of them (in
+    particular, $V$ itself is infinite).  Keep $k_0$ fixed and pass to
+    the infinite subsequence of $k_1,k_2,\ldots$ whose segments lie in
+    this class $V$; rename that subsequence again as
     $k_1,k_2,\ldots$.  Writing $U$ for the class of the prefix
-    $\alpha(0,k_0)$ --- possibly the empty word --- the suffix
-    $\alpha(k_0,\omega)$ has infinitely many prefixes in $V$, so by
-    \cref{def:vectorial-closure} (applied to the word
-    $\alpha(k_0,\omega)$ in place of $\alpha$),
+    $\alpha(0,k_0)$ --- possibly the empty word --- both pigeonhole
+    steps together are summarized by
     \[
-      \alpha(k_0,\omega)\in\overrightarrow{V},
-      \qquad\text{hence}\qquad
-      \alpha\in U\overrightarrow{V}.
+      \begin{aligned}
+        \exists k_0\Bigl(&\alpha(0,k_0)\in U \\
+        &\wedge\; \exists^\omega k\,\bigl(\alpha(k_0,k)\in V \;\wedge\; k_0\posmerge{\alpha}k\bigr)\Bigr).
+      \end{aligned}
     \]
+    In particular, the suffix $\alpha(k_0,\omega)$ has infinitely many
+    prefixes in $V$, so by \cref{def:vectorial-closure} (applied to
+    $\alpha(k_0,\omega)$ in place of $\alpha$),
+    $\alpha(k_0,\omega)\in\overrightarrow{V}$ and hence
+    $\alpha\in U\overrightarrow{V}$.  The second conjunct
+    $k_0\posmerge{\alpha}k$ is the extra ingredient that the next step
+    uses to pass from $U\overrightarrow{V}$ to $UV^\omega$.
     The picture below traces four candidate cumulative segments out of
     $k_0$, discarding the ones that land outside $V$ and keeping the
     rest.
