@@ -1547,43 +1547,113 @@ finite-index bounds and persistence combine before the walkthrough
 traces each step on our running word from \cref{ex:ramsey-running}.
 
 \begin{proofmap}{Ramsey decomposition for $\omega$-words}
+\resizebox{0.96\linewidth}{!}{%
 \begin{tikzpicture}[
   x=1cm, y=1cm,
   pbox/.style={draw=graphite!55, rounded corners=4pt, fill=gray!5,
                align=center, font=\footnotesize\sffamily,
-               inner xsep=7pt, inner ysep=5pt, minimum width=4.3cm},
+               inner xsep=7pt, inner ysep=4pt, minimum width=4.5cm},
   pers/.style={pbox, draw=vvorange!85!black, fill=vvorange!8},
-  thin/.style={pbox, draw=vvlogic!85!black, fill=vvlogic!8, minimum width=6.2cm},
+  thin/.style={pbox, draw=vvlogic!85!black, fill=vvlogic!8, minimum width=7.2cm},
   goal/.style={pbox, draw=vvteal!85!black, fill=vvteal!10, line width=1pt,
-               minimum width=5.6cm},
+               minimum width=5.8cm},
   arr/.style={-Stealth, thick, draw=graphite!75},
   elbl/.style={font=\scriptsize\sffamily, text=graphite!80, fill=white,
-               inner sep=1.5pt},
+               inner sep=1.2pt},
+  micro/.style={baseline=-1pt, every node/.style={minimum width=0pt, inner sep=0.5pt}},
 ]
-  \node[pbox, minimum width=5.4cm] (root) at (5.0, 0)
-    {Finite-index congruence $\equiv$ ($r$ classes)};
+  % 1. Root: finite palette of r classes
+  \node[pbox, minimum width=5.6cm] (root) at (5.2, 0) {%
+    Finite-index congruence $\equiv$ ($r$ classes)\\[2pt]
+    \begin{tikzpicture}[micro]
+      \foreach \x/\col in {0/vvlogic!70, 0.55/vvteal!75!black, 1.1/vvorange!85!black, 1.85/graphite!55} {
+        \fill[\col, rounded corners=1.5pt] (\x,0) rectangle ++(0.42,0.22);
+      }
+      \node[font=\tiny, text=graphite!75] at (1.68,0.11) {$\cdots$};
+    \end{tikzpicture}%
+  };
 
-  \node[pbox] (fidx) at (2.35, -1.45)
-    {$\posmerge{\alpha}$ has finite index ($\le r$)\\[-1pt]
-     {\scriptsize(\cref{lem:eventual-merge-finite-index})}};
-  \node[pbox] (pos)  at (2.35, -3.05)
-    {$\infty$ pairwise-merging positions\\[-1pt]
-     {\scriptsize$k_0 < k_1 < k_2 < \cdots$}};
-  \node[pbox] (seg)  at (2.35, -4.65)
-    {$\infty$ segments $\alpha(k_0,k)\in V$\\[-1pt]
-     {\scriptsize with $k_0\posmerge{\alpha}k$}};
+  % 2. Finite index on positions: <= r buckets
+  \node[pbox] (fidx) at (2.4, -1.65) {%
+    $\posmerge{\alpha}$ has finite index ($\le r$) {\scriptsize(\cref{lem:eventual-merge-finite-index})}\\[2pt]
+    \begin{tikzpicture}[micro]
+      \draw[graphite!50, rounded corners=1.5pt, fill=white] (0,0) rectangle (0.62,0.28);
+      \fill[graphite!60] (0.18,0.14) circle (1pt) (0.38,0.14) circle (1pt);
+      \draw[vvteal!75!black, rounded corners=1.5pt, fill=vvteal!10] (0.78,0) rectangle (1.62,0.28);
+      \fill[vvteal!80!black] (0.94,0.14) circle (1.1pt) (1.14,0.14) circle (1.1pt) (1.34,0.14) circle (1.1pt);
+      \node[font=\tiny, text=vvteal!80!black] at (1.51,0.14) {$\cdot$};
+      \draw[graphite!50, rounded corners=1.5pt, fill=white] (1.78,0) rectangle (2.4,0.28);
+      \fill[graphite!60] (1.98,0.14) circle (1pt);
+    \end{tikzpicture}%
+  };
 
-  \node[pers, minimum width=4.5cm] (pers) at (7.65, -3.05)
-    {Persistence (\cref{prop:merge-persistence})\\[-1pt]
-     {\scriptsize merge by $M \Rightarrow \forall n>M,\;\alpha(k_i,n)\equiv\alpha(k_0,n)$}};
+  % 3. Infinite merging positions
+  \node[pbox] (pos) at (2.4, -3.35) {%
+    $\infty$ pairwise-merging positions\\[2pt]
+    \begin{tikzpicture}[micro]
+      \draw[graphite!60, thick] (0,0.12) -- (2.8,0.12);
+      \foreach \x/\lb in {0.25/$k_0$, 0.9/$k_1$, 1.6/$k_2$, 2.25/$k_3$} {
+        \fill[vvteal!80!black] (\x,0.12) circle (1.5pt);
+        \node[font=\tiny, below=1pt] at (\x,0.10) {\lb};
+      }
+      \node[font=\tiny, text=graphite!75] at (2.62,0.12) {$\cdots$};
+    \end{tikzpicture}%
+  };
 
-  \node[thin] (thin) at (5.0, -6.25)
-    {Thinning: pick $n>M$ as new $k_{i+1}$\\[-1pt]
-     {\scriptsize$\alpha(k_i,k_{i+1}) \equiv \alpha(k_0,k_{i+1}) \in V$}};
+  % 4. Infinite cumulative segments in V
+  \node[pbox] (seg) at (2.4, -5.1) {%
+    $\infty$ segments $\alpha(k_0,k)\in V$ with $k_0\posmerge{\alpha}k$\\[2pt]
+    \begin{tikzpicture}[micro]
+      \draw[draw=graphite!55, thin] (0.2,0.02) -- (0.2,0.40);
+      \fill[vvlogic] (0.2,0.36) circle (1.2pt) (0.2,0.20) circle (1.2pt) (0.2,0.04) circle (1.2pt);
+      \draw[-Stealth, draw=vvlogic, thick] (0.2,0.36) -- (1.05,0.36);
+      \draw[-Stealth, draw=vvlogic, thick] (0.2,0.20) -- (1.85,0.20);
+      \draw[-Stealth, draw=vvlogic, thick] (0.2,0.04) -- (2.65,0.04);
+      \node[font=\tiny, text=vvlogic, right=2pt] at (2.65,0.20) {$\in V$};
+    \end{tikzpicture}%
+  };
 
-  \node[goal] (goal) at (5.0, -7.7)
-    {$\alpha\in UV^\omega$ and $V\cdot V\subseteq V$\\[-1pt]
-     {\scriptsize(\cref{lem:ramsey-decomposition})}};
+  % 5. Persistence (right branch)
+  \node[pers, minimum width=4.8cm] (pers) at (8.0, -3.35) {%
+    Persistence (\cref{prop:merge-persistence})\\[-1pt]
+    {\scriptsize merge by $M \Rightarrow \forall n>M,\;\alpha(k_i,n)\equiv\alpha(k_0,n)$}\\[2pt]
+    \begin{tikzpicture}[micro]
+      \draw[graphite!55, thick] (0,0) -- (2.8,0);
+      \fill[vvteal!80!black] (0.25,0) circle (1.4pt) (0.9,0) circle (1.4pt) (2.55,0) circle (1.4pt);
+      \draw[vvorange, thick] (1.65,-0.12) -- (1.65,0.12);
+      \node[font=\tiny, text=vvorange!85!black, below=1pt] at (1.65,-0.10) {$M$};
+      \node[font=\tiny, below=1pt] at (2.55,-0.08) {$n$};
+      \draw[-Stealth, vvlogic, thin] (0.25,0.04) to[bend left=26] (2.55,0.04);
+      \draw[-Stealth, vvlogic, thin, densely dashed] (0.9,0.04) to[bend left=18] (2.55,0.04);
+    \end{tikzpicture}%
+  };
+
+  % 6. Thinning
+  \node[thin] (thin) at (5.2, -6.95) {%
+    Thinning: pick $n>M$ as new $k_{i+1}$ $\;\Rightarrow\;$ $\alpha(k_i,k_{i+1})\equiv\alpha(k_0,k_{i+1})\in V$\\[2pt]
+    \begin{tikzpicture}[micro]
+      \draw[draw=graphite!55, thick] (0,0) -- (3.6,0);
+      \fill[vvteal!80!black] (0.25,0) circle (1.4pt) (1.05,0) circle (1.4pt) (3.3,0) circle (1.4pt);
+      \fill[graphite!40] (1.6,0) circle (1.1pt) (2.0,0) circle (1.1pt);
+      \draw[draw=vvorange, thick] (2.4,-0.12) -- (2.4,0.12);
+      \draw[-Stealth, draw=vvlogic, thin] (0.25,0.04) to[bend left=22] node[above=1pt, font=\tiny, text=vvlogic] {$V$} (3.3,0.04);
+      \draw[-Stealth, draw=vvorange!90!black, thin] (1.05,-0.04) to[bend right=22] node[below=1pt, font=\tiny, text=vvorange!90!black] {$V$} (3.3,-0.04);
+    \end{tikzpicture}%
+  };
+
+  % 7. Final goal
+  \node[goal] (goal) at (5.2, -8.75) {%
+    $\alpha\in UV^\omega$ and $V\cdot V\subseteq V$ {\scriptsize(\cref{lem:ramsey-decomposition})}\\[2pt]
+    \begin{tikzpicture}[micro]
+      \draw[blue!55!black, fill=blue!10, rounded corners=1.5pt] (0,0) rectangle (0.7,0.28)
+        node[midway, font=\tiny, text=blue!55!black] {$U$};
+      \foreach \x in {0.75, 1.5, 2.25} {
+        \draw[vvteal!80!black, fill=vvteal!15, rounded corners=1.5pt] (\x,0) rectangle ++(0.7,0.28)
+          node[midway, font=\tiny, text=vvteal!80!black] {$V$};
+      }
+      \node[font=\scriptsize, text=vvteal!80!black] at (3.2,0.14) {$\cdots$};
+    \end{tikzpicture}%
+  };
 
   \draw[arr] (root.south west) -- (fidx.north);
   \draw[arr] (root.south east) -- node[elbl, right=3pt] {congruence} (pers.north);
@@ -1592,7 +1662,8 @@ traces each step on our running word from \cref{ex:ramsey-running}.
   \draw[arr] (seg.south)  -- (thin.north west);
   \draw[arr, draw=vvorange!85!black] (pers.south) -- (thin.north east);
   \draw[arr, draw=vvteal!85!black] (thin.south) -- node[elbl] {congruence} (goal.north);
-\end{tikzpicture}
+\end{tikzpicture}%
+}
 \end{proofmap}
 
 \begin{walkthrough}{Ramsey decomposition for $\omega$-words}
