@@ -1132,6 +1132,23 @@ This is exactly the decomposition promised by
 infinitely many non-empty blocks from the idempotent class $V$.
 \end{example}
 
+\Cref{lem:ramsey-decomposition} covers rejected words in the same way,
+because every finite word --- even one with no run in $\mathcal A$ ---
+has a well-defined transition matrix.  For instance, a double
+$\mathtt{aa}$ blocks every state of \cref{fig:profile-automaton},
+giving the all-zero matrix $\mathbf{0}$ and an idempotent ``dead''
+class $Z=[\mathtt{aa}]_{\approx_{\mathcal A}}$ (since
+$\mathbf{0}\star\mathbf{0}=\mathbf{0}$).  In a word with only finitely
+many occurrences of $\mathtt{aa}$, such as
+$\mathtt{abcaabc}\cdot\mathtt{abccc}\cdot\mathtt{abcccc}\cdots$,
+everything up to the last $\mathtt{aa}$ is absorbed into a non-empty
+prefix $U=Z$, leaving the tail in $V^\omega$ (so the word lies in
+$ZV^\omega$, which is still rejected because the prefix blocks $s_0$).
+If $\mathtt{aa}$ occurs infinitely often, we can cut so that every
+block contains at least one $\mathtt{aa}$; since
+$M\star\mathbf{0}=\mathbf{0}$ for every matrix $M$, every block falls
+in $Z$ and the word lies in $[\varepsilon]Z^\omega$.
+
 To prove \cref{lem:ramsey-decomposition} for an arbitrary $\omega$-word
 $\alpha$ and an arbitrary finite-index congruence $\equiv$, we cannot
 rely on inspecting a particular automaton by hand.  We need a general
@@ -1151,11 +1168,43 @@ absorbed, so that both readers reach $m$ with the exact same summary:
 $\alpha(k,m)\equiv\alpha(k',m)$.  When that happens, the two starting
 positions have \emph{synchronized} at $m$: from $m$ onward both readers
 see the exact same letters, so they can never fall out of sync again.
-More importantly for our goal, if $k_0$ and $k_i$ have synchronized by
-$m$, then the cumulative segment $\alpha(k_0,m)$ and the inner gap
-$\alpha(k_i,m)$ carry the exact same class --- transferring the class
-of the cumulative prefix onto the gap without ever needing to cancel
-$\alpha(k_0,k_i)$.
+More importantly for our goal, synchronizing by $m$ \emph{means} (by
+definition, together with persistence) that the cumulative segment
+$\alpha(k_0,m)$ and the inner gap $\alpha(k_i,m)$ carry the exact same
+class --- transferring the class of the cumulative prefix onto the gap
+without ever needing to cancel $\alpha(k_0,k_i)$.%
+\aside[-12pt]{%
+  \centering
+  \begin{tikzpicture}[
+    x=1cm, y=1cm,
+    pt/.style={circle, inner sep=1.3pt},
+    drop/.style={densely dotted, graphite!55, thin},
+  ]
+    \draw[thick, graphite!80] (0,0) -- (4.15,0);
+    \node[pt, fill=graphite!60] (p0) at (0.2,0) {};
+    \node[pt, fill=vvlogic] (pk0) at (1.1,0) {};
+    \node[pt, fill=vvorange!90!black] (pki) at (2.25,0) {};
+    \node[pt, fill=vvteal!80!black] (pm) at (3.85,0) {};
+
+    \node[above=2pt, font=\scriptsize\upshape] at (p0) {$0$};
+    \node[above=2pt, font=\scriptsize\upshape, text=vvlogic] at (pk0) {$k_0$};
+    \node[above=2pt, font=\scriptsize\upshape, text=vvorange!85!black] at (pki) {$k_i$};
+    \node[above=2pt, font=\scriptsize\upshape, text=vvteal!80!black] at (pm) {$m$};
+
+    \draw[drop] (pk0.south) -- (1.1,-1.15);
+    \draw[drop] (pki.south) -- (2.25,-0.55);
+    \draw[drop] (pm.south) -- (3.85,-1.15);
+
+    \draw[|-|, thick, vvorange!85!black] (2.25,-0.55) -- (3.85,-0.55)
+      node[midway, below=1pt, font=\tiny\upshape, text=black] {$\alpha(k_i,m)$};
+    \draw[|-|, thick, vvlogic] (1.1,-1.15) -- (3.85,-1.15)
+      node[midway, below=1pt, font=\tiny\upshape, text=black] {$\alpha(k_0,m)$};
+  \end{tikzpicture}\par\vspace{3pt}%
+  \raggedright\scriptsize
+  Note that $k_0$ need not be $0$, and
+  $|\alpha(k_0,m)|\ge|\alpha(k_i,m)|$ for every $i$
+  (with $\alpha(k_0,m)\equiv\alpha(k_i,m)$ once synced).%
+}
 
 Two different kinds of objects are therefore in play in what follows,
 and keeping them apart is the main thing to hold onto while reading the
@@ -1377,6 +1426,7 @@ worth seeing what the $\posmerge{\alpha}$-classes look like on our
 running example, so that ``finitely many classes of positions'' stops
 being an abstract promise and becomes something you can point at.
 
+\Needspace{24\baselineskip}
 \begin{example}[The \texorpdfstring{$\posmerge{\alpha}$}{merge}-classes on the running automaton]
 \label{ex:position-classes-running}
 Take $\equiv\,=\,\approx_{\mathcal A}$ for the automaton $\mathcal A$ of
@@ -1492,9 +1542,58 @@ without needing to inspect $\alpha$ by hand.
 \end{example}
 
 We now have all the pieces needed to prove
-\cref{lem:ramsey-decomposition}.  The walkthrough below traces the
-general pigeonhole-and-thinning argument step by step, paired at each
-stage with our running word from \cref{ex:ramsey-running}.
+\cref{lem:ramsey-decomposition}.  The map below summarizes how the
+finite-index bounds and persistence combine before the walkthrough
+traces each step on our running word from \cref{ex:ramsey-running}.
+
+\begin{proofmap}{Ramsey decomposition for $\omega$-words}
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  pbox/.style={draw=graphite!55, rounded corners=4pt, fill=gray!5,
+               align=center, font=\footnotesize\sffamily,
+               inner xsep=7pt, inner ysep=5pt, minimum width=4.3cm},
+  pers/.style={pbox, draw=vvorange!85!black, fill=vvorange!8},
+  thin/.style={pbox, draw=vvlogic!85!black, fill=vvlogic!8, minimum width=6.2cm},
+  goal/.style={pbox, draw=vvteal!85!black, fill=vvteal!10, line width=1pt,
+               minimum width=5.6cm},
+  arr/.style={-Stealth, thick, draw=graphite!75},
+  elbl/.style={font=\scriptsize\sffamily, text=graphite!80, fill=white,
+               inner sep=1.5pt},
+]
+  \node[pbox, minimum width=5.4cm] (root) at (5.0, 0)
+    {Finite-index congruence $\equiv$ ($r$ classes)};
+
+  \node[pbox] (fidx) at (2.35, -1.45)
+    {$\posmerge{\alpha}$ has finite index ($\le r$)\\[-1pt]
+     {\scriptsize(\cref{lem:eventual-merge-finite-index})}};
+  \node[pbox] (pos)  at (2.35, -3.05)
+    {$\infty$ pairwise-merging positions\\[-1pt]
+     {\scriptsize$k_0 < k_1 < k_2 < \cdots$}};
+  \node[pbox] (seg)  at (2.35, -4.65)
+    {$\infty$ segments $\alpha(k_0,k)\in V$\\[-1pt]
+     {\scriptsize with $k_0\posmerge{\alpha}k$}};
+
+  \node[pers, minimum width=4.5cm] (pers) at (7.65, -3.05)
+    {Persistence (\cref{prop:merge-persistence})\\[-1pt]
+     {\scriptsize merge by $M \Rightarrow \forall n>M,\;\alpha(k_i,n)\equiv\alpha(k_0,n)$}};
+
+  \node[thin] (thin) at (5.0, -6.25)
+    {Thinning: pick $n>M$ as new $k_{i+1}$\\[-1pt]
+     {\scriptsize$\alpha(k_i,k_{i+1}) \equiv \alpha(k_0,k_{i+1}) \in V$}};
+
+  \node[goal] (goal) at (5.0, -7.7)
+    {$\alpha\in UV^\omega$ and $V\cdot V\subseteq V$\\[-1pt]
+     {\scriptsize(\cref{lem:ramsey-decomposition})}};
+
+  \draw[arr] (root.south west) -- (fidx.north);
+  \draw[arr] (root.south east) -- node[elbl, right=3pt] {congruence} (pers.north);
+  \draw[arr] (fidx.south) -- node[elbl] {Pigeonhole 1} (pos.north);
+  \draw[arr] (pos.south)  -- node[elbl] {Pigeonhole 2} (seg.north);
+  \draw[arr] (seg.south)  -- (thin.north west);
+  \draw[arr, draw=vvorange!85!black] (pers.south) -- (thin.north east);
+  \draw[arr, draw=vvteal!85!black] (thin.south) -- node[elbl] {congruence} (goal.north);
+\end{tikzpicture}
+\end{proofmap}
 
 \begin{walkthrough}{Ramsey decomposition for $\omega$-words}
   \wtstep{Setup}{
