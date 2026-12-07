@@ -1386,6 +1386,27 @@ still change at later merge points.}
 Persistence licenses a simplification used repeatedly below: once
 merged, we no longer need to remember which point witnessed the merge.
 
+\begin{center}
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  done/.style={draw=vvteal!75!black, fill=vvteal!10, rounded corners=3pt,
+               font=\scriptsize\sffamily, text=vvteal!85!black, inner xsep=6pt, inner ysep=3pt},
+  curr/.style={draw=vvorange!85!black, fill=vvorange!12, rounded corners=3pt,
+               font=\scriptsize\sffamily\bfseries, text=vvorange!85!black, inner xsep=6pt, inner ysep=3pt},
+  todo/.style={draw=graphite!35, fill=gray!5, rounded corners=3pt,
+               font=\scriptsize\sffamily, text=graphite!55, inner xsep=6pt, inner ysep=3pt},
+  arr/.style={-Stealth, thin, draw=graphite!55},
+]
+  \node[done] (s1) at (0,0)    {$\equiv$ finite index \checkmark};
+  \node[curr] (s2) at (3.25,0) {Persistence \checkmark};
+  \node[todo] (s3) at (6.55,0) {$\posmerge{\alpha}$ finite index};
+  \node[todo] (s4) at (9.95,0) {Thinning $\to UV^\omega$};
+  \draw[arr] (s1) -- (s2);
+  \draw[arr] (s2) -- (s3);
+  \draw[arr] (s3) -- (s4);
+\end{tikzpicture}
+\end{center}
+
 \begin{definition}[Eventual merge]
 \label{def:eventual-merge}
 Write $k\posmerge{\alpha}k'$ when $k\posmerge{\alpha,m}k'$ for some
@@ -1421,10 +1442,32 @@ the $r+1$ positions as pairwise non-merging.  Hence $\posmerge{\alpha}$
 has at most $r$ classes.
 \end{proof}
 
-Before assembling the proof of \cref{lem:ramsey-decomposition}, it is
-worth seeing what the $\posmerge{\alpha}$-classes look like on our
-running example, so that ``finitely many classes of positions'' stops
-being an abstract promise and becomes something you can point at.
+\begin{center}
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  done/.style={draw=vvteal!75!black, fill=vvteal!10, rounded corners=3pt,
+               font=\scriptsize\sffamily, text=vvteal!85!black, inner xsep=6pt, inner ysep=3pt},
+  curr/.style={draw=vvlogic!85!black, fill=vvlogic!10, rounded corners=3pt,
+               font=\scriptsize\sffamily\bfseries, text=vvlogic!85!black, inner xsep=6pt, inner ysep=3pt},
+  todo/.style={draw=graphite!35, fill=gray!5, rounded corners=3pt,
+               font=\scriptsize\sffamily, text=graphite!55, inner xsep=6pt, inner ysep=3pt},
+  arr/.style={-Stealth, thin, draw=graphite!55},
+]
+  \node[done] (s1) at (0,0)    {$\equiv$ finite index \checkmark};
+  \node[done] (s2) at (3.25,0) {Persistence \checkmark};
+  \node[curr] (s3) at (6.55,0) {$\posmerge{\alpha}$ finite index \checkmark};
+  \node[todo] (s4) at (9.95,0) {Thinning $\to UV^\omega$};
+  \draw[arr] (s1) -- (s2);
+  \draw[arr] (s2) -- (s3);
+  \draw[arr] (s3) -- (s4);
+\end{tikzpicture}
+\end{center}
+
+Before assembling the last step (the thinning argument for
+\cref{lem:ramsey-decomposition}), it is worth seeing what the
+$\posmerge{\alpha}$-classes look like on our running example, so that
+``finitely many classes of positions'' stops being an abstract promise
+and becomes something you can point at.
 
 \Needspace{24\baselineskip}
 \begin{example}[The \texorpdfstring{$\posmerge{\alpha}$}{merge}-classes on the running automaton]
@@ -2023,6 +2066,51 @@ No word in $UV'^\omega$ is accepted, because blocks from $V'$ never
 visit $s_1$.  Hence $UV'^\omega\subseteq\overline{L(\mathcal A)}$: this class
 product belongs entirely to the complement.
 \end{example}
+
+\Needspace{18\baselineskip}
+\begin{proofmap}{Complementation of B\"uchi-recognizable languages}
+\resizebox{0.96\linewidth}{!}{%
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  pbox/.style={draw=graphite!55, rounded corners=4pt, fill=gray!5,
+               align=center, font=\footnotesize\sffamily,
+               inner xsep=7pt, inner ysep=4.5pt, minimum width=4.6cm},
+  sat/.style={pbox, draw=vvlogic!85!black, fill=vvlogic!8},
+  ram/.style={pbox, draw=vvorange!85!black, fill=vvorange!8},
+  goal/.style={pbox, draw=vvteal!85!black, fill=vvteal!10, line width=1pt,
+               minimum width=7.2cm},
+  arr/.style={-Stealth, thick, draw=graphite!75},
+  elbl/.style={font=\scriptsize\sffamily, text=graphite!80, fill=white,
+               inner sep=1.2pt},
+]
+  \node[pbox, minimum width=5.6cm] (aut) at (5.2, 0)
+    {B\"uchi automaton $\mathcal A$ ($n$ states)\\[-1pt]
+     {\scriptsize recognizes $L = L(\mathcal A)$}};
+
+  \node[sat, minimum width=5.8cm] (cong) at (5.2, -1.45)
+    {Matrix congruence $\approx_{\mathcal A}$ (\cref{lem:approx-a-properties})\\[-1pt]
+     {\scriptsize finite index ($\le 3^{n^2}$) \quad\&\quad saturates $L(\mathcal A)$}};
+
+  \node[sat] (scomp) at (2.4, -3.2)
+    {$\approx_{\mathcal A}$ saturates $\overline{L(\mathcal A)}$\\[-1pt]
+     {\scriptsize every $UV^\omega \subseteq L$ or $UV^\omega \cap L = \emptyset$ (\cref{prop:saturation-complement})}};
+
+  \node[ram] (cover) at (8.0, -3.2)
+    {Every $\alpha\in\Sigma^\omega$ lies in some $UV^\omega$\\[-1pt]
+     {\scriptsize finite cover of $\Sigma^\omega$ (\cref{lem:ramsey-decomposition})}};
+
+  \node[goal] (thm) at (5.2, -5.0)
+    {$\overline{L(\mathcal A)} = \bigcup\{UV^\omega : UV^\omega\cap L(\mathcal A)=\emptyset\}$\\[-1pt]
+     {\scriptsize finite union of $\omega$-regular sets (\cref{lem:complement-from-saturation,thm:buchi-complementation})}};
+
+  \draw[arr] (aut.south) -- node[elbl] {matrices $M(u)$} (cong.north);
+  \draw[arr, draw=vvlogic!85!black] (cong.south west) -- node[elbl, left=3pt] {saturation} (scomp.north);
+  \draw[arr, draw=vvorange!85!black] (cong.south east) -- node[elbl, right=3pt] {finite index} (cover.north);
+  \draw[arr, draw=vvlogic!85!black] (scomp.south) -- (thm.north west);
+  \draw[arr, draw=vvorange!85!black] (cover.south) -- (thm.north east);
+\end{tikzpicture}%
+}
+\end{proofmap}
 
 \Needspace{18\baselineskip}
 \begin{theorem}[Complementation of B\"uchi-recognizable languages]
