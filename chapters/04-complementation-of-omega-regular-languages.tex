@@ -368,6 +368,13 @@ is contained in $\overline{L}$.  Thus the same all-or-nothing condition
 holds for the complement.
 \end{proof}
 
+Think of the finitely many pairs of classes $(U,V)$ as a finite
+catalog of \textbf{tiles} $UV^\omega$.  Saturation forbids any tile
+from straddling the boundary of $L$: every tile lies either wholly
+inside $L$ or wholly outside it.  Once we also know that these tiles
+cover all of $\Sigma^\omega$ (leaving no cracks between them), $L$ must
+be the exact union of the tiles that touch $L$.
+
 \begin{lemma}[Saturated languages are finite unions of class products]
 \label{lem:complement-from-saturation}
 Let $\equiv$ be a finite-index congruence on $\Sigma^*$ that saturates
@@ -379,26 +386,80 @@ a finite union, and $L$ is $\omega$-regular.
 \end{lemma}
 
 \begin{proof}
-First note that every equivalence class of a finite-index congruence is
-a regular finite-word language.  Indeed, build a DFA whose states are
-the equivalence classes, whose initial state is $[\varepsilon]$, and
-whose transition is $[u]\tto{a}[ua]$.  Congruence makes this
-transition well-defined.  There are only finitely many pairs of
-classes $(U,V)$, so the union above is finite.
+We check finiteness and $\omega$-regularity of the union first, and
+then prove the two inclusions pictured below.
 
-\emph{$\supseteq$.}  If $UV^\omega\cap L\neq\emptyset$, saturation gives
-$UV^\omega\subseteq L$.  So every term contributed to the union already
-lies inside $L$, and so does their union.
+\begin{center}
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  tilein/.style={draw=vvteal!80!black, fill=vvteal!14, rounded corners=4pt,
+                 thick, font=\scriptsize, text=vvteal!85!black},
+  tileout/.style={draw=graphite!45, fill=gray!8, rounded corners=4pt,
+                  font=\scriptsize, text=graphite!70},
+]
+  % Outer universe Sigma^omega
+  \draw[draw=graphite!35, rounded corners=6pt, fill=gray!3]
+    (-0.2,-0.25) rectangle (9.8,2.35);
+  \node[anchor=north east, font=\scriptsize, text=graphite!65]
+    at (9.7,2.28) {$\Sigma^\omega$};
 
-\emph{$\subseteq$.}  Let $\alpha\in L$.  The Ramsey decomposition
-(\cref{lem:ramsey-decomposition}) supplies $\equiv$-classes $U,V$ with
-$\alpha\in UV^\omega$.  Since $\alpha\in UV^\omega\cap L$, this pair
-satisfies $UV^\omega\cap L\neq\emptyset$ and therefore contributes its
-product to the union; $\alpha$ lies in it.
+  % L region (left half)
+  \draw[draw=vvteal!65!black, dashed, thick, rounded corners=6pt, fill=vvteal!4]
+    (0.05,0.02) rectangle (5.25,2.15);
+  \node[anchor=north west, font=\small\bfseries, text=vvteal!75!black]
+    at (0.16,2.10) {$L$};
 
-Each $U,V$ is regular, so each $UV^\omega$ is $\omega$-regular by
-\cref{thm:omega-basic-closure}, and this finite union is therefore
-$\omega$-regular.
+  % Tiles inside L
+  \node[tilein, minimum width=2.05cm, minimum height=0.68cm] (t1) at (1.35,1.32)
+    {$U_1 V_1^\omega \subseteq L$};
+  \node[tilein, minimum width=2.35cm, minimum height=0.68cm] (t2) at (3.85,1.32)
+    {\raisebox{3pt}{$U_2 V_2^\omega \subseteq L$}};
+  \node[tilein, minimum width=2.25cm, minimum height=0.64cm] (t3) at (1.55,0.45)
+    {$U_3 V_3^\omega \subseteq L$};
+  \node[tilein, minimum width=2.05cm, minimum height=0.64cm] (t4) at (3.95,0.45)
+    {$U_4 V_4^\omega \subseteq L$};
+  \fill[vvlogic] (3.35,1.08) circle (1.4pt)
+    node[right=2pt, font=\tiny, text=vvlogic] {$\alpha\in L$};
+
+  % Tiles outside L
+  \node[tileout, minimum width=1.9cm, minimum height=0.68cm] at (6.5,1.32)
+    {$U_5 V_5^\omega$};
+  \node[tileout, minimum width=1.7cm, minimum height=0.68cm] at (8.5,1.32)
+    {$U_6 V_6^\omega$};
+  \node[tileout, minimum width=3.75cm, minimum height=0.64cm] at (7.45,0.45)
+    {$UV^\omega \cap L = \emptyset$};
+
+  \node[font=\scriptsize\sffamily, text=vvteal!80!black] at (2.65,-0.52)
+    {$\supseteq$: saturation forces every intersecting tile inside $L$};
+  \node[font=\scriptsize\sffamily, text=graphite!75] at (7.45,-0.52)
+    {$\subseteq$: Ramsey covers every $\alpha\in L$};
+\end{tikzpicture}
+\end{center}
+
+\emph{Finiteness and $\omega$-regularity.}
+Each equivalence class of $\equiv$ is a regular finite-word language:
+build a DFA whose states are the finitely many $\equiv$-classes, with
+initial state $[\varepsilon]$ and transition $[u]\tto{a}[ua]$ (the
+congruence property makes this transition well-defined; choosing a
+single class $U$ as the accepting state recognizes $U$).  Since there
+are only finitely many pairs $(U,V)$, the union has finitely many
+terms.  Moreover, since each $U$ and $V$ is regular, each product
+$UV^\omega$ is $\omega$-regular by \cref{thm:omega-basic-closure}, so
+any finite union of them is $\omega$-regular.
+
+\emph{$\supseteq$ (no spill-over).}
+Take any tile $UV^\omega$ in the union, so $UV^\omega\cap L\neq\emptyset$.
+Because $\equiv$ saturates $L$, this tile cannot straddle the boundary
+of $L$: it must lie entirely inside $L$, i.e., $UV^\omega\subseteq L$.
+Hence the union is contained in $L$.
+
+\emph{$\subseteq$ (no cracks between tiles).}
+Let $\alpha\in L$.  Assuming the Ramsey decomposition proved ahead in
+\cref{sec:ramsey-decomposition} (\cref{lem:ramsey-decomposition}),
+there exist $\equiv$-classes $U,V$ such that $\alpha\in UV^\omega$.
+Since $\alpha\in UV^\omega\cap L$, this tile has non-empty
+intersection with $L$, so it is included in the union; therefore
+$\alpha$ belongs to the union.
 \end{proof}
 
 \begin{corollary}[Complement of a saturated language]
