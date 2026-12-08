@@ -1,0 +1,839 @@
+---
+title: "Theorem & Concept Dependency Graph"
+pagetitle: "Dependency Graph — VVT UniUD"
+description: "Interactive cross-chapter dependency graph of definitions, lemmas, propositions, corollaries, and theorems. Click any result to trace its prerequisites back to earlier chapters and see what it unlocks."
+format:
+  html:
+    toc: false
+    page-layout: full
+    css: mindmap.css
+---
+
+```{=html}
+<style>
+.dg-shell {
+  max-width: 1520px;
+  margin: 0 auto;
+  padding: 1rem 1.25rem 2rem;
+  font-family: 'Cabin', system-ui, sans-serif;
+}
+.dg-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+  margin-bottom: 0.9rem;
+}
+.dg-header h1 {
+  margin: 0 0 0.25rem;
+  font-size: 1.75rem;
+  color: #303036;
+}
+.dg-header p {
+  margin: 0;
+  color: #555a64;
+  font-size: 0.95rem;
+  max-width: 72ch;
+}
+.dg-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: center;
+  background: #fff;
+  border: 1px solid #d7d7dc;
+  border-radius: 10px;
+  padding: 0.65rem 0.85rem;
+  margin-bottom: 0.85rem;
+}
+.dg-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+}
+.dg-sep {
+  width: 1px;
+  height: 24px;
+  background: #e1e3ea;
+  margin: 0 0.2rem;
+}
+.dg-chip {
+  border: 1px solid #d7d7dc;
+  background: #f7f8fb;
+  color: #303036;
+  border-radius: 999px;
+  padding: 4px 11px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+.dg-chip:hover {
+  border-color: #30bced;
+  background: #daf3fc;
+}
+.dg-chip.active {
+  background: #30bced;
+  border-color: #30bced;
+  color: #fff;
+}
+.dg-chip.kind-on[data-kind="theorem"] { background: #e6f6fd; border-color: #30bced; color: #0c6282; }
+.dg-chip.kind-on[data-kind="lemma"] { background: #e1f6f3; border-color: #00897b; color: #07594f; }
+.dg-chip.kind-on[data-kind="propcor"] { background: #fef1e2; border-color: #f28e2c; color: #8c4807; }
+.dg-chip.kind-on[data-kind="definition"] { background: #eef1f7; border-color: #6c7585; color: #303036; }
+
+.dg-search {
+  padding: 5px 11px;
+  border: 1.5px solid #d7d7dc;
+  border-radius: 999px;
+  font-size: 0.86rem;
+  width: 210px;
+  background: #fffaff;
+}
+.dg-search:focus {
+  outline: none;
+  border-color: #30bced;
+}
+.dg-zoom-btns {
+  margin-left: auto;
+  display: flex;
+  gap: 0.3rem;
+}
+.dg-zbtn {
+  border: 1px solid #d7d7dc;
+  background: #fff;
+  color: #303036;
+  border-radius: 6px;
+  padding: 4px 9px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.dg-zbtn:hover {
+  border-color: #30bced;
+  background: #daf3fc;
+}
+
+.dg-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 0.9rem;
+  align-items: stretch;
+}
+@media (max-width: 1020px) {
+  .dg-main {
+    grid-template-columns: 1fr;
+  }
+}
+
+.dg-canvas-wrap {
+  position: relative;
+  background: #fff;
+  border: 1px solid #d7d7dc;
+  border-radius: 12px;
+  height: 70vh;
+  min-height: 500px;
+  overflow: hidden;
+  cursor: grab;
+}
+.dg-canvas-wrap:active {
+  cursor: grabbing;
+}
+.dg-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  user-select: none;
+}
+
+.dg-legend {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  background: rgba(255, 250, 255, 0.94);
+  border: 1px solid #d7d7dc;
+  border-radius: 8px;
+  padding: 6px 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 0.76rem;
+  color: #303036;
+  pointer-events: none;
+}
+.dg-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  margin-right: 4px;
+  vertical-align: -1px;
+}
+
+/* SVG elements */
+.dg-col-bg { fill: #f9fafc; stroke: #e5e7ef; stroke-width: 1; }
+.dg-col-hdr { font-size: 12px; font-weight: 700; fill: #303036; }
+.dg-col-sub { font-size: 10px; fill: #6b7280; }
+
+.dg-edge {
+  fill: none;
+  stroke: #9ca3af;
+  stroke-width: 1.4;
+  opacity: 0.22;
+  transition: opacity 0.16s, stroke 0.16s, stroke-width 0.16s;
+}
+.dg-edge.dim { opacity: 0.04; }
+.dg-edge.is-prereq { stroke: #00897b; stroke-width: 2.4; opacity: 0.9; }
+.dg-edge.is-unlock { stroke: #f28e2c; stroke-width: 2.4; opacity: 0.9; }
+
+.dg-node { cursor: pointer; transition: opacity 0.16s; }
+.dg-node.dim { opacity: 0.2; }
+.dg-node rect {
+  rx: 7;
+  ry: 7;
+  stroke-width: 1.5;
+  transition: stroke-width 0.15s, filter 0.15s;
+}
+.dg-node[data-kind="theorem"] rect { fill: #eaf7fd; stroke: #30bced; }
+.dg-node[data-kind="lemma"] rect { fill: #e3f7f4; stroke: #00897b; }
+.dg-node[data-kind="proposition"] rect,
+.dg-node[data-kind="corollary"] rect { fill: #fef2e4; stroke: #f28e2c; }
+.dg-node[data-kind="definition"] rect { fill: #f3f4f8; stroke: #80868b; }
+
+.dg-node.is-selected rect {
+  stroke: #050401;
+  stroke-width: 2.6;
+  filter: drop-shadow(0 2px 6px rgba(48, 188, 237, 0.35));
+}
+.dg-node.is-prereq rect {
+  stroke: #00897b;
+  stroke-width: 2.2;
+}
+.dg-node.is-unlock rect {
+  stroke: #f28e2c;
+  stroke-width: 2.2;
+}
+.dg-node-num { font-size: 10px; font-weight: 700; fill: #4b5563; }
+.dg-node-title { font-size: 11px; font-weight: 600; fill: #111827; }
+
+/* Inspector */
+.dg-inspector {
+  background: #fff;
+  border: 1px solid #d7d7dc;
+  border-radius: 12px;
+  padding: 1rem 1.05rem;
+  height: 70vh;
+  min-height: 500px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.dg-badge {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: #eef1f7;
+  color: #303036;
+}
+.dg-badge[data-kind="theorem"] { background: #daf3fc; color: #0c6282; }
+.dg-badge[data-kind="lemma"] { background: #d4f7ef; color: #07594f; }
+.dg-badge[data-kind="proposition"],
+.dg-badge[data-kind="corollary"] { background: #fde8d6; color: #8c4807; }
+
+.dg-ins-title {
+  margin: 0.25rem 0 0;
+  font-size: 1.15rem;
+  color: #303036;
+}
+.dg-ins-meta {
+  font-size: 0.82rem;
+  color: #6b7280;
+}
+.dg-ins-stmt {
+  background: #fffaff;
+  border: 1px solid #e5e7ef;
+  border-left: 3px solid #30bced;
+  border-radius: 6px;
+  padding: 0.65rem 0.75rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: #1f2937;
+}
+.dg-sec-lbl {
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #4b5563;
+  margin-bottom: 0.35rem;
+}
+.dg-props {
+  margin: 0;
+  padding-left: 1.15rem;
+  font-size: 0.86rem;
+  color: #1f2937;
+  line-height: 1.48;
+}
+.dg-props li { margin-bottom: 0.25rem; }
+
+.dg-rel-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.dg-rel-btn {
+  border: 1px solid #d7d7dc;
+  background: #f9fafc;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 0.8rem;
+  color: #303036;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.12s;
+}
+.dg-rel-btn.pre { border-color: #00897b; background: #edf9f7; color: #07594f; }
+.dg-rel-btn.unl { border-color: #f28e2c; background: #fef5ec; color: #8c4807; }
+.dg-rel-btn:hover { transform: translateY(-1px); box-shadow: 0 2px 5px rgba(0,0,0,0.08); }
+
+.dg-lab-btn {
+  display: inline-block;
+  text-decoration: none;
+  background: #30bced;
+  color: #fff !important;
+  font-weight: 700;
+  font-size: 0.86rem;
+  padding: 7px 13px;
+  border-radius: 7px;
+  text-align: center;
+}
+.dg-lab-btn:hover { background: #1ea6d6; }
+</style>
+
+<div class="dg-shell">
+  <div class="dg-header">
+    <div>
+      <h1>Theorem &amp; Concept Dependency Graph</h1>
+      <p>
+        Trace how definitions, lemmas, and theorems connect across chapters.
+        Click any node to highlight its <strong>prerequisites</strong> (teal) and
+        what it <strong>unlocks</strong> (orange), and inspect its statement and equivalent characterizations.
+      </p>
+    </div>
+    <a class="dg-chip" href="index.html" style="text-decoration:none;">← Chapter Mind Maps</a>
+  </div>
+
+  <div class="dg-toolbar">
+    <div class="dg-group" id="dg-scope">
+      <button type="button" class="dg-chip active" data-scope="1-4">Ch. 1–4 (Complementation)</button>
+      <button type="button" class="dg-chip" data-scope="1-6">Part I (Ch. 1–6)</button>
+      <button type="button" class="dg-chip" data-scope="7-15">Part II (Ch. 7–15)</button>
+      <button type="button" class="dg-chip" data-scope="1-15">All Chapters</button>
+    </div>
+    <div class="dg-sep"></div>
+    <div class="dg-group" id="dg-kinds">
+      <button type="button" class="dg-chip kind-on" data-kind="theorem">Theorems</button>
+      <button type="button" class="dg-chip kind-on" data-kind="lemma">Lemmas</button>
+      <button type="button" class="dg-chip kind-on" data-kind="propcor">Prop / Cor</button>
+      <button type="button" class="dg-chip kind-on" data-kind="definition">Definitions</button>
+    </div>
+    <div class="dg-sep"></div>
+    <input id="dg-search" class="dg-search" type="search" placeholder="Search (e.g. regular, Ramsey, 4.2.5)..." aria-label="Search nodes">
+    <div class="dg-zoom-btns">
+      <button type="button" class="dg-zbtn" id="dg-zin" title="Zoom in">+</button>
+      <button type="button" class="dg-zbtn" id="dg-zout" title="Zoom out">−</button>
+      <button type="button" class="dg-zbtn" id="dg-zfit" title="Fit graph to view">Fit</button>
+    </div>
+  </div>
+
+  <div class="dg-main">
+    <div class="dg-canvas-wrap" id="dg-wrap">
+      <svg class="dg-svg" id="dg-svg" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="dg-arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" markerUnits="userSpaceOnUse" orient="auto">
+            <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#9ca3af"/>
+          </marker>
+          <marker id="dg-arr-pre" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto">
+            <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#00897b"/>
+          </marker>
+          <marker id="dg-arr-unl" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto">
+            <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#f28e2c"/>
+          </marker>
+        </defs>
+        <g id="dg-viewport"></g>
+      </svg>
+      <div class="dg-legend">
+        <span><span class="dg-dot" style="background:#30bced;"></span>Theorem</span>
+        <span><span class="dg-dot" style="background:#00897b;"></span>Lemma / Prerequisite</span>
+        <span><span class="dg-dot" style="background:#f28e2c;"></span>Prop / Cor / Unlocks</span>
+        <span><span class="dg-dot" style="background:#80868b;"></span>Definition</span>
+        <span>★ = key concept cheat-sheet</span>
+      </div>
+    </div>
+
+    <aside class="dg-inspector" id="dg-inspector">
+      <div style="color:#6b7280;font-size:0.9rem;">Loading dependency graph…</div>
+    </aside>
+  </div>
+</div>
+
+<script>
+(function () {
+  const wrap = document.getElementById("dg-wrap");
+  const svg = document.getElementById("dg-svg");
+  const vp = document.getElementById("dg-viewport");
+  const inspector = document.getElementById("dg-inspector");
+  const searchEl = document.getElementById("dg-search");
+
+  let graphData = null;
+  let scope = [1, 4];
+  let enabledKinds = new Set(["theorem", "lemma", "propcor", "definition"]);
+  let query = "";
+  let selectedId = "lem:complement-from-saturation";
+
+  // Pan/zoom state
+  let tx = 20, ty = 20, scale = 0.88;
+  let dragging = false, dragStartX = 0, dragStartY = 0, origTx = 0, origTy = 0;
+
+  function applyTransform() {
+    vp.setAttribute("transform", `translate(${tx}, ${ty}) scale(${scale})`);
+  }
+
+  function kindBucket(kind) {
+    return (kind === "proposition" || kind === "corollary") ? "propcor" : kind;
+  }
+
+  function truncate(str, max) {
+    return str.length > max ? str.slice(0, max - 1) + "…" : str;
+  }
+
+  function escapeHtml(s) {
+    return String(s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  }
+
+  function getFiltered() {
+    const [minCh, maxCh] = scope;
+    const q = query.trim().toLowerCase();
+    const visibleNodes = graphData.nodes.filter((n) => {
+      if (n.chapter < minCh || n.chapter > maxCh) return false;
+      if (!enabledKinds.has(kindBucket(n.kind))) return false;
+      if (q) {
+        const hay = `${n.number} ${n.title} ${n.id} ${n.statement}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+    const visibleSet = new Set(visibleNodes.map((n) => n.id));
+    const visibleEdges = graphData.edges.filter(
+      (e) => visibleSet.has(e.source) && visibleSet.has(e.target)
+    );
+    return { visibleNodes, visibleSet, visibleEdges };
+  }
+
+  function computeCones(rootId, edges) {
+    const prereqs = new Set();
+    const unlocks = new Set();
+    const prereqEdges = new Set();
+    const unlockEdges = new Set();
+
+    // Backward BFS
+    const bq = [rootId];
+    while (bq.length) {
+      const cur = bq.shift();
+      for (const e of edges) {
+        if (e.target === cur) {
+          prereqEdges.add(`${e.source}-->${e.target}`);
+          if (!prereqs.has(e.source) && e.source !== rootId) {
+            prereqs.add(e.source);
+            bq.push(e.source);
+          }
+        }
+      }
+    }
+    // Forward BFS
+    const fq = [rootId];
+    while (fq.length) {
+      const cur = fq.shift();
+      for (const e of edges) {
+        if (e.source === cur) {
+          unlockEdges.add(`${e.source}-->${e.target}`);
+          if (!unlocks.has(e.target) && e.target !== rootId) {
+            unlocks.add(e.target);
+            fq.push(e.target);
+          }
+        }
+      }
+    }
+    return { prereqs, unlocks, prereqEdges, unlockEdges };
+  }
+
+  function fitToView(totalW, totalH) {
+    const rect = wrap.getBoundingClientRect();
+    if (!rect.width || !rect.height || !totalW || !totalH) return;
+    const sx = (rect.width - 36) / totalW;
+    const sy = (rect.height - 44) / totalH;
+    scale = Math.max(0.28, Math.min(1.08, Math.min(sx, sy)));
+    tx = Math.max(14, (rect.width - totalW * scale) / 2);
+    ty = 16;
+    applyTransform();
+  }
+
+  let lastBounds = { w: 1000, h: 700 };
+
+  function renderGraph(shouldFit) {
+    if (!graphData) return;
+    const { visibleNodes, visibleSet, visibleEdges } = getFiltered();
+    if (!visibleSet.has(selectedId)) {
+      selectedId = visibleNodes.length ? visibleNodes[0].id : null;
+    }
+
+    // Group by chapter
+    const byCh = new Map();
+    for (const n of visibleNodes) {
+      if (!byCh.has(n.chapter)) byCh.set(n.chapter, []);
+      byCh.get(n.chapter).push(n);
+    }
+    const activeChapters = Array.from(byCh.keys()).sort((a, b) => a - b);
+
+    const COL_W = 248;
+    const COL_GAP = 54;
+    const NODE_W = 224;
+    const NODE_H = 44;
+    const NODE_GAP = 10;
+    const TOP_PAD = 56;
+
+    const pos = new Map();
+    let maxColH = 260;
+
+    vp.innerHTML = "";
+    const colLayer = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    const edgeLayer = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    const nodeLayer = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    vp.appendChild(colLayer);
+    vp.appendChild(edgeLayer);
+    vp.appendChild(nodeLayer);
+
+    activeChapters.forEach((chNum, cIdx) => {
+      const chNodes = byCh.get(chNum);
+      const x0 = cIdx * (COL_W + COL_GAP);
+      const colH = TOP_PAD + chNodes.length * (NODE_H + NODE_GAP) + 18;
+      if (colH > maxColH) maxColH = colH;
+
+      const chMeta = graphData.chapters.find((c) => c.number === chNum);
+
+      const bg = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      bg.setAttribute("class", "dg-col-bg");
+      bg.setAttribute("x", x0);
+      bg.setAttribute("y", 0);
+      bg.setAttribute("width", COL_W);
+      bg.setAttribute("height", colH);
+      bg.setAttribute("rx", 10);
+      colLayer.appendChild(bg);
+
+      const hdr = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      hdr.setAttribute("class", "dg-col-hdr");
+      hdr.setAttribute("x", x0 + 12);
+      hdr.setAttribute("y", 22);
+      hdr.textContent = `Chapter ${chNum}`;
+      colLayer.appendChild(hdr);
+
+      const sub = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      sub.setAttribute("class", "dg-col-sub");
+      sub.setAttribute("x", x0 + 12);
+      sub.setAttribute("y", 37);
+      sub.textContent = truncate(chMeta ? chMeta.title : "", 34);
+      colLayer.appendChild(sub);
+
+      chNodes.forEach((n, nIdx) => {
+        const nx = x0 + (COL_W - NODE_W) / 2;
+        const ny = TOP_PAD + nIdx * (NODE_H + NODE_GAP);
+        pos.set(n.id, { x: nx, y: ny, cx: nx + NODE_W / 2, cy: ny + NODE_H / 2 });
+      });
+    });
+
+    const cones = selectedId ? computeCones(selectedId, visibleEdges) : null;
+
+    // Draw edges
+    for (const e of visibleEdges) {
+      const p1 = pos.get(e.source);
+      const p2 = pos.get(e.target);
+      if (!p1 || !p2) continue;
+
+      const key = `${e.source}-->${e.target}`;
+      let cls = "dg-edge";
+      let marker = "url(#dg-arr)";
+      if (cones) {
+        if (cones.prereqEdges.has(key)) {
+          cls += " is-prereq";
+          marker = "url(#dg-arr-pre)";
+        } else if (cones.unlockEdges.has(key)) {
+          cls += " is-unlock";
+          marker = "url(#dg-arr-unl)";
+        } else {
+          cls += " dim";
+        }
+      }
+
+      const pathEl = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      let d;
+      if (Math.abs(p1.x - p2.x) < 10) {
+        // Same chapter column: curve nicely along right side
+        const sx = p1.x + NODE_W;
+        const sy = p1.cy;
+        const ex = p2.x + NODE_W;
+        const ey = p2.cy;
+        const bulge = Math.min(48, 20 + Math.abs(ey - sy) * 0.14);
+        d = `M ${sx} ${sy} C ${sx + bulge} ${sy}, ${ex + bulge} ${ey}, ${ex} ${ey}`;
+      } else {
+        const sx = p1.x + NODE_W;
+        const sy = p1.cy;
+        const ex = p2.x;
+        const ey = p2.cy;
+        const dx = Math.max(30, (ex - sx) * 0.45);
+        d = `M ${sx} ${sy} C ${sx + dx} ${sy}, ${ex - dx} ${ey}, ${ex} ${ey}`;
+      }
+      pathEl.setAttribute("class", cls);
+      pathEl.setAttribute("d", d);
+      pathEl.setAttribute("marker-end", marker);
+      edgeLayer.appendChild(pathEl);
+    }
+
+    // Draw nodes
+    for (const n of visibleNodes) {
+      const p = pos.get(n.id);
+      if (!p) continue;
+      let cls = "dg-node";
+      if (selectedId) {
+        if (n.id === selectedId) cls += " is-selected";
+        else if (cones.prereqs.has(n.id)) cls += " is-prereq";
+        else if (cones.unlocks.has(n.id)) cls += " is-unlock";
+        else cls += " dim";
+      }
+
+      const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      g.setAttribute("class", cls);
+      g.setAttribute("data-kind", n.kind);
+      g.setAttribute("transform", `translate(${p.x}, ${p.y})`);
+
+      const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      rect.setAttribute("width", NODE_W);
+      rect.setAttribute("height", NODE_H);
+      g.appendChild(rect);
+
+      const num = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      num.setAttribute("class", "dg-node-num");
+      num.setAttribute("x", 10);
+      num.setAttribute("y", 16);
+      const star = n.keyProperties ? " ★" : "";
+      num.textContent = `${n.kind[0].toUpperCase()}${n.kind.slice(1)} ${n.number}${star}`;
+      g.appendChild(num);
+
+      const title = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      title.setAttribute("class", "dg-node-title");
+      title.setAttribute("x", 10);
+      title.setAttribute("y", 33);
+      title.textContent = truncate(n.title.replace(/\$/g, ""), 30);
+      g.appendChild(title);
+
+      g.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        selectedId = n.id;
+        renderGraph(false);
+        renderInspector();
+      });
+
+      nodeLayer.appendChild(g);
+    }
+
+    lastBounds = {
+      w: Math.max(320, activeChapters.length * (COL_W + COL_GAP) - COL_GAP),
+      h: maxColH,
+    };
+    if (shouldFit) fitToView(lastBounds.w, lastBounds.h);
+  }
+
+  function renderInspector() {
+    if (!graphData || !selectedId) {
+      inspector.innerHTML = `<div style="color:#6b7280;">No matching node selected.</div>`;
+      return;
+    }
+    const n = graphData.nodes.find((x) => x.id === selectedId);
+    if (!n) return;
+
+    const directPrereqs = graphData.edges
+      .filter((e) => e.target === n.id)
+      .map((e) => graphData.nodes.find((x) => x.id === e.source))
+      .filter(Boolean);
+    const directUnlocks = graphData.edges
+      .filter((e) => e.source === n.id)
+      .map((e) => graphData.nodes.find((x) => x.id === e.target))
+      .filter(Boolean);
+
+    let html = `
+      <div>
+        <span class="dg-badge" data-kind="${n.kind}">${n.kind} ${n.number}</span>
+        <h3 class="dg-ins-title">${escapeHtml(n.title)}</h3>
+        <div class="dg-ins-meta">Chapter ${n.chapter} · ${escapeHtml(n.sectionTitle)}</div>
+      </div>
+      <div class="dg-ins-stmt">${escapeHtml(n.statement)}</div>
+    `;
+
+    if (n.keyProperties && n.keyProperties.length) {
+      html += `
+        <div>
+          <div class="dg-sec-lbl">★ Key Properties &amp; Equivalences</div>
+          <ul class="dg-props">
+            ${n.keyProperties.map((p) => `<li>${escapeHtml(p)}</li>`).join("")}
+          </ul>
+        </div>
+      `;
+    }
+
+    html += `<div><div class="dg-sec-lbl">Direct Prerequisites (${directPrereqs.length})</div>`;
+    if (directPrereqs.length) {
+      html += `<div class="dg-rel-list">` +
+        directPrereqs.map((p) => `<button type="button" class="dg-rel-btn pre" data-jump="${p.id}" data-ch="${p.chapter}">${p.number} · ${escapeHtml(truncate(p.title, 32))}</button>`).join("") +
+        `</div>`;
+    } else {
+      html += `<div style="font-size:0.82rem;color:#6b7280;">Foundational block (no recorded prerequisites).</div>`;
+    }
+    html += `</div>`;
+
+    html += `<div><div class="dg-sec-lbl">Unlocks (${directUnlocks.length})</div>`;
+    if (directUnlocks.length) {
+      html += `<div class="dg-rel-list">` +
+        directUnlocks.map((u) => `<button type="button" class="dg-rel-btn unl" data-jump="${u.id}" data-ch="${u.chapter}">${u.number} · ${escapeHtml(truncate(u.title, 32))}</button>`).join("") +
+        `</div>`;
+    } else {
+      html += `<div style="font-size:0.82rem;color:#6b7280;">Endpoint result (or used in later prose).</div>`;
+    }
+    html += `</div>`;
+
+    if (n.proofLab) {
+      html += `<a class="dg-lab-btn" href="../${n.proofLab.url}">Open Interactive Proof Lab →</a>`;
+    }
+
+    inspector.innerHTML = html;
+
+    inspector.querySelectorAll("[data-jump]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const targetId = btn.dataset.jump;
+        const targetCh = +btn.dataset.ch;
+        selectedId = targetId;
+        if (targetCh < scope[0] || targetCh > scope[1]) {
+          scope = [1, 15];
+          document.querySelectorAll("#dg-scope .dg-chip").forEach((c) => {
+            c.classList.toggle("active", c.dataset.scope === "1-15");
+          });
+          renderGraph(true);
+        } else {
+          renderGraph(false);
+        }
+        renderInspector();
+      });
+    });
+
+    if (window.MathJax && window.MathJax.typesetPromise) {
+      window.MathJax.typesetPromise([inspector]).catch(() => {});
+    }
+  }
+
+  // Pan & zoom interactions
+  wrap.addEventListener("mousedown", (ev) => {
+    if (ev.target.closest(".dg-node")) return;
+    dragging = true;
+    dragStartX = ev.clientX;
+    dragStartY = ev.clientY;
+    origTx = tx;
+    origTy = ty;
+  });
+  window.addEventListener("mousemove", (ev) => {
+    if (!dragging) return;
+    tx = origTx + (ev.clientX - dragStartX);
+    ty = origTy + (ev.clientY - dragStartY);
+    applyTransform();
+  });
+  window.addEventListener("mouseup", () => { dragging = false; });
+
+  wrap.addEventListener("wheel", (ev) => {
+    ev.preventDefault();
+    const rect = wrap.getBoundingClientRect();
+    const mx = ev.clientX - rect.left;
+    const my = ev.clientY - rect.top;
+    const factor = ev.deltaY < 0 ? 1.1 : 0.91;
+    const nextScale = Math.max(0.22, Math.min(2.2, scale * factor));
+    tx = mx - ((mx - tx) * nextScale) / scale;
+    ty = my - ((my - ty) * nextScale) / scale;
+    scale = nextScale;
+    applyTransform();
+  }, { passive: false });
+
+  document.getElementById("dg-zin").addEventListener("click", () => {
+    scale = Math.min(2.2, scale * 1.18);
+    applyTransform();
+  });
+  document.getElementById("dg-zout").addEventListener("click", () => {
+    scale = Math.max(0.22, scale * 0.85);
+    applyTransform();
+  });
+  document.getElementById("dg-zfit").addEventListener("click", () => {
+    fitToView(lastBounds.w, lastBounds.h);
+  });
+
+  // Scope & kind filters
+  document.querySelectorAll("#dg-scope .dg-chip").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#dg-scope .dg-chip").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      const [a, b] = btn.dataset.scope.split("-").map(Number);
+      scope = [a, b];
+      renderGraph(true);
+      renderInspector();
+    });
+  });
+
+  document.querySelectorAll("#dg-kinds .dg-chip").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const k = btn.dataset.kind;
+      if (enabledKinds.has(k)) {
+        if (enabledKinds.size === 1) return;
+        enabledKinds.delete(k);
+        btn.classList.remove("kind-on");
+      } else {
+        enabledKinds.add(k);
+        btn.classList.add("kind-on");
+      }
+      renderGraph(false);
+      renderInspector();
+    });
+  });
+
+  searchEl.addEventListener("input", () => {
+    query = searchEl.value;
+    renderGraph(true);
+    renderInspector();
+  });
+
+  fetch("dep-graph-data.json")
+    .then((r) => r.json())
+    .then((data) => {
+      graphData = data;
+      renderGraph(true);
+      renderInspector();
+    })
+    .catch((err) => {
+      inspector.innerHTML = `<div style="color:#b91c1c;">Failed to load dependency graph data: ${err}</div>`;
+    });
+})();
+</script>
+```

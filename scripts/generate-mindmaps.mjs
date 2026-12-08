@@ -476,6 +476,11 @@ format:
     topic-level outer rings.
   </p>
   <div class="mindmap-index-grid">
+    <a class="mindmap-index-card" href="dependencies.html" style="--card-color: #f59e0b; grid-column: 1 / -1">
+      <span class="chapter-number">Cross-Chapter Map</span>
+      <strong>Theorem &amp; Concept Dependency Graph</strong>
+      <small>Explore how definitions, lemmas, and theorems across all 15 chapters depend on each other</small>
+    </a>
 ${cards}
   </div>
 </div>

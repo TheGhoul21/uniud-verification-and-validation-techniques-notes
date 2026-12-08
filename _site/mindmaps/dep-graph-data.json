@@ -1,0 +1,2915 @@
+{
+  "generatedAt": "2026-12-08T05:44:17.998Z",
+  "chapters": [
+    {
+      "number": 1,
+      "title": "Finite-State Automata and Regular Languages",
+      "slug": "01-finite-state-automata"
+    },
+    {
+      "number": 2,
+      "title": "Regular Languages and Decision Problems",
+      "slug": "02-regular-languages-and-decision-problems"
+    },
+    {
+      "number": 3,
+      "title": "Automata over Infinite Words",
+      "slug": "03-automata-over-infinite-words"
+    },
+    {
+      "number": 4,
+      "title": "Complementation of ω-Regular Languages",
+      "slug": "04-complementation-of-omega-regular-languages"
+    },
+    {
+      "number": 5,
+      "title": "Synthesis and Infinite Games",
+      "slug": "05-synthesis-and-games"
+    },
+    {
+      "number": 6,
+      "title": "Planning as Model Checking",
+      "slug": "06-planning-as-model-checking"
+    },
+    {
+      "number": 7,
+      "title": "Reactive Systems, SMV, and Explicit Model Checking",
+      "slug": "07-reactive-systems-smv-model-checking"
+    },
+    {
+      "number": 8,
+      "title": "S1S, the Büchi Theorem, and Deterministic Büchi Automata",
+      "slug": "08-s1s-buchi-theorem"
+    },
+    {
+      "number": 9,
+      "title": "Deterministic Omega-Automata and Star-Free Languages",
+      "slug": "09-deterministic-automata-star-free-languages"
+    },
+    {
+      "number": 10,
+      "title": "Tree Languages and Tree Automata",
+      "slug": "10-tree-languages-tree-automata"
+    },
+    {
+      "number": 11,
+      "title": "Linear Temporal Logic",
+      "slug": "11-linear-temporal-logic"
+    },
+    {
+      "number": 12,
+      "title": "LTL Model Checking and Fairness",
+      "slug": "12-ltl-model-checking-and-fairness"
+    },
+    {
+      "number": 13,
+      "title": "CTL and Symbolic Model Checking",
+      "slug": "13-ctl-and-symbolic-model-checking"
+    },
+    {
+      "number": 14,
+      "title": "Learning Regular Languages",
+      "slug": "14-learning-regular-languages"
+    },
+    {
+      "number": 15,
+      "title": "Security Protocol Verification with Tamarin",
+      "slug": "15-security-protocol-verification-with-tamarin"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "def:alphabet-word",
+      "kind": "definition",
+      "chapter": 1,
+      "section": "1.1",
+      "sectionTitle": "Alphabets, Words, and Languages",
+      "number": "1.1.1",
+      "title": "Alphabet and word",
+      "statement": "An alphabet is a finite non-empty set of symbols, usually denoted by $A$. A word over $A$ is a finite sequence of symbols from $A$. The set of all finite words over $A$ is denoted by $A^*$.",
+      "proofLab": null
+    },
+    {
+      "id": "def:finite-language",
+      "kind": "definition",
+      "chapter": 1,
+      "section": "1.1",
+      "sectionTitle": "Alphabets, Words, and Languages",
+      "number": "1.1.3",
+      "title": "Language",
+      "statement": "A language over $A$ is any set of finite words: $ L \\subseteq A^*. $",
+      "proofLab": null
+    },
+    {
+      "id": "def:word-ops",
+      "kind": "definition",
+      "chapter": 1,
+      "section": "1.1",
+      "sectionTitle": "Alphabets, Words, and Languages",
+      "number": "1.1.4",
+      "title": "Basic operations on words",
+      "statement": "If $u,v\\in A^*$, their concatenation is the word $uv$ obtained by writing $v$ immediately after $u$. The length of $w$ is denoted $|w|$.",
+      "proofLab": null
+    },
+    {
+      "id": "def:kleene-star",
+      "kind": "definition",
+      "chapter": 1,
+      "section": "1.1",
+      "sectionTitle": "Alphabets, Words, and Languages",
+      "number": "1.1.5",
+      "title": "Kleene star",
+      "statement": "If $W \\subseteq A^*$ is a language, then $ W^* = \\{w_1w_2\\cdots w_k : k\\geq 0,\\; w_i\\in W\\text{ for all }i\\} $ is the Kleene closure of $W$.",
+      "proofLab": null
+    },
+    {
+      "id": "def:dfa",
+      "kind": "definition",
+      "chapter": 1,
+      "section": "1.2",
+      "sectionTitle": "Deterministic Finite Automata",
+      "number": "1.2.2",
+      "title": "Deterministic finite automaton",
+      "statement": "A deterministic finite automaton (DFA) is a tuple $\\mathcal{A}=(Q,A,\\delta,q_0,F)$ whose components are summarized below: \\begin{center} \\vspace{10pt} \\begin{tikzpicture}[ >={Stealth[round, scale=0.8]}, math node/.style={font=\\Large, inner sep=2pt}, lbl/.style={font=\\footnotesize\\sffamily\\color{graphite!80}, align=center, text width=2.2cm}, ptr/.style={->, thick, color=accen...",
+      "proofLab": null
+    },
+    {
+      "id": "def:extended-delta",
+      "kind": "definition",
+      "chapter": 1,
+      "section": "1.2",
+      "sectionTitle": "Deterministic Finite Automata",
+      "number": "1.2.5",
+      "title": "Extended transition function",
+      "statement": "The transition function extends from symbols to words by defining $\\widehat{\\delta}:Q\\times A^*\\to Q$ recursively: $ \\widehat{\\delta}(q,\\varepsilon)=q, \\qquad \\widehat{\\delta}(q,wa)=\\delta(\\widehat{\\delta}(q,w),a). $ Here $q\\in Q$, $w\\in A^*$, and $a\\in A$.",
+      "proofLab": null
+    },
+    {
+      "id": "def:dfa-language",
+      "kind": "definition",
+      "chapter": 1,
+      "section": "1.2",
+      "sectionTitle": "Deterministic Finite Automata",
+      "number": "1.2.6",
+      "title": "Language of a DFA",
+      "statement": "The language accepted by a DFA $\\mathcal{A}=(Q,A,\\delta,q_0,F)$ is $ L(\\mathcal{A})=\\{w\\in A^* : \\widehat{\\delta}(q_0,w)\\in F\\}. $",
+      "proofLab": null
+    },
+    {
+      "id": "def:sink-completion",
+      "kind": "definition",
+      "chapter": 1,
+      "section": "1.2",
+      "sectionTitle": "Deterministic Finite Automata",
+      "number": "1.2.7",
+      "title": "Sink completion",
+      "statement": "Given a partial deterministic automaton, its completion adds a fresh non-accepting sink state $\\bot$. Every missing transition goes to $\\bot$, and every symbol loops from $\\bot$ back to $\\bot$.",
+      "proofLab": null
+    },
+    {
+      "id": "def:nfa",
+      "kind": "definition",
+      "chapter": 1,
+      "section": "1.3",
+      "sectionTitle": "Non-Deterministic Finite Automata",
+      "number": "1.3.1",
+      "title": "Non-deterministic finite automaton",
+      "statement": "A non-deterministic finite automaton (NFA) is a tuple $\\mathcal{A}=(Q,A,\\Delta,q_0,F)$ whose components are summarized below: \\begin{center} \\vspace{10pt} \\begin{tikzpicture}[ >={Stealth[round, scale=0.8]}, math node/.style={font=\\Large, inner sep=2pt}, lbl/.style={font=\\footnotesize\\sffamily\\color{graphite!80}, align=center, text width=2.2cm}, ptr/.style={->, thick, color=a...",
+      "proofLab": null
+    },
+    {
+      "id": "def:nfa-run",
+      "kind": "definition",
+      "chapter": 1,
+      "section": "1.3",
+      "sectionTitle": "Non-Deterministic Finite Automata",
+      "number": "1.3.3",
+      "title": "Run and acceptance for an NFA",
+      "statement": "Let $w=a_0a_1\\cdots a_{n-1}\\in A^*$. A run of an NFA on $w$ is a sequence of states $ r_0,r_1,\\ldots,r_n $ such that $r_0=q_0$ and $(r_i,a_i,r_{i+1})\\in\\Delta$ for every $0\\leq i<n$. The word $w$ is accepted if there exists at least one run on $w$ with $r_n\\in F$.",
+      "proofLab": null
+    },
+    {
+      "id": "thm:subset-construction",
+      "kind": "theorem",
+      "chapter": 1,
+      "section": "1.4",
+      "sectionTitle": "Determinizing an NFA",
+      "number": "1.4.1",
+      "title": "Subset construction",
+      "statement": "For every NFA $\\mathcal{A}$ there exists a DFA $\\mathcal{D}$ such that $ L(\\mathcal{D})=L(\\mathcal{A}). $ Equivalently, for every alphabet $A$ and language $L\\subseteq A^*$, $L$ is recognized by an NFA if and only if it is recognized by a DFA. Thus, deterministic and non-deterministic finite automata have the same expressive power over finite words.",
+      "proofLab": {
+        "url": "proofs/chapter-01/subset-construction.html",
+        "summary": "Track every NFA branch inside one deterministic subset, predict each transition, and test the existential accepting-state rule."
+      }
+    },
+    {
+      "id": "def:regular-language",
+      "kind": "definition",
+      "chapter": 1,
+      "section": "1.4",
+      "sectionTitle": "Determinizing an NFA",
+      "number": "1.4.2",
+      "title": "Regular language",
+      "statement": "A language $L \\subseteq A^*$ is regular if there exists a DFA $\\mathcal{A}$ with $L(\\mathcal{A})=L$.",
+      "proofLab": null,
+      "keyProperties": [
+        "Recognized by a DFA (and equivalently an NFA, via Subset Construction Thm 1.4.1)",
+        "Equivalently described by a regular expression (Kleene's Theorem 2.1.5)",
+        "Equivalently has finite-index Myhill–Nerode relation ~_L (Thm 2.4.6)",
+        "Closed under union, intersection, complement, concatenation, Kleene star (Thm 2.2.1)",
+        "Emptiness, universality, inclusion, and equivalence are all decidable"
+      ]
+    },
+    {
+      "id": "def:restricted-regex",
+      "kind": "definition",
+      "chapter": 2,
+      "section": "2.1",
+      "sectionTitle": "Regular Expressions and Kleene's Theorem",
+      "number": "2.1.1",
+      "title": "Restricted regular expressions",
+      "statement": "The restricted regular expressions over an alphabet $\\Sigma$ are generated by: $ \\emptyset,\\qquad \\varepsilon,\\qquad a\\in\\Sigma, $ and, if $r$ and $s$ are restricted regular expressions, by: $ r+s,\\qquad rs,\\qquad r^*. $",
+      "proofLab": null
+    },
+    {
+      "id": "def:general-regex",
+      "kind": "definition",
+      "chapter": 2,
+      "section": "2.1",
+      "sectionTitle": "Regular Expressions and Kleene's Theorem",
+      "number": "2.1.3",
+      "title": "General regular expressions",
+      "statement": "The general regular expressions over $\\Sigma$ extend the restricted syntax of [def:restricted-regex] with two Boolean combinators: if $r$ and $s$ are general regular expressions, so are $ r \\cap s \\qquad\\text{and}\\qquad \\overline{r}. $ The semantics extends naturally: $r \\cap s$ denotes the intersection of the languages of $r$ and $s$, and $\\overline{r}$ denotes the compleme...",
+      "proofLab": null
+    },
+    {
+      "id": "def:star-free",
+      "kind": "definition",
+      "chapter": 2,
+      "section": "2.1",
+      "sectionTitle": "Regular Expressions and Kleene's Theorem",
+      "number": "2.1.4",
+      "title": "Star-free expressions",
+      "statement": "A star-free expression is a general regular expression that contains no occurrence of Kleene star. It may use union, concatenation, complement, and intersection freely, but repetition is forbidden.",
+      "proofLab": null
+    },
+    {
+      "id": "thm:kleene",
+      "kind": "theorem",
+      "chapter": 2,
+      "section": "2.1",
+      "sectionTitle": "Regular Expressions and Kleene's Theorem",
+      "number": "2.1.5",
+      "title": "Kleene equivalence",
+      "statement": "Both translations are effective: • from every restricted regular expression $r$, one can construct a finite automaton $A_r$ whose language is denoted by $r$; • from every finite automaton $A$, one can construct a restricted regular expression $r_A$ that denotes $L(A)$. Equivalently, a language $L\\subseteq\\Sigma^*$ is recognized by a finite automaton if and only if it is deno...",
+      "proofLab": {
+        "url": "proofs/chapter-02/kleene-equivalence.html",
+        "summary": "Follow both constructive directions: Thompson's syntax-directed automaton construction and state elimination."
+      },
+      "keyProperties": [
+        "DFA ⇔ NFA ⇔ ε-NFA ⇔ Regular Expression (restricted or general)",
+        "Automaton → Regex via state elimination / R^k_{i,j} dynamic programming",
+        "Regex → Automaton via Thompson construction + ε-removal"
+      ]
+    },
+    {
+      "id": "def:epsilon-nfa",
+      "kind": "definition",
+      "chapter": 2,
+      "section": "2.1",
+      "sectionTitle": "Regular Expressions and Kleene's Theorem",
+      "number": "2.1.7",
+      "title": "$\\varepsilon$-NFA",
+      "statement": "An $\\varepsilon$-NFA is an NFA whose transition function may also use the empty word $\\varepsilon$ as a label. Formally, the transition function has the shape $ \\Delta : Q\\times(\\Sigma\\cup\\{\\varepsilon\\})\\to 2^Q, $ so a transition in $\\Delta(q,\\varepsilon)$ changes state without consuming any input symbol.",
+      "proofLab": null
+    },
+    {
+      "id": "def:epsilon-closure",
+      "kind": "definition",
+      "chapter": 2,
+      "section": "2.1",
+      "sectionTitle": "Regular Expressions and Kleene's Theorem",
+      "number": "2.1.8",
+      "title": "$\\varepsilon$-closure",
+      "statement": "For a state $q$, the $\\varepsilon$-closure $\\mathsf{ECl}(q)$ is the set of states reachable from $q$ by taking zero or more $\\varepsilon$-moves. For a set of states $S$, $ \\mathsf{ECl}(S)=\\bigcup_{q\\in S}\\mathsf{ECl}(q). $",
+      "proofLab": null
+    },
+    {
+      "id": "def:epsilon-nfa-hat-delta",
+      "kind": "definition",
+      "chapter": 2,
+      "section": "2.1",
+      "sectionTitle": "Regular Expressions and Kleene's Theorem",
+      "number": "2.1.9",
+      "title": "Extended transition function of an $\\varepsilon$-NFA",
+      "statement": "Let $A=(Q,\\Sigma,\\Delta,q_0,F)$ be an $\\varepsilon$-NFA. The extended transition function $\\widehat{\\Delta}:2^Q\\times\\Sigma^*\\to 2^Q$ encodes the rhythm described above: close the current set under $\\varepsilon$-moves, read one real symbol, close again, and repeat for each symbol in the word. Formally, by recursion on word length: $ \\widehat{\\Delta}(S,\\varepsilon)=\\mathsf{EC...",
+      "proofLab": null
+    },
+    {
+      "id": "thm:epsilon-removal",
+      "kind": "theorem",
+      "chapter": 2,
+      "section": "2.1",
+      "sectionTitle": "Regular Expressions and Kleene's Theorem",
+      "number": "2.1.11",
+      "title": "$\\varepsilon$-removal",
+      "statement": "For every $\\varepsilon$-NFA $A$, one can construct an NFA $A'$ without $\\varepsilon$-moves such that $L(A)=L(A')$. Conversely, every NFA is an $\\varepsilon$-NFA with no $\\varepsilon$-moves. Equivalently, NFAs and $\\varepsilon$-NFAs recognize the same class of languages.",
+      "proofLab": {
+        "url": "proofs/chapter-02/epsilon-removal.html",
+        "summary": "See how $\\varepsilon$-closures are absorbed into symbol transitions and why the empty word requires a separate final-state correction."
+      }
+    },
+    {
+      "id": "def:rijk",
+      "kind": "definition",
+      "chapter": 2,
+      "section": "2.1",
+      "sectionTitle": "Regular Expressions and Kleene's Theorem",
+      "number": "2.1.12",
+      "title": "Intermediate-state path language $R_{i,j}^k$",
+      "statement": "For every stage $0 \\le k \\le n$ and every pair of states $q_i, q_j \\in Q$, the path language $R_{i,j}^k \\subseteq \\Sigma^*$ is the set of all words $w$ that drive the automaton from $q_i$ to $q_j$ along a run whose intermediate states all belong to the permitted prefix $\\{q_1, \\ldots, q_k\\}$: $ R_{i,j}^k = \\left\\{\\, w \\in \\Sigma^* \\;\\middle|\\; q_i \\xrightarrow{w} q_j \\text{ ...",
+      "proofLab": null
+    },
+    {
+      "id": "cor:regex-classes",
+      "kind": "corollary",
+      "chapter": 2,
+      "section": "2.1",
+      "sectionTitle": "Regular Expressions and Kleene's Theorem",
+      "number": "2.1.14",
+      "title": "Restricted and general expressions coincide",
+      "statement": "Restricted and general regular expressions denote the same class of languages.",
+      "proofLab": null
+    },
+    {
+      "id": "thm:regular-closure",
+      "kind": "theorem",
+      "chapter": 2,
+      "section": "2.2",
+      "sectionTitle": "Closure Properties",
+      "number": "2.2.1",
+      "title": "Closure of regular languages",
+      "statement": "Regular languages over finite words are closed under union, concatenation, Kleene star, complementation, and intersection.",
+      "proofLab": {
+        "url": "proofs/chapter-02/regular-closure.html",
+        "summary": "Treat each closure property as a concrete compiler and inspect the conditions needed by complementation and intersection."
+      },
+      "keyProperties": [
+        "Closed under complement (swap F and Q\\F on complete DFA)",
+        "Closed under union & intersection (product automaton)",
+        "Closed under concatenation & Kleene star (ε-NFA)"
+      ]
+    },
+    {
+      "id": "def:product-automaton",
+      "kind": "definition",
+      "chapter": 2,
+      "section": "2.2",
+      "sectionTitle": "Closure Properties",
+      "number": "2.2.3",
+      "title": "Product automaton",
+      "statement": "Let $A_1=(Q_1,\\Sigma,\\delta_1,q_1,F_1)$ and $A_2=(Q_2,\\Sigma,\\delta_2,q_2,F_2)$ be DFAs. Their product for intersection is the DFA with: $ Q=Q_1\\times Q_2,\\qquad q_0=(q_1,q_2), $ $ \\delta((p_1,p_2),a)=(\\delta_1(p_1,a),\\delta_2(p_2,a)), \\qquad F=F_1\\times F_2. $",
+      "proofLab": null
+    },
+    {
+      "id": "def:finite-decision-problems",
+      "kind": "definition",
+      "chapter": 2,
+      "section": "2.3",
+      "sectionTitle": "Decision Problems",
+      "number": "2.3.1",
+      "title": "Core decision problems",
+      "statement": "For finite automata over $\\Sigma^*$, the standard decision problems are: • membership: given $A$ and $w$, is $w\\in L(A)$? • emptiness: is $L(A)=\\emptyset$? • universality: is $L(A)=\\Sigma^*$? • inclusion: is $L(A_1)\\subseteq L(A_2)$? • equivalence: is $L(A_1)=L(A_2)$?",
+      "proofLab": null
+    },
+    {
+      "id": "prop:finite-emptiness",
+      "kind": "proposition",
+      "chapter": 2,
+      "section": "2.3",
+      "sectionTitle": "Decision Problems",
+      "number": "2.3.2",
+      "title": "Emptiness for finite automata",
+      "statement": "Let $A$ be an NFA or DFA. Then $L(A)\\neq\\emptyset$ if and only if some accepting state is reachable from $q_0$ in the underlying directed graph.",
+      "proofLab": null
+    },
+    {
+      "id": "thm:small-model-finite",
+      "kind": "theorem",
+      "chapter": 2,
+      "section": "2.3",
+      "sectionTitle": "Decision Problems",
+      "number": "2.3.3",
+      "title": "Small model property for finite automata",
+      "statement": "Let $A$ be a DFA with $n$ states. Then $ L(A)\\neq\\emptyset \\quad\\Longleftrightarrow\\quad \\text{there exists }w\\in L(A)\\text{ with }|w|<n. $",
+      "proofLab": {
+        "url": "proofs/chapter-02/small-model-property.html",
+        "summary": "Locate the repeated state in a shortest accepting run and remove the closed loop without changing the accepting suffix."
+      }
+    },
+    {
+      "id": "ch2-definition-2.4.3",
+      "kind": "definition",
+      "chapter": 2,
+      "section": "2.4",
+      "sectionTitle": "The Myhill–Nerode View",
+      "number": "2.4.3",
+      "title": "Equivalence relation, classes, and index",
+      "statement": "An equivalence relation $\\sim$ on a set is a binary relation that is reflexive ($x \\sim x$), symmetric (if $x \\sim y$ then $y \\sim x$), and transitive (if $x \\sim y$ and $y \\sim z$, then $x \\sim z$). Such a relation partitions the set into disjoint equivalence classes: two elements belong to the same class if and only if they are equivalent. What does ``being in the same cla...",
+      "proofLab": null
+    },
+    {
+      "id": "def:right-invariant-equivalence",
+      "kind": "definition",
+      "chapter": 2,
+      "section": "2.4",
+      "sectionTitle": "The Myhill–Nerode View",
+      "number": "2.4.4",
+      "title": "Right-invariant equivalence compatible with $L$",
+      "statement": "An equivalence relation $\\sim$ on $\\Sigma^*$ is right-invariant if appending the same suffix preserves the equivalence. Formally, for all words $x, y \\in \\Sigma^*$: $ x \\sim y \\quad\\Longrightarrow\\quad xz \\sim yz \\quad\\text{for every }z\\in\\Sigma^*. $ Furthermore, $\\sim$ is compatible with $L$ (or $L$ is a union of some classes of $\\sim$) if equivalent words are either both i...",
+      "proofLab": null
+    },
+    {
+      "id": "def:myhill-nerode-relation",
+      "kind": "definition",
+      "chapter": 2,
+      "section": "2.4",
+      "sectionTitle": "The Myhill–Nerode View",
+      "number": "2.4.5",
+      "title": "Myhill–Nerode equivalence of a language",
+      "statement": "For a language $L\\subseteq\\Sigma^*$, its Myhill–Nerode equivalence relation, denoted by $\\sim_L$, is defined for $x, y \\in \\Sigma^*$ as: $ x \\sim_L y \\quad\\Longleftrightarrow\\quad \\forall z \\in \\Sigma^*.\\ (xz\\in L \\iff yz\\in L). $",
+      "proofLab": null
+    },
+    {
+      "id": "thm:myhill-nerode",
+      "kind": "theorem",
+      "chapter": 2,
+      "section": "2.4",
+      "sectionTitle": "The Myhill–Nerode View",
+      "number": "2.4.6",
+      "title": "Myhill–Nerode theorem",
+      "statement": "For any language $L\\subseteq\\Sigma^*$, the following three statements are logically equivalent: • $L$ is a regular language. • $L$ is a union of some equivalence classes of a right-invariant equivalence relation of finite index. • The specific Myhill–Nerode relation $\\sim_L$ has finite index.",
+      "proofLab": {
+        "url": "proofs/chapter-02/myhill-nerode.html",
+        "summary": "Walk around the three-implication cycle and build the quotient DFA from classes of indistinguishable futures."
+      },
+      "keyProperties": [
+        "L is regular ⇔ ~_L has finite index",
+        "Minimal DFA states correspond 1-to-1 with ~_L-classes",
+        "Every right-invariant equivalence compatible with L refines ~_L"
+      ]
+    },
+    {
+      "id": "def:automaton-right-equivalence",
+      "kind": "definition",
+      "chapter": 2,
+      "section": "2.4",
+      "sectionTitle": "The Myhill–Nerode View",
+      "number": "2.4.7",
+      "title": "The automaton relation",
+      "statement": "Let $\\mathcal{A}=(Q,\\Sigma,\\delta,q_0,F)$ be a DFA. The equivalence relation associated with $\\mathcal{A}$, denoted by $\\sim_{\\mathcal{A}}$, is defined for all $x,y \\in \\Sigma^*$ as: $ x \\sim_{\\mathcal{A}} y \\quad\\Longleftrightarrow\\quad \\widehat{\\delta}(q_0,x)=\\widehat{\\delta}(q_0,y). $",
+      "proofLab": null
+    },
+    {
+      "id": "prop:automaton-relation-properties",
+      "kind": "proposition",
+      "chapter": 2,
+      "section": "2.4",
+      "sectionTitle": "The Myhill–Nerode View",
+      "number": "2.4.8",
+      "title": "Properties of $\\sim_{\\mathcal{A}}$",
+      "statement": "The relation $\\sim_{\\mathcal{A}}$ is an equivalence relation that is right-invariant, has finite index (at most $|Q|$), and is compatible with $L(\\mathcal{A})$.",
+      "proofLab": null
+    },
+    {
+      "id": "lem:myhill-nerode-right-invariant",
+      "kind": "lemma",
+      "chapter": 2,
+      "section": "2.4",
+      "sectionTitle": "The Myhill–Nerode View",
+      "number": "2.4.9",
+      "title": "Properties of $\\sim_L$",
+      "statement": "For every language $L\\subseteq\\Sigma^*$, the relation $\\sim_L$ is an equivalence relation, it is right-invariant, and it is compatible with $L$.",
+      "proofLab": null
+    },
+    {
+      "id": "def:refinement",
+      "kind": "definition",
+      "chapter": 2,
+      "section": "2.4",
+      "sectionTitle": "The Myhill–Nerode View",
+      "number": "2.4.10",
+      "title": "Refinement",
+      "statement": "Let $\\sim$ and $\\approx$ be two equivalence relations on $\\Sigma^*$. We say that $\\sim$ refines $\\approx$ if for all $x,y\\in\\Sigma^*$, $ x\\sim y \\quad\\Longrightarrow\\quad x\\approx y. $",
+      "proofLab": null
+    },
+    {
+      "id": "prop:myhill-nerode-minimality",
+      "kind": "proposition",
+      "chapter": 2,
+      "section": "2.4",
+      "sectionTitle": "The Myhill–Nerode View",
+      "number": "2.4.11",
+      "title": "Minimality",
+      "statement": "The quotient automaton $A_L$ built from $\\sim_L$ has the minimum possible number of states among all DFAs recognizing $L$.",
+      "proofLab": null
+    },
+    {
+      "id": "def:omega-word",
+      "kind": "definition",
+      "chapter": 3,
+      "section": "3.1",
+      "sectionTitle": "Infinite Words",
+      "number": "3.1.1",
+      "title": "$\\omega$-word",
+      "statement": "Let $\\Sigma$ be a finite alphabet. An $\\omega$-word over $\\Sigma$ is an infinite sequence $ \\alpha=\\alpha(0)\\alpha(1)\\alpha(2)\\cdots \\quad\\text{with }\\alpha(i)\\in\\Sigma\\text{ for every }i\\geq 0. $ The set of all infinite words over $\\Sigma$ is denoted by $\\Sigma^\\omega$, and we write $\\Sigma^\\infty=\\Sigma^*\\cup\\Sigma^\\omega$ for the set of all words, finite or infinite. A la...",
+      "proofLab": null
+    },
+    {
+      "id": "def:omega-segments",
+      "kind": "definition",
+      "chapter": 3,
+      "section": "3.2",
+      "sectionTitle": "From Finite Languages to Infinite Languages",
+      "number": "3.2.1",
+      "title": "Segments and suffixes",
+      "statement": "For an $\\omega$-word $\\alpha$ and $n\\leq m$, the finite segment $\\alpha(n,m)$ denotes the word $ \\alpha(n)\\alpha(n+1)\\cdots\\alpha(m-1). $ The infinite suffix $\\alpha(n,\\omega)$ denotes $ \\alpha(n)\\alpha(n+1)\\alpha(n+2)\\cdots. $",
+      "proofLab": null
+    },
+    {
+      "id": "def:exists-omega",
+      "kind": "definition",
+      "chapter": 3,
+      "section": "3.2",
+      "sectionTitle": "From Finite Languages to Infinite Languages",
+      "number": "3.2.2",
+      "title": "Infinitely/finitely many positions",
+      "statement": "For a property $P$ of natural numbers, write $ \\exists^\\omega n.\\ P(n) $ for ``there exist infinitely many $n\\in\\mathbb{N}$ such that $P(n)$ holds'', and write $ \\exists^{<\\omega} n.\\ P(n) $ for ``there exist only finitely many $n\\in\\mathbb{N}$ such that $P(n)$ holds''. Note that $\\exists^{<\\omega}n.\\,P(n)$ is equivalent to $\\neg(\\exists^\\omega n.\\,P(n))$: if $P$ does not ho...",
+      "proofLab": null
+    },
+    {
+      "id": "def:omega-power",
+      "kind": "definition",
+      "chapter": 3,
+      "section": "3.2",
+      "sectionTitle": "From Finite Languages to Infinite Languages",
+      "number": "3.2.3",
+      "title": "$\\omega$-power",
+      "statement": "For $W\\subseteq\\Sigma^*$, the $\\omega$-power, also called the $\\omega$-closure, $ W^\\omega = \\{w_0w_1w_2\\cdots : w_i\\in W\\text{ for every }i\\geq 0\\} $ is the set of concatenations that produce infinite words. If $W$ contains $\\varepsilon$, the chosen sequence must contain infinitely many non-empty blocks.",
+      "proofLab": null
+    },
+    {
+      "id": "def:vectorial-closure",
+      "kind": "definition",
+      "chapter": 3,
+      "section": "3.2",
+      "sectionTitle": "From Finite Languages to Infinite Languages",
+      "number": "3.2.4",
+      "title": "Vectorial closure",
+      "statement": "For $W\\subseteq\\Sigma^*$, define $ \\overrightarrow{W}= \\{\\alpha\\in\\Sigma^\\omega : \\exists^\\omega n.\\ \\alpha(0,n)\\in W\\}. $",
+      "proofLab": null
+    },
+    {
+      "id": "def:buchi",
+      "kind": "definition",
+      "chapter": 3,
+      "section": "3.3",
+      "sectionTitle": "Büchi Automata",
+      "number": "3.3.1",
+      "title": "Büchi automaton",
+      "statement": "A Büchi automaton is a tuple $\\mathcal{A}=(Q,\\Sigma,\\Delta,q_0,F)$ with the components shown below. \\begin{center} \\vspace{10pt} \\begin{tikzpicture}[ >={Stealth[round, scale=0.8]}, math node/.style={font=\\Large, inner sep=2pt}, lbl/.style={font=\\footnotesize\\sffamily\\color{graphite!80}, align=center, text width=2.2cm}, ptr/.style={->, thick, color=accent}, sublbl/.style={fon...",
+      "proofLab": null
+    },
+    {
+      "id": "def:inf-set",
+      "kind": "definition",
+      "chapter": 3,
+      "section": "3.3",
+      "sectionTitle": "Büchi Automata",
+      "number": "3.3.2",
+      "title": "Infinitely often",
+      "statement": "For an infinite sequence $\\alpha$ over a finite alphabet $\\Sigma$, let $In(\\alpha)$ collect the symbols that occur infinitely often. The notation $\\exists^\\omega n$ means there are infinitely many positions $n$. Then $ In(\\alpha)=\\{\\sigma\\in\\Sigma : \\exists^\\omega n.\\ \\alpha(n)=\\sigma\\}. $",
+      "proofLab": null
+    },
+    {
+      "id": "def:buchi-run",
+      "kind": "definition",
+      "chapter": 3,
+      "section": "3.3",
+      "sectionTitle": "Büchi Automata",
+      "number": "3.3.4",
+      "title": "Run and Büchi acceptance",
+      "statement": "Let $\\alpha=\\alpha(0)\\alpha(1)\\alpha(2)\\cdots$. A run of $\\mathcal{A}$ on $\\alpha$ is an infinite sequence of states $ \\sigma=\\sigma(0)\\sigma(1)\\sigma(2)\\cdots $ such that $\\sigma(0)=q_0$ and $(\\sigma(i),\\alpha(i),\\sigma(i+1))\\in\\Delta$ for every $i\\geq 0$. Since a run is itself an infinite sequence (over $Q$ instead of $\\Sigma$), we can apply the infinity set notation to it...",
+      "proofLab": null
+    },
+    {
+      "id": "def:omega-regular-language",
+      "kind": "definition",
+      "chapter": 3,
+      "section": "3.3",
+      "sectionTitle": "Büchi Automata",
+      "number": "3.3.5",
+      "title": "$\\omega$-regular language",
+      "statement": "A language $L\\subseteq\\Sigma^\\omega$ is $\\omega$-regular if it is accepted by some Büchi automaton.",
+      "proofLab": null,
+      "keyProperties": [
+        "Recognized by a nondeterministic Büchi automaton (NBA)",
+        "DBA are strictly weaker than NBA (cannot recognize 'finitely many saves')",
+        "Closed under union, intersection, concatenation, ω-power, and complement (Thm 4.5.2)"
+      ]
+    },
+    {
+      "id": "thm:omega-basic-closure",
+      "kind": "theorem",
+      "chapter": 3,
+      "section": "3.4",
+      "sectionTitle": "Closure and Expressions",
+      "number": "3.4.1",
+      "title": "Basic closure properties",
+      "statement": "Let $V\\subseteq\\Sigma^*$ be a regular finite-word language and let $L,L_1,L_2\\subseteq\\Sigma^\\omega$ be $\\omega$-regular. Then: • the $\\omega$-power $V^\\omega$ is $\\omega$-regular; • the concatenation $V\\cdot L$ is $\\omega$-regular; • the union $L_1\\cup L_2$ and the intersection $L_1\\cap L_2$ are $\\omega$-regular.",
+      "proofLab": {
+        "url": "proofs/chapter-03/omega-closure.html",
+        "summary": "See why Büchi intersection alternates recurring obligations instead of requiring two accepting states at the same instant."
+      },
+      "keyProperties": [
+        "If U, V are regular (finite words), then U·V^ω is ω-regular",
+        "Closed under union, asynchronous product intersection, concatenation (U·L), and ω-power (V^ω)"
+      ]
+    },
+    {
+      "id": "cor:regular-vectorial-closure",
+      "kind": "corollary",
+      "chapter": 3,
+      "section": "3.4",
+      "sectionTitle": "Closure and Expressions",
+      "number": "3.4.2",
+      "title": "Vectorial closure of a regular language",
+      "statement": "If $W\\subseteq\\Sigma^*$ is regular, then its vectorial closure $\\overrightarrow{W}$ is $\\omega$-regular.",
+      "proofLab": null
+    },
+    {
+      "id": "def:omega-regular-expression",
+      "kind": "definition",
+      "chapter": 3,
+      "section": "3.4",
+      "sectionTitle": "Closure and Expressions",
+      "number": "3.4.3",
+      "title": "$\\omega$-regular expression",
+      "statement": "An $\\omega$-regular expression denotes a finite union of languages of the form $ U_i V_i^\\omega, $ where each $U_i,V_i\\subseteq\\Sigma^*$ is regular.",
+      "proofLab": null
+    },
+    {
+      "id": "thm:buchi-expression-equivalence",
+      "kind": "theorem",
+      "chapter": 3,
+      "section": "3.4",
+      "sectionTitle": "Closure and Expressions",
+      "number": "3.4.4",
+      "title": "Büchi-expression equivalence",
+      "statement": "For every Büchi automaton $\\mathcal{A}$ there exists an $\\omega$-regular expression denoting $L(\\mathcal{A})$. Conversely, every language denoted by an $\\omega$-regular expression is accepted by some Büchi automaton. Equivalently, a language $L\\subseteq\\Sigma^\\omega$ is accepted by a Büchi automaton if and only if it can be denoted by an $\\omega$-regular expression.",
+      "proofLab": {
+        "url": "proofs/chapter-03/buchi-expression-equivalence.html",
+        "summary": "Cut an accepting run into a finite prefix and infinitely many non-empty loops around one recurrent accepting state."
+      }
+    },
+    {
+      "id": "thm:buchi-emptiness",
+      "kind": "theorem",
+      "chapter": 3,
+      "section": "3.5",
+      "sectionTitle": "Emptiness and Lassos",
+      "number": "3.5.1",
+      "title": "Decidability of Büchi emptiness",
+      "statement": "The emptiness problem for Büchi automata is decidable. More precisely, for a Büchi automaton $A=(Q,\\Sigma,\\Delta,q_0,F)$, $ \\begin{aligned} L(A)\\neq\\emptyset \\quad\\Longleftrightarrow\\quad& \\text{some }f\\in F\\text{ is reachable from }q_0\\\\ &\\text{and belongs to a directed cycle.} \\end{aligned} $",
+      "proofLab": {
+        "url": "proofs/chapter-03/buchi-emptiness.html",
+        "summary": "Reduce infinite-word acceptance to reachable cycles through $F$ (the lasso witness $u\\cdot v^\\omega$)."
+      },
+      "keyProperties": [
+        "L(A) ≠ ∅ ⇔ there is a reachable accepting state f ∈ F on a non-empty cycle (lasso)",
+        "Decidable in linear time O(|Q| + |Δ|) via reachability + SCCs"
+      ]
+    },
+    {
+      "id": "def:ultimately-periodic",
+      "kind": "definition",
+      "chapter": 3,
+      "section": "3.5",
+      "sectionTitle": "Emptiness and Lassos",
+      "number": "3.5.2",
+      "title": "Ultimately periodic word",
+      "statement": "An $\\omega$-word is ultimately periodic if it has the form $ uv^\\omega $ for finite words $u\\in\\Sigma^*$ and non-empty $v\\in\\Sigma^*$.",
+      "proofLab": null
+    },
+    {
+      "id": "cor:ultimately-periodic-witness",
+      "kind": "corollary",
+      "chapter": 3,
+      "section": "3.5",
+      "sectionTitle": "Emptiness and Lassos",
+      "number": "3.5.3",
+      "title": "Ultimately periodic witnesses",
+      "statement": "Every non-empty $\\omega$-regular language contains an ultimately periodic word.",
+      "proofLab": null
+    },
+    {
+      "id": "def:congruence",
+      "kind": "definition",
+      "chapter": 4,
+      "section": "4.2",
+      "sectionTitle": "Congruences and Saturation",
+      "number": "4.2.1",
+      "title": "Congruence",
+      "statement": "An equivalence relation $\\equiv$ on $\\Sigma^*$ is a congruence if $ u\\equiv v \\text{ and } u'\\equiv v' \\quad\\Longrightarrow\\quad uu'\\equiv vv'. $ It has finite index if it has finitely many equivalence classes.",
+      "proofLab": null
+    },
+    {
+      "id": "def:saturation",
+      "kind": "definition",
+      "chapter": 4,
+      "section": "4.2",
+      "sectionTitle": "Congruences and Saturation",
+      "number": "4.2.3",
+      "title": "Saturation",
+      "statement": "Let $\\equiv$ be a finite-index congruence on $\\Sigma^*$. An $\\omega$-language $L\\subseteq\\Sigma^\\omega$ is saturated by $\\equiv$ if, for every pair of equivalence classes $U,V$, the language $ U V^\\omega $ is either entirely contained in $L$ or disjoint from $L$.",
+      "proofLab": null
+    },
+    {
+      "id": "prop:saturation-complement",
+      "kind": "proposition",
+      "chapter": 4,
+      "section": "4.2",
+      "sectionTitle": "Congruences and Saturation",
+      "number": "4.2.4",
+      "title": "Saturation and complement",
+      "statement": "If a language $L$ is saturated by a finite-index congruence $\\equiv$, then its complement $\\overline{L}$ is saturated by the same congruence.",
+      "proofLab": null
+    },
+    {
+      "id": "lem:complement-from-saturation",
+      "kind": "lemma",
+      "chapter": 4,
+      "section": "4.2",
+      "sectionTitle": "Congruences and Saturation",
+      "number": "4.2.5",
+      "title": "Saturated languages are finite unions of class products",
+      "statement": "Let $\\equiv$ be a finite-index congruence on $\\Sigma^*$ that saturates $L\\subseteq\\Sigma^\\omega$. Then $ L = \\bigcup\\{UV^\\omega : U,V \\text{ are } \\equiv\\text{-classes and } UV^\\omega\\cap L\\neq\\emptyset\\}, $ a finite union, and $L$ is $\\omega$-regular.",
+      "proofLab": null,
+      "keyProperties": [
+        "Each ≡-class U is regular (class-automaton DFA), so UV^ω is ω-regular (Thm 3.4.1)",
+        "Saturation forces each UV^ω tile wholly inside L or wholly outside L",
+        "Ramsey decomposition (Lem 4.4.1) ensures no word of L falls between tiles"
+      ]
+    },
+    {
+      "id": "cor:complement-from-saturation",
+      "kind": "corollary",
+      "chapter": 4,
+      "section": "4.2",
+      "sectionTitle": "Congruences and Saturation",
+      "number": "4.2.6",
+      "title": "Complement of a saturated language",
+      "statement": "If $L$ is saturated by a finite-index congruence $\\equiv$, then $\\overline{L}$ is $\\omega$-regular.",
+      "proofLab": null
+    },
+    {
+      "id": "def:accepting-path-notation",
+      "kind": "definition",
+      "chapter": 4,
+      "section": "4.3",
+      "sectionTitle": "The Relation $\\approx_{\\mathcal A}$",
+      "number": "4.3.1",
+      "title": "Path notation",
+      "statement": "For $p,q\\in Q$ and $u\\in\\Sigma^*$, write $ p \\xrightarrow{u} q $ when there is a path from $p$ to $q$ labelled $u$. Write $ p \\xrightarrow{u}_{F} q $ when there is such a path that visits at least one accepting state in $F$.",
+      "proofLab": null
+    },
+    {
+      "id": "prop:regular-path-languages",
+      "kind": "proposition",
+      "chapter": 4,
+      "section": "4.3",
+      "sectionTitle": "The Relation $\\approx_{\\mathcal A}$",
+      "number": "4.3.2",
+      "title": "Regular path languages",
+      "statement": "For every $p,q\\in Q$, the finite-word languages $ W_{p,q}=\\{u\\in\\Sigma^*:p\\xrightarrow{u}q\\} \\qquad\\text{and}\\qquad W^F_{p,q}=\\{u\\in\\Sigma^*:p\\xrightarrow{u}_{F}q\\} $ are regular.",
+      "proofLab": null
+    },
+    {
+      "id": "def:approx-a",
+      "kind": "definition",
+      "chapter": 4,
+      "section": "4.3",
+      "sectionTitle": "The Relation $\\approx_{\\mathcal A}$",
+      "number": "4.3.3",
+      "title": "The relation $\\approx_{\\mathcal A}$",
+      "statement": "For $u,v\\in\\Sigma^*$, define $ u\\approx_{\\mathcal A}v \\quad\\Longleftrightarrow\\quad \\text{for every }p,q\\in Q, \\begin{cases} p\\xrightarrow{u}q \\Longleftrightarrow p\\xrightarrow{v}q,\\\\ p\\xrightarrow{u}_{F}q \\Longleftrightarrow p\\xrightarrow{v}_{F}q. \\end{cases} $ Thus two finite words are $\\approx_{\\mathcal A}$-equivalent when they have the same reachability behaviour and the...",
+      "proofLab": null
+    },
+    {
+      "id": "lem:approx-a-properties",
+      "kind": "lemma",
+      "chapter": 4,
+      "section": "4.3",
+      "sectionTitle": "The Relation $\\approx_{\\mathcal A}$",
+      "number": "4.3.4",
+      "title": "Properties of $\\approx_{\\mathcal A}$",
+      "statement": "For every Büchi automaton $\\mathcal A$, the relation $\\approx_{\\mathcal A}$ is a congruence of finite index that saturates $L(\\mathcal A)$. If $\\mathcal A$ has $n$ states, its index is at most $3^{n^2}$.",
+      "proofLab": null,
+      "keyProperties": [
+        "Equivalence u ≈_A v ⇔ transition matrices M(u) = M(v) over {0, 1, 2}^{Q×Q}",
+        "Congruence via matrix product M(uv) = M(u) ★ M(v); index ≤ 3^{n²}",
+        "Saturates L(A) and hence also its complement (Prop 4.2.4)"
+      ]
+    },
+    {
+      "id": "lem:ramsey-decomposition",
+      "kind": "lemma",
+      "chapter": 4,
+      "section": "4.4",
+      "sectionTitle": "Ramsey Decomposition",
+      "number": "4.4.1",
+      "title": "Ramsey decomposition for $\\omega$-words",
+      "statement": "Let $\\equiv$ be a finite-index congruence on $\\Sigma^*$. Every $\\omega$-word $\\alpha$ belongs to $UV^\\omega$ for some $\\equiv$-classes $U,V$ satisfying $ V\\cdot V \\subseteq V. $",
+      "proofLab": {
+        "url": "proofs/chapter-04/ramsey-decomposition.html",
+        "summary": "Pigeonhole the positions of $\\alpha$, then its segment classes, and use persistence to turn infinitely many good prefixes into consecutive $V$-blocks."
+      },
+      "keyProperties": [
+        "Works for any finite-index congruence ≡ and every ω-word α ∈ Σ^ω",
+        "Uses ~_α (finite index ≤ r) + Persistence + double pigeonhole + thinning",
+        "Yields α ∈ U·V^ω with V·V ⊆ V (idempotent profile M_V ★ M_V = M_V)"
+      ]
+    },
+    {
+      "id": "def:position-merge",
+      "kind": "definition",
+      "chapter": 4,
+      "section": "4.4",
+      "sectionTitle": "Ramsey Decomposition",
+      "number": "4.4.4",
+      "title": "Merging positions",
+      "statement": "Fix an $\\omega$-word $\\alpha$ and a finite-index congruence $\\equiv$ on $\\Sigma^*$. For positions $k,k'$ and a position $m>\\max\\{k,k'\\}$, say that $k$ and $k'$ merge at $m$, written $k\\widetilde{=}_{\\alpha,m}k'$, if $ \\alpha(k,m)\\equiv\\alpha(k',m). $",
+      "proofLab": null
+    },
+    {
+      "id": "prop:merge-persistence",
+      "kind": "proposition",
+      "chapter": 4,
+      "section": "4.4",
+      "sectionTitle": "Ramsey Decomposition",
+      "number": "4.4.5",
+      "title": "Persistence: merging cannot be broken",
+      "statement": "If $k\\widetilde{=}_{\\alpha,m}k'$, then $k\\widetilde{=}_{\\alpha,m'}k'$ for every $m'\\geq m$.",
+      "proofLab": null
+    },
+    {
+      "id": "def:eventual-merge",
+      "kind": "definition",
+      "chapter": 4,
+      "section": "4.4",
+      "sectionTitle": "Ramsey Decomposition",
+      "number": "4.4.6",
+      "title": "Eventual merge",
+      "statement": "Write $k\\widetilde{=}_{\\alpha}k'$ when $k\\widetilde{=}_{\\alpha,m}k'$ for some position $m$.",
+      "proofLab": null
+    },
+    {
+      "id": "lem:eventual-merge-finite-index",
+      "kind": "lemma",
+      "chapter": 4,
+      "section": "4.4",
+      "sectionTitle": "Ramsey Decomposition",
+      "number": "4.4.7",
+      "title": "$\\widetilde{=}_{\\alpha}$ is a finite-index equivalence",
+      "statement": "For every $\\omega$-word $\\alpha$, the relation $\\widetilde{=}_{\\alpha}$ is an equivalence relation on the natural numbers, and it has finite index whenever $\\equiv$ does.",
+      "proofLab": null
+    },
+    {
+      "id": "thm:buchi-complementation",
+      "kind": "theorem",
+      "chapter": 4,
+      "section": "4.5",
+      "sectionTitle": "Closure under Complement",
+      "number": "4.5.2",
+      "title": "Complementation of Büchi-recognizable languages",
+      "statement": "For every Büchi automaton $\\mathcal A$ one can effectively construct a Büchi automaton $\\overline{\\mathcal A}$ such that $ L(\\overline{\\mathcal A})=\\Sigma^\\omega\\setminus L(\\mathcal A). $ Consequently, if $L\\subseteq\\Sigma^\\omega$ is $\\omega$-regular, then $\\overline{L}$ is $\\omega$-regular.",
+      "proofLab": {
+        "url": "proofs/chapter-04/buchi-complementation.html",
+        "summary": "Partition infinite words into saturated class products and collect those wholly outside the language."
+      },
+      "keyProperties": [
+        "Complements any NBA A via finite union of rejecting UV^ω tiles",
+        "Naive blow-up 2^{O(n²)} (optimal Safra-style: 2^{O(n log n)})",
+        "Unlocks decidability of inclusion, universality, and equivalence (Cor 4.6.1)"
+      ]
+    },
+    {
+      "id": "prop:ultimately-periodic-fingerprint",
+      "kind": "proposition",
+      "chapter": 4,
+      "section": "4.5",
+      "sectionTitle": "Closure under Complement",
+      "number": "4.5.3",
+      "title": "Ultimately periodic fingerprint",
+      "statement": "Let $L_1,L_2\\subseteq\\Sigma^\\omega$ be $\\omega$-regular languages. If $L_1$ and $L_2$ contain the same ultimately periodic words, then $L_1=L_2$.",
+      "proofLab": null
+    },
+    {
+      "id": "cor:buchi-inclusion",
+      "kind": "corollary",
+      "chapter": 4,
+      "section": "4.6",
+      "sectionTitle": "Model Checking Consequence",
+      "number": "4.6.1",
+      "title": "Büchi inclusion",
+      "statement": "Given Büchi automata $A$ and $B$, it is decidable whether $ L(A)\\subseteq L(B). $",
+      "proofLab": null
+    },
+    {
+      "id": "def:reactive-synthesis",
+      "kind": "definition",
+      "chapter": 5,
+      "section": "5.1",
+      "sectionTitle": "From Verification to Synthesis",
+      "number": "5.1.2",
+      "title": "Reactive synthesis",
+      "statement": "Reactive synthesis asks whether there exists a finite-state controller that, for every infinite input sequence produced by the environment, generates an output sequence satisfying a given specification.",
+      "proofLab": null
+    },
+    {
+      "id": "def:mealy-transducer",
+      "kind": "definition",
+      "chapter": 5,
+      "section": "5.1",
+      "sectionTitle": "From Verification to Synthesis",
+      "number": "5.1.3",
+      "title": "Mealy transducer",
+      "statement": "A Mealy transducer is a finite-state machine whose output at each step depends on the current state and the current input symbol.",
+      "proofLab": null
+    },
+    {
+      "id": "def:church-synthesis",
+      "kind": "definition",
+      "chapter": 5,
+      "section": "5.1",
+      "sectionTitle": "From Verification to Synthesis",
+      "number": "5.1.5",
+      "title": "Church's synthesis problem",
+      "statement": "Given a logical specification $\\Phi(X,Y)$, where $X$ are input streams controlled by the environment and $Y$ are output streams controlled by the system, decide whether there is a finite-state transducer $M$ such that for every input stream $x$, the output stream $M(x)$ satisfies $ \\Phi(x,M(x)). $ If such an $M$ exists, construct it.",
+      "proofLab": null
+    },
+    {
+      "id": "def:game-arena",
+      "kind": "definition",
+      "chapter": 5,
+      "section": "5.2",
+      "sectionTitle": "The Game View",
+      "number": "5.2.2",
+      "title": "Game arena",
+      "statement": "A game arena is a finite directed graph $ G=(V_E,V_S,E) $ whose vertices are split between environment vertices $V_E$ and system vertices $V_S$. At an environment vertex, the environment chooses the next move. At a system vertex, the system chooses the next move.",
+      "proofLab": null
+    },
+    {
+      "id": "def:strategy",
+      "kind": "definition",
+      "chapter": 5,
+      "section": "5.2",
+      "sectionTitle": "The Game View",
+      "number": "5.2.3",
+      "title": "Strategy",
+      "statement": "A strategy for a player tells the player which move to take after each finite history ending in one of that player's vertices.",
+      "proofLab": null
+    },
+    {
+      "id": "def:winning-region",
+      "kind": "definition",
+      "chapter": 5,
+      "section": "5.2",
+      "sectionTitle": "The Game View",
+      "number": "5.2.4",
+      "title": "Winning region",
+      "statement": "The winning region of a player is the set of vertices from which that player has a winning strategy.",
+      "proofLab": null
+    },
+    {
+      "id": "def:finite-state-strategy",
+      "kind": "definition",
+      "chapter": 5,
+      "section": "5.2",
+      "sectionTitle": "The Game View",
+      "number": "5.2.6",
+      "title": "Finite-state strategy",
+      "statement": "A finite-state strategy is implemented by a finite memory machine. It updates its memory after each move and chooses the next system move from the current arena vertex and current memory value.",
+      "proofLab": null
+    },
+    {
+      "id": "def:automaton-to-game",
+      "kind": "definition",
+      "chapter": 5,
+      "section": "5.3",
+      "sectionTitle": "Automata-Theoretic Synthesis Pipeline",
+      "number": "5.3.1",
+      "title": "Automaton-to-game construction",
+      "statement": "Let $\\mathcal{A}=(Q,\\Sigma\\times\\Gamma,q_0,\\delta,\\mathcal{F})$ be a deterministic Müller automaton over input/output pairs $(i,o)\\in\\Sigma\\times\\Gamma$. The game arena induced by $\\mathcal{A}$ has vertex set $Q\\cup(Q\\times\\Sigma)$, with $Q$ owned by the environment and $Q\\times\\Sigma$ owned by the system, and edges $ q \\xrightarrow{i} (q,i) \\xrightarrow{o} q' \\quad\\text{whe...",
+      "proofLab": null
+    },
+    {
+      "id": "def:muller-condition",
+      "kind": "definition",
+      "chapter": 5,
+      "section": "5.3",
+      "sectionTitle": "Automata-Theoretic Synthesis Pipeline",
+      "number": "5.3.2",
+      "title": "Müller condition",
+      "statement": "A Müller condition specifies a family $\\mathcal{F}\\subseteq 2^Q$ of accepting sets. A run is accepting if $ In(\\rho)\\in\\mathcal{F}. $",
+      "proofLab": null
+    },
+    {
+      "id": "def:weak-muller",
+      "kind": "definition",
+      "chapter": 5,
+      "section": "5.3",
+      "sectionTitle": "Automata-Theoretic Synthesis Pipeline",
+      "number": "5.3.3",
+      "title": "Weak Müller condition",
+      "statement": "A weak Müller condition evaluates a play using the set $\\mathrm{Occ}(\\rho)$ of all states that occur at least once, rather than the set $In(\\rho)$ of states that occur infinitely often.",
+      "proofLab": null
+    },
+    {
+      "id": "def:reachability-game",
+      "kind": "definition",
+      "chapter": 5,
+      "section": "5.4",
+      "sectionTitle": "Reachability Games and Attractors",
+      "number": "5.4.1",
+      "title": "Reachability game",
+      "statement": "In a reachability game, the system wins a play if the play eventually visits a target set $T\\subseteq V$.",
+      "proofLab": null
+    },
+    {
+      "id": "def:attractor",
+      "kind": "definition",
+      "chapter": 5,
+      "section": "5.4",
+      "sectionTitle": "Reachability Games and Attractors",
+      "number": "5.4.2",
+      "title": "Attractor",
+      "statement": "The system attractor to $T$ is the least set $\\mathsf{Attr}(T)$ such that: • $T\\subseteq \\mathsf{Attr}(T)$; • if $v\\in V_S$ has some successor in $\\mathsf{Attr}(T)$, then $v\\in\\mathsf{Attr}(T)$; • if $v\\in V_E$ has all successors in $\\mathsf{Attr}(T)$, then $v\\in\\mathsf{Attr}(T)$.",
+      "proofLab": null
+    },
+    {
+      "id": "thm:attractor-correctness",
+      "kind": "theorem",
+      "chapter": 5,
+      "section": "5.4",
+      "sectionTitle": "Reachability Games and Attractors",
+      "number": "5.4.3",
+      "title": "Attractor correctness",
+      "statement": "Let $G=(V_E,V_S,E)$ be a finite game arena with target $T\\subseteq V$. A vertex $v$ belongs to $\\mathsf{Attr}(T)$ if and only if the system has a winning strategy for the reachability objective from $v$.",
+      "proofLab": null
+    },
+    {
+      "id": "def:parity-condition",
+      "kind": "definition",
+      "chapter": 5,
+      "section": "5.5",
+      "sectionTitle": "Müller and Parity Games",
+      "number": "5.5.1",
+      "title": "Parity condition",
+      "statement": "In a parity game, each vertex has a priority in $\\mathbb{N}$. The winner is determined by the highest priority seen infinitely often: one player wins when that priority is even, the other when it is odd.",
+      "proofLab": null
+    },
+    {
+      "id": "def:lar",
+      "kind": "definition",
+      "chapter": 5,
+      "section": "5.5",
+      "sectionTitle": "Müller and Parity Games",
+      "number": "5.5.2",
+      "title": "Latest appearance record",
+      "statement": "The latest appearance record (LAR) is a finite memory structure that keeps the arena states seen so far ordered by recency. When a state is visited again, it is moved to the front of the list. The hit position is the position in the old list where the revisited state was found, or $0$ if it was not in the list yet. The hit set is the prefix of the old list ending at that hit...",
+      "proofLab": null
+    },
+    {
+      "id": "thm:buchi-landweber",
+      "kind": "theorem",
+      "chapter": 5,
+      "section": "5.5",
+      "sectionTitle": "Müller and Parity Games",
+      "number": "5.5.5",
+      "title": "Büchi–Landweber; positional determinacy of parity games",
+      "statement": "Every parity game on a finite arena is determined, and the winner has a positional winning strategy from every vertex in their winning region.",
+      "proofLab": null
+    },
+    {
+      "id": "cor:muller-finite-state",
+      "kind": "corollary",
+      "chapter": 5,
+      "section": "5.5",
+      "sectionTitle": "Müller and Parity Games",
+      "number": "5.5.6",
+      "title": "Müller games are finite-state determined",
+      "statement": "Every Müller game on a finite arena is determined, and the winner has a finite-state winning strategy from every vertex in their winning region. The strategy uses at most $n!\\cdot n$ memory states.",
+      "proofLab": null
+    },
+    {
+      "id": "def:game-simulation",
+      "kind": "definition",
+      "chapter": 5,
+      "section": "5.5",
+      "sectionTitle": "Müller and Parity Games",
+      "number": "5.5.7",
+      "title": "Game simulation",
+      "statement": "A game $G=(V_E,V_S,E,W)$ is simulated by a game $G'=(V'_E,V'_S,E',W')$ via a finite-state transducer $S=(S,s_0,\\delta)$ when: • $V'_E\\subseteq S\\times V_E$ and $V'_S\\subseteq S\\times V_S$; • $(r,p)\\to(s,q)$ is an edge of $G'$ iff $p\\to q$ is an edge of $G$ and $s=\\delta(r,q)$; • the projection $(r_0,p_0)(r_1,p_1)\\cdots\\mapsto p_0p_1\\cdots$ sends winning plays for $G'$ biject...",
+      "proofLab": null
+    },
+    {
+      "id": "def:action-based-planning",
+      "kind": "definition",
+      "chapter": 6,
+      "section": "6.1",
+      "sectionTitle": "Action-Based and Timeline-Based Planning",
+      "number": "6.1.1",
+      "title": "Action-based planning",
+      "statement": "Action-based planning models change as a sequence of discrete actions. A plan is built from operations such as load, move, or cross, each with preconditions and effects.",
+      "proofLab": null
+    },
+    {
+      "id": "def:timeline-based-planning",
+      "kind": "definition",
+      "chapter": 6,
+      "section": "6.1",
+      "sectionTitle": "Action-Based and Timeline-Based Planning",
+      "number": "6.1.2",
+      "title": "Timeline-based planning",
+      "statement": "Timeline-based planning models the evolution of state variables over time intervals. Instead of focusing on individual actions, it records when each component has a given value and which temporal constraints synchronize different components.",
+      "proofLab": null
+    },
+    {
+      "id": "def:fluent-state",
+      "kind": "definition",
+      "chapter": 6,
+      "section": "6.2",
+      "sectionTitle": "Planning Domains",
+      "number": "6.2.1",
+      "title": "Fluent and state",
+      "statement": "A fluent is a Boolean variable describing a property of the world. A state is a valuation of all fluents.",
+      "proofLab": null
+    },
+    {
+      "id": "def:inertial-fluents",
+      "kind": "definition",
+      "chapter": 6,
+      "section": "6.2",
+      "sectionTitle": "Planning Domains",
+      "number": "6.2.2",
+      "title": "Inertial and non-inertial fluents",
+      "statement": "An inertial fluent keeps its value unless some action or event changes it. A non-inertial fluent is recomputed or controlled by the environment at each step.",
+      "proofLab": null
+    },
+    {
+      "id": "def:planning-domain",
+      "kind": "definition",
+      "chapter": 6,
+      "section": "6.2",
+      "sectionTitle": "Planning Domains",
+      "number": "6.2.3",
+      "title": "Action-based planning domain",
+      "statement": "An action-based planning domain consists of: • a finite set of states $S$; • a set of initial states $I\\subseteq S$; • a set of goal states $G\\subseteq S$; • a finite set of actions $A$; • a transition relation $T\\subseteq S\\times A\\times S$. An action $a$ is enabled at $s$ when there exists at least one $s'$ with $(s,a,s')\\in T$. The set of possible successors of $(s,a)$ is...",
+      "proofLab": null
+    },
+    {
+      "id": "def:plan",
+      "kind": "definition",
+      "chapter": 6,
+      "section": "6.3",
+      "sectionTitle": "Plans as Execution Structures",
+      "number": "6.3.1",
+      "title": "Plan as a state-action table",
+      "statement": "A plan (or state-action table) for a domain is a relation $\\pi\\subseteq S\\times A$ with $(s,a)\\in\\pi$ only when $a$ is enabled at $s$. The plan is deterministic if for every $s$ there is at most one $a$ with $(s,a)\\in\\pi$; it is universal if for every $s\\in S$ there is at least one such $a$.",
+      "proofLab": null
+    },
+    {
+      "id": "def:execution-structure",
+      "kind": "definition",
+      "chapter": 6,
+      "section": "6.3",
+      "sectionTitle": "Plans as Execution Structures",
+      "number": "6.3.2",
+      "title": "Execution structure",
+      "statement": "Let $\\pi$ be a plan and $I\\subseteq S$ a set of initial states. The execution structure induced by $\\pi$ from $I$ is the directed graph $K_\\pi=(Q,T_\\pi)$ where $Q\\subseteq S$ and $T_\\pi\\subseteq Q\\times Q$ are the minimal sets satisfying: • $I\\subseteq Q$; • if $s\\in Q$ and $(s,a)\\in\\pi$ and $(s,a,s')\\in T$, then $s'\\in Q$ and $(s,s')\\in T_\\pi$. A node $s\\in Q$ is terminal i...",
+      "proofLab": null
+    },
+    {
+      "id": "def:weak-strong-plan",
+      "kind": "definition",
+      "chapter": 6,
+      "section": "6.3",
+      "sectionTitle": "Plans as Execution Structures",
+      "number": "6.3.3",
+      "title": "Weak, strong, and strong-cyclic solutions",
+      "statement": "Let $K_\\pi=(Q,T_\\pi)$ be the execution structure induced by $\\pi$ from $I$, and let $G$ be the goal set. • $\\pi$ is a weak solution if, for every $s_0\\in I$, there exists an execution path from $s_0$ that ends in a terminal state belonging to $G$. • $\\pi$ is a strong solution if $K_\\pi$ is acyclic and every terminal state of $K_\\pi$ belongs to $G$. • $\\pi$ is a strong-cyclic...",
+      "proofLab": null
+    },
+    {
+      "id": "def:planning-plan-types",
+      "kind": "definition",
+      "chapter": 6,
+      "section": "6.3",
+      "sectionTitle": "Plans as Execution Structures",
+      "number": "6.3.5",
+      "title": "Situated, universal, and conformant plans",
+      "statement": "A situated plan assumes a known initial state. A universal plan gives an action choice for every reachable state in a set of possible states. A conformant plan must work without observing which of several possible initial states is the real one.",
+      "proofLab": null
+    },
+    {
+      "id": "def:weak-preimage",
+      "kind": "definition",
+      "chapter": 6,
+      "section": "6.4",
+      "sectionTitle": "Preimage Operators",
+      "number": "6.4.1",
+      "title": "Weak preimage",
+      "statement": "The weak preimage of $X\\subseteq S$ is $ \\mathsf{Pre}_w(X)= \\{s\\in S:\\exists a\\in A,\\exists s'\\in X \\text{ such that }(s,a,s')\\in T\\}. $",
+      "proofLab": null
+    },
+    {
+      "id": "def:strong-preimage",
+      "kind": "definition",
+      "chapter": 6,
+      "section": "6.4",
+      "sectionTitle": "Preimage Operators",
+      "number": "6.4.2",
+      "title": "Strong preimage",
+      "statement": "The strong preimage of $X\\subseteq S$ is $ \\mathsf{Pre}_s(X)= \\{s\\in S:\\exists a\\in A,\\; \\mathrm{Post}(s,a)\\neq\\emptyset \\text{ and } \\mathrm{Post}(s,a)\\subseteq X\\}. $",
+      "proofLab": null
+    },
+    {
+      "id": "prop:strong-planning-fixpoint",
+      "kind": "proposition",
+      "chapter": 6,
+      "section": "6.5",
+      "sectionTitle": "Backward Fixpoint Algorithms",
+      "number": "6.5.1",
+      "title": "Strong winning region",
+      "statement": "Let $W^\\ast$ be the fixpoint above. If an initial state belongs to $W^\\ast$, then a strong plan exists from that state. If it does not belong to $W^\\ast$, no memoryless strong plan based on the represented state space can force the goal using the available transitions.",
+      "proofLab": null
+    },
+    {
+      "id": "def:symbolic-transition",
+      "kind": "definition",
+      "chapter": 6,
+      "section": "6.6",
+      "sectionTitle": "Symbolic Representation",
+      "number": "6.6.1",
+      "title": "Symbolic transition relation",
+      "statement": "Let $x$ be the vector of current-state variables, $a$ the action variables, and $x'$ the next-state variables. A symbolic transition relation is a Boolean formula $ T(x,a,x') $ that is true exactly for valid transitions.",
+      "proofLab": null
+    },
+    {
+      "id": "def:action-rule",
+      "kind": "definition",
+      "chapter": 6,
+      "section": "6.7",
+      "sectionTitle": "Action Description Languages",
+      "number": "6.7.1",
+      "title": "Action rule",
+      "statement": "An action rule describes when an action is executable and how it changes fluents. It typically has a precondition part and an effect part.",
+      "proofLab": null
+    },
+    {
+      "id": "ch7-definition-7.1.1",
+      "kind": "definition",
+      "chapter": 7,
+      "section": "7.1",
+      "sectionTitle": "Why Reactive Systems?",
+      "number": "7.1.1",
+      "title": "Reactive system",
+      "statement": "A reactive system is a program or device that maintains a continuous, potentially infinite interaction with its environment.",
+      "proofLab": null
+    },
+    {
+      "id": "def:model-checking",
+      "kind": "definition",
+      "chapter": 7,
+      "section": "7.3",
+      "sectionTitle": "The Model Checking Problem",
+      "number": "7.3.1",
+      "title": "Model checking",
+      "statement": "Model checking is an automatic, exhaustive verification technique that takes two inputs–-a system model $M$ and a specification $\\varphi$–-and decides whether $M\\models\\varphi$, meaning that $\\varphi$ holds at every initial state under the semantics of the chosen logic. For a linear-time specification this requires every initialized execution of $M$ to satisfy $\\varphi$; a b...",
+      "proofLab": null
+    },
+    {
+      "id": "def:kripke",
+      "kind": "definition",
+      "chapter": 7,
+      "section": "7.4",
+      "sectionTitle": "Kripke Structures",
+      "number": "7.4.1",
+      "title": "Kripke structure / transition system",
+      "statement": "A Kripke structure (also called a transition system or a state machine) is a tuple $ M = (AP, Q, Q_0, R, L) $ where • $AP$ is a finite set of atomic propositions–-observable facts that may hold or not in each state; • $Q$ is a finite set of states; • $Q_0 \\subseteq Q$ is the (non-empty) set of initial states; • $R \\subseteq Q \\times Q$ is the transition relation, required to...",
+      "proofLab": null
+    },
+    {
+      "id": "def:init-path",
+      "kind": "definition",
+      "chapter": 7,
+      "section": "7.10",
+      "sectionTitle": "Fairness Constraints",
+      "number": "7.10.1",
+      "title": "Initialized path",
+      "statement": "An initialized path $\\pi$ of $M$ is an infinite sequence $\\pi = q_0, q_1, q_2, \\ldots$ in $M'$ such that $q_0 \\in Q_0$ and $(q_i, q_{i+1}) \\in R$ for all $i \\geq 0$. We write $\\pi(i)$ for the $i$-th state.",
+      "proofLab": null
+    },
+    {
+      "id": "def:enabled",
+      "kind": "definition",
+      "chapter": 7,
+      "section": "7.10",
+      "sectionTitle": "Fairness Constraints",
+      "number": "7.10.2",
+      "title": "Enabled at position $i$",
+      "statement": "A state $s \\in Q$ is enabled at position $i$ of $\\pi$ if there exists a transition from $\\pi(i)$ to $s$, i.e., $(\\pi(i), s) \\in R$.",
+      "proofLab": null
+    },
+    {
+      "id": "def:taken",
+      "kind": "definition",
+      "chapter": 7,
+      "section": "7.10",
+      "sectionTitle": "Fairness Constraints",
+      "number": "7.10.3",
+      "title": "Taken at position $i$",
+      "statement": "A state $s$ is taken at position $i$ of $\\pi$ if $\\pi(i+1) = s$, i.e., $s$ is the actual successor chosen at step $i$.",
+      "proofLab": null
+    },
+    {
+      "id": "def:justice",
+      "kind": "definition",
+      "chapter": 7,
+      "section": "7.10",
+      "sectionTitle": "Fairness Constraints",
+      "number": "7.10.4",
+      "title": "Justice / Weak fairness",
+      "statement": "A set $J \\subseteq Q$ satisfies justice (weak fairness) on path $\\pi$ if: $ \\bigl(\\exists k.\\;\\forall i \\geq k.\\;\\mathrm{Enabled}_J(i)\\bigr) \\implies \\bigl(\\forall k.\\;\\exists i \\geq k.\\;\\mathrm{Taken}_J(i)\\bigr). $ Equivalently (positive form): \\begin{quote} If states in $J$ are continuously available from some time point on, then states in $J$ must be taken infinitely ofte...",
+      "proofLab": null
+    },
+    {
+      "id": "def:compassion",
+      "kind": "definition",
+      "chapter": 7,
+      "section": "7.10",
+      "sectionTitle": "Fairness Constraints",
+      "number": "7.10.5",
+      "title": "Compassion / Strong fairness",
+      "statement": "A set $C \\subseteq Q$ satisfies compassion (strong fairness) on path $\\pi$ if: $ \\bigl(\\forall k.\\;\\exists i \\geq k.\\;\\mathrm{Enabled}_C(i)\\bigr) \\implies \\bigl(\\forall k.\\;\\exists i \\geq k.\\;\\mathrm{Taken}_C(i)\\bigr). $",
+      "proofLab": null
+    },
+    {
+      "id": "ch8-definition-8.2.3",
+      "kind": "definition",
+      "chapter": 8,
+      "section": "8.2",
+      "sectionTitle": "The Logic S1S",
+      "number": "8.2.3",
+      "title": "S1S$_A$ sentence",
+      "statement": "A sentence of S1S$_A$ is a formula with no free variables. A sentence has no parameters: it is either true or false over a given structure, with no room for ambiguity about the value of any variable.",
+      "proofLab": null
+    },
+    {
+      "id": "def:word-structure",
+      "kind": "definition",
+      "chapter": 8,
+      "section": "8.2",
+      "sectionTitle": "The Logic S1S",
+      "number": "8.2.4",
+      "title": "Word structure",
+      "statement": "Let $\\alpha \\in A^\\omega$. The word structure $\\underline{\\alpha}$ is the tuple $ \\underline{\\alpha} = \\bigl(\\mathbb{N},\\; 0,\\; {+1},\\; {<},\\; \\{Q_a\\}_{a \\in A}\\bigr) $ where: • the domain is $\\mathbb{N} = \\{0, 1, 2, \\ldots\\}$; • $0$, ${+1}$, and ${<}$ have their standard arithmetic meanings; • $Q_a = \\{i \\in \\mathbb{N} \\mid \\alpha(i) = a\\}$ is the set of positions at which ...",
+      "proofLab": null
+    },
+    {
+      "id": "ch8-definition-8.2.6",
+      "kind": "definition",
+      "chapter": 8,
+      "section": "8.2",
+      "sectionTitle": "The Logic S1S",
+      "number": "8.2.6",
+      "title": "Language of a formula",
+      "statement": "The language of an S1S$_A$ sentence $\\Phi$, written $L(\\Phi)$, is the set of all $\\omega$-words $\\alpha$ such that $\\underline{\\alpha} \\models \\Phi$.",
+      "proofLab": null
+    },
+    {
+      "id": "ch8-definition-8.4.1",
+      "kind": "definition",
+      "chapter": 8,
+      "section": "8.4",
+      "sectionTitle": "Free Variables and the Encoding $\\{0,1\\}^n$",
+      "number": "8.4.1",
+      "title": "Free-variable encoding",
+      "statement": "Given a formula $\\Phi(X_1, \\ldots, X_n)$ with $n$ free SO variables and an $\\omega$-word $\\alpha \\in (\\{0,1\\}^n)^\\omega$, define: $ P_k = \\{i \\in \\mathbb{N} \\mid \\alpha(i)_k = 1\\} $ where $\\alpha(i)_k$ is the $k$-th bit of the $n$-tuple at position $i$. The set $P_k$ is the interpretation assigned to $X_k$ by the word $\\alpha$.",
+      "proofLab": null
+    },
+    {
+      "id": "thm:buchi",
+      "kind": "theorem",
+      "chapter": 8,
+      "section": "8.5",
+      "sectionTitle": "The Büchi Theorem",
+      "number": "8.5.1",
+      "title": "Büchi, 1960",
+      "statement": "An $\\omega$-language $L \\subseteq A^\\omega$ is $\\omega$-regular (recognised by some non-deterministic Büchi automaton) if and only if it is S1S-definable (equal to $L(\\Phi)$ for some S1S$_A$ sentence $\\Phi$).",
+      "proofLab": null
+    },
+    {
+      "id": "ch8-theorem-8.6.1",
+      "kind": "theorem",
+      "chapter": 8,
+      "section": "8.6",
+      "sectionTitle": "Proof: $\\omega$-regular $\\Rightarrow$ S1S-definable",
+      "number": "8.6.1",
+      "title": "Correctness",
+      "statement": "$\\underline{\\alpha} \\models \\Phi_{\\mathcal{A}}$ if and only if $\\alpha \\in L(\\mathcal{A})$.",
+      "proofLab": null
+    },
+    {
+      "id": "lem:projection",
+      "kind": "lemma",
+      "chapter": 8,
+      "section": "8.7",
+      "sectionTitle": "Closure under Projection",
+      "number": "8.7.1",
+      "title": "Closure under projection",
+      "statement": "Let $\\mathcal{A}$ be an NBA over $\\{0,1\\}^n$ recognising $L(\\Phi)$, where $\\Phi$ has $n$ free SO variables. Let $\\Psi \\equiv \\exists X_i.\\;\\Phi$ (with $n-1$ free variables). Then there exists an NBA $\\mathcal{A}'$ over $\\{0,1\\}^{n-1}$ recognising $L(\\Psi)$.",
+      "proofLab": null
+    },
+    {
+      "id": "thm:s1s-decidable",
+      "kind": "theorem",
+      "chapter": 8,
+      "section": "8.9",
+      "sectionTitle": "Decidability of S1S",
+      "number": "8.9.1",
+      "title": "Decidability of S1S",
+      "statement": "Satisfiability and validity of S1S sentences are decidable. Equivalently, given an S1S$_A$ sentence $\\Phi$, there are algorithms to decide whether $L(\\Phi)$ is empty and whether $L(\\Phi)=A^\\omega$.",
+      "proofLab": null
+    },
+    {
+      "id": "ch8-definition-8.9.2",
+      "kind": "definition",
+      "chapter": 8,
+      "section": "8.9",
+      "sectionTitle": "Decidability of S1S",
+      "number": "8.9.2",
+      "title": "Tower function",
+      "statement": "The tower function $\\exp(h, n)$ is defined by: $ \\exp(0, n) = n, \\qquad \\exp(h, n) = 2^{\\exp(h-1, n)}. $ So $\\exp(1,n) = 2^n$, $\\exp(2,n) = 2^{2^n}$, $\\exp(3,n) = 2^{2^{2^n}}$, etc.",
+      "proofLab": null
+    },
+    {
+      "id": "ch8-theorem-8.9.3",
+      "kind": "theorem",
+      "chapter": 8,
+      "section": "8.9",
+      "sectionTitle": "Decidability of S1S",
+      "number": "8.9.3",
+      "title": "Stockmeyer",
+      "statement": "The S1S decision problem requires time $\\Omega(\\exp(h, n))$ where $n$ is the size of the formula and $h$ is the number of alternations between $\\exists$ and $\\forall$ quantifiers. In general, $h$ is unbounded, so no fixed-height tower suffices: the complexity is non-elementary.",
+      "proofLab": null
+    },
+    {
+      "id": "ch8-theorem-8.10.1",
+      "kind": "theorem",
+      "chapter": 8,
+      "section": "8.10",
+      "sectionTitle": "Extensions of S1S",
+      "number": "8.10.1",
+      "title": "Büchi, finite-word version",
+      "statement": "A language $L \\subseteq A^*$ is regular (recognised by some NFA) if and only if it is definable in S1S over finite domains.",
+      "proofLab": null
+    },
+    {
+      "id": "ch8-definition-8.10.2",
+      "kind": "definition",
+      "chapter": 8,
+      "section": "8.10",
+      "sectionTitle": "Extensions of S1S",
+      "number": "8.10.2",
+      "title": "WS1S",
+      "statement": "WS1S (Weak S1S) is obtained from S1S by requiring that every second-order variable is interpreted as a finite set.",
+      "proofLab": null
+    },
+    {
+      "id": "ch8-theorem-8.10.3",
+      "kind": "theorem",
+      "chapter": 8,
+      "section": "8.10",
+      "sectionTitle": "Extensions of S1S",
+      "number": "8.10.3",
+      "title": "Theorem 8.10.3",
+      "statement": "WS1S and S1S are expressively equivalent: every $\\omega$-language definable in WS1S is also definable in S1S, and vice versa.",
+      "proofLab": null
+    },
+    {
+      "id": "ch8-definition-8.11.1",
+      "kind": "definition",
+      "chapter": 8,
+      "section": "8.11",
+      "sectionTitle": "Deterministic Büchi Automata: Limitations",
+      "number": "8.11.1",
+      "title": "Deterministic Büchi Automaton (DBA)",
+      "statement": "A DBA is a tuple $\\mathcal{A} = (Q, A, \\delta, q_0, F)$ where all components are as in an NBA except that $\\delta : Q \\times A \\to Q$ is a function (not a relation). Every state-symbol pair has exactly one successor.",
+      "proofLab": null
+    },
+    {
+      "id": "ch8-proposition-8.11.2",
+      "kind": "proposition",
+      "chapter": 8,
+      "section": "8.11",
+      "sectionTitle": "Deterministic Büchi Automata: Limitations",
+      "number": "8.11.2",
+      "title": "Proposition 8.11.2",
+      "statement": "DBAs are closed under union and intersection.",
+      "proofLab": null
+    },
+    {
+      "id": "thm:dba-not-complement",
+      "kind": "theorem",
+      "chapter": 8,
+      "section": "8.11",
+      "sectionTitle": "Deterministic Büchi Automata: Limitations",
+      "number": "8.11.3",
+      "title": "DBAs are not closed under complementation",
+      "statement": "There exists a language $L$ recognised by a DBA such that $A^\\omega \\setminus L$ is not recognised by any DBA. In particular, DBA languages are not closed under complement and form a strict subset of the $\\omega$-regular languages.",
+      "proofLab": null
+    },
+    {
+      "id": "def:Lfin",
+      "kind": "definition",
+      "chapter": 8,
+      "section": "8.11",
+      "sectionTitle": "Deterministic Büchi Automata: Limitations",
+      "number": "8.11.4",
+      "title": "Definition 8.11.4",
+      "statement": "Let $A = \\{a, b\\}$ and: $ L_{\\mathrm{fin}} = \\{\\alpha \\in A^\\omega \\mid \\alpha \\text{ contains finitely many } a\\text{'s}\\}. $",
+      "proofLab": null
+    },
+    {
+      "id": "ch8-proposition-8.11.5",
+      "kind": "proposition",
+      "chapter": 8,
+      "section": "8.11",
+      "sectionTitle": "Deterministic Büchi Automata: Limitations",
+      "number": "8.11.5",
+      "title": "Proposition 8.11.5",
+      "statement": "$L_{\\mathrm{fin}}$ is $\\omega$-regular.",
+      "proofLab": null
+    },
+    {
+      "id": "ch9-definition-9.2.1",
+      "kind": "definition",
+      "chapter": 9,
+      "section": "9.2",
+      "sectionTitle": "Deterministic Büchi Automata (DBA) and the Limit of Vectorial Closure",
+      "number": "9.2.1",
+      "title": "Vectorial Closure",
+      "statement": "Let $W \\subseteq \\Sigma^*$ be a language of finite words. The vectorial closure (or limit) of $W$, denoted by $W^\\top$ or $W^\\delta \\subseteq \\Sigma^\\omega$, is the set of all infinite words that contain infinitely many prefixes in $W$: $$W^\\delta = \\{ \\alpha \\in \\Sigma^\\omega \\mid \\exists^\\omega n \\in \\mathbb{N}, \\, \\alpha(0,n) \\in W \\}$$",
+      "proofLab": null
+    },
+    {
+      "id": "ch9-theorem-9.2.4",
+      "kind": "theorem",
+      "chapter": 9,
+      "section": "9.2",
+      "sectionTitle": "Deterministic Büchi Automata (DBA) and the Limit of Vectorial Closure",
+      "number": "9.2.4",
+      "title": "DBA Characterization",
+      "statement": "An $\\omega$-language $L \\subseteq \\Sigma^\\omega$ is recognized by a Deterministic Büchi Automaton (DBA) if and only if $L = W^\\delta$ for some regular language $W \\subseteq \\Sigma^*$.",
+      "proofLab": null
+    },
+    {
+      "id": "ch9-theorem-9.2.5",
+      "kind": "theorem",
+      "chapter": 9,
+      "section": "9.2",
+      "sectionTitle": "Deterministic Büchi Automata (DBA) and the Limit of Vectorial Closure",
+      "number": "9.2.5",
+      "title": "Theorem 9.2.5",
+      "statement": "The language $L_{fin\\_a}$ is not recognizable by any DBA.",
+      "proofLab": null
+    },
+    {
+      "id": "ch9-corollary-9.2.6",
+      "kind": "corollary",
+      "chapter": 9,
+      "section": "9.2",
+      "sectionTitle": "Deterministic Büchi Automata (DBA) and the Limit of Vectorial Closure",
+      "number": "9.2.6",
+      "title": "Corollary 9.2.6",
+      "statement": "The following properties hold: • Deterministic Büchi automata are strictly less expressive than non-deterministic Büchi automata: $$\\text{DBA} \\subset \\text{NBA}$$ • DBAs are not closed under complementation.",
+      "proofLab": null
+    },
+    {
+      "id": "ch9-definition-9.3.1",
+      "kind": "definition",
+      "chapter": 9,
+      "section": "9.3",
+      "sectionTitle": "Deterministic Muller Automata (DMA) and McNaughton's Theorem",
+      "number": "9.3.1",
+      "title": "Deterministic Muller Automaton",
+      "statement": "A Deterministic Muller Automaton (DMA) is a tuple $A = (Q, \\Sigma, \\delta, q_0, \\mathcal{F})$ where $Q, \\Sigma, \\delta, q_0$ are defined as in a standard DFA (complete and deterministic), and $\\mathcal{F} \\subseteq \\mathcal{P}(Q)$ is a family of subsets of states.",
+      "proofLab": null
+    },
+    {
+      "id": "ch9-theorem-9.3.4",
+      "kind": "theorem",
+      "chapter": 9,
+      "section": "9.3",
+      "sectionTitle": "Deterministic Muller Automata (DMA) and McNaughton's Theorem",
+      "number": "9.3.4",
+      "title": "Theorem 9.3.4",
+      "statement": "DMA-recognizable languages are closed under complementation, union, and intersection.",
+      "proofLab": null
+    },
+    {
+      "id": "ch9-lemma-9.3.5",
+      "kind": "lemma",
+      "chapter": 9,
+      "section": "9.3",
+      "sectionTitle": "Deterministic Muller Automata (DMA) and McNaughton's Theorem",
+      "number": "9.3.5",
+      "title": "DMA Characterization",
+      "statement": "An $\\omega$-language $L \\subseteq \\Sigma^\\omega$ is recognized by a DMA if and only if it is a Boolean combination of vectorial closures of regular languages.",
+      "proofLab": null
+    },
+    {
+      "id": "ch9-theorem-9.3.6",
+      "kind": "theorem",
+      "chapter": 9,
+      "section": "9.3",
+      "sectionTitle": "Deterministic Muller Automata (DMA) and McNaughton's Theorem",
+      "number": "9.3.6",
+      "title": "McNaughton, 1966",
+      "statement": "Deterministic Muller Automata are expressively equivalent to Non-deterministic Büchi Automata. That is, a language $L \\subseteq \\Sigma^\\omega$ is $\\omega$-regular if and only if it is recognized by a DMA.",
+      "proofLab": null
+    },
+    {
+      "id": "ch9-theorem-9.3.7",
+      "kind": "theorem",
+      "chapter": 9,
+      "section": "9.3",
+      "sectionTitle": "Deterministic Muller Automata (DMA) and McNaughton's Theorem",
+      "number": "9.3.7",
+      "title": "Theorem 9.3.7",
+      "statement": "Weak S1S (WS1S) is expressively equivalent to S1S.",
+      "proofLab": null
+    },
+    {
+      "id": "ch9-definition-9.4.1",
+      "kind": "definition",
+      "chapter": 9,
+      "section": "9.4",
+      "sectionTitle": "Deterministic Rabin Automata, Parity, and Safra's Construction",
+      "number": "9.4.1",
+      "title": "Deterministic Rabin Automaton",
+      "statement": "A Deterministic Rabin Automaton (DRA) is a tuple $A = (Q, \\Sigma, \\delta, q_0, \\Omega)$ where $Q, \\Sigma, \\delta, q_0$ are defined as in a DFA, and the acceptance condition is a set of pairs of state sets: $$\\Omega = \\{ (L_1, U_1), (L_2, U_2), \\dots, (L_n, U_n) \\}$$ where $L_i, U_i \\subseteq Q$ for all $1 \\le i \\le n$.",
+      "proofLab": null
+    },
+    {
+      "id": "ch9-definition-9.4.3",
+      "kind": "definition",
+      "chapter": 9,
+      "section": "9.4",
+      "sectionTitle": "Deterministic Rabin Automata, Parity, and Safra's Construction",
+      "number": "9.4.3",
+      "title": "Deterministic Parity Automaton",
+      "statement": "A Deterministic Parity Automaton (DPA) is a tuple $A = (Q, \\Sigma, \\delta, q_0, \\pi)$ where $\\pi : Q \\to \\{0, 1, \\dots, 2k\\}$ is a priority function. A run $\\sigma$ is successful iff $$\\max \\{\\pi(q) \\mid q \\in In(\\sigma) \\}$$ is even.",
+      "proofLab": null
+    },
+    {
+      "id": "thm:det-equiv",
+      "kind": "theorem",
+      "chapter": 9,
+      "section": "9.4",
+      "sectionTitle": "Deterministic Rabin Automata, Parity, and Safra's Construction",
+      "number": "9.4.4",
+      "title": "Equivalence of deterministic conditions",
+      "statement": "For $\\omega$-languages over infinite words, the following deterministic models recognise exactly the same class–-the $\\omega$-regular languages: $$\\text{DMA} \\;\\equiv\\; \\text{DRA} \\;\\equiv\\; \\text{DPA} \\;\\equiv\\; \\text{NBA}.$$",
+      "proofLab": null
+    },
+    {
+      "id": "ch9-definition-9.5.1",
+      "kind": "definition",
+      "chapter": 9,
+      "section": "9.5",
+      "sectionTitle": "The First-Order Fragment of S1S and Star-Free Languages",
+      "number": "9.5.1",
+      "title": "Star-Free Language",
+      "statement": "A language $W \\subseteq \\Sigma^*$ of finite words is star-free if it can be generated from finite languages using only Boolean operations (union, intersection, and complement relative to $\\Sigma^*$) and concatenation.",
+      "proofLab": null
+    },
+    {
+      "id": "ch9-theorem-9.5.3",
+      "kind": "theorem",
+      "chapter": 9,
+      "section": "9.5",
+      "sectionTitle": "The First-Order Fragment of S1S and Star-Free Languages",
+      "number": "9.5.3",
+      "title": "Theorem 9.5.3",
+      "statement": "For every star-free language $W \\subseteq \\Sigma^*$, there exists a first-order S1S formula $\\phi(x, y)$ (with two free variables $x$ and $y$) such that for every finite word $u$ and positions $x \\le y$, $u[x..y] \\in W \\iff u \\models \\phi(x, y)$.",
+      "proofLab": null
+    },
+    {
+      "id": "ch9-theorem-9.5.4",
+      "kind": "theorem",
+      "chapter": 9,
+      "section": "9.5",
+      "sectionTitle": "The First-Order Fragment of S1S and Star-Free Languages",
+      "number": "9.5.4",
+      "title": "McNaughton-Papert, 1971",
+      "statement": "A language of finite words $W \\subseteq \\Sigma^*$ is star-free if and only if it is definable in first-order S1S over finite intervals.",
+      "proofLab": null
+    },
+    {
+      "id": "ch9-definition-9.5.5",
+      "kind": "definition",
+      "chapter": 9,
+      "section": "9.5",
+      "sectionTitle": "The First-Order Fragment of S1S and Star-Free Languages",
+      "number": "9.5.5",
+      "title": "Quantifier Depth",
+      "statement": "The quantifier depth $qd(\\phi)$ of a formula $\\phi$ is the maximum nesting level of quantifiers: \\begin{description} • [Atomic formulas] $qd(\\text{atomic}) = 0$. • [Disjunction] $qd(\\phi \\lor \\psi) = \\max(qd(\\phi), qd(\\psi))$. • [Negation] $qd(\\neg \\phi) = qd(\\phi)$. • [Existential quantification] $qd(\\exists x \\phi) = qd(\\phi) + 1$. \\end{description}",
+      "proofLab": null
+    },
+    {
+      "id": "ch9-lemma-9.5.6",
+      "kind": "lemma",
+      "chapter": 9,
+      "section": "9.5",
+      "sectionTitle": "The First-Order Fragment of S1S and Star-Free Languages",
+      "number": "9.5.6",
+      "title": "Properties of $\\equiv_n$ and $\\equiv_n^1$",
+      "statement": "The relations satisfy: \\begin{description} • [Finite index] The number of equivalence classes of $\\equiv_n$ and $\\equiv_n^1$ is finite. • [Definability] Each equivalence class $K$ of $\\equiv_n$ can be defined by a sentence $\\phi_K$ of quantifier depth $n$. • [Disjunction] Any formula $\\phi(x)$ of quantifier depth $n$ is equivalent to a finite disjunction of formulas represen...",
+      "proofLab": null
+    },
+    {
+      "id": "ch10-definition-10.1.1",
+      "kind": "definition",
+      "chapter": 10,
+      "section": "10.1",
+      "sectionTitle": "Introduction to Trees and Branching Time",
+      "number": "10.1.1",
+      "title": "$K$-ary Labeled Tree",
+      "statement": "Let $A$ be a finite alphabet and let $K \\ge 1$ be a natural number representing the maximum arity (branching factor) of the tree. A $K$-ary $A$-valued tree $t$ is a labeling function: $$t: \\text{dom}(t) \\to A$$ where the set of nodes $\\text{dom}(t) \\subseteq \\{0, \\dots, K-1\\}^*$ is called the domain of $t$. The domain must satisfy the following conditions: • Non-emptiness: $...",
+      "proofLab": null
+    },
+    {
+      "id": "ch10-definition-10.1.2",
+      "kind": "definition",
+      "chapter": 10,
+      "section": "10.1",
+      "sectionTitle": "Introduction to Trees and Branching Time",
+      "number": "10.1.2",
+      "title": "Paths and Subtrees",
+      "statement": "Let $t$ be a $K$-ary $A$-valued tree: • A path $\\pi$ through $t$ is a maximal subset of $\\text{dom}(t)$ that is linearly ordered by the prefix relation. • For any node $w \\in \\text{dom}(t)$, the subtree of $t$ at node $w$, denoted by $t|_w$, is the tree whose domain is: $$\\text{dom}(t|_w) = \\{ v \\in \\{0, \\dots, K-1\\}^* \\mid w v \\in \\text{dom}(t) \\}$$ and whose labeling funct...",
+      "proofLab": null
+    },
+    {
+      "id": "ch10-definition-10.1.3",
+      "kind": "definition",
+      "chapter": 10,
+      "section": "10.1",
+      "sectionTitle": "Introduction to Trees and Branching Time",
+      "number": "10.1.3",
+      "title": "Frontiers",
+      "statement": "Let $t$ be a $K$-ary $A$-valued tree: • The frontier of $t$ (the set of leaves), denoted by $\\text{fr}(t)$, is the set: $$\\text{fr}(t) = \\{ w \\in \\text{dom}(t) \\mid \\forall j < K, \\, w j \\notin \\text{dom}(t) \\}$$ • The outer frontier of $t$, denoted by $\\text{fr}^+(t)$, contains the positions immediately succeeding the leaves that are not part of the domain: $$\\text{fr}^+(t)...",
+      "proofLab": null
+    },
+    {
+      "id": "def:binary-coding",
+      "kind": "definition",
+      "chapter": 10,
+      "section": "10.1",
+      "sectionTitle": "Introduction to Trees and Branching Time",
+      "number": "10.1.4",
+      "title": "Binary Coding of $K$-ary Trees",
+      "statement": "Let $t$ be a $K$-ary $A$-valued tree. Let $\\Omega$ be a fresh symbol not in $A$. The binary coding of $t$ is a binary tree $t_{bin}: \\text{dom}(t_{bin}) \\to A \\cup \\{\\Omega\\}$ constructed as follows: • We map each node $w = n_1 n_2 \\dots n_r \\in \\text{dom}(t)$ (where $n_i < K$) to a binary sequence using the injection $f: \\{0, \\dots, K-1\\}^* \\to \\{0,1\\}^*$: $$f(n_1 n_2 \\dots...",
+      "proofLab": null
+    },
+    {
+      "id": "ch10-definition-10.2.1",
+      "kind": "definition",
+      "chapter": 10,
+      "section": "10.2",
+      "sectionTitle": "Regular Tree Languages and Concatenation",
+      "number": "10.2.1",
+      "title": "Tree Concatenation",
+      "statement": "Let $T \\subseteq T(A \\cup C)$ be a language of finite trees, and let $T' \\subseteq T_\\infty(A \\cup C)$. The concatenation of $T'$ with $T$ with respect to $c$, denoted by $T \\cdot_c T'$, is the set of all trees obtained by taking a tree $t \\in T$ and, for every leaf $w \\in \\text{fr}(t)$ labeled with $c$, substituting the leaf $w$ with a tree $t'_w \\in T'$. Mathematically, fo...",
+      "proofLab": null
+    },
+    {
+      "id": "ch10-definition-10.2.3",
+      "kind": "definition",
+      "chapter": 10,
+      "section": "10.2",
+      "sectionTitle": "Regular Tree Languages and Concatenation",
+      "number": "10.2.3",
+      "title": "Tree Kleene Star",
+      "statement": "Let $T \\subseteq T(A \\cup C)$ be a language of finite trees and let $c \\in C$. The Kleene star of $T$ with respect to $c$, denoted by $T^{*, c}$, is defined as the union: $$T^{*, c} = \\bigcup_{n \\ge 0} T^{n, c}$$ where the sequence of approximations $T^{n, c}$ is defined inductively as: \\begin{align*} T^{0, c} &= \\{c\\} \\\\ T^{n+1, c} &= T \\cdot_c T^{n, c} \\cup T^{n, c} \\end{a...",
+      "proofLab": null
+    },
+    {
+      "id": "ch10-definition-10.2.5",
+      "kind": "definition",
+      "chapter": 10,
+      "section": "10.2",
+      "sectionTitle": "Regular Tree Languages and Concatenation",
+      "number": "10.2.5",
+      "title": "Regular Tree Language",
+      "statement": "A tree language $T \\subseteq T(A)$ is regular if and only if there exists a finite set of placeholder symbols $C$ disjoint from $A$ such that $T$ can be obtained from finite subsets of $T(A \\cup C)$ by applying a finite number of times the operations of: • Union ($T_1 \\cup T_2$), • Concatenation with respect to $c \\in C$ ($T_1 \\cdot_c T_2$), • Kleene star with respect to $c ...",
+      "proofLab": null
+    },
+    {
+      "id": "ch10-definition-10.2.7",
+      "kind": "definition",
+      "chapter": 10,
+      "section": "10.2",
+      "sectionTitle": "Regular Tree Languages and Concatenation",
+      "number": "10.2.7",
+      "title": "Tuple Concatenation",
+      "statement": "Let $C = \\{c_1, \\dots, c_m\\}$ be a set of placeholders. Let $T \\subseteq T(A \\cup C)$ and let $T_1, \\dots, T_m \\subseteq T_\\infty(A \\cup C)$ be tree languages. The tuple concatenation, denoted by: $$T \\cdot_{\\bar{c}} (T_1, \\dots, T_m)$$ is the tree language obtained by taking a tree $t \\in T$ and, for each $i \\in \\{1, \\dots, m\\}$, replacing every leaf labeled $c_i$ on the fr...",
+      "proofLab": null
+    },
+    {
+      "id": "ch10-definition-10.2.8",
+      "kind": "definition",
+      "chapter": 10,
+      "section": "10.2",
+      "sectionTitle": "Regular Tree Languages and Concatenation",
+      "number": "10.2.8",
+      "title": "Tree Omega-Closure",
+      "statement": "Let $C = \\{c_1, \\dots, c_m\\}$ be placeholders. Let $T_1, \\dots, T_m \\subseteq T(A \\cup C)$ be languages of finite trees. The $\\omega$-closure with respect to $\\bar{c}$, denoted by: $$(T_1, \\dots, T_m)^{\\omega, \\bar{c}}$$ is the set of all infinite trees obtained by applying the tuple concatenation infinitely many times starting from the initial set of placeholders.",
+      "proofLab": null
+    },
+    {
+      "id": "ch10-definition-10.2.10",
+      "kind": "definition",
+      "chapter": 10,
+      "section": "10.2",
+      "sectionTitle": "Regular Tree Languages and Concatenation",
+      "number": "10.2.10",
+      "title": "Infinite Tree Concatenation",
+      "statement": "Let $t \\in T_\\omega(A \\cup C)$ be an infinite tree, and let $T' \\subseteq T_\\omega(A \\cup C)$. The concatenation $t \\cdot_c T'$ is the set of trees obtained by replacing the subtree $t|_w$ with some tree in $T'$ for each minimal node $w \\in \\text{dom}(t)$ (with respect to prefix ordering) such that $t(w) = c$.",
+      "proofLab": null
+    },
+    {
+      "id": "ch10-definition-10.3.1",
+      "kind": "definition",
+      "chapter": 10,
+      "section": "10.3",
+      "sectionTitle": "Tree Automata on Finite Trees",
+      "number": "10.3.1",
+      "title": "Non-deterministic Top-down Tree Automaton",
+      "statement": "A non-deterministic top-down tree automaton (NTTA) over finite binary trees is a tuple: $$A = (Q, \\Sigma, Q_0, \\Delta, F)$$ where: • $Q$ is a finite set of states, • $\\Sigma$ is the input alphabet, • $Q_0 \\subseteq Q$ is the set of initial states (applied at the root), • $F \\subseteq Q$ is the set of final states (checked at the leaves), • $\\Delta \\subseteq Q \\times \\Sigma \\...",
+      "proofLab": null
+    },
+    {
+      "id": "ch10-definition-10.3.2",
+      "kind": "definition",
+      "chapter": 10,
+      "section": "10.3",
+      "sectionTitle": "Tree Automata on Finite Trees",
+      "number": "10.3.2",
+      "title": "NTTA Run and Acceptance",
+      "statement": "Let $t \\in T(\\Sigma)$ be a finite binary tree. A run of the NTTA $A$ on $t$ is a tree $R: \\text{dom}^+(t) \\to Q$ labeled with states, which is defined over the extended domain of $t$, satisfying: • Initiality: The root of the run is labeled with an initial state: $$R(\\epsilon) \\in Q_0$$ • Consequentiality: For every node $w \\in \\text{dom}(t)$ (excluding the outer frontier), ...",
+      "proofLab": null
+    },
+    {
+      "id": "thm:top-down-deterministic-limit",
+      "kind": "theorem",
+      "chapter": 10,
+      "section": "10.3",
+      "sectionTitle": "Tree Automata on Finite Trees",
+      "number": "10.3.5",
+      "title": "Top-Down Deterministic Limit",
+      "statement": "Deterministic top-down tree automata (DTTA) are strictly less expressive than non-deterministic top-down tree automata (NTTA): $$\\text{DTTA} \\subset \\text{NTTA}$$",
+      "proofLab": null
+    },
+    {
+      "id": "ch10-definition-10.3.6",
+      "kind": "definition",
+      "chapter": 10,
+      "section": "10.3",
+      "sectionTitle": "Tree Automata on Finite Trees",
+      "number": "10.3.6",
+      "title": "Non-deterministic Bottom-up Tree Automaton",
+      "statement": "A non-deterministic bottom-up tree automaton (NBTA) over finite binary trees is a tuple: $$A = (Q, \\Sigma, Q_0, \\Delta, F)$$ where: • $Q$ is a finite set of states, • $\\Sigma$ is the input alphabet, • $Q_0 \\subseteq Q$ is the set of initial states (applied at the outer frontier), • $F \\subseteq Q$ is the set of final states (checked at the root), • $\\Delta \\subseteq Q \\times...",
+      "proofLab": null
+    },
+    {
+      "id": "ch10-definition-10.3.7",
+      "kind": "definition",
+      "chapter": 10,
+      "section": "10.3",
+      "sectionTitle": "Tree Automata on Finite Trees",
+      "number": "10.3.7",
+      "title": "NBTA Run and Acceptance",
+      "statement": "Let $t \\in T(\\Sigma)$ be a finite binary tree. A run of the NBTA $A$ on $t$ is a tree $R: \\text{dom}^+(t) \\to Q$ satisfying: • Initiality: All leaf nodes of the run (the outer frontier $\\text{fr}^+(t)$) are labeled with initial states: $$\\forall w \\in \\text{fr}^+(t), \\, R(w) \\in Q_0$$ • Consequentiality: For every node $w \\in \\text{dom}(t)$, the parent state $R(w)$ is determ...",
+      "proofLab": null
+    },
+    {
+      "id": "thm:bottom-up-determinization",
+      "kind": "theorem",
+      "chapter": 10,
+      "section": "10.3",
+      "sectionTitle": "Tree Automata on Finite Trees",
+      "number": "10.3.8",
+      "title": "Bottom-Up Determinization",
+      "statement": "Deterministic bottom-up tree automata (DBTA) are expressively equivalent to non-deterministic bottom-up tree automata (NBTA): $$\\text{DBTA} \\equiv \\text{NBTA}$$",
+      "proofLab": null
+    },
+    {
+      "id": "ch10-theorem-10.3.10",
+      "kind": "theorem",
+      "chapter": 10,
+      "section": "10.3",
+      "sectionTitle": "Tree Automata on Finite Trees",
+      "number": "10.3.10",
+      "title": "Decidability of Emptiness",
+      "statement": "The emptiness problem for tree automata (top-down or bottom-up) is decidable in polynomial time.",
+      "proofLab": null
+    },
+    {
+      "id": "ch10-theorem-10.3.11",
+      "kind": "theorem",
+      "chapter": 10,
+      "section": "10.3",
+      "sectionTitle": "Tree Automata on Finite Trees",
+      "number": "10.3.11",
+      "title": "Kleene's Theorem for Trees",
+      "statement": "A tree language $T \\subseteq T(A)$ is regular if and only if it is recognized by a finite tree automaton.",
+      "proofLab": null
+    },
+    {
+      "id": "thm:tree-boolean-closure",
+      "kind": "theorem",
+      "chapter": 10,
+      "section": "10.3",
+      "sectionTitle": "Tree Automata on Finite Trees",
+      "number": "10.3.12",
+      "title": "Boolean Closure",
+      "statement": "The class of regular tree languages is closed under union, intersection, complementation, and projection.",
+      "proofLab": null
+    },
+    {
+      "id": "ch10-definition-10.4.1",
+      "kind": "definition",
+      "chapter": 10,
+      "section": "10.4",
+      "sectionTitle": "Automata on Infinite Trees",
+      "number": "10.4.1",
+      "title": "Büchi Tree Automaton",
+      "statement": "A non-deterministic Büchi tree automaton (BTA) over infinite binary trees is a tuple: $$A = (Q, \\Sigma, q_0, \\Delta, F)$$ where: • $Q$ is a finite set of states, • $\\Sigma$ is the input alphabet, • $q_0 \\in Q$ is the single initial state, • $\\Delta \\subseteq Q \\times \\Sigma \\times Q \\times Q$ is the transition relation, • $F \\subseteq Q$ is the set of accepting states.",
+      "proofLab": null
+    },
+    {
+      "id": "ch10-definition-10.4.2",
+      "kind": "definition",
+      "chapter": 10,
+      "section": "10.4",
+      "sectionTitle": "Automata on Infinite Trees",
+      "number": "10.4.2",
+      "title": "BTA Run and Acceptance",
+      "statement": "Let $t: \\{0,1\\}^* \\to \\Sigma$ be an infinite binary tree. A run of the BTA $A$ on $t$ is an infinite tree $R: \\{0,1\\}^* \\to Q$ labeled with states such that: • Initiality: The root of the run is labeled with the initial state: $$R(\\epsilon) = q_0$$ • Consequentiality: For every node $w \\in \\{0,1\\}^*$, the transitions must obey the transition relation: $$(R(w), t(w), R(w0), R...",
+      "proofLab": null
+    },
+    {
+      "id": "ch10-theorem-10.4.5",
+      "kind": "theorem",
+      "chapter": 10,
+      "section": "10.4",
+      "sectionTitle": "Automata on Infinite Trees",
+      "number": "10.4.5",
+      "title": "Büchi Non-closure under Complementation",
+      "statement": "The class of languages recognized by Büchi tree automata is not closed under complementation.",
+      "proofLab": null
+    },
+    {
+      "id": "ch10-definition-10.4.6",
+      "kind": "definition",
+      "chapter": 10,
+      "section": "10.4",
+      "sectionTitle": "Automata on Infinite Trees",
+      "number": "10.4.6",
+      "title": "Rabin Tree Automaton",
+      "statement": "A non-deterministic Rabin tree automaton (RTA) over infinite binary trees is a tuple: $$A = (Q, \\Sigma, q_0, \\Delta, \\Omega)$$ where $Q, \\Sigma, q_0, \\Delta$ are defined as in BTA, and: $$\\Omega = \\{ (L_1, U_1), \\, (L_2, U_2), \\, \\dots, \\, (L_k, U_k) \\}$$ is a finite set of $k$ Rabin pairs of states, where $L_i, U_i \\subseteq Q$.",
+      "proofLab": null
+    },
+    {
+      "id": "ch10-definition-10.4.7",
+      "kind": "definition",
+      "chapter": 10,
+      "section": "10.4",
+      "sectionTitle": "Automata on Infinite Trees",
+      "number": "10.4.7",
+      "title": "RTA Acceptance",
+      "statement": "A run $R: \\{0,1\\}^* \\to Q$ of the RTA $A$ is successful if for every infinite path $\\pi \\in \\{0,1\\}^\\omega$, the set of states visited infinitely often along $\\pi$ satisfies the Rabin condition with respect to $\\Omega$: $$\\forall \\pi \\in \\{0,1\\}^\\omega, \\quad \\exists i \\in \\{1, \\dots, k\\} \\text{ s.t. } In(R|_\\pi) \\cap L_i = \\emptyset \\land In(R|_\\pi) \\cap U_i \\neq \\emptyset$...",
+      "proofLab": null
+    },
+    {
+      "id": "ch10-definition-10.4.9",
+      "kind": "definition",
+      "chapter": 10,
+      "section": "10.4",
+      "sectionTitle": "Automata on Infinite Trees",
+      "number": "10.4.9",
+      "title": "S2S Logic",
+      "statement": "The logic S2S is the monadic second-order theory of two successors. The language of S2S is defined over the domain $\\{0,1\\}^*$ (the infinite binary tree). Formally, S2S formulas are built from: • First-order variables $x, y, z$ (representing nodes in the binary tree), • Second-order variables $X, Y, Z$ (representing sets of nodes), • Relations: • $y = x0$ (left successor rel...",
+      "proofLab": null
+    },
+    {
+      "id": "ch10-theorem-10.4.10",
+      "kind": "theorem",
+      "chapter": 10,
+      "section": "10.4",
+      "sectionTitle": "Automata on Infinite Trees",
+      "number": "10.4.10",
+      "title": "Rabin's Decidability Theorem",
+      "statement": "The Monadic Second-Order Theory of Two Successors (S2S) is decidable.",
+      "proofLab": null
+    },
+    {
+      "id": "ch10-theorem-10.4.11",
+      "kind": "theorem",
+      "chapter": 10,
+      "section": "10.4",
+      "sectionTitle": "Automata on Infinite Trees",
+      "number": "10.4.11",
+      "title": "Rabin Complementation Theorem",
+      "statement": "The class of languages recognized by Rabin tree automata is closed under complementation.",
+      "proofLab": null
+    },
+    {
+      "id": "ch10-definition-10.4.12",
+      "kind": "definition",
+      "chapter": 10,
+      "section": "10.4",
+      "sectionTitle": "Automata on Infinite Trees",
+      "number": "10.4.12",
+      "title": "Weak S2S Logic",
+      "statement": "The logic WS2S is the monadic second-order theory of two successors where second-order variables $X, Y, Z$ are restricted to range only over finite sets of nodes.",
+      "proofLab": null
+    },
+    {
+      "id": "ch10-theorem-10.4.13",
+      "kind": "theorem",
+      "chapter": 10,
+      "section": "10.4",
+      "sectionTitle": "Automata on Infinite Trees",
+      "number": "10.4.13",
+      "title": "Weak S2S Characterization",
+      "statement": "A tree language $T \\subseteq T_\\omega(A)$ is definable in WS2S if and only if both $T$ and its complement $T^C$ are recognizable by Büchi tree automata.",
+      "proofLab": null
+    },
+    {
+      "id": "def:ltl-syntax",
+      "kind": "definition",
+      "chapter": 11,
+      "section": "11.2",
+      "sectionTitle": "Formal Syntax and Semantics of LTL",
+      "number": "11.2.1",
+      "title": "LTL Syntax",
+      "statement": "The formulas of Linear Temporal Logic (LTL) are defined inductively by the grammar: $ \\phi ::= p \\mid \\neg \\phi \\mid \\phi_1 \\land \\phi_2 \\mid X \\phi \\mid \\phi_1 U \\phi_2 $ where $p \\in AP$.",
+      "proofLab": null
+    },
+    {
+      "id": "def:ltl-semantics",
+      "kind": "definition",
+      "chapter": 11,
+      "section": "11.2",
+      "sectionTitle": "Formal Syntax and Semantics of LTL",
+      "number": "11.2.2",
+      "title": "LTL Semantics",
+      "statement": "The satisfaction relation $\\sigma, i \\models \\phi$ (trace $\\sigma$ satisfies $\\phi$ at position $i \\ge 0$) is defined inductively: \\begin{align*} \\sigma, i &\\models p &&\\iff p \\in s_i \\quad (\\text{for } p \\in AP) \\\\ \\sigma, i &\\models \\neg \\phi &&\\iff \\sigma, i \\not\\models \\phi \\\\ \\sigma, i &\\models \\phi_1 \\land \\phi_2 &&\\iff \\sigma, i \\models \\phi_1 \\text{ and } \\sigma, i \\...",
+      "proofLab": null
+    },
+    {
+      "id": "thm:kamp",
+      "kind": "theorem",
+      "chapter": 11,
+      "section": "11.4",
+      "sectionTitle": "Expressive Power and Boundaries",
+      "number": "11.4.1",
+      "title": "Kamp",
+      "statement": "Let $L \\subseteq \\Sigma^\\omega$ be an $\\omega$-language. The following are equivalent: • $L$ is definable by an LTL formula. • $L$ is definable by a first-order formula over the signature $(\\mathbb{N}, 0, +1, <, \\{Q_a\\}_{a\\in\\Sigma})$. • $L$ is a star-free $\\omega$-regular language.",
+      "proofLab": null
+    },
+    {
+      "id": "ch11-proposition-11.4.2",
+      "kind": "proposition",
+      "chapter": 11,
+      "section": "11.4",
+      "sectionTitle": "Expressive Power and Boundaries",
+      "number": "11.4.2",
+      "title": "Non-LTL-Definable Language",
+      "statement": "The language $L = \\{ \\sigma \\in (2^{\\{P\\}})^{\\omega} \\mid \\forall i \\ge 0, (i \\text{ is even}) \\implies P \\in s_i \\}$ is not definable in LTL.",
+      "proofLab": null
+    },
+    {
+      "id": "ch11-proposition-11.4.3",
+      "kind": "proposition",
+      "chapter": 11,
+      "section": "11.4",
+      "sectionTitle": "Expressive Power and Boundaries",
+      "number": "11.4.3",
+      "title": "LTL-Definable Alternation",
+      "statement": "The language $L' = \\{ \\sigma \\in (2^{\\{P\\}})^{\\omega} \\mid \\forall i \\ge 0, P \\in s_i \\iff i \\text{ is even} \\}$ is definable in LTL by the formula: $ \\phi_{L'} = P \\land G (P \\iff X \\neg P) $",
+      "proofLab": null
+    },
+    {
+      "id": "ch11-theorem-11.5.1",
+      "kind": "theorem",
+      "chapter": 11,
+      "section": "11.5",
+      "sectionTitle": "Linear Temporal Logic with Past",
+      "number": "11.5.1",
+      "title": "Gabbay's Separation Theorem",
+      "statement": "$\\text{LTL}+\\text{P}$ is expressively equivalent to pure-future LTL.",
+      "proofLab": null
+    },
+    {
+      "id": "thm:succinctness",
+      "kind": "theorem",
+      "chapter": 11,
+      "section": "11.5",
+      "sectionTitle": "Linear Temporal Logic with Past",
+      "number": "11.5.2",
+      "title": "Succinctness of $\\text{LTL}+\\text{P}$",
+      "statement": "$\\text{LTL}+\\text{P}$ is exponentially more succinct than pure-future LTL.",
+      "proofLab": null
+    },
+    {
+      "id": "ch11-lemma-11.5.3",
+      "kind": "lemma",
+      "chapter": 11,
+      "section": "11.5",
+      "sectionTitle": "Linear Temporal Logic with Past",
+      "number": "11.5.3",
+      "title": "Connection Lemma",
+      "statement": "If $A_n$ is definable by a pure-future LTL formula $\\phi_n$ of size $f(n)$, then $B_n$ is definable by $\\psi_n = G \\phi_n$ of size $f(n) + 1$.",
+      "proofLab": null
+    },
+    {
+      "id": "ch11-lemma-11.5.4",
+      "kind": "lemma",
+      "chapter": 11,
+      "section": "11.5",
+      "sectionTitle": "Linear Temporal Logic with Past",
+      "number": "11.5.4",
+      "title": "Lemma 11.5.4",
+      "statement": "Any NBA recognizing $B_n$ must have at least $2^{2^n}$ states.",
+      "proofLab": null
+    },
+    {
+      "id": "ch11-definition-11.6.1",
+      "kind": "definition",
+      "chapter": 11,
+      "section": "11.6",
+      "sectionTitle": "LTL Satisfiability: The Tableau Construction",
+      "number": "11.6.1",
+      "title": "Closure",
+      "statement": "The closure $Cl(\\phi)$ of an LTL formula $\\phi$ in NNF is the smallest set of formulas containing $\\phi$ such that: • If $\\chi \\in Cl(\\phi)$, then $\\neg\\chi \\in Cl(\\phi)$ (with $\\neg\\neg\\alpha \\equiv \\alpha$). • If $\\chi_1 \\land \\chi_2$ or $\\chi_1 \\lor \\chi_2 \\in Cl(\\phi)$, then $\\chi_1, \\chi_2 \\in Cl(\\phi)$. • If $X \\chi \\in Cl(\\phi)$, then $\\chi \\in Cl(\\phi)$. • If $\\chi_1...",
+      "proofLab": null
+    },
+    {
+      "id": "ch11-definition-11.6.2",
+      "kind": "definition",
+      "chapter": 11,
+      "section": "11.6",
+      "sectionTitle": "LTL Satisfiability: The Tableau Construction",
+      "number": "11.6.2",
+      "title": "$\\phi$-Atom",
+      "statement": "A $\\phi$-atom is a subset $A \\subseteq Cl(\\phi)$ that satisfies the following three conditions: • Propositional completeness and consistency: For every formula $\\psi \\in Cl(\\phi)$, exactly one of $\\{\\psi, \\neg \\psi\\}$ is in $A$. Moreover, $\\top \\in A$ and $\\bot \\notin A$. • Alpha consistency: For every alpha formula $\\alpha \\in Cl(\\phi)$, if $\\alpha \\in A$ then $K(\\alpha) \\s...",
+      "proofLab": null
+    },
+    {
+      "id": "ch11-definition-11.6.3",
+      "kind": "definition",
+      "chapter": 11,
+      "section": "11.6",
+      "sectionTitle": "LTL Satisfiability: The Tableau Construction",
+      "number": "11.6.3",
+      "title": "Tableau",
+      "statement": "The tableau $T(\\phi)$ is a directed graph $(V, E)$ where: • $V$ is the set of all $\\phi$-atoms. • $E \\subseteq V \\times V$ is the transition relation, defined as: $ (A, B) \\in E \\iff \\forall X\\chi \\in Cl(\\phi) : X\\chi \\in A \\iff \\chi \\in B $",
+      "proofLab": null
+    },
+    {
+      "id": "ch11-definition-11.7.1",
+      "kind": "definition",
+      "chapter": 11,
+      "section": "11.7",
+      "sectionTitle": "Fulfilling Paths and SCS Reduction",
+      "number": "11.7.1",
+      "title": "Promising Formulas and Fulfilling Paths",
+      "statement": "A formula $\\psi \\in Cl(\\phi)$ is promising if it is of the form $\\alpha U \\beta$. It promises $\\beta$. An atom $A$ fulfills $\\psi$ if $\\neg \\psi \\in A$ or $\\beta \\in A$. A path $\\pi$ is fulfilling if for every promising formula $\\psi \\in Cl(\\phi)$, $\\pi$ contains infinitely many atoms that fulfill $\\psi$.",
+      "proofLab": null
+    },
+    {
+      "id": "thm:fulfilling-path",
+      "kind": "theorem",
+      "chapter": 11,
+      "section": "11.7",
+      "sectionTitle": "Fulfilling Paths and SCS Reduction",
+      "number": "11.7.2",
+      "title": "Fulfilling Path Theorem",
+      "statement": "An LTL formula $\\phi$ is satisfiable if and only if there exists a fulfilling path $\\pi = A_0 A_1 \\dots$ in $T(\\phi)$ such that $\\phi \\in A_0$.",
+      "proofLab": null
+    },
+    {
+      "id": "ch11-definition-11.7.3",
+      "kind": "definition",
+      "chapter": 11,
+      "section": "11.7",
+      "sectionTitle": "Fulfilling Paths and SCS Reduction",
+      "number": "11.7.3",
+      "title": "Fulfilling SCS",
+      "statement": "A strongly connected subgraph $S \\subseteq T(\\phi)$ is non-transient if it contains at least one cycle. A non-transient SCS $S$ is fulfilling if for every promising formula $\\alpha U \\beta \\in Cl(\\phi)$ and every node $u \\in S$: $ \\alpha U \\beta \\in u \\implies \\exists v \\in S \\text{ such that } \\beta \\in v $",
+      "proofLab": null
+    },
+    {
+      "id": "ch11-theorem-11.7.4",
+      "kind": "theorem",
+      "chapter": 11,
+      "section": "11.7",
+      "sectionTitle": "Fulfilling Paths and SCS Reduction",
+      "number": "11.7.4",
+      "title": "Theorem 11.7.4",
+      "statement": "An LTL formula $\\phi$ is satisfiable if and only if the tableau $T(\\phi)$ contains a fulfilling SCS $S$ reachable from some initial atom $A_0$ containing $\\phi$.",
+      "proofLab": null
+    },
+    {
+      "id": "ch11-definition-11.8.1",
+      "kind": "definition",
+      "chapter": 11,
+      "section": "11.8",
+      "sectionTitle": "Automata-Theoretic Translation",
+      "number": "11.8.1",
+      "title": "GNBA for $\\text{LTL}+\\text{P}$",
+      "statement": "Given an $\\text{LTL}+\\text{P}$ formula $\\psi$, we define the GNBA $\\mathcal{A}_\\psi = (Q, \\Sigma, I, \\Delta, \\mathcal{F})$: • $\\Sigma = 2^{AP}$. • $Q$ is the set of all propositionally, locally, and temporally consistent atoms over $Cl_{ex}(\\psi)$. • $I = \\{ S \\in Q \\mid \\psi \\in S \\text{ and } \\forall Y\\alpha \\in Cl_{ex}(\\psi), Y\\alpha \\notin S \\}$. • $(S, S') \\in \\Delta$ o...",
+      "proofLab": null
+    },
+    {
+      "id": "def:kripke-structure",
+      "kind": "definition",
+      "chapter": 12,
+      "section": "12.1",
+      "sectionTitle": "P-Validity and P-Satisfiability",
+      "number": "12.1.1",
+      "title": "Kripke structure",
+      "statement": "A Kripke structure over a set of atomic propositions $AP$ is a tuple $ \\mathcal{M} = (Q, I, R, L) $ where $Q$ is a finite set of states, $I \\subseteq Q$ is the set of initial states, $R \\subseteq Q \\times Q$ is a total transition relation, and $L : Q \\to 2^{AP}$ labels each state with the propositions that hold there.",
+      "proofLab": null
+    },
+    {
+      "id": "thm:ltl-mc-automata",
+      "kind": "theorem",
+      "chapter": 12,
+      "section": "12.1",
+      "sectionTitle": "P-Validity and P-Satisfiability",
+      "number": "12.1.2",
+      "title": "Automata-theoretic model checking",
+      "statement": "Let $\\mathcal{M}$ be a Kripke structure and $\\varphi$ an LTL formula. Then $ \\mathcal{M} \\models \\varphi \\iff L(\\mathcal{M}) \\cap L(\\neg \\varphi) = \\emptyset \\iff \\mathcal{M} \\times \\mathcal{A}_{\\neg\\varphi} \\text{ has no accepting run} $ where $\\mathcal{A}_{\\neg\\varphi}$ is a Büchi automaton for the negated formula.",
+      "proofLab": null
+    },
+    {
+      "id": "ch12-definition-12.1.3",
+      "kind": "definition",
+      "chapter": 12,
+      "section": "12.1",
+      "sectionTitle": "P-Validity and P-Satisfiability",
+      "number": "12.1.3",
+      "title": "Consistent Atom",
+      "statement": "Let $s$ be a state of the system and $A$ be a tableau atom. The pair $(s, A)$ is consistent if the physical state $s$ satisfies all the immediate propositional formulas promised by the logical atom $A$. Formally, for every atomic proposition $p \\in AP$, $p \\in A \\iff p \\in L(s)$.",
+      "proofLab": null
+    },
+    {
+      "id": "ch12-definition-12.1.4",
+      "kind": "definition",
+      "chapter": 12,
+      "section": "12.1",
+      "sectionTitle": "P-Validity and P-Satisfiability",
+      "number": "12.1.4",
+      "title": "Behavior Graph",
+      "statement": "Let $\\mathcal{M} = (Q, I, R, L)$ be a Kripke structure and $T(\\neg\\varphi) = (V, E)$ be the tableau for $\\neg\\varphi$. The behavior graph $\\mathcal{B} = \\mathcal{M} \\times T(\\neg\\varphi)$ is a directed graph where: • Nodes are consistent pairs $(s, A) \\in Q \\times V$. • Edges $(s, A) \\to (s', A')$ exist if and only if $(s, s') \\in R$ (a valid system transition) and $(A, A') ...",
+      "proofLab": null
+    },
+    {
+      "id": "ch12-definition-12.2.1",
+      "kind": "definition",
+      "chapter": 12,
+      "section": "12.2",
+      "sectionTitle": "Direct Algorithms and SCC Search",
+      "number": "12.2.1",
+      "title": "Accepting SCC",
+      "statement": "An SCC of $\\mathcal{M}\\times\\mathcal{A}_{\\neg\\varphi}$ is accepting if it is reachable from an initial product state, contains at least one accepting automaton state, and contains a directed cycle.",
+      "proofLab": null
+    },
+    {
+      "id": "ch12-proposition-12.2.2",
+      "kind": "proposition",
+      "chapter": 12,
+      "section": "12.2",
+      "sectionTitle": "Direct Algorithms and SCC Search",
+      "number": "12.2.2",
+      "title": "SCC criterion for counterexamples",
+      "statement": "The model $\\mathcal{M}$ violates $\\varphi$ if and only if the reachable part of $\\mathcal{M}\\times\\mathcal{A}_{\\neg\\varphi}$ contains an accepting SCC.",
+      "proofLab": null
+    },
+    {
+      "id": "prop:ltl-mc-pspace",
+      "kind": "proposition",
+      "chapter": 12,
+      "section": "12.2",
+      "sectionTitle": "Direct Algorithms and SCC Search",
+      "number": "12.2.3",
+      "title": "Complexity of LTL model checking",
+      "statement": "LTL model checking is PSPACE-complete.",
+      "proofLab": null
+    },
+    {
+      "id": "ch12-definition-12.3.1",
+      "kind": "definition",
+      "chapter": 12,
+      "section": "12.3",
+      "sectionTitle": "Fairness",
+      "number": "12.3.1",
+      "title": "Transition-based Justice and Compassion",
+      "statement": "Let $S$ be a Strongly Connected Component (SCC) in the behavior graph. • Justice (Weak Fairness): A transition $\\tau$ is just in $S$ if either $\\tau$ is taken in $S$ (i.e., there is an edge in $S$ corresponding to $\\tau$), or $\\tau$ is not enabled in some node within $S$. • Compassion (Strong Fairness): A transition $\\tau$ is compassionate in $S$ if either $\\tau$ is taken in...",
+      "proofLab": null
+    },
+    {
+      "id": "ch12-definition-12.3.2",
+      "kind": "definition",
+      "chapter": 12,
+      "section": "12.3",
+      "sectionTitle": "Fairness",
+      "number": "12.3.2",
+      "title": "Adequate Subgraph",
+      "statement": "A reachable SCC $S$ of the behavior graph is an adequate subgraph if it satisfies three conditions: • Fulfilling: For every promising formula $\\alpha U \\beta$ present in any atom in $S$, there exists a node in $S$ whose atom fulfills the promise ($\\beta$ or $\\neg(\\alpha U \\beta)$). • Just: Every transition $\\tau$ in the system is just in $S$. • Compassionate: Every transitio...",
+      "proofLab": null
+    },
+    {
+      "id": "def:ctl-syntax",
+      "kind": "definition",
+      "chapter": 13,
+      "section": "13.1",
+      "sectionTitle": "Branching Time and CTL",
+      "number": "13.1.1",
+      "title": "CTL syntax",
+      "statement": "Let $AP$ be a finite set of atomic propositions. CTL state formulas are generated by $ \\varphi ::= p \\mid \\neg \\varphi \\mid \\varphi_1 \\land \\varphi_2 \\mid EX\\,\\varphi \\mid AX\\,\\varphi \\mid E[\\varphi_1\\,U\\,\\varphi_2] \\mid A[\\varphi_1\\,U\\,\\varphi_2] $ where $p \\in AP$.",
+      "proofLab": null
+    },
+    {
+      "id": "def:ctl-semantics",
+      "kind": "definition",
+      "chapter": 13,
+      "section": "13.1",
+      "sectionTitle": "Branching Time and CTL",
+      "number": "13.1.2",
+      "title": "CTL semantics",
+      "statement": "Let $\\mathcal{M} = (Q, I, R, L)$ be a Kripke structure. We write $(\\mathcal{M}, s) \\models \\varphi$ when the state formula $\\varphi$ holds in state $s$. The clauses for the propositional connectives are standard. The temporal clauses are: • $(\\mathcal{M}, s) \\models EX\\,\\varphi$ iff there exists a successor $s'$ with $(s,s') \\in R$ and $(\\mathcal{M}, s') \\models \\varphi$; • ...",
+      "proofLab": null
+    },
+    {
+      "id": "ch13-definition-13.1.3",
+      "kind": "definition",
+      "chapter": 13,
+      "section": "13.1",
+      "sectionTitle": "Branching Time and CTL",
+      "number": "13.1.3",
+      "title": "CTL restriction",
+      "statement": "A CTL formula is a CTL* formula in which every temporal operator is immediately preceded by a path quantifier, and path quantifiers do not nest arbitrarily inside each other. Informally: temporal structure lives on the path, but each path must be selected first.",
+      "proofLab": null
+    },
+    {
+      "id": "ch13-proposition-13.3.4",
+      "kind": "proposition",
+      "chapter": 13,
+      "section": "13.3",
+      "sectionTitle": "CTL* and Expressiveness",
+      "number": "13.3.4",
+      "title": "Complexity of CTL satisfiability",
+      "statement": "CTL satisfiability is EXPTIME-complete.",
+      "proofLab": null
+    },
+    {
+      "id": "ch13-definition-13.4.1",
+      "kind": "definition",
+      "chapter": 13,
+      "section": "13.4",
+      "sectionTitle": "Explicit and Symbolic Model Checking",
+      "number": "13.4.1",
+      "title": "Symbolic transition system",
+      "statement": "Let $V = \\{x_1,\\dots,x_n\\}$ be a finite set of Boolean variables and let $V' = \\{x_1',\\dots,x_n'\\}$ be their next-state copies. A symbolic transition system consists of three Boolean formulas: • $Init(V)$, describing the initial states; • $T(V,V')$, describing the transition relation; • $L_p(V)$ for each atomic proposition $p$, describing where $p$ holds.",
+      "proofLab": null
+    },
+    {
+      "id": "ch13-definition-13.5.1",
+      "kind": "definition",
+      "chapter": 13,
+      "section": "13.5",
+      "sectionTitle": "Bounded Model Checking and OBDDs",
+      "number": "13.5.1",
+      "title": "Bounded model checking",
+      "statement": "Given a transition system $\\mathcal{M}$ and a property $\\varphi$, bounded model checking asks whether there exists a path of length at most $k$ from an initial state of $\\mathcal{M}$ that violates $\\varphi$. The question is encoded as a propositional satisfiability problem.",
+      "proofLab": null
+    },
+    {
+      "id": "ch13-definition-13.5.2",
+      "kind": "definition",
+      "chapter": 13,
+      "section": "13.5",
+      "sectionTitle": "Bounded Model Checking and OBDDs",
+      "number": "13.5.2",
+      "title": "$(k,l)$-loop",
+      "statement": "A path $\\pi$ of length $k+1$ is a $(k,l)$-loop, with $l \\leq k$, if $T(\\pi(k), \\pi(l))$ holds; writing $u = \\pi(0)\\cdots\\pi(l-1)$ and $v = \\pi(l)\\cdots\\pi(k)$, the finite prefix represents the infinite path $u \\cdot v^\\omega$. We call $\\pi$ a $k$-loop if it is a $(k,l)$-loop for some $l \\leq k$.",
+      "proofLab": null
+    },
+    {
+      "id": "ch13-definition-13.5.3",
+      "kind": "definition",
+      "chapter": 13,
+      "section": "13.5",
+      "sectionTitle": "Bounded Model Checking and OBDDs",
+      "number": "13.5.3",
+      "title": "Bounded semantics for LTL",
+      "statement": "Let $k \\geq 0$ and let $\\pi$ be a path of length $k+1$ that is not a $k$-loop. Formula $\\varphi$ is valid along $\\pi$ at position $i$ with bound $k$, written $\\pi \\models_k^i \\varphi$, iff: \\begin{align*} \\pi \\models_k^i p &\\iff p \\in L(\\pi(i)) \\\\ \\pi \\models_k^i \\neg p &\\iff p \\notin L(\\pi(i)) \\\\ \\pi \\models_k^i \\varphi_1 \\lor \\varphi_2 &\\iff \\pi \\models_k^i \\varphi_1 \\text...",
+      "proofLab": null
+    },
+    {
+      "id": "ch13-definition-13.5.4",
+      "kind": "definition",
+      "chapter": 13,
+      "section": "13.5",
+      "sectionTitle": "Bounded Model Checking and OBDDs",
+      "number": "13.5.4",
+      "title": "OBDD",
+      "statement": "An ordered binary decision diagram is a reduced binary decision graph in which every internal node is labelled by a Boolean variable, variables appear in the same fixed order along every path, and repeated subgraphs are shared.",
+      "proofLab": null
+    },
+    {
+      "id": "def:restrict",
+      "kind": "definition",
+      "chapter": 13,
+      "section": "13.5",
+      "sectionTitle": "Bounded Model Checking and OBDDs",
+      "number": "13.5.6",
+      "title": "Restrict",
+      "statement": "The restrict operation returns the function obtained by assigning a Boolean value to one variable and simplifying the result.",
+      "proofLab": null
+    },
+    {
+      "id": "ch13-proposition-13.6.2",
+      "kind": "proposition",
+      "chapter": 13,
+      "section": "13.6",
+      "sectionTitle": "CTL by Predicate Transformers and Fixed Points",
+      "number": "13.6.2",
+      "title": "CTL as fixed points",
+      "statement": "Let $\\llbracket \\varphi \\rrbracket$ denote the set of states satisfying the CTL formula $\\varphi$. Then: $ \\llbracket EF\\,\\varphi \\rrbracket = \\mu Z.\\ \\llbracket \\varphi \\rrbracket \\cup Pre_E(Z) $ $ \\llbracket EG\\,\\varphi \\rrbracket = \\nu Z.\\ \\llbracket \\varphi \\rrbracket \\cap Pre_E(Z) $ $ \\llbracket AF\\,\\varphi \\rrbracket = \\mu Z.\\ \\llbracket \\varphi \\rrbracket \\cup Pre_A(Z...",
+      "proofLab": null
+    },
+    {
+      "id": "def:myhill-nerode-equiv",
+      "kind": "definition",
+      "chapter": 14,
+      "section": "14.1",
+      "sectionTitle": "The Myhill–Nerode Foundation",
+      "number": "14.1.1",
+      "title": "Myhill–Nerode equivalence",
+      "statement": "Let $L \\subseteq \\Sigma^*$ be a language. The Myhill–Nerode equivalence relation $\\sim_L \\subseteq \\Sigma^* \\times \\Sigma^*$ is defined as: $ x \\sim_L y \\iff \\forall z \\in \\Sigma^*, (xz \\in L \\iff yz \\in L) $ If $x \\sim_L y$, we say that $x$ and $y$ behave identically with respect to completions in $L$. We denote the equivalence class of a string $x$ by $[x]_L = \\{y \\in \\Sig...",
+      "proofLab": null
+    },
+    {
+      "id": "lem:right-invariance",
+      "kind": "lemma",
+      "chapter": 14,
+      "section": "14.1",
+      "sectionTitle": "The Myhill–Nerode Foundation",
+      "number": "14.1.2",
+      "title": "Right invariance",
+      "statement": "The equivalence relation $\\sim_L$ is right invariant. That is, for all $x, y \\in \\Sigma^*$ and all $a \\in \\Sigma$: $ x \\sim_L y \\implies xa \\sim_L ya $",
+      "proofLab": null
+    },
+    {
+      "id": "thm:myhill-nerode-learning",
+      "kind": "theorem",
+      "chapter": 14,
+      "section": "14.1",
+      "sectionTitle": "The Myhill–Nerode Foundation",
+      "number": "14.1.3",
+      "title": "Myhill–Nerode",
+      "statement": "A language $L \\subseteq \\Sigma^*$ is regular if and only if the equivalence relation $\\sim_L$ has a finite index (i.e., the quotient set $\\Sigma^*/{\\sim_L}$ is finite).",
+      "proofLab": null
+    },
+    {
+      "id": "def:membership-query",
+      "kind": "definition",
+      "chapter": 14,
+      "section": "14.2",
+      "sectionTitle": "Passive vs. Active Learning",
+      "number": "14.2.1",
+      "title": "Membership Query",
+      "statement": "In a Membership Query (MQ), the learner presents a string $w \\in \\Sigma^*$ to the teacher. The teacher answers: $ \\text{MQ}(w) = \\begin{cases} 1 & \\text{if } w \\in L \\\\ 0 & \\text{if } w \\notin L \\end{cases} $",
+      "proofLab": null
+    },
+    {
+      "id": "def:equivalence-query",
+      "kind": "definition",
+      "chapter": 14,
+      "section": "14.2",
+      "sectionTitle": "Passive vs. Active Learning",
+      "number": "14.2.2",
+      "title": "Equivalence Query",
+      "statement": "In an Equivalence Query (EQ), the learner presents a candidate DFA $A$ to the teacher. The teacher checks whether $L(A) = L$. • If $L(A) = L$, the teacher replies Yes (or OK), and the learning process terminates successfully. • If $L(A) \\neq L$, the teacher replies No and provides a counterexample $w \\in \\Sigma^*$. The counterexample is in the symmetric difference of the two...",
+      "proofLab": null
+    },
+    {
+      "id": "def:t-minimality",
+      "kind": "definition",
+      "chapter": 14,
+      "section": "14.3",
+      "sectionTitle": "Angluin's $L^*$ Algorithm",
+      "number": "14.3.1",
+      "title": "$T$-minimality",
+      "statement": "An observation table is $T$-minimal (or consistent) if no two distinct state representatives in $S$ have the same row profile: $ \\forall s_1, s_2 \\in S, (\\text{row}(s_1) = \\text{row}(s_2) \\implies s_1 = s_2) $ In puzzle piece terms, minimality means we have selected at most one representative string per puzzle piece. There are no redundant states.",
+      "proofLab": null
+    },
+    {
+      "id": "def:t-completeness",
+      "kind": "definition",
+      "chapter": 14,
+      "section": "14.3",
+      "sectionTitle": "Angluin's $L^*$ Algorithm",
+      "number": "14.3.2",
+      "title": "$T$-completeness",
+      "statement": "An observation table is $T$-complete if for every one-step extension $s \\cdot a \\in S \\cdot \\Sigma$ (where $s \\in S$ and $a \\in \\Sigma$), there exists a state representative $s' \\in S$ with the same row profile: $ \\forall s \\in S, \\forall a \\in \\Sigma, \\exists s' \\in S, (\\text{row}(s \\cdot a) = \\text{row}(s')) $ In puzzle piece terms, completeness means that if any represent...",
+      "proofLab": null
+    },
+    {
+      "id": "def:tamarin-terms",
+      "kind": "definition",
+      "chapter": 15,
+      "section": "15.2",
+      "sectionTitle": "Multiset Rewriting: Terms, Facts, and Rules",
+      "number": "15.2.1",
+      "title": "Terms",
+      "statement": "Let $\\mathcal{N}$ be a set of names, $\\mathcal{V}$ a set of variables, and $\\mathcal{F}$ a set of function symbols with fixed arities. The set of terms is generated by $ t ::= n \\mid x \\mid f(t_1,\\dots,t_k) $ where $n \\in \\mathcal{N}$, $x \\in \\mathcal{V}$, and $f \\in \\mathcal{F}$ has arity $k$. Fresh names are usually written with a tilde, such as $\\tilde n$, to indicate tha...",
+      "proofLab": null
+    },
+    {
+      "id": "def:tamarin-facts",
+      "kind": "definition",
+      "chapter": 15,
+      "section": "15.2",
+      "sectionTitle": "Multiset Rewriting: Terms, Facts, and Rules",
+      "number": "15.2.3",
+      "title": "Facts",
+      "statement": "A fact is an atom of the form $F(t_1,\\dots,t_k)$, where $F$ is a predicate symbol and the $t_i$ are terms. Facts may be linear or persistent. A persistent fact is written with a leading bang, as in $!F(t_1,\\dots,t_k)$.",
+      "proofLab": null
+    },
+    {
+      "id": "def:tamarin-rule",
+      "kind": "definition",
+      "chapter": 15,
+      "section": "15.2",
+      "sectionTitle": "Multiset Rewriting: Terms, Facts, and Rules",
+      "number": "15.2.4",
+      "title": "Multiset rewriting rule",
+      "statement": "A rewrite rule has the shape $ L \\; \\xrightarrow{\\;A\\;} \\; R $ where $L$ and $R$ are multisets of facts and $A$ is a multiset of action facts. Informally, $L$ is the rule's premise, $R$ is its conclusion, and $A$ records the observable events generated by the step.",
+      "proofLab": null
+    },
+    {
+      "id": "def:tamarin-step",
+      "kind": "definition",
+      "chapter": 15,
+      "section": "15.2",
+      "sectionTitle": "Multiset Rewriting: Terms, Facts, and Rules",
+      "number": "15.2.5",
+      "title": "One rewriting step",
+      "statement": "Let $M$ be a multiset of facts and let $L \\xrightarrow{A} R$ be a rule. If there exists a substitution $\\sigma$ such that $L\\sigma \\subseteq M$, then one step of rewriting produces $ M' = (M \\setminus L\\sigma) \\uplus R\\sigma. $ The corresponding action facts $A\\sigma$ are recorded in the trace.",
+      "proofLab": null
+    },
+    {
+      "id": "def:tamarin-role",
+      "kind": "definition",
+      "chapter": 15,
+      "section": "15.3",
+      "sectionTitle": "Protocol Roles and Traces",
+      "number": "15.3.1",
+      "title": "Protocol role",
+      "statement": "A protocol role is a parameterised collection of rewrite rules that share a local state discipline. Different instantiations of the same role may use different agent names, fresh values, and long-term keys, but they obey the same rule skeleton.",
+      "proofLab": null
+    },
+    {
+      "id": "def:tamarin-trace",
+      "kind": "definition",
+      "chapter": 15,
+      "section": "15.3",
+      "sectionTitle": "Protocol Roles and Traces",
+      "number": "15.3.3",
+      "title": "Trace",
+      "statement": "A trace is a finite sequence of rule instances $ (r_1,\\sigma_1), (r_2,\\sigma_2), \\dots, (r_n,\\sigma_n) $ starting from the initial multiset of facts. Each step rewrites the current multiset and appends the instantiated action facts to the observable history.",
+      "proofLab": null
+    },
+    {
+      "id": "ch15-definition-15.4.1",
+      "kind": "definition",
+      "chapter": 15,
+      "section": "15.4",
+      "sectionTitle": "Equational Theories and Unification",
+      "number": "15.4.1",
+      "title": "Subterm-Convergent Equation",
+      "statement": "An equation $L = R$ is subterm-convergent if: • It can be oriented as a rewrite rule $L \\to R$ from left to right. • The set of oriented rules is terminating (there are no infinite chains of rewrites) and confluent (rewriting a term in different orders always yields the same final result). • The right-hand side $R$ is either a strict subterm of $L$ or a constant.",
+      "proofLab": null
+    },
+    {
+      "id": "def:tamarin-formula",
+      "kind": "definition",
+      "chapter": 15,
+      "section": "15.5",
+      "sectionTitle": "Property Verification in Tamarin",
+      "number": "15.5.1",
+      "title": "Trace formula",
+      "statement": "A trace formula may quantify over terms and timepoints, refer to action facts with the notation $F(t)@\\#i$, and compare timepoints using relations such as $\\#i < \\#j$. Formulas are built from these atoms using the usual logical connectives and quantifiers.",
+      "proofLab": null
+    }
+  ],
+  "edges": [
+    {
+      "source": "def:restricted-regex",
+      "target": "def:general-regex"
+    },
+    {
+      "source": "thm:kleene",
+      "target": "cor:regex-classes"
+    },
+    {
+      "source": "prop:automaton-relation-properties",
+      "target": "def:refinement"
+    },
+    {
+      "source": "lem:myhill-nerode-right-invariant",
+      "target": "def:refinement"
+    },
+    {
+      "source": "thm:buchi-expression-equivalence",
+      "target": "cor:ultimately-periodic-witness"
+    },
+    {
+      "source": "thm:omega-basic-closure",
+      "target": "lem:complement-from-saturation"
+    },
+    {
+      "source": "prop:saturation-complement",
+      "target": "cor:complement-from-saturation"
+    },
+    {
+      "source": "lem:complement-from-saturation",
+      "target": "cor:complement-from-saturation"
+    },
+    {
+      "source": "def:automaton-right-equivalence",
+      "target": "lem:approx-a-properties"
+    },
+    {
+      "source": "def:position-merge",
+      "target": "lem:eventual-merge-finite-index"
+    },
+    {
+      "source": "prop:merge-persistence",
+      "target": "lem:eventual-merge-finite-index"
+    },
+    {
+      "source": "def:vectorial-closure",
+      "target": "lem:eventual-merge-finite-index"
+    },
+    {
+      "source": "lem:ramsey-decomposition",
+      "target": "lem:eventual-merge-finite-index"
+    },
+    {
+      "source": "lem:approx-a-properties",
+      "target": "thm:buchi-complementation"
+    },
+    {
+      "source": "cor:complement-from-saturation",
+      "target": "thm:buchi-complementation"
+    },
+    {
+      "source": "lem:complement-from-saturation",
+      "target": "thm:buchi-complementation"
+    },
+    {
+      "source": "prop:saturation-complement",
+      "target": "thm:buchi-complementation"
+    },
+    {
+      "source": "lem:ramsey-decomposition",
+      "target": "thm:buchi-complementation"
+    },
+    {
+      "source": "thm:omega-basic-closure",
+      "target": "thm:buchi-complementation"
+    },
+    {
+      "source": "thm:buchi-emptiness",
+      "target": "thm:buchi-complementation"
+    },
+    {
+      "source": "def:attractor",
+      "target": "thm:attractor-correctness"
+    },
+    {
+      "source": "thm:attractor-correctness",
+      "target": "thm:buchi-landweber"
+    },
+    {
+      "source": "thm:buchi-landweber",
+      "target": "cor:muller-finite-state"
+    },
+    {
+      "source": "def:automaton-to-game",
+      "target": "def:game-simulation"
+    },
+    {
+      "source": "cor:muller-finite-state",
+      "target": "def:game-simulation"
+    },
+    {
+      "source": "def:church-synthesis",
+      "target": "def:game-simulation"
+    },
+    {
+      "source": "thm:dba-not-complement",
+      "target": "ch9-theorem-9.2.5"
+    },
+    {
+      "source": "def:myhill-nerode-equiv",
+      "target": "lem:right-invariance"
+    },
+    {
+      "source": "def:dfa",
+      "target": "def:regular-language"
+    },
+    {
+      "source": "thm:subset-construction",
+      "target": "def:regular-language"
+    },
+    {
+      "source": "def:regular-language",
+      "target": "thm:kleene"
+    },
+    {
+      "source": "def:regular-language",
+      "target": "thm:regular-closure"
+    },
+    {
+      "source": "thm:kleene",
+      "target": "thm:regular-closure"
+    },
+    {
+      "source": "def:regular-language",
+      "target": "thm:myhill-nerode"
+    },
+    {
+      "source": "def:myhill-nerode-relation",
+      "target": "lem:myhill-nerode-right-invariant"
+    },
+    {
+      "source": "def:automaton-right-equivalence",
+      "target": "prop:automaton-relation-properties"
+    },
+    {
+      "source": "def:buchi",
+      "target": "def:omega-regular-language"
+    },
+    {
+      "source": "def:buchi-run",
+      "target": "def:omega-regular-language"
+    },
+    {
+      "source": "def:omega-regular-language",
+      "target": "thm:omega-basic-closure"
+    },
+    {
+      "source": "def:omega-power",
+      "target": "thm:omega-basic-closure"
+    },
+    {
+      "source": "thm:omega-basic-closure",
+      "target": "thm:buchi-expression-equivalence"
+    },
+    {
+      "source": "def:omega-regular-expression",
+      "target": "thm:buchi-expression-equivalence"
+    },
+    {
+      "source": "def:buchi-run",
+      "target": "thm:buchi-emptiness"
+    },
+    {
+      "source": "def:ultimately-periodic",
+      "target": "cor:ultimately-periodic-witness"
+    },
+    {
+      "source": "thm:buchi-emptiness",
+      "target": "cor:ultimately-periodic-witness"
+    },
+    {
+      "source": "def:regular-language",
+      "target": "lem:complement-from-saturation"
+    },
+    {
+      "source": "def:congruence",
+      "target": "lem:complement-from-saturation"
+    },
+    {
+      "source": "def:saturation",
+      "target": "lem:complement-from-saturation"
+    },
+    {
+      "source": "def:accepting-path-notation",
+      "target": "prop:regular-path-languages"
+    },
+    {
+      "source": "def:regular-language",
+      "target": "prop:regular-path-languages"
+    },
+    {
+      "source": "def:accepting-path-notation",
+      "target": "def:approx-a"
+    },
+    {
+      "source": "def:automaton-right-equivalence",
+      "target": "def:approx-a"
+    },
+    {
+      "source": "def:approx-a",
+      "target": "lem:approx-a-properties"
+    },
+    {
+      "source": "def:congruence",
+      "target": "lem:approx-a-properties"
+    },
+    {
+      "source": "def:saturation",
+      "target": "lem:approx-a-properties"
+    },
+    {
+      "source": "def:congruence",
+      "target": "lem:ramsey-decomposition"
+    },
+    {
+      "source": "def:position-merge",
+      "target": "prop:merge-persistence"
+    },
+    {
+      "source": "def:congruence",
+      "target": "prop:merge-persistence"
+    },
+    {
+      "source": "def:position-merge",
+      "target": "def:eventual-merge"
+    },
+    {
+      "source": "def:eventual-merge",
+      "target": "lem:eventual-merge-finite-index"
+    },
+    {
+      "source": "prop:regular-path-languages",
+      "target": "thm:buchi-complementation"
+    },
+    {
+      "source": "thm:buchi-complementation",
+      "target": "prop:ultimately-periodic-fingerprint"
+    },
+    {
+      "source": "thm:omega-basic-closure",
+      "target": "prop:ultimately-periodic-fingerprint"
+    },
+    {
+      "source": "cor:ultimately-periodic-witness",
+      "target": "prop:ultimately-periodic-fingerprint"
+    },
+    {
+      "source": "thm:buchi-complementation",
+      "target": "cor:buchi-inclusion"
+    },
+    {
+      "source": "thm:omega-basic-closure",
+      "target": "cor:buchi-inclusion"
+    },
+    {
+      "source": "thm:buchi-emptiness",
+      "target": "cor:buchi-inclusion"
+    }
+  ]
+}
