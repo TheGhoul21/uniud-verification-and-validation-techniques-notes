@@ -102,9 +102,9 @@ model checker nevertheless needs one self-contained model, so we represent
 those inputs by non-deterministic choices and check every possible input
 sequence.  In SMV, unconstrained variables and the more precise
 \texttt{IVAR} construct will provide exactly this interface
-(\cref{sec:smv-nondeterminism,sec:smv-ivar}).
+(\cref{sec:smv-nondeterminism}).
 
-\subsection{The cost of failure}
+\paragraph{The cost of failure.}
 
 Reactive systems are frequently deployed in safety-critical domains where
 defects can be fatal or exceptionally costly.
@@ -122,7 +122,7 @@ that an engineer might use.  This context matters because model checking is
 not a replacement for all validation activity: it is a precise answer to the
 specific question ``does this finite model satisfy this formal property?''
 
-\subsection{Three categories of formal methods}
+\subsection{Validation techniques and formal methods}
 
 Each category is best characterised by its \emph{method}, the \emph{tool}
 that automates it (if any), and the condition under which it is
@@ -179,7 +179,7 @@ property under investigation:
         companies.
 \end{enumerate}
 
-\subsection{Reviews, inspections, and testing in practice}
+\paragraph{Reviews, inspections, and testing in practice.}
 
 Before reaching for model checking, engineers routinely apply lighter-weight
 techniques, each targeting a different stage of the development pipeline
@@ -201,7 +201,7 @@ techniques, each targeting a different stage of the development pipeline
 None of these reasons about the infinite behaviours of a reactive system;
 that is precisely the gap model checking fills.
 
-\subsection{Static analysis and abstract interpretation}
+\paragraph{Static analysis and abstract interpretation.}
 
 Two additional techniques deserve mention:
 \begin{itemize}
@@ -215,7 +215,7 @@ Two additional techniques deserve mention:
         checking.
 \end{itemize}
 
-\subsection{The three-phase model checking process}
+\subsection{The model checking workflow: process and trade-offs}
 \label{sec:mc-process}
 
 In practice, the workflow later summarised in \cref{fig:mc-flow} unfolds in
@@ -236,7 +236,7 @@ three phases:
         reduce the model (\cref{sec:state-explosion}) and try again.
 \end{enumerate}
 
-\subsection{Pros and cons of model checking}
+\paragraph{Advantages and limitations.}
 
 \textbf{Advantages.}
 \begin{itemize}[nosep]
@@ -517,7 +517,7 @@ the engineer supplies key assertions such as loop invariants.  The lectures
 use it as a contrast with automatic model checking, not as a topic to develop
 in this chapter.
 
-\subsection{Model checking in practice}
+\paragraph{Model checking in practice.}
 
 The incidents above motivated the field; the following successes show what it
 now delivers.
@@ -540,7 +540,7 @@ now delivers.
         mission.
 \end{itemize}
 
-\subsection{Verification vs.\ validation}
+\paragraph{Verification vs.\ validation.}
 
 Two terms that appear together but mean different things:
 \begin{itemize}
@@ -778,8 +778,10 @@ introduced later.
 
 Every SMV model has an entry-point module named \texttt{main}.
 
-\subsection{State variables and types}
-\label{sec:smv-vars}
+\subsection{Syntax: variables, assignments, and expressions}
+\label{sec:smv-syntax}
+
+\paragraph{State variables and types.}
 
 State variables are declared under the keyword \texttt{VAR}:
 
@@ -794,8 +796,7 @@ A \emph{state} is an assignment of a value to every state variable.  With
 $n$ Boolean variables we get $2^n$ states; with integer-range or enumeration
 variables the count grows accordingly.
 
-\subsection{The \texttt{ASSIGN} block and invariants}
-\label{sec:smv-assign}
+\paragraph{The \texttt{ASSIGN} block and invariants.}
 
 The \texttt{ASSIGN} block specifies initial values, evolution, and invariant
 assignments.  It admits three forms:
@@ -826,8 +827,7 @@ that violate it are removed from the state space.
         is not allowed.
 \end{itemize}
 
-\subsection{Expression syntax}
-\label{sec:smv-exprs}
+\paragraph{Expression syntax.}
 
 \emph{Simple expressions} (used in \texttt{init}, direct invariant
 assignments, \texttt{INIT}, and \texttt{INVAR}) may contain:
@@ -848,8 +848,7 @@ assignments, \texttt{INIT}, and \texttt{INVAR}) may contain:
 with \texttt{next(v)} for any variable $v$, allowing the successor value of
 one variable to depend on the successor of another.
 
-\subsection{The \texttt{case} expression}
-\label{sec:smv-case}
+\paragraph{The \texttt{case} expression.}
 
 A \texttt{case} expression provides conditional assignment:
 \begin{verbatim}
@@ -994,8 +993,8 @@ with \emph{no self-loops}.  \cref{fig:flipflop} shows this.
   \label{fig:flipflop}
 \end{figure}
 
-\subsection{Adding a self-loop: implicit modelling with \texttt{TRANS}}
-\label{sec:smv-trans}
+\subsection{Implicit transitions with \texttt{TRANS} and the modulo-4 counter}
+\label{sec:smv-mod4}
 
 Suppose we want to add a self-loop on state $s_1$ (i.e., allow $x$ to
 remain \texttt{true}).  Using \texttt{ASSIGN}, one approach is:
@@ -1066,8 +1065,7 @@ two alternating transitions remain, and only $s_1$ gains a self-loop.
   \end{tabular}
 \end{center}
 
-\subsection{Integer-range example: modulo-4 counter}
-\label{sec:smv-mod4}
+\paragraph{Integer-range example: modulo-4 counter.}
 
 \begin{verbatim}
 MODULE main
@@ -1106,7 +1104,7 @@ variables $b_1, b_0$ (so that $x = 2 b_1 + b_0$).  Verify with the formal
 semantics that the resulting Kripke structure is isomorphic to
 Figure~\ref{fig:mod4}.
 
-\subsection{Non-determinism in SMV}
+\subsection{Non-determinism and input variables}
 \label{sec:smv-nondeterminism}
 
 The examples so far include deterministic counters and deliberately
@@ -1143,8 +1141,7 @@ Non-determinism arises naturally in three ways.
         goes next'' at each step.
 \end{itemize}
 
-\subsection{Input variables}
-\label{sec:smv-ivar}
+\paragraph{Input variables (\texttt{IVAR}).}
 
 A cleaner way to model environmental non-determinism is with \emph{input
 variables} (keyword \texttt{IVAR}):
@@ -1217,8 +1214,7 @@ run the examples; its logical treatment is postponed with the temporal
 logics themselves.
 \end{remark}
 
-\subsection{The \texttt{define} macro}
-\label{sec:smv-define}
+\paragraph{The \texttt{DEFINE} macro.}
 
 \begin{verbatim}
 DEFINE z := x xor y;
@@ -1307,7 +1303,7 @@ which of those behaviours are acceptable.  At this point in the course we
 need only enough vocabulary to read the examples and the tool output; the
 formal syntax and semantics of temporal logics come later.
 
-\subsection{A first safety/liveness vocabulary}
+\paragraph{A first safety/liveness vocabulary.}
 
 A \emph{safety} requirement says, informally, that a bad event must never
 happen.  Its violations are exposed by a finite prefix: once the bad state or
@@ -1327,7 +1323,7 @@ waiting for any fixed finite number of steps does not yet prove that the
 consumer will never run.  These notions are only introduced here and will be
 defined and analysed in the later temporal-logic and model-checking chapters.
 
-\subsection{The arbiter witness}
+\paragraph{The arbiter witness.}
 
 \begin{example}[A diagnostic trace for the arbiter]
 \label{ex:arbiter-safety-ce}
@@ -1345,7 +1341,7 @@ therefore violates the displayed property.  Replaying this short path points
 directly to the missing \texttt{busy \& request} branch.
 \end{example}
 
-\subsection{What shape can diagnostic evidence have?}
+\paragraph{What shape can diagnostic evidence have?}
 
 For this safety-style property, a finite path is a complete explanation.
 For an LTL liveness violation, a tool generally represents the required
@@ -1361,7 +1357,7 @@ part of the explanation, whereas an LTL counterexample is presented as a
 trace.  The exact diagnostic format therefore depends on both the logic and
 the tool.
 
-\subsection{The quality of the two inputs}
+\paragraph{The quality of the two inputs.}
 
 Model checking proves a statement about the model and formula it receives;
 it cannot repair a poor abstraction or an incorrectly formalised
@@ -2092,7 +2088,9 @@ fills again, etc., keeping the buffer non-empty forever.  Fairness requires
 that both processes run infinitely often---not that they alternate strictly.
 \end{example}
 
-\subsection{Encoding fairness in NuSMV}
+\subsection{Fair paths and NuSMV encoding}
+
+\paragraph{Encoding fairness in NuSMV.}
 
 Let \(P\) and \(Q\) be Boolean state formulas.  NuSMV uses them in the
 following two forms:
@@ -2117,7 +2115,7 @@ definitions (Definitions~\ref{def:justice} and~\ref{def:compassion}) separate
 from this keyword syntax.
 \end{remark}
 
-\subsection{Fair paths and model checking under fairness}
+\paragraph{Fair paths and model checking under fairness.}
 
 A \emph{fair path} with respect to sets $\mathcal{J}$ (justice constraints)
 and $\mathcal{C}$ (compassion constraints) is an initialized path that
@@ -2201,7 +2199,7 @@ the usual universal interpretation it corresponds to
 \(\mathbf{AG}\mathbf{AF}\,p\).  The later temporal-logic chapters justify
 these distinctions formally.
 
-\subsection{The verification--synthesis spectrum}
+\paragraph{The verification--synthesis spectrum.}
 
 Testing is a posteriori and samples behaviours; model checking is still
 applied to an existing model, but explores it exhaustively.  Synthesis moves
