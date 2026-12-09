@@ -321,40 +321,88 @@ where:
 \end{itemize}
 \end{definition}
 
-\paragraph{Intuition.}
-A path starting from $q_0 \in Q_0$ is an infinite sequence
-$q_0, q_1, q_2, \ldots$ with $(q_i, q_{i+1}) \in R$ for all $i \ge 0$.  Notice
-that a finite graph with a cycle or self-loop produces \emph{two orthogonal
-degrees of infinity}: infinitely many distinct paths, each of infinite length.
-Because $M$ encodes all non-deterministic choices simultaneously, verifying
-$M \models \varphi$ means checking that $\varphi$ holds along \emph{every}
-initialized path.
+\paragraph{Intuition: states, propositions, and labels.}
+Think of $M$ as a directed graph of system snapshots:
+\begin{itemize}
+  \item \textbf{States $Q$ and transitions $R$:} each node $q \in Q$ is a full
+        internal configuration (e.g., all variable values), and an arrow
+        $(q, q') \in R$ means the system can step from $q$ to $q'$ in one
+        tick.  Because $R$ is \emph{total}, no state is a dead end (if a
+        system halts, we add a self-loop), so every execution starting from
+        $q_0 \in Q_0$ is an infinite path $q_0, q_1, q_2, \ldots$.
+  \item \textbf{Atomic propositions $AP$ and labelling $L : Q \to 2^{AP}$:}
+        each atomic proposition $p \in AP$ is an elementary \emph{yes/no
+        predicate} (an observable Boolean fact, like ``a request is active''
+        or ``the buffer is full'') that temporal specifications $\varphi$ are
+        allowed to ask about.  The notation $2^{AP}$ simply means the set of
+        all subsets of $AP$, so $L(q) \subseteq AP$ is the \emph{checklist of
+        atomic propositions that are true in state $q$}.  Crucially, a
+        temporal formula never inspects the internal state name $q$ directly:
+        it only sees the sequence of label sets
+        $L(q_0), L(q_1), L(q_2), \ldots$.
+\end{itemize}
+Notice that even a tiny graph with a cycle or self-loop generates \emph{two
+orthogonal degrees of infinity}: infinitely many distinct paths, each of
+infinite length.  Because $M$ encodes all non-deterministic choices
+simultaneously, verifying $M \models \varphi$ means checking that $\varphi$
+holds along \emph{every} initialized path.
 
 \begin{example}[Arbiter Kripke structure]
 \label{ex:arbiter-kripke}
-A resource arbiter has two state variables:
-$\texttt{request} \in \{\mathit{false}, \mathit{true}\}$ and
-$\texttt{state} \in \{\textsc{Ready}, \textsc{Busy}\}$.  The initial condition
-fixes $\texttt{state} = \textsc{Ready}$ while leaving \texttt{request}
-unconstrained, yielding two initial states.  As a Kripke structure
-$M = (AP, Q, Q_0, R, L)$:
+Consider a simple resource arbiter with two variables: an external input
+$\texttt{request} \in \{\mathit{false}, \mathit{true}\}$ and a control state
+$\texttt{state} \in \{\textsc{Ready}, \textsc{Busy}\}$.  Initially the
+arbiter must be $\textsc{Ready}$, while \texttt{request} can be either false
+or true.  The desired requirement is:
+\begin{quote}
+  \emph{Whenever \texttt{request} is true, every next state must have
+  $\texttt{state} = \textsc{Busy}$.}
+\end{quote}
+Suppose our draft design enforces this rule when $\texttt{state} = \textsc{Ready}$
+and $\texttt{request} = \mathit{true}$, but \emph{forgets} to enforce it when
+already $\textsc{Busy}$---leaving the next control state unconstrained
+in all other cases.  (We will write this exact buggy model in SMV in
+\cref{ex:arbiter-smv}.)
+
+Let us build its Kripke structure $M = (AP, Q, Q_0, R, L)$ piece by piece:
 \begin{itemize}
-  \item $AP = \{ r, \mathit{ready}, \mathit{busy} \}$, where $r$ stands for
-        $\texttt{request} = \mathit{true}$;
-  \item $Q = \{ \textsf{RF}, \textsf{RT}, \textsf{BF}, \textsf{BT} \}$,
-        representing $(\textsc{Ready}, \mathit{false})$,
+  \item \textbf{States $Q$:} combining the $2$ values of \texttt{state} and
+        the $2$ values of \texttt{request} gives $4$ states:
+        \[
+          Q = \{\textsf{RF}, \textsf{RT}, \textsf{BF}, \textsf{BT}\},
+        \]
+        standing for $(\textsc{Ready}, \mathit{false})$,
         $(\textsc{Ready}, \mathit{true})$, $(\textsc{Busy}, \mathit{false})$,
-        and $(\textsc{Busy}, \mathit{true})$;
-  \item $Q_0 = \{ \textsf{RF}, \textsf{RT} \}$;
-  \item $L(\textsf{RF}) = \{ \mathit{ready} \}$,
-        $L(\textsf{RT}) = \{ \mathit{ready}, r \}$,
-        $L(\textsf{BF}) = \{ \mathit{busy} \}$,
-        $L(\textsf{BT}) = \{ \mathit{busy}, r \}$;
-  \item $R$ is the edge set in \cref{fig:arbiter-kripke}, which models a
-        \emph{buggy} arbiter (cf.\ \cref{ex:arbiter-smv}) failing the CTL
+        and $(\textsc{Busy}, \mathit{true})$.
+  \item \textbf{Initial states $Q_0$:} since $\texttt{state} = \textsc{Ready}$
+        at the start and \texttt{request} is free, $Q_0 = \{\textsf{RF}, \textsf{RT}\}$.
+  \item \textbf{Atomic propositions $AP$ and labels $L$:} choose three
+        yes/no predicates $AP = \{r, \mathit{ready}, \mathit{busy}\}$
+        (where $r$ means ``$\texttt{request} = \mathit{true}$'').  Each state
+        is tagged with the subset of predicates true in it:
+        \begin{center}
+          \small
+          \begin{tabular}{@{}llll@{}}
+            \toprule
+            State & Meaning & Label $L(q)$ & Note \\
+            \midrule
+            \textsf{RF} & $(\textsc{Ready}, \mathit{false})$ & $\{\mathit{ready}\}$ & initial \\
+            \textsf{RT} & $(\textsc{Ready}, \mathit{true})$  & $\{\mathit{ready}, r\}$ & initial \\
+            \textsf{BF} & $(\textsc{Busy}, \mathit{false})$  & $\{\mathit{busy}\}$ & \\
+            \textsf{BT} & $(\textsc{Busy}, \mathit{true})$   & $\{\mathit{busy}, r\}$ & \\
+            \bottomrule
+          \end{tabular}
+        \end{center}
+  \item \textbf{Transitions $R$:} shown in \cref{fig:arbiter-kripke}.  From
+        $\textsf{RT}$ ($\textsc{Ready}$ with $r=1$), the rule forces the next
+        state to be $\textsc{Busy}$, so $\textsf{RT}$ only has arrows to
+        $\textsf{BF}$ and $\textsf{BT}$ (the next \texttt{request} can be
+        $0$ or $1$).  From every other state the draft leaves \texttt{state}
+        and \texttt{request} unconstrained---which permits the orange
+        $\textsf{BT} \to \textsf{RT}$ arrow!  That single edge violates the
         requirement $\mathbf{AG}(\texttt{request} \to
-        \mathbf{AX}(\texttt{state}=\textsc{Busy}))$ (``along all paths,
-        whenever a request holds, every next state is busy'').
+        \mathbf{AX}(\texttt{state}=\textsc{Busy}))$ (``in every reachable
+        state, if $r$ holds, every successor has $\mathit{busy}$'').
 \end{itemize}
 \end{example}
 
