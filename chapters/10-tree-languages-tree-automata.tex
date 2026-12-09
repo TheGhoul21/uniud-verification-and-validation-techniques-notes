@@ -77,7 +77,7 @@ If we start in the initial state $A$ and trace all possible behaviors, we obtain
     \draw[arr] (n1) -- (n10);
     \draw[arr] (n2) -- (n20);
     \draw[arr] (n20) -- (n200);
-    \draw[arr] (n20) -- (n2000);
+    \draw[arr] (n200) -- (n2000);
 \end{tikzpicture}
 \end{minipage}
 \caption{A transition system graph (left) and its infinite unfolding from initial state $A$ into a computation tree (right).}
@@ -687,7 +687,10 @@ We construct the DBTA $A'$:
     \item Similarly, for a leaf node labeled $b$, the DBTA transitions to:
     $$\delta'( \{q_F\}, \{q_F\}, b ) = \{ q \in Q \mid (q_F, q_F) \tto{b} q \} = \{ q_b \}$$
     \item Now, consider the root node labeled $f$ of the tree $t = f(a,b)$. The left subtree (leaf $a$) reaches state $\{q_a\}$, and the right subtree (leaf $b$) reaches state $\{q_b\}$. The DBTA transitions to:
-    $$\delta'( \{q_a\}, \{q_b\}, f ) = \{ q \in Q \mid \exists q_L \in \{q_a\}, q_R \in \{q_b\} \text{ s.t. } (q_L, q_R) \tto{f} q \} = \{ q_{acc} \}$$
+    \begin{align*}
+      \delta'(\{q_a\}, \{q_b\}, f) &= \{ q \in Q \mid \exists q_L \in \{q_a\}, q_R \in \{q_b\} \text{ s.t. } (q_L, q_R) \tto{f} q \} \\
+      &= \{ q_{acc} \}
+    \end{align*}
     \item For the tree $t' = f(b,a)$, the left subtree reaches state $\{q_b\}$, and the right subtree reaches state $\{q_a\}$. The DBTA transitions to:
     $$\delta'( \{q_b\}, \{q_a\}, f ) = \{ q_{acc} \}$$
     \item If we have $t_{aa} = f(a,a)$, both children reach state $\{q_a\}$. The transition evaluates to:
@@ -714,7 +717,7 @@ Since $\{q_{acc}\} \cap F \neq \emptyset$, the DBTA accepts $f(a,b)$ and $f(b,a)
     lbl/.style={font=\scriptsize\sffamily, text=graphite!85},
 ]
   % --- Left tree: f(a,b) accepted ---
-  \node[lbl, font=\small\sffamily\bfseries] at (0, 0.75) {Accepted: $t = f(a,b)$};
+  \node[lbl, font=\small\sffamily\bfseries] at (0, 1.25) {Accepted: $t = f(a,b)$};
 
   \node[accset] (L_root) at (0, 0) {$\{q_{acc}\}$};
   \node[lbl, above=2pt of L_root, text=vvteal!85!black] {$\cap F \neq \emptyset$ (accept)};
@@ -738,7 +741,7 @@ Since $\{q_{acc}\} \cap F \neq \emptyset$, the DBTA accepts $f(a,b)$ and $f(b,a)
   \draw[uparr, draw=vvteal!80!black] (L_b.north) -- (L_root.south east);
 
   % --- Right tree: f(a,a) rejected ---
-  \node[lbl, font=\small\sffamily\bfseries] at (6.8, 0.75) {Rejected: $t_{aa} = f(a,a)$};
+  \node[lbl, font=\small\sffamily\bfseries] at (6.8, 1.25) {Rejected: $t_{aa} = f(a,a)$};
 
   \node[rejset] (R_root) at (6.8, 0) {$\emptyset$};
   \node[lbl, above=2pt of R_root, text=vvgray!85!black] {$\cap F = \emptyset$ (reject)};

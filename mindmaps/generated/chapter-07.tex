@@ -16,8 +16,8 @@
   },
   mm section/.style={
     font=\sffamily\bfseries\scriptsize,
-    minimum size=2.15cm,
-    text width=1.68cm
+    minimum size=2.42cm,
+    text width=1.92cm
   },
   mm topic/.style={
     font=\sffamily\tiny,
@@ -26,43 +26,33 @@
   }
 ]
   \node[mm root] (root) at (0,0) {Chapter 7\\Reactive Systems, SMV, and Explicit Model Checking};
-  \node[mm section, concept color=brightsky] (s1) at (82.17:5.1cm) {Why Reactive Systems?};
-  \node[mm topic, concept color=brightsky!44!white] (t1_1) at (82.17:9.8cm) {Reactive system};
-  \node[mm section, concept color=vvteal] (s2) at (58.7:5.1cm) {Formal Methods in Context};
-  \node[mm topic, concept color=vvteal!44!white] (t2_1) at (66.52:9.8cm) {Where model checking sits};
-  \node[mm topic, concept color=vvteal!44!white] (t2_2) at (50.87:9.8cm) {The model checking workflow: process and trade-offs};
-  \node[mm section, concept color=vvviolet] (s3) at (19.57:5.1cm) {The Model Checking Problem};
-  \node[mm topic, concept color=vvviolet!44!white] (t3_1) at (35.22:9.8cm) {What model checking is};
-  \node[mm topic, concept color=vvviolet!44!white] (t3_2) at (19.57:9.8cm) {A brief historical note};
-  \node[mm topic, concept color=vvviolet!44!white] (t3_3) at (3.91:9.8cm) {The state-explosion problem};
-  \node[mm section, concept color=vvorange] (s4) at (-19.57:5.1cm) {Kripke Structures};
-  \node[mm topic, concept color=vvorange!44!white] (t4_1) at (-11.74:9.8cm) {Kripke structure / transition system};
-  \node[mm topic, concept color=vvorange!44!white] (t4_2) at (-27.39:9.8cm) {Arbiter Kripke structure};
-  \node[mm section, concept color=tomato] (s5) at (-66.52:5.1cm) {The SMV Modelling Language};
-  \node[mm topic, concept color=tomato!44!white] (t5_1) at (-43.04:9.8cm) {Syntax: variables, assignments, and expressions};
-  \node[mm topic, concept color=tomato!44!white] (t5_2) at (-58.7:9.8cm) {Formal semantics of SMV};
-  \node[mm topic, concept color=tomato!44!white] (t5_3) at (-74.35:9.8cm) {Implicit transitions with TRANS and the modulo-4 counter};
-  \node[mm topic, concept color=tomato!44!white] (t5_4) at (-90:9.8cm) {Non-determinism and input variables};
-  \node[mm section, concept color=brightsky] (s6) at (-113.48:5.1cm) {Simulation with NuXMV};
-  \node[mm topic, concept color=brightsky!44!white] (t6_1) at (-105.65:9.8cm) {Simulating the flip-flop};
-  \node[mm topic, concept color=brightsky!44!white] (t6_2) at (-121.3:9.8cm) {Simulating the modulo-4 counter};
-  \node[mm section, concept color=vvgray] (s7) at (-136.96:5.1cm) {Specifications and Diagnostic Counterexamples};
-  \node[mm topic, concept color=vvgray!44!white] (t7_1) at (-136.96:9.8cm) {A diagnostic trace for the arbiter};
-  \node[mm section, concept color=brightsky] (s8) at (-160.43:5.1cm) {Modules: Hierarchical Modelling};
-  \node[mm topic, concept color=brightsky!44!white] (t8_1) at (-152.61:9.8cm) {The mechanical decimal counter};
-  \node[mm topic, concept color=brightsky!44!white] (t8_2) at (-168.26:9.8cm) {Properties of the mechanical counter};
-  \node[mm section, concept color=vvteal] (s9) at (-191.74:5.1cm) {Asynchronous Composition};
-  \node[mm topic, concept color=vvteal!44!white] (t9_1) at (-183.91:9.8cm) {Synchronous vs. asynchronous};
-  \node[mm topic, concept color=vvteal!44!white] (t9_2) at (-199.57:9.8cm) {Producer--consumer example};
-  \node[mm section, concept color=vvviolet] (s10) at (-230.87:5.1cm) {Fairness Constraints};
-  \node[mm topic, concept color=vvviolet!44!white] (t10_1) at (-215.22:9.8cm) {Temporal hierarchy: four key concepts};
-  \node[mm topic, concept color=vvviolet!44!white] (t10_2) at (-230.87:9.8cm) {Formal definitions};
-  \node[mm topic, concept color=vvviolet!44!white] (t10_3) at (-246.52:9.8cm) {Fair paths and NuSMV encoding};
-  \node[mm section, concept color=vvorange] (s11) at (-262.17:5.1cm) {LTL, CTL, and CTL*: an Overview};
+  \node[mm section, concept color=brightsky] (s1) at (54:5.1cm) {Reactive Systems and the Model Checking Problem};
+  \node[mm topic, concept color=brightsky!44!white] (t1_1) at (78:9.8cm) {Where model checking sits};
+  \node[mm topic, concept color=brightsky!44!white] (t1_2) at (54:9.8cm) {The model checking problem and workflow};
+  \node[mm topic, concept color=brightsky!44!white] (t1_3) at (30:9.8cm) {The state-explosion problem};
+  \node[mm section, concept color=vvteal] (s2) at (-6:5.1cm) {Kripke Structures: The Mathematical Model};
+  \node[mm topic, concept color=vvteal!44!white] (t2_1) at (6:9.8cm) {Kripke structure / transition system};
+  \node[mm topic, concept color=vvteal!44!white] (t2_2) at (-18:9.8cm) {Arbiter Kripke structure};
+  \node[mm section, concept color=vvviolet] (s3) at (-66:5.1cm) {The SMV Modelling Language};
+  \node[mm topic, concept color=vvviolet!44!white] (t3_1) at (-42:9.8cm) {Core syntax: variables, assignments, expressions, and macros};
+  \node[mm topic, concept color=vvviolet!44!white] (t3_2) at (-66:9.8cm) {Formal semantics: from SMV to a Kripke structure};
+  \node[mm topic, concept color=vvviolet!44!white] (t3_3) at (-90:9.8cm) {Non-determinism and input variables (IVAR)};
+  \node[mm section, concept color=vvorange] (s4) at (-126:5.1cm) {Simulation, Specifications, and Diagnostic Counterexamples};
+  \node[mm topic, concept color=vvorange!44!white] (t4_1) at (-114:9.8cm) {Simulating the flip-flop and modulo-4 counter};
+  \node[mm topic, concept color=vvorange!44!white] (t4_2) at (-138:9.8cm) {A diagnostic trace for the unfixed arbiter};
+  \node[mm section, concept color=tomato] (s5) at (-174:5.1cm) {Hierarchical and Concurrent Modelling};
+  \node[mm topic, concept color=tomato!44!white] (t5_1) at (-162:9.8cm) {Modules, flattening, and the mechanical counter};
+  \node[mm topic, concept color=tomato!44!white] (t5_2) at (-186:9.8cm) {Synchronous vs. asynchronous composition};
+  \node[mm section, concept color=brightsky] (s6) at (-222:5.1cm) {Fairness Constraints};
+  \node[mm topic, concept color=brightsky!44!white] (t6_1) at (-210:9.8cm) {Temporal hierarchy and formal definitions};
+  \node[mm topic, concept color=brightsky!44!white] (t6_2) at (-234:9.8cm) {Fair paths and NuSMV encoding};
+  \node[mm section, concept color=vvgray] (s7) at (-258:5.1cm) {LTL, CTL, and CTL*: Looking Ahead};
 
   \begin{scope}[on background layer, line cap=round]
     \draw[brightsky, line width=11pt] (root) -- (s1);
     \draw[brightsky!60!white, line width=5.5pt] (s1) -- (t1_1);
+    \draw[brightsky!60!white, line width=5.5pt] (s1) -- (t1_2);
+    \draw[brightsky!60!white, line width=5.5pt] (s1) -- (t1_3);
     \draw[vvteal, line width=11pt] (root) -- (s2);
     \draw[vvteal!60!white, line width=5.5pt] (s2) -- (t2_1);
     \draw[vvteal!60!white, line width=5.5pt] (s2) -- (t2_2);
@@ -76,23 +66,9 @@
     \draw[tomato, line width=11pt] (root) -- (s5);
     \draw[tomato!60!white, line width=5.5pt] (s5) -- (t5_1);
     \draw[tomato!60!white, line width=5.5pt] (s5) -- (t5_2);
-    \draw[tomato!60!white, line width=5.5pt] (s5) -- (t5_3);
-    \draw[tomato!60!white, line width=5.5pt] (s5) -- (t5_4);
     \draw[brightsky, line width=11pt] (root) -- (s6);
     \draw[brightsky!60!white, line width=5.5pt] (s6) -- (t6_1);
     \draw[brightsky!60!white, line width=5.5pt] (s6) -- (t6_2);
     \draw[vvgray, line width=11pt] (root) -- (s7);
-    \draw[vvgray!60!white, line width=5.5pt] (s7) -- (t7_1);
-    \draw[brightsky, line width=11pt] (root) -- (s8);
-    \draw[brightsky!60!white, line width=5.5pt] (s8) -- (t8_1);
-    \draw[brightsky!60!white, line width=5.5pt] (s8) -- (t8_2);
-    \draw[vvteal, line width=11pt] (root) -- (s9);
-    \draw[vvteal!60!white, line width=5.5pt] (s9) -- (t9_1);
-    \draw[vvteal!60!white, line width=5.5pt] (s9) -- (t9_2);
-    \draw[vvviolet, line width=11pt] (root) -- (s10);
-    \draw[vvviolet!60!white, line width=5.5pt] (s10) -- (t10_1);
-    \draw[vvviolet!60!white, line width=5.5pt] (s10) -- (t10_2);
-    \draw[vvviolet!60!white, line width=5.5pt] (s10) -- (t10_3);
-    \draw[vvorange, line width=11pt] (root) -- (s11);
   \end{scope}
 \end{tikzpicture}
