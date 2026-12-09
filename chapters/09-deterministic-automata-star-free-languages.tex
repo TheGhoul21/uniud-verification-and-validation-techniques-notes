@@ -52,7 +52,7 @@ If we apply this construction to the NBA $A$ of Figure~\ref{fig:nba-fin-a}:
 
 This yields the deterministic transition structure shown in Figure~\ref{fig:subset-failed}.
 
-\begin{figure}[H]
+\begin{figure}[ht]
 \centering
 \begin{tikzpicture}[
     st/.style={draw, circle, minimum size=1.2cm, font=\small},
@@ -141,6 +141,7 @@ This demonstrates that the vectorial closure of a non-empty regular language can
 The relationship between DBAs and the vectorial closure is precise: the class of languages recognizable by DBAs is exactly the class of vectorial closures of regular languages.
 
 \begin{theorem}[DBA Characterization]
+\label{thm:dba-char}
 An $\omega$-language $L \subseteq \Sigma^\omega$ is recognized by a Deterministic Büchi Automaton (DBA) if and only if $L = W^\delta$ for some regular language $W \subseteq \Sigma^*$.
 \end{theorem}
 
@@ -178,7 +179,7 @@ This language is easily recognized by the NBA shown in Figure~\ref{fig:nba-fin-a
 \paragraph{Intuition behind the proof.}
 Before diving into the formal proof, let us understand intuitively why a DBA cannot recognize $L_{fin\_a}$. A DBA is deterministic: its transitions are completely determined by the prefix read so far. Suppose a DBA attempts to recognize $L_{fin\_a}$. As it reads a sequence of $b$'s, it must eventually decide that the $a$'s have stopped and start visiting accepting states. However, because it cannot look into the future, the automaton can never be sure if the current $a$ is the \emph{last} one. If it starts accepting after a long sequence of $b$'s, an adversary can "trick" the automaton by presenting another $a$, forcing it to stop accepting. By repeating this process infinitely often, the adversary can construct a word with infinitely many $a$'s that the automaton is forced to accept. This "cat-and-mouse" game is formalized in the proof below.
 
-\begin{figure}[H]
+\begin{figure}[ht]
 \centering
 \begin{tikzpicture}[
     st/.style={draw, circle, minimum size=1cm, font=\small},
@@ -197,7 +198,8 @@ Before diving into the formal proof, let us understand intuitively why a DBA can
 \label{fig:nba-fin-a}
 \end{figure}
 
-\begin{theorem}
+\begin{theorem}[No DBA for $L_{fin\_a}$]
+\label{thm:dba-not-fin-a}
 The language $L_{fin\_a}$ is not recognizable by any DBA.
 \end{theorem}
 
@@ -220,10 +222,59 @@ This is the algebraic counterpart of the state-based pumping proof of \cref{thm:
     $$\alpha = b^{n_1} a b^{n_2} a b^{n_3} a \dots$$
     By construction, the infinite word $\alpha$ contains infinitely many prefixes of the form $w_k$, each of which belongs to $W$. By definition of the vectorial closure, this implies that:
     $$\alpha \in W^\delta = L_{fin\_a}$$
-    However, by construction, $\alpha$ contains infinitely many occurrences of the symbol $a$ (since one $a$ is placed between each segment $b^{n_i}$). This is a contradiction, since $L_{fin\_a}$ contains only words with finitely many $a$'s.
+    However, by construction, $\alpha$ contains infinitely many occurrences of the symbol $a$ (since one $a$ is placed between each segment $b^{n_i}$). This is a contradiction, since $L_{fin\_a}$ contains only words with finitely many $a$'s. This diagonal construction is illustrated in \cref{fig:vectorial-closure-tree}.
 \end{enumerate}
 Thus, our initial assumption is false: no DBA can recognize $L_{fin\_a}$.
 \end{proof}
+
+\begin{figure}[ht]
+\centering
+\resizebox{0.96\linewidth}{!}{%
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  wnode/.style={draw=vvteal!80!black, fill=vvteal!14, rounded corners=4pt,
+                font=\footnotesize\sffamily, inner xsep=6pt, inner ysep=3.5pt},
+  pnode/.style={draw=graphite!55, fill=gray!6, rounded corners=4pt,
+                font=\footnotesize\sffamily, inner xsep=6pt, inner ysep=3.5pt},
+  badnode/.style={draw=vvcounter!85!black, fill=vvcounter!12, rounded corners=4pt,
+                  font=\footnotesize\sffamily, inner xsep=6pt, inner ysep=3.5pt},
+  arr/.style={-Stealth, thick, draw=graphite!70},
+  diag/.style={-Stealth, very thick, draw=vvcounter!85!black},
+  lbl/.style={font=\scriptsize\sffamily, fill=white, inner sep=1.5pt},
+]
+  % Root
+  \node[pnode] (eps) at (0, 0) {$\varepsilon$};
+
+  % Level 1: b^{n_1} in W and b^\omega continuation
+  \node[wnode] (w1) at (2.8, 0) {$w_1 = b^{n_1} \in W$};
+  \node[font=\footnotesize\sffamily, text=vvteal!80!black] (binf) at (6.6, 0) {$b^\omega \in L_{fin\_a}$};
+
+  % Branch 1: append a -> w1 a -> w2
+  \node[pnode] (w1a) at (2.8, -1.6) {$w_1 a$};
+  \node[wnode] (w2) at (6.2, -1.6) {$w_2 = w_1 a b^{n_2} \in W$};
+  \node[font=\footnotesize\sffamily, text=vvteal!80!black] (b2inf) at (10.3, -1.6) {$w_1 a b^\omega \in L_{fin\_a}$};
+
+  % Branch 2: append a -> w2 a -> w3
+  \node[pnode] (w2a) at (6.2, -3.2) {$w_2 a$};
+  \node[wnode] (w3) at (9.8, -3.2) {$w_3 = w_2 a b^{n_3} \in W$};
+
+  % Diagonal limit word
+  \node[badnode] (alpha) at (10.3, -4.6) {$\alpha = b^{n_1} a b^{n_2} a b^{n_3} a \cdots \in W^\delta \setminus L_{fin\_a}$};
+
+  % Edges
+  \draw[diag] (eps) -- node[lbl, above=2pt] {$b^{n_1}$} (w1);
+  \draw[arr, dashed, draw=vvteal!75!black] (w1) -- node[lbl, above=2pt] {$b^\omega$} (binf);
+  \draw[diag] (w1) -- node[lbl, left=2pt] {$a$} (w1a);
+  \draw[diag] (w1a) -- node[lbl, above=2pt] {$b^{n_2}$} (w2);
+  \draw[arr, dashed, draw=vvteal!75!black] (w2) -- node[lbl, above=2pt] {$b^\omega$} (b2inf);
+  \draw[diag] (w2) -- node[lbl, left=2pt] {$a$} (w2a);
+  \draw[diag] (w2a) -- node[lbl, above=2pt] {$b^{n_3}$} (w3);
+  \draw[diag, dashed] (w3) -- (alpha);
+\end{tikzpicture}%
+}
+\caption{Diagonalisation in the prefix tree for \cref{thm:dba-not-fin-a}. Every finite prefix $w_k \in W$ (teal) has an accepting extension $w_k a b^\omega \in L_{fin\_a} = W^\delta$, which forces a longer prefix $w_{k+1} = w_k a b^{n_{k+1}} \in W$. Following the orange diagonal path yields an infinite word $\alpha \in W^\delta$ with infinitely many $a$'s.}
+\label{fig:vectorial-closure-tree}
+\end{figure}
 
 \begin{corollary}
 The following properties hold:
@@ -250,6 +301,53 @@ To resolve this expressiveness gap, we must rethink the acceptance condition. Th
 
 Instead of marking individual states as accepting, what if we specify the \emph{exact set} of states that the unique infinite run is allowed to cycle through in the limit? By defining acceptance in terms of the set of states visited infinitely often, we can capture fine-grained properties. This is the core idea behind the Muller condition, which successfully restores the equivalence between determinism and non-determinism.
 
+The proof map below previews the full determinisation and acceptance-condition equivalence arc across \cref{sec:dma-mcnaughton,sec:dra-safra}: how non-deterministic B\"uchi automata connect to deterministic Muller, Rabin, and parity automata, and how the Muller characterisation yields $\text{WS1S} = \text{S1S}$.
+
+\begin{proofmap}{Determinisation and acceptance-condition equivalence arc}
+\resizebox{0.96\linewidth}{!}{%
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  pbox/.style={draw=graphite!55, rounded corners=4pt, fill=gray!5,
+               align=center, font=\footnotesize\sffamily,
+               inner xsep=7pt, inner ysep=4.5pt, minimum width=3.1cm},
+  det/.style={pbox, draw=vvteal!85!black, fill=vvteal!10},
+  alg/.style={pbox, draw=vvorange!85!black, fill=vvorange!8},
+  log/.style={pbox, draw=vvlogic!85!black, fill=vvlogic!8},
+  arr/.style={-Stealth, thick, draw=graphite!75},
+  elbl/.style={font=\scriptsize\sffamily, text=graphite!80, fill=white,
+               inner sep=1.2pt},
+]
+  \node[pbox] (nba) at (0, 0)
+    {\textbf{NBA}\\[-1pt]{\scriptsize $\omega$-regular ($\bigcup U_i V_i^\omega$)}};
+
+  \node[det] (dra) at (4.5, 0)
+    {\textbf{DRA}\\[-1pt]{\scriptsize pairs $(L_i, U_i)$ (\cref{subsec:rabin-def})}};
+
+  \node[det] (dpa) at (9.0, 0)
+    {\textbf{DPA (Parity)}\\[-1pt]{\scriptsize $\max \pi(In(\sigma))$ even (\cref{subsec:parity-equivalence})}};
+
+  \node[det] (dma) at (13.5, 0)
+    {\textbf{DMA (Muller)}\\[-1pt]{\scriptsize $In(\sigma) \in \mathcal{F}$ (\cref{subsec:muller-def})}};
+
+  \node[alg, minimum width=4.6cm] (mcn) at (6.75, -2.0)
+    {\textbf{McNaughton's Theorem} (\cref{thm:mcnaughton})\\[-1pt]
+     {\scriptsize $\omega$-regular $\iff$ Boolean comb.\ of $W^\delta$ (\cref{lem:dma-char})}};
+
+  \node[log, minimum width=4.4cm] (ws1s) at (13.5, -2.0)
+    {\textbf{WS1S $=$ S1S} (\cref{thm:ws1s-s1s})\\[-1pt]
+     {\scriptsize bound prefixes $[0, y]$ for $W^\delta$}};
+
+  \draw[arr, draw=vvorange!85!black] (nba) -- node[elbl, above=2pt] {Safra (\cref{subsec:safra-roadmap})} (dra);
+  \draw[arr, draw=vvteal!85!black] (dra) -- node[elbl, above=2pt] {DRA$\to$DMA$\to$DPA} (dpa);
+  \draw[arr, draw=vvteal!85!black] (dpa) -- node[elbl, above=2pt] {DPA$\to$DRA$\to$DMA} (dma);
+  \draw[arr, draw=vvteal!85!black] (dma.north) to[out=155, in=25] node[elbl, above=2pt] {LAR (\cref{thm:det-equiv})} (dpa.north);
+  \draw[arr, dashed, draw=graphite!70] (nba.south) |- (mcn.west);
+  \draw[arr, dashed, draw=graphite!70] (mcn.east) -| (dma.south west);
+  \draw[arr, draw=vvlogic!85!black] (dma) -- node[elbl, right=2pt] {relativize $W^\delta$} (ws1s);
+\end{tikzpicture}%
+}
+\end{proofmap}
+
 Let's preview the idea on the recurring request/acknowledgement example. Suppose requests $r$ and grants $g$ arrive as separate symbols over $\Sigma = \{r, g, \mathrm{idle}\}$. Consider the property ``eventually, every request is followed by a grant''---more precisely, ``from some point on, $r$ and $g$ alternate, with $r$ preceding $g$''. A deterministic 2-state machine that flips between $q_r$ (``last event was a request, awaiting grant'') and $q_g$ (``last event was a grant, awaiting next request'') reads every infinite word into a unique run. To accept the alternating property we want exactly the cycle $\{q_r, q_g\}$ to occur infinitely often; if the run eventually sticks to $q_r$ alone, some request was never granted and we must reject. The Büchi condition ``visit $q_g$ infinitely often'' would also do the job here, but the Muller condition lets us additionally insist that $q_r$ is visited infinitely often---i.e., that the run keeps cycling, not sitting on a final state. That extra precision is exactly what we need to handle languages like $L_{fin\_a}$ that resist DBAs.
 
 \subsection{Muller Acceptance Condition}
@@ -261,7 +359,7 @@ A \emph{Deterministic Muller Automaton} (DMA) is a tuple $A = (Q, \Sigma, \delta
 
 An infinite run $\sigma$ of $A$ on a word $\alpha \in \Sigma^\omega$ is successful if the set of states visited infinitely often is \emph{exactly} one of the sets in the family $\mathcal{F}$:
 $$In(\sigma) \in \mathcal{F}$$
-The family $\mathcal{F}$ is the heart of the model. Where the Büchi condition $F \subseteq Q$ can only ask ``is some accepting state visited infinitely often?'', the Muller condition can pin down the \emph{entire} recurrent set: which states are visited infinitely often, and (by omission) which states must be visited only finitely often. This is what lets us express ``finitely many $a$'s'' deterministically: in the 2-state DMA with $q_a$ reached on $a$ and $q_b$ reached on $b$, we accept iff $\mathrm{inf}(\sigma) = \{q_b\}$, ruling out $q_a$ from the limit. Notice that the size of $\mathcal{F}$ can in principle be exponential in $|Q|$---a practical annoyance we will address in \cref{sec:dra-safra} with the Rabin and parity conditions.
+The family $\mathcal{F}$ is the heart of the model. Where the Büchi condition $F \subseteq Q$ can only ask ``is some accepting state visited infinitely often?'', the Muller condition can pin down the \emph{entire} recurrent set: which states are visited infinitely often, and (by omission) which states must be visited only finitely often. This is what lets us express ``finitely many $a$'s'' deterministically: in the 2-state DMA with $q_a$ reached on $a$ and $q_b$ reached on $b$, we accept iff $In(\sigma) = \{q_b\}$, ruling out $q_a$ from the limit. Notice that the size of $\mathcal{F}$ can in principle be exponential in $|Q|$---a practical annoyance we will address in \cref{sec:dra-safra} with the Rabin and parity conditions.
 
 \aside{Unlike the Büchi condition, which only requires \emph{some} accepting state to be visited infinitely often, the Muller condition specifies the \emph{exact set} of states that the run must cycle through in the limit.}
 
@@ -313,6 +411,7 @@ Let $A = (Q, \Sigma, \delta, q_0, \mathcal{F})$ be a complete DMA recognizing $L
 We can now characterize DMA languages algebraically.
 
 \begin{lemma}[DMA Characterization]
+\label{lem:dma-char}
 An $\omega$-language $L \subseteq \Sigma^\omega$ is recognized by a DMA if and only if it is a Boolean combination of vectorial closures of regular languages.
 \end{lemma}
 
@@ -340,6 +439,7 @@ We prove both directions of the lemma.
 We are finally ready to state the central theorem of this chapter. It closes the gap left open in Chapter~\ref{ch:s1s-buchi}: \emph{determinism} and \emph{$\omega$-regularity} can coexist, provided we trade the Büchi condition for the Muller condition.
 
 \begin{theorem}[McNaughton, 1966]
+\label{thm:mcnaughton}
 Deterministic Muller Automata are expressively equivalent to Non-deterministic Büchi Automata. That is, a language $L \subseteq \Sigma^\omega$ is $\omega$-regular if and only if it is recognized by a DMA.
 \end{theorem}
 
@@ -388,7 +488,8 @@ Hence, $(U \cdot V)^\delta \not\subseteq U \cdot V^\delta$.
 
 An elegant application of McNaughton's theorem is proving that restricting S1S variables to finite sets does not reduce the expressive power of the logic.
 
-\begin{theorem}
+\begin{theorem}[WS1S $=$ S1S]
+\label{thm:ws1s-s1s}
 Weak S1S (WS1S) is expressively equivalent to S1S.
 \end{theorem}
 
@@ -473,19 +574,91 @@ For $\omega$-languages over infinite words, the following deterministic models r
 $$\text{DMA} \;\equiv\; \text{DRA} \;\equiv\; \text{DPA} \;\equiv\; \text{NBA}.$$
 \end{theorem}
 
-\begin{proof}[Proof sketch]
-By McNaughton's theorem it suffices to show DMA $\equiv$ DRA $\equiv$ DPA.
+\begin{proof}
+By \cref{thm:mcnaughton} it suffices to prove the cycle of inclusions $\text{DMA} \to \text{DPA} \to \text{DRA} \to \text{DMA}$.
 
 \begin{description}
-    \item[DMA $\to$ DPA] Given a DMA $(Q, \Sigma, \delta, q_0, \mathcal{F})$, the standard construction replaces $\mathcal{F}$ by an \emph{appearance-record} (latest-appearance record, LAR) of the states. The LAR tracks, at every step, the permutation of $Q$ ordered by most-recent visit. The states of the DPA are these permutations (so $|Q|!$ states), and the priority assigned to a permutation $\rho$ is even iff the set of states appearing after the last ``hit'' equals some $F \in \mathcal{F}$. Since every infinite run induces a unique infinite sequence of LARs, the parity check coincides with the original Muller check.
+    \item[DMA $\to$ DPA (via Latest Appearance Record)] Let $A = (Q, \Sigma, \delta, q_0, \mathcal{F})$ be a DMA with $|Q| = m$ states. The key difficulty in turning a Muller condition into a parity condition is that parity only sees the \emph{maximum} priority visited infinitely often, whereas Muller needs to know the \emph{exact set} $In(\sigma)$ of states visited infinitely often. To bridge this gap, we track a \emph{Latest Appearance Record} (LAR): a state of the DPA is a pair $(\rho, h)$ where $\rho = (p_1, p_2, \dots, p_m)$ is a permutation of $Q$ ordered from most recently visited ($p_1$) to least recently visited ($p_m$), and $h \in \{1, \dots, m\}$ is the \emph{hit index} recording the position where the current state sat before being moved to the front.
 
-    \item[DPA $\to$ DRA] Given priorities $\pi : Q \to \{0, \dots, 2k\}$, build one Rabin pair per even priority $2i$: set $L_{2i} = \{q \mid \pi(q) > 2i\}$ and $U_{2i} = \{q \mid \pi(q) = 2i\}$. The pair $(L_{2i}, U_{2i})$ fires iff $2i$ is the largest priority seen infinitely often---exactly the parity condition.
+    Initially, pick any permutation $\rho_0$ starting with $p_1 = q_0$ and set $h_0 = 1$. On reading $a \in \Sigma$ from $(\rho, h)$ with $\rho = (p_1, \dots, p_m)$, let $q' = \delta(p_1, a)$ be the next state of $A$, and suppose $q' = p_j$ in $\rho$. The DPA moves $q'$ to the front and records $j$ as the new hit index:
+    $$\rho' = (p_j, p_1, \dots, p_{j-1}, p_{j+1}, \dots, p_m), \qquad h' = j.$$
+    Now consider an infinite run of $A$ on $\alpha$, and let $K = |In(\sigma)|$ be the number of states visited infinitely often. After some finite prefix, no state outside $In(\sigma)$ is ever visited again. Every such transient state therefore drifts to the back of $\rho$ (positions $K+1, \dots, m$) and never moves again. Consequently, from that point onward:
+    \begin{itemize}
+        \item every hit satisfies $h_t \le K$, and
+        \item the prefix $\{p_1, \dots, p_K\}$ is permanently equal to $In(\sigma)$.
+    \end{itemize}
+    Moreover, at every step the state sitting at position $K$ is the least recently visited member of $In(\sigma)$. Since every state in $In(\sigma)$ is visited infinitely often, position $K$ must be hit infinitely often. Thus $\limsup_{t \to \infty} h_t = K$, and whenever $h_t = K$ after the transient prefix, the prefix $\{p_1, \dots, p_{h_t}\}$ equals $In(\sigma)$. We therefore define the parity function on $(\rho, h)$ by
+    $$\pi(\rho, h) = \begin{cases} 2h & \text{if } \{p_1, \dots, p_h\} \in \mathcal{F}, \\ 2h - 1 & \text{if } \{p_1, \dots, p_h\} \notin \mathcal{F}. \end{cases}$$
+    Because $h_t \le K$ eventually and $h_t = K$ infinitely often, the largest priority visited infinitely often is $2K$ if $In(\sigma) \in \mathcal{F}$ (even, hence accepting) and $2K - 1$ if $In(\sigma) \notin \mathcal{F}$ (odd, hence rejecting). This LAR construction is illustrated on a 3-state run in \cref{fig:lar-diagram}.
 
-    \item[DRA $\to$ DMA] Given pairs $\Omega = \{(L_i, U_i)\}$, the equivalent Muller family is
-$$\mathcal{F} = \{S \subseteq Q \mid \exists i.\; S \cap L_i = \emptyset \,\land\, S \cap U_i \neq \emptyset\}.$$
-Each $S \in \mathcal{F}$ certifies that some pair $i$ is satisfied, and conversely.
+    \item[DPA $\to$ DRA] Given a DPA $(Q, \Sigma, \delta, q_0, \pi)$ with $\pi : Q \to \{0, \dots, 2k\}$, we introduce one Rabin pair for each even priority $2i$ ($0 \le i \le k$):
+    $$L_{2i} = \{q \in Q \mid \pi(q) > 2i\}, \qquad U_{2i} = \{q \in Q \mid \pi(q) = 2i\}.$$
+    If a run $\sigma$ is accepted by the DPA, then $m = \max\{\pi(q) \mid q \in In(\sigma)\}$ is even, say $m = 2i$. Then no state with priority $> 2i$ is visited infinitely often ($In(\sigma) \cap L_{2i} = \emptyset$) and some state with priority $2i$ is visited infinitely often ($In(\sigma) \cap U_{2i} \neq \emptyset$), so pair $(L_{2i}, U_{2i})$ accepts. Conversely, if some pair $(L_{2i}, U_{2i})$ accepts, then $In(\sigma)$ contains a state of priority $2i$ and no state of priority $> 2i$, so the maximum priority in $In(\sigma)$ is $2i$, which is even.
+
+    \item[DRA $\to$ DMA] Given a DRA $(Q, \Sigma, \delta, q_0, \Omega)$ with $\Omega = \{(L_i, U_i)\}_{i=1}^n$, we keep the exact same transition structure and define the Muller family
+    $$\mathcal{F} = \{S \subseteq Q \mid \exists i \in \{1, \dots, n\}.\; S \cap L_i = \emptyset \,\land\, S \cap U_i \neq \emptyset\}.$$
+    A run $\sigma$ satisfies $In(\sigma) \in \mathcal{F}$ iff there is some index $i$ with $In(\sigma) \cap L_i = \emptyset$ and $In(\sigma) \cap U_i \neq \emptyset$, which is the exact Rabin acceptance condition.
 \end{description}
 \end{proof}
+
+\begin{figure}[ht]
+\centering
+\resizebox{0.96\linewidth}{!}{%
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  cell/.style={draw=graphite!55, minimum width=0.72cm, minimum height=0.58cm,
+               font=\footnotesize\sffamily, fill=white},
+  hitcell/.style={cell, draw=vvteal!85!black, fill=vvteal!15, line width=1pt},
+  deadcell/.style={cell, draw=vvgray!60, fill=gray!8, text=vvgray},
+  arr/.style={-Stealth, thick, draw=graphite!75},
+  lbl/.style={font=\scriptsize\sffamily, text=graphite!80},
+]
+  % Step 0: (q0, q1, q2), h=1
+  \node[lbl, anchor=east] at (-0.2, 0) {Start:};
+  \node[hitcell] (r01) at (0.4, 0) {$q_0$};
+  \node[cell]    (r02) at (1.12, 0) {$q_1$};
+  \node[cell]    (r03) at (1.84, 0) {$q_2$};
+  \node[lbl, anchor=north] at (1.12, -0.35) {$h=1$};
+
+  % Step 1: visit q2 (pos 3 -> h=3)
+  \draw[arr] (2.4, 0) -- node[above=2pt, lbl] {visit $q_2$} (4.1, 0);
+  \node[hitcell] (r11) at (4.7, 0) {$q_2$};
+  \node[hitcell] (r12) at (5.42, 0) {$q_0$};
+  \node[hitcell] (r13) at (6.14, 0) {$q_1$};
+  \node[lbl, anchor=north] at (5.42, -0.35) {$h=3$};
+
+  % Step 2: visit q1 (pos 3 -> h=3)
+  \draw[arr] (6.7, 0) -- node[above=2pt, lbl] {visit $q_1$} (8.4, 0);
+  \node[hitcell] (r21) at (9.0, 0) {$q_1$};
+  \node[hitcell] (r22) at (9.72, 0) {$q_2$};
+  \node[hitcell] (r23) at (10.44, 0) {$q_0$};
+  \node[lbl, anchor=north] at (9.72, -0.35) {$h=3$};
+
+  % Step 3 (row 2): q0 never visited again; visit q2 (pos 2 -> h=2)
+  \node[lbl, anchor=east] at (-0.2, -1.8) {After $q_0$ dies:};
+  \draw[arr] (1.12, -0.85) |- node[pos=0.75, above=2pt, lbl] {visit $q_2$ (pos $2$)} (4.1, -1.8);
+  \node[hitcell] (r31) at (4.7, -1.8) {$q_2$};
+  \node[hitcell] (r32) at (5.42, -1.8) {$q_1$};
+  \node[deadcell] (r33) at (6.14, -1.8) {$q_0$};
+  \node[lbl, anchor=north] at (5.42, -2.15) {$h=2,\;\{q_1,q_2\}$};
+
+  % Step 4 (row 2): visit q1 (pos 2 -> h=2)
+  \draw[arr] (6.7, -1.8) -- node[above=2pt, lbl] {visit $q_1$ (pos $2$)} (8.7, -1.8);
+  \node[hitcell] (r41) at (9.3, -1.8) {$q_1$};
+  \node[hitcell] (r42) at (10.02, -1.8) {$q_2$};
+  \node[deadcell] (r43) at (10.74, -1.8) {$q_0$};
+  \node[lbl, anchor=north] at (10.02, -2.15) {$h=2,\;\{q_1,q_2\}$};
+
+  % Brace highlighting prefix of size K=2
+  \draw[decorate, decoration={brace, amplitude=4pt, mirror}, thick, vvteal!80!black]
+    (8.95, -2.75) -- (10.37, -2.75)
+    node[midway, below=5pt, font=\scriptsize\sffamily, text=vvteal!80!black]
+    {prefix $\{p_1, p_2\} = In(\sigma)$};
+\end{tikzpicture}%
+}
+\caption{Latest Appearance Record (LAR) tracking on $Q = \{q_0, q_1, q_2\}$ when $In(\sigma) = \{q_1, q_2\}$. Once $q_0$ is no longer visited, it settles in the last position (gray), while $q_1$ and $q_2$ alternate at the front. The hit index $h$ never exceeds $K = 2$ and hits $h = 2$ infinitely often, exposing the exact prefix $\{p_1, p_2\} = In(\sigma)$ for the parity check.}
+\label{fig:lar-diagram}
+\end{figure}
 
 \aside{Over \emph{trees}, the equivalence between deterministic and non-deterministic automata breaks down: deterministic Rabin automata are strictly more expressive than NBAs. We will return to this in \cref{ch:tree-languages-automata}.}
 
@@ -508,24 +681,84 @@ McNaughton's theorem tells us \emph{that} every NBA admits an equivalent determi
 \item a child is created only when its parent has visited an NBA accepting state, so the child marks a ``fresh post-accepting'' run.
 \end{itemize}
 
-    \item[The transition on a single letter] Reading letter $a$, the algorithm performs, in order:
+    \item[The transition on a single letter] Reading letter $a$, we first clear all hit flags and then perform, in order:
 \begin{enumerate}
 \item \textbf{Power step.} Replace every node label $S$ by $\delta(S, a) = \bigcup_{q \in S} \delta(q, a)$.
-\item \textbf{Accepting hits.} For every node whose new label intersects $F$, set its ``hit'' flag and spawn a fresh child labelled with $S \cap F$.
+\item \textbf{Accepting hits (spawn).} For every node whose new label $S'$ intersects $F$, spawn a fresh youngest child labelled with $S' \cap F$ (initially unmarked).
 \item \textbf{Horizontal sanitisation.} Walking siblings left-to-right, remove from each node's label any state already present in an elder sibling. (Order matters: this is how Safra remembers ``which branch claimed this NBA state first''.)
-\item \textbf{Vertical merge.} If a node's label equals the union of its children's labels, delete the children and set the node's ``hit'' flag (the parent has now collected all the post-accepting runs its children were tracking).
+\item \textbf{Vertical merge.} If a node's label equals the union of its children's labels, delete all its children (and descendants) and set the node's green ``hit'' flag (the parent has now collected all the post-accepting runs its children were tracking).
 \item \textbf{Cleanup.} Delete empty nodes.
 \end{enumerate}
 
     \item[The Rabin acceptance] The Rabin pairs are indexed by the (finitely many possible) nodes of a Safra tree. For each possible node position $v$, the pair is
-$$L_v = \{\text{configurations in which node } v \text{ is absent}\}, \quad U_v = \{\text{configurations in which node } v \text{ has its hit flag set}\}.$$
+\begin{align*}
+L_v &= \{\text{configurations in which node } v \text{ is absent}\},\\
+U_v &= \{\text{configurations in which node } v \text{ has its hit flag set}\}.
+\end{align*}
 Intuition: if the run of the Safra automaton visits $U_v$ infinitely often, then infinitely many accepting hits were collected at node $v$, so some NBA branch must have hit $F$ infinitely often. If additionally $L_v$ is eventually avoided (node $v$ stays alive forever), that branch survives forever---so the NBA accepts.
 
     \item[Complexity] For an $n$-state NBA, the number of possible Safra trees is $2^{\mathcal{O}(n \log n)}$ and the number of Rabin pairs is $\mathcal{O}(n)$. This is asymptotically optimal: a lower bound of $n^{\Theta(n)}$ states is known for converting certain NBAs to deterministic automata. Modern variants (Piterman's parity version, Schewe's optimisation) trim constants but preserve the asymptotics.
 
-    \item[Why we will not run Safra by hand] Even a 4-state NBA produces a Safra DRA with hundreds of states. In practice, verification tools never run Safra directly; they use it as the theoretical guarantee that deterministic automata exist, while working with the original NBAs and quotient constructions in actual algorithms.
+    \item[Why we will not run Safra by hand] Even a 4-state NBA produces a Safra DRA with hundreds of states. In practice, verification tools never run Safra directly; they use it as the theoretical guarantee that deterministic automata exist, while working with the original NBAs and quotient constructions in actual algorithms. Nevertheless, tracing the 2-state NBA of \cref{fig:nba-fin-a} on a short word such as $b\,a\,b\,b$ (\cref{fig:safra-trace}) makes all five steps of the transition rule concrete.
 \end{description}
 \end{formaldetails}
+
+\begin{figure}[ht]
+\centering
+\resizebox{0.98\linewidth}{!}{%
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  snode/.style={draw=graphite!65, rounded corners=3pt, fill=white,
+                font=\scriptsize\sffamily, inner xsep=5pt, inner ysep=3pt, align=center},
+  gnode/.style={snode, draw=vvteal!85!black, fill=vvteal!16, line width=1.1pt},
+  dnode/.style={snode, draw=vvgray!65, dashed, fill=gray!5, text=vvgray},
+  treeedge/.style={-Stealth, thick, draw=graphite!65},
+  steparr/.style={-Stealth, very thick, draw=vvorange!85!black},
+  steplbl/.style={font=\scriptsize\sffamily\bfseries, text=vvorange!85!black},
+]
+  % T0
+  \node[font=\footnotesize\sffamily\bfseries] at (0, 0.75) {$T_0$ (start)};
+  \node[snode] (t0_1) at (0, 0) {1: $\{q_0\}$};
+
+  % T1: read b
+  \draw[steparr] (0.95, 0) -- node[above=2pt, steplbl] {$b$} (2.05, 0);
+  \node[font=\footnotesize\sffamily\bfseries] at (3.2, 0.75) {$T_1$};
+  \node[snode] (t1_1) at (3.2, 0) {1: $\{q_0, q_1\}$};
+  \node[snode] (t1_2) at (3.2, -1.15) {2: $\{q_1\}$};
+  \draw[treeedge] (t1_1) -- (t1_2);
+  \node[font=\tiny\sffamily, text=graphite!75] at (3.2, -1.75) {spawn child 2};
+
+  % T2: read a
+  \draw[steparr] (4.35, 0) -- node[above=2pt, steplbl] {$a$} (5.45, 0);
+  \node[font=\footnotesize\sffamily\bfseries] at (6.45, 0.75) {$T_2$};
+  \node[snode] (t2_1) at (6.45, 0) {1: $\{q_0\}$};
+  \node[dnode] (t2_2) at (6.45, -1.15) {2: $\emptyset$};
+  \draw[treeedge, dashed, draw=vvgray] (t2_1) -- (t2_2);
+  \node[font=\tiny\sffamily, text=vvgray] at (6.45, -1.75) {node 2 deleted};
+
+  % T3: read b
+  \draw[steparr] (7.45, 0) -- node[above=2pt, steplbl] {$b$} (8.55, 0);
+  \node[font=\footnotesize\sffamily\bfseries] at (9.7, 0.75) {$T_3$};
+  \node[snode] (t3_1) at (9.7, 0) {1: $\{q_0, q_1\}$};
+  \node[snode] (t3_2) at (9.7, -1.15) {2: $\{q_1\}$};
+  \draw[treeedge] (t3_1) -- (t3_2);
+  \node[font=\tiny\sffamily, text=graphite!75] at (9.7, -1.75) {fresh child 2};
+
+  % T4: read b -> vertical merge on node 2!
+  \draw[steparr] (10.85, 0) -- node[above=2pt, steplbl] {$b$} (11.95, 0);
+  \node[font=\footnotesize\sffamily\bfseries] at (13.3, 0.75) {$T_4$};
+  \node[snode] (t4_1) at (13.3, 0) {1: $\{q_0, q_1\}$};
+  \node[gnode] (t4_2) at (13.3, -1.15) {2: $\{q_1\}$ \textcolor{vvteal!85!black}{\checkmark}};
+  \node[dnode] (t4_3) at (13.3, -2.25) {3: $\{q_1\}$};
+  \draw[treeedge] (t4_1) -- (t4_2);
+  \draw[treeedge, dashed, draw=vvgray] (t4_2) -- (t4_3);
+  \node[font=\tiny\sffamily, text=vvteal!85!black, align=center] at (13.3, -2.9)
+    {child 3 merged into 2\\[-1pt](2 gets green hit flag)};
+\end{tikzpicture}%
+}
+\caption{Step-by-step Safra tree trace for the 2-state NBA of \cref{fig:nba-fin-a} ($F = \{q_1\}$) on the finite prefix $b\,a\,b\,b$. On $(ab)^\omega$, node 2 is repeatedly killed by $a$ ($L_2$ visited infinitely often) and never receives a green hit flag. Once only $b$'s remain ($T_3 \to T_4$), node 2's label $\{q_1\}$ matches its newly spawned child 3, triggering a vertical merge that deletes 3 and sets node 2's green flag ($U_2$).}
+\label{fig:safra-trace}
+\end{figure}
 
 With the deterministic acceptance conditions in place, we now return to logic and ask what happens when S1S itself is syntactically restricted.
 
@@ -616,8 +849,50 @@ To bridge this gap, McNaughton and Papert introduced a technique to "separate" f
 The converse is the landmark McNaughton-Papert Theorem.
 
 \begin{theorem}[McNaughton-Papert, 1971]
+\label{thm:mcnaughton-papert}
 A language of finite words $W \subseteq \Sigma^*$ is star-free if and only if it is definable in first-order S1S over finite intervals.
 \end{theorem}
+
+\begin{proofmap}{McNaughton--Papert: $\text{FO-S1S}[<] \equiv \text{Star-Free}$}
+\resizebox{0.96\linewidth}{!}{%
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  pbox/.style={draw=graphite!55, rounded corners=4pt, fill=gray!5,
+               align=center, font=\footnotesize\sffamily,
+               inner xsep=7pt, inner ysep=4.5pt, minimum width=4.4cm},
+  fwd/.style={pbox, draw=vvteal!85!black, fill=vvteal!10},
+  bwd/.style={pbox, draw=vvlogic!85!black, fill=vvlogic!8},
+  sep/.style={pbox, draw=vvorange!85!black, fill=vvorange!8, minimum width=5.6cm},
+  arr/.style={-Stealth, thick, draw=graphite!75},
+  elbl/.style={font=\scriptsize\sffamily, text=graphite!80, fill=white,
+               inner sep=1.2pt},
+]
+  % Left column: Star-Free -> FO-S1S[<]
+  \node[fwd] (sf) at (0, 0)
+    {\textbf{Star-Free Expression} $W$\\[-1pt]
+     {\scriptsize $\emptyset, \{a\}, \cup, {}^C, \cdot$ (\cref{subsec:star-free-def})}};
+  \node[fwd] (fo) at (0, -2.1)
+    {\textbf{FO-S1S$[<]$ Formula} $\phi(x, y)$\\[-1pt]
+     {\scriptsize split point $z$ for $U \cdot V$ (\cref{subsec:star-free-to-fo})}};
+
+  % Right column: FO-S1S[<] -> Star-Free
+  \node[bwd] (qd) at (7.4, 0)
+    {\textbf{Quantifier Depth} $qd(\Phi) = n+1$\\[-1pt]
+     {\scriptsize $\Phi = \exists x\,\phi(x)$ with $qd(\phi) = n$}};
+  \node[bwd] (cong) at (7.4, -1.8)
+    {\textbf{Finite-Index Congruences} $\equiv_n, \equiv_n^1$\\[-1pt]
+     {\scriptsize finite buckets + concatenation (\cref{lem:congruence-props})}};
+  \node[sep] (sep) at (7.4, -3.7)
+    {\textbf{Separation Step}: $L_W = U \cdot a \cdot V$\\[-1pt]
+     {\scriptsize $U = [u_L]_{\equiv_{n-1}}$, $V = [u_R]_{\equiv_{n-1}}$ star-free by IH}};
+
+  \draw[arr, draw=vvteal!85!black] (sf) -- node[elbl, right=2pt] {structural induction} (fo);
+  \draw[arr, draw=vvlogic!85!black] (qd) -- (cong);
+  \draw[arr, draw=vvlogic!85!black] (cong) -- node[elbl, right=2pt] {disjunction + composition} (sep);
+  \draw[arr, dashed, draw=vvorange!85!black] (sep.west) -| node[elbl, pos=0.25, below=2pt] {finite union} (fo.south);
+\end{tikzpicture}%
+}
+\end{proofmap}
 
 The theorem statement is exact, but the notes below give only the proof roadmap for the difficult first-order-to-star-free direction. The missing formal details are the induction showing finite index and concatenation compatibility of the congruences; once those are established, the separation step explains how quantifiers become star-free concatenations.
 
@@ -644,6 +919,7 @@ We define two equivalence relations of rank $n$:
 \end{description}
 
 \begin{lemma}[Properties of $\equiv_n$ and $\equiv_n^1$]
+\label{lem:congruence-props}
 The relations satisfy:
 \begin{description}
     \item[Finite index] The number of equivalence classes of $\equiv_n$ and $\equiv_n^1$ is finite.
@@ -656,6 +932,65 @@ The relations satisfy:
     \end{itemize}
 \end{description}
 \end{lemma}
+
+\paragraph{Intuition for the composition lemma.}
+Why does gluing two $\equiv_n$-equivalent prefixes $u \equiv_n v$ and two $\equiv_n$-equivalent suffixes $u' \equiv_n v'$ around a shared letter $a$ preserve all depth-$(n+1)$ formulas $\phi(x)$ with $x$ pointing to $a$? Think of evaluating $\phi(x)$ as a game of $n+1$ nested quantifier moves. Because the outer variable $x$ is already pinned to the middle symbol $a$, any remaining quantifier in $\phi(x)$ (of depth $\le n$) must pick a position either strictly to the left of $x$ (inside $u$ or $v$), at $x$ itself (where both words have $a$), or strictly to the right of $x$ (inside $u'$ or $v'$). A depth-$n$ formula cannot tell $u$ apart from $v$, nor $u'$ apart from $v'$, so the composed words $(u a u', |u|+1)$ and $(v a v', |v|+1)$ satisfy the exact same depth-$(n+1)$ formulas! This decomposition is illustrated in \cref{fig:congruence-composition}.
+
+\begin{figure}[ht]
+\centering
+\resizebox{0.92\linewidth}{!}{%
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  blk/.style={draw=graphite!60, rounded corners=3pt, minimum height=0.68cm,
+              font=\footnotesize\sffamily, align=center},
+  leftblk/.style={blk, fill=vvlogic!10, draw=vvlogic!80!black, minimum width=2.8cm},
+  midblk/.style={blk, fill=vvteal!16, draw=vvteal!85!black, minimum width=0.8cm, line width=1pt},
+  rightblk/.style={blk, fill=vvorange!10, draw=vvorange!85!black, minimum width=2.8cm},
+  eq/.style={font=\small\sffamily\bfseries, text=graphite!80},
+]
+  % Top word: u a u'
+  \node[leftblk]  (u)  at (0, 0)    {$u$};
+  \node[midblk]   (a1) at (1.85, 0) {$a$};
+  \node[rightblk] (up) at (3.7, 0)  {$u'$};
+  \draw[-Stealth, thick, vvteal!85!black] (1.85, 0.85) -- (a1.north)
+    node[pos=0, above=1pt, font=\scriptsize\sffamily] {position $x = |u|+1$};
+
+  % Bottom word: v a v'
+  \node[leftblk]  (v)  at (0, -1.75)    {$v$};
+  \node[midblk]   (a2) at (1.85, -1.75) {$a$};
+  \node[rightblk] (vp) at (3.7, -1.75)  {$v'$};
+  \draw[-Stealth, thick, vvteal!85!black] (1.85, -2.6) -- (a2.south)
+    node[pos=0, below=1pt, font=\scriptsize\sffamily] {position $x = |v|+1$};
+
+  % Vertical equivalences
+  \node[eq] at (0, -0.875)    {$\equiv_n$};
+  \node[eq, text=vvteal!85!black] at (1.85, -0.875) {$=$};
+  \node[eq] at (3.7, -0.875)  {$\equiv_n$};
+
+  % Right-hand summary
+  \node[draw=graphite!45, rounded corners=4pt, fill=gray!4, align=left,
+        font=\footnotesize\sffamily, inner sep=7pt] at (7.6, -0.875)
+    {Depth $\le n+1$ formula $\phi(x)$:\\[2pt]
+     $\bullet$ $< x$ queries $u \equiv_n v$\\
+     $\bullet$ $= x$ sees the same $a$\\
+     $\bullet$ $> x$ queries $u' \equiv_n v'$\\[2pt]
+     $\implies (u a u', |u|+1) \equiv_{n+1}^1 (v a v', |v|+1)$};
+\end{tikzpicture}%
+}
+\caption{Concatenation congruence for \cref{lem:congruence-props}. Pinning the free variable $x$ at the separating letter $a$ splits any depth-$(n+1)$ formula into depth-$n$ queries on the prefix ($< x$) and suffix ($> x$).}
+\label{fig:congruence-composition}
+\end{figure}
+
+\begin{proof}
+We outline the proof of each property by induction on the quantifier depth $n$:
+\begin{description}
+    \item[Finite index] For $n = 0$, quantifier-free sentences can only inspect a fixed finite number of atomic propositions, so there are only finitely many inequivalent formulas. Inductively, if $\equiv_n^1$ has finitely many classes (and hence finitely many inequivalent formulas $\phi_1(x), \dots, \phi_m(x)$ of depth $n$), then every depth-$(n+1)$ sentence is a Boolean combination of $\exists x\,\phi_i(x)$. Since there are only finitely many Boolean combinations of $m$ sentences, $\equiv_{n+1}$ has finite index (and similarly $\equiv_{n+1}^1$ by adding one more free variable).
+    \item[Definability and Disjunction] Since $\equiv_n$ has finite index, each class $K$ differs from every other class $K'$ by at least one depth-$n$ sentence $\psi_{K, K'}$ true on $K$ and false on $K'$. Taking the finite conjunction $\phi_K = \bigwedge_{K' \neq K} \psi_{K, K'}$ defines $K$ with quantifier depth $n$. Likewise, any formula $\phi(x)$ of depth $n$ is saturated by $\equiv_n^1$, so it is equivalent to the finite disjunction of the class formulas $\phi_W(x)$ for those classes $W$ of $\equiv_n^1$ that satisfy $\phi(x)$.
+    \item[Concatenation congruence] For the first item, we proceed by induction on $n$. For $n = 0$, quantifier-free sentences depend only on the truth of atomic predicates, which are preserved under concatenation. For the inductive step ($n+1$), suppose $u \equiv_{n+1} v$ and $u' \equiv_{n+1} v'$, and consider any sentence $\exists x\,\phi(x)$ with $qd(\phi) = n$. If $u u' \models \exists x\,\phi(x)$, the witness $x$ lies either in $u$ or in $u'$. Suppose $x$ lies in $u$ at position $r$; by relativizing quantifiers in $\phi(x)$ to positions $\le |u|$ and $> |u|$, we obtain a depth-$n$ property of $(u, r)$ together with a depth-$n$ sentence about $u'$. Since $u \equiv_{n+1} v$ and $u' \equiv_{n+1} v'$, there is a matching position $s$ in $v$ with $(v, s)$ and $v'$ satisfying the same relativized formulas, so $v v' \models \exists x\,\phi(x)$.
+
+    For the second item, suppose $u \equiv_n v$ and $u' \equiv_n v'$, and consider any formula $\phi(x)$ of quantifier depth $n+1$ evaluated at $x = |u|+1$ in $u a u'$. By induction on the structure of $\phi(x)$, every atomic formula involving $x$ depends only on $x$ relative to the split ($< x$, $= x$, or $> x$) and on the symbol $a$. Every quantified subformula $\exists y\,\psi(y, x)$ of depth $\le n$ splits into three cases: $y < x$ (evaluated in $u$), $y = x$ (substituted by $x$), and $y > x$ (evaluated in $u'$). Because $u \equiv_n v$ and $u' \equiv_n v'$, each depth-$n$ query gives the exact same truth value on $v$ and $v'$, so $(u a u', |u|+1) \equiv_{n+1}^1 (v a v', |v|+1)$.
+\end{description}
+\end{proof}
 
 \begin{formaldetails}[Proof roadmap for the separation step (FO $\to$ Star-Free)]
 Let $\Phi = \exists x \phi(x)$ be a sentence of quantifier depth $n+1$, where $qd(\phi) = n$.

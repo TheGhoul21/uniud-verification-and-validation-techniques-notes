@@ -128,14 +128,14 @@ This is exactly what S1S lets us write down.
 \end{example}
 
 \begin{center}
-  \begin{tikzpicture}[x=0.9cm, y=0.6cm]
+  \begin{tikzpicture}[x=1.05cm, y=0.7cm]
     \foreach \i/\lab in {0/req, 1/{}, 2/req, 3/grant, 4/{}, 5/req}
-      \node[draw, minimum width=0.85cm, minimum height=0.7cm, font=\tiny]
-            at (\i, 0) {\lab};
+      \node[draw, minimum width=0.85cm, minimum height=0.65cm, font=\tiny]
+            (b\i) at (\i, 0) {\lab};
     \foreach \i in {0,...,5}
-      \node[font=\tiny, below=2pt] at (\i, -0.5) {$\i$};
-    \node[right, font=\tiny] at (6.3, 0) {$\cdots$};
-  \end{tikzpicture}\par
+      \node[font=\tiny, below=4pt of b\i] {$\i$};
+    \node[right=4pt of b5, font=\tiny] {$\cdots$};
+  \end{tikzpicture}\par\medskip
   {\small\itshape A run reduced to positions: $\mathit{req}$ holds at
   $\{0,2,5,\ldots\}$, $\mathit{grant}$ at $\{3,\ldots\}$.  S1S talks
   about these sets, exactly as it will later talk about $Q_a$.}
@@ -200,15 +200,15 @@ the abstract.
 \end{example}
 
 \begin{center}
-  \begin{tikzpicture}[x=0.7cm, y=0.6cm]
+  \begin{tikzpicture}[x=0.85cm, y=0.65cm]
     \foreach \i/\sym in {0/a, 1/b, 2/a, 3/b, 4/a, 5/b}
-      \node[draw, minimum width=0.6cm, minimum height=0.6cm, font=\small]
+      \node[draw, minimum width=0.65cm, minimum height=0.6cm, font=\small]
             (s\i) at (\i, 0) {$\sym$};
-    \node at (6.6, 0) {$\cdots$};
+    \node[right=4pt of s5] {$\cdots$};
     \foreach \x/\y in {0/1, 2/3, 4/5}
-      \draw[->, teal!70!black, thick]
-            (s\x.north) .. controls +(0,0.6) and +(0,0.6) .. (s\y.north);
-  \end{tikzpicture}\par
+      \draw[-Stealth, vvteal!80!black, thick]
+            (s\x.north) .. controls +(0,0.65) and +(0,0.65) .. (s\y.north);
+  \end{tikzpicture}\par\medskip
   {\small\itshape $\alpha = (ab)^\omega \in L_1$: every $a$ has an
   immediate $b$-witness (arrows).}
 \end{center}
@@ -358,26 +358,26 @@ We \emph{can} make the existential definition work by adding a "breakpoint". We 
               \forall z.\; z \in X \to (z+1) \in X \;\land\;
               y \in X\bigr].
 \]
-This prevents the choice of $X = \mathbb{N}$ and forces $X$ to be exactly $\{x+1, x+2, \ldots\}$ (or a subset of it, but closure under $+1$ makes it exactly that set).
+This prevents the choice of $X = \mathbb{N}$ and forces $X$ to be exactly $\{x+1, x+2, \ldots\}$ (or a subset of it, but closure under $+1$ makes it exactly that set), as illustrated in \cref{fig:s1s-order-counterexample}.
 
 \begin{center}
-  \begin{tikzpicture}[x=0.7cm, y=0.5cm]
-    \draw[->, thick] (0,0) -- (12,0)
-          node[right, font=\small] {$\mathbb{N}$};
+  \begin{tikzpicture}[x=0.75cm, y=0.75cm]
+    \draw[-Stealth, thick] (0,0) -- (11.8,0)
+          node[right=2pt, font=\small] {$\mathbb{N}$};
     \foreach \i in {0,...,11}
-      \node[font=\tiny, below=2pt] at (\i, 0) {$\i$};
-    \fill[blue!70!black] (7,0) circle (4pt) node[above, font=\small]{$x$};
-    \fill[orange!80!black] (3,0) circle (4pt) node[above, font=\small]{$y < x$};
-    \draw[red!70!black, very thick] (0, -0.9) -- (11.5, -0.9);
-    \node[font=\tiny, red!70!black, below] at (5.5, -0.9) {$X = \mathbb{N}$ (bad choice)};
-    \draw[green!50!black, very thick] (8, -1.8) -- (11.5, -1.8);
-    \node[font=\tiny, green!50!black, below] at (9.75, -1.8) {good $X = \{x{+}1, x{+}2, \ldots\}$};
-    \node[font=\tiny, red!70!black] at (3, -2.9) {$y \in X_{\text{bad}}$ but $y < x$!};
+      \node[font=\tiny, below=3pt] at (\i, 0) {$\i$};
+    \fill[vvlogic] (7,0) circle (4pt) node[above=4pt, font=\small]{$x$};
+    \fill[vvcounter] (3,0) circle (4pt) node[above=4pt, font=\small]{$y < x$};
+    \draw[tomato!80!black, very thick] (0, -1.05) -- (11.3, -1.05);
+    \node[font=\tiny, tomato!80!black, below=3pt] at (5.65, -1.05) {$X = \mathbb{N}$ (bad choice)};
+    \draw[vvteal, very thick] (8, -2.15) -- (11.3, -2.15);
+    \node[font=\tiny, vvteal, below=3pt] at (9.65, -2.15) {good $X = \{x{+}1, x{+}2, \ldots\}$};
+    \node[font=\tiny, tomato!80!black] at (3, -3.1) {$y \in X_{\text{bad}}$ even though $y < x$!};
   \end{tikzpicture}
   \captionof{figure}{With $\exists X$, one can always choose $X = \mathbb{N}$
     (red bar), which contains both $x+1$ and $y$ even when $y < x$---the
     existential formula is wrongly satisfied.  The minimal, ``honest''
-    candidate $\{x+1, x+2, \ldots\}$ (green bar) does \emph{not} contain
+    candidate $\{x+1, x+2, \ldots\}$ (teal bar) does \emph{not} contain
     $y$, which is exactly the gap the universally quantified formula
     exploits.}
   \label{fig:s1s-order-counterexample}
@@ -541,25 +541,26 @@ The idea: the set of even numbers is the \emph{unique} set $X$ satisfying:
 \end{itemize}
 Note that the $\leftrightarrow$ (if-and-only-if) forces a strict alternation:
 for every $z$ that is in $X$, its successor is \emph{not} in $X$, and vice
-versa.  This produces exactly the set $\{0, 2, 4, 6, \ldots\}$.
+versa (\cref{fig:s1s-parity-alternation}).  This produces exactly the set
+$\{0, 2, 4, 6, \ldots\}$.
 
 \begin{center}
-  \begin{tikzpicture}[x=1cm, y=0.7cm]
+  \begin{tikzpicture}[x=1cm, y=0.75cm]
     \foreach \i in {0,...,9}
-      \node[font=\small] at (\i, 1.5) {$\i$};
+      \node[font=\small] at (\i, 0.95) {$\i$};
     \foreach \i in {0,...,8}
-      \draw[->, gray!60, thin] (\i+0.2, 0.5) -- (\i+0.8, 0.5);
+      \draw[-Stealth, vvgray, thin] (\i+0.25, 0) -- (\i+0.75, 0);
     \foreach \i in {0,2,4,6,8}
-      \fill[green!50!black] (\i, 0) circle (5pt);
+      \fill[vvteal] (\i, 0) circle (5pt);
     \foreach \i in {1,3,5,7,9}
-      \draw[gray!50] (\i, 0) circle (5pt);
+      \draw[vvgray, thick] (\i, 0) circle (5pt);
     \foreach \i in {0,2,4,6,8}
-      \node[font=\tiny, green!50!black, below=6pt] at (\i, 0) {in $X$};
+      \node[font=\tiny, vvteal, below=6pt] at (\i, 0) {in $X$};
     \foreach \i in {1,3,5,7,9}
-      \node[font=\tiny, gray!60, below=6pt] at (\i, 0) {$\notin X$};
+      \node[font=\tiny, vvgray, below=6pt] at (\i, 0) {$\notin X$};
   \end{tikzpicture}
   \captionof{figure}{Alternating definition of parity: starting from
-    $0 \in X$ (green) and applying $z \in X \leftrightarrow z{+}1 \notin X$
+    $0 \in X$ (teal) and applying $z \in X \leftrightarrow z{+}1 \notin X$
     at every step, the construction lands exactly on the even positions;
     odd positions (gray) are excluded.}
   \label{fig:s1s-parity-alternation}
@@ -680,24 +681,24 @@ Example~\ref{ex:s1s-parity}, would count the wrong parity here---an
 easy off-by-one to fall into.)
 
 \begin{center}
-  \begin{tikzpicture}[x=0.85cm, y=0.6cm]
-    \node[font=\small] at (-0.6, 1.3) {$\alpha$:};
+  \begin{tikzpicture}[x=0.95cm, y=0.7cm]
+    \node[font=\small] at (-0.7, 1.3) {$\alpha$:};
     \foreach \i/\sym in {0/a, 1/b, 2/c, 3/b, 4/c, 5/a}
       \node[draw, minimum width=0.7cm, font=\small] at (\i, 1.3) {$\sym$};
-    \node[font=\tiny, above] at (0, 1.75) {$x$};
-    \node[font=\tiny, above] at (5, 1.75) {$y$};
-    \node[font=\small] at (-0.6, 0.2) {$X$:};
-    \node[circle, inner sep=3pt, draw=gray!50]  at (0, 0.2) {};
-    \node[circle, inner sep=3pt, fill=teal!60]  at (1, 0.2) {};
-    \node[circle, inner sep=3pt, draw=gray!50]  at (2, 0.2) {};
-    \node[circle, inner sep=3pt, fill=teal!60]  at (3, 0.2) {};
-    \node[circle, inner sep=3pt, draw=gray!50]  at (4, 0.2) {};
-    \node[circle, inner sep=3pt, fill=teal!60]  at (5, 0.2) {};
+    \node[font=\tiny, above] at (0, 1.8) {$x$};
+    \node[font=\tiny, above] at (5, 1.8) {$y$};
+    \node[font=\small] at (-0.7, 0.2) {$X$:};
+    \node[circle, inner sep=3pt, draw=vvgray]    at (0, 0.2) {};
+    \node[circle, inner sep=3pt, fill=vvteal!80]  at (1, 0.2) {};
+    \node[circle, inner sep=3pt, draw=vvgray]    at (2, 0.2) {};
+    \node[circle, inner sep=3pt, fill=vvteal!80]  at (3, 0.2) {};
+    \node[circle, inner sep=3pt, draw=vvgray]    at (4, 0.2) {};
+    \node[circle, inner sep=3pt, fill=vvteal!80]  at (5, 0.2) {};
     \node[font=\tiny, below=6pt] at (0, 0.2) {$x$};
     \node[font=\tiny, below=6pt] at (1, 0.2) {$x{+}1$};
     \node[font=\tiny, below=6pt] at (3, 0.2) {$x{+}3$};
     \node[font=\tiny, below=6pt] at (5, 0.2) {$y$};
-  \end{tikzpicture}\par
+  \end{tikzpicture}\par\medskip
   {\small\itshape $x=0$, $y=5$: four symbols $b,c,b,c$ lie strictly
   between them (even).  Walking $X$ from the base case $x{+}1$:
   $x{+}1\in X$, $x{+}2\notin X$, $x{+}3\in X$, $x{+}4\notin X$, and
@@ -733,7 +734,8 @@ That formula has a trivially true antecedent: if there are \emph{no} $a$'s
 at all, then $x \in Q_a$ is always false and the implication holds vacuously.
 So the word $b^\omega$ (no $a$'s anywhere) would satisfy that formula---which
 is wrong.  The correct $\Phi_\infty$ has no conditional: it asserts that
-\emph{regardless} of what symbol is at $x$, a future $a$ must exist.
+\emph{regardless} of what symbol is at $x$, a future $a$ must exist
+(\cref{fig:s1s-infmany}).
 \end{example}
 
 \begin{figure}[ht]
@@ -856,18 +858,22 @@ numbers; $X_2$ is the set $\{0,1\}$''.
 \begin{figure}[ht]
   \centering
   \begin{tikzpicture}
-    \node[font=\small] at (-1.5, 0.5) {$X_1$:};
-    \node[font=\small] at (-1.5, -0.3) {$X_2$:};
-    \foreach \i/\a/\b in {0/1/1, 1/0/1, 2/1/0, 3/0/0, 4/1/0} {
+    \node[font=\small, anchor=east] at (-0.65, 0.5) {$X_1$:};
+    \node[font=\small, anchor=east] at (-0.65, -0.3) {$X_2$:};
+    \foreach \i/\a/\b/\ca/\cb in {
+      0/1/1/vvteal!18/vvorange!20,
+      1/0/1/white/vvorange!20,
+      2/1/0/vvteal!18/white,
+      3/0/0/white/white,
+      4/1/0/vvteal!18/white} {
       \node[font=\small, minimum width=0.8cm, minimum height=0.6cm,
-            draw, fill=teal!\a0!white] at (\i*1.1, 0.5) {\a};
+            draw=graphite!70, fill=\ca] at (\i*1.1, 0.5) {\a};
       \node[font=\small, minimum width=0.8cm, minimum height=0.6cm,
-            draw, fill=orange!\b5!white] at (\i*1.1, -0.3) {\b};
-      \node[font=\tiny, below=3pt] at (\i*1.1, -0.6) {$\i$};
+            draw=graphite!70, fill=\cb] (bot\i) at (\i*1.1, -0.3) {\b};
+      \node[font=\tiny, below=4pt of bot\i] {$\i$};
     }
-    \node at (5.8, 0.1) {$\cdots$};
-    \draw[->, gray] (-0.4, 0.5) -- (5.5, 0.5);
-    \draw[->, gray] (-0.4, -0.3) -- (5.5, -0.3);
+    \node at (5.35, 0.5) {$\cdots$};
+    \node at (5.35, -0.3) {$\cdots$};
   \end{tikzpicture}
   \caption{Encoding two free SO variables $X_1$ (top row, teal) and $X_2$
            (bottom row, orange) as an $\omega$-word over $\{0,1\}^2$.
@@ -946,6 +952,78 @@ this theorem means:
         counterparts, and vice versa.
 \end{itemize}
 
+\begin{proofmap}{B\"uchi's Theorem: equivalence of S1S and NBAs}
+\resizebox{0.96\linewidth}{!}{%
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  pbox/.style={draw=graphite!55, rounded corners=4pt, fill=gray!5,
+               align=center, font=\footnotesize\sffamily,
+               inner xsep=7pt, inner ysep=4.5pt, minimum width=5.2cm},
+  logic/.style={pbox, draw=vvlogic!85!black, fill=vvlogic!8},
+  aut/.style={pbox, draw=vvteal!85!black, fill=vvteal!8},
+  hard/.style={pbox, draw=vvorange!85!black, fill=vvorange!8},
+  goal/.style={pbox, draw=vvteal!85!black, fill=vvteal!12, line width=1.1pt,
+               minimum width=9.6cm},
+  arr/.style={-Stealth, thick, draw=graphite!75},
+  elbl/.style={font=\scriptsize\sffamily, text=graphite!85, fill=white,
+               inner sep=1.2pt},
+]
+  % Column headers
+  \node[font=\footnotesize\sffamily\bfseries, text=vvteal!85!black]
+        at (2.8, 0.75) {($\Rightarrow$) NBA $\to$ S1S (\cref{sec:buchi-proof-fwd})};
+  \node[font=\footnotesize\sffamily\bfseries, text=vvlogic!85!black]
+        at (9.6, 0.75) {($\Leftarrow$) S1S $\to$ NBA (\cref{sec:closure-projection,sec:buchi-proof-bwd})};
+
+  % Left branch: NBA -> S1S
+  \node[aut] (nba_in) at (2.8, 0)
+    {NBA $\mathcal{A}$ with states $Q = \{0,\dots,m\}$};
+
+  \node[pbox] (run_enc) at (2.8, -1.65)
+    {Run-encoding sets $Y_0,\dots,Y_m$\\[-1pt]
+     {\scriptsize partition $\mathbb{N}$ by active state at each position}};
+
+  \node[logic] (phi_a) at (2.8, -3.45)
+    {Sentence $\Phi_{\mathcal{A}} \equiv \exists Y_0\dots\exists Y_m.\; \varphi_1 \land \varphi_2 \land \varphi_3$\\[-1pt]
+     {\scriptsize initiality ($\varphi_1$), transitions ($\varphi_2$), $\forall x\,\exists y$ B\"uchi ($\varphi_3$)}};
+
+  \draw[arr, draw=vvteal!80!black] (nba_in.south) --
+    node[elbl] {encode run} (run_enc.north);
+  \draw[arr, draw=vvteal!80!black] (run_enc.south) --
+    node[elbl] {assert validity} (phi_a.north);
+
+  % Right branch: S1S -> S1S_0 -> NBA
+  \node[logic] (s1s_in) at (9.6, 0)
+    {S1S$_A$ formula $\Phi$ (over $A^\omega$)};
+
+  \node[logic] (s1s0) at (9.6, -1.4)
+    {Normalised kernel S1S$_0$\\[-1pt]
+     {\scriptsize only SO vars $X_i$; atomics $X \subseteq Y$, $\mathrm{Succ}(X,Y)$}};
+
+  \node[hard] (ind) at (9.6, -3.2)
+    {Structural induction over $\{0,1\}^n$\\[-1pt]
+     {\scriptsize base NBAs; $\cup,\cap$ (product); $\neg$ (Ch.~4, \cref{thm:buchi-complementation}); $\exists X_i$ (projection, \cref{lem:projection})}};
+
+  \node[aut] (nba_out) at (9.6, -4.9)
+    {Equivalent NBA $\mathcal{A}$ with $L(\mathcal{A}) = L(\Phi)$};
+
+  \draw[arr, draw=vvlogic!80!black] (s1s_in.south) --
+    node[elbl] {4-step reduction} (s1s0.north);
+  \draw[arr, draw=vvlogic!80!black] (s1s0.south) --
+    node[elbl] {compile bottom-up} (ind.north);
+  \draw[arr, draw=vvorange!85!black] (ind.south) --
+    node[elbl] {quantify away free vars} (nba_out.north);
+
+  % Bottom convergence
+  \node[goal] (buchi_goal) at (6.2, -6.5)
+    {B\"uchi's Theorem (\cref{thm:buchi}): $\omega$-regular $\;\Longleftrightarrow\;$ S1S-definable\\[-1pt]
+     {\scriptsize yields decidability of S1S via NBA emptiness (\cref{thm:s1s-decidable})}};
+
+  \draw[arr, draw=vvteal!80!black] (phi_a.south) |- (buchi_goal.165);
+  \draw[arr, draw=vvteal!80!black] (nba_out.south) -- (buchi_goal.15);
+\end{tikzpicture}%
+}
+\end{proofmap}
+
 % -----------------------------------------------------------------------
 \section{Proof: \texorpdfstring{$\omega$-regular $\Rightarrow$ S1S-definable}{omega-regular implies S1S-definable}}
 \label{sec:buchi-proof-fwd}
@@ -1014,44 +1092,44 @@ $\forall x\,\exists y$ pattern from Example~\ref{ex:s1s-infmany}):
 
 \begin{figure}[ht]
   \centering
-  \begin{tikzpicture}[x=0.8cm, y=0.7cm]
-    \node[left, font=\small] at (-0.3, 2.5) {$\alpha$:};
+  \begin{tikzpicture}[x=0.9cm, y=0.75cm]
+    \node[left, font=\small] at (-0.35, 2.5) {$\alpha$:};
     \foreach \i/\sym in {0/a, 1/b, 2/a, 3/b, 4/b, 5/a} {
       \node[font=\small, draw, minimum width=0.7cm] at (\i, 2.5) {$\sym$};
     }
-    \node at (6.3, 2.5) {$\cdots$};
-    \node[left, font=\small] at (-0.3, 1.5) {$\sigma$:};
+    \node at (6.2, 2.5) {$\cdots$};
+    \node[left, font=\small] at (-0.35, 1.5) {$\sigma$:};
     \foreach \i/\st in {0/0, 1/1, 2/2, 3/1, 4/1, 5/0} {
       \node[font=\small, draw, rounded corners, minimum width=0.7cm, fill=gray!10]
             at (\i, 1.5) {$q_\st$};
     }
-    \node at (6.3, 1.5) {$\cdots$};
-    \node[left, font=\small] at (-0.3, 0.5) {$Y_0$:};
-    \node[circle, inner sep=3pt, fill=teal!60]  at (0, 0.5) {};
-    \node[circle, inner sep=3pt, draw=gray!50]  at (1, 0.5) {};
-    \node[circle, inner sep=3pt, draw=gray!50]  at (2, 0.5) {};
-    \node[circle, inner sep=3pt, draw=gray!50]  at (3, 0.5) {};
-    \node[circle, inner sep=3pt, draw=gray!50]  at (4, 0.5) {};
-    \node[circle, inner sep=3pt, fill=teal!60]  at (5, 0.5) {};
-    \node at (6.3, 0.5) {$\cdots$};
+    \node at (6.2, 1.5) {$\cdots$};
+    \node[left, font=\small] at (-0.35, 0.5) {$Y_0$:};
+    \node[circle, inner sep=3pt, fill=vvteal!75]   at (0, 0.5) {};
+    \node[circle, inner sep=3pt, draw=vvgray]     at (1, 0.5) {};
+    \node[circle, inner sep=3pt, draw=vvgray]     at (2, 0.5) {};
+    \node[circle, inner sep=3pt, draw=vvgray]     at (3, 0.5) {};
+    \node[circle, inner sep=3pt, draw=vvgray]     at (4, 0.5) {};
+    \node[circle, inner sep=3pt, fill=vvteal!75]   at (5, 0.5) {};
+    \node at (6.2, 0.5) {$\cdots$};
 
-    \node[left, font=\small] at (-0.3, -0.2) {$Y_1$:};
-    \node[circle, inner sep=3pt, draw=gray!50]    at (0, -0.2) {};
-    \node[circle, inner sep=3pt, fill=orange!60]  at (1, -0.2) {};
-    \node[circle, inner sep=3pt, draw=gray!50]    at (2, -0.2) {};
-    \node[circle, inner sep=3pt, fill=orange!60]  at (3, -0.2) {};
-    \node[circle, inner sep=3pt, fill=orange!60]  at (4, -0.2) {};
-    \node[circle, inner sep=3pt, draw=gray!50]    at (5, -0.2) {};
-    \node at (6.3, -0.2) {$\cdots$};
+    \node[left, font=\small] at (-0.35, -0.2) {$Y_1$:};
+    \node[circle, inner sep=3pt, draw=vvgray]     at (0, -0.2) {};
+    \node[circle, inner sep=3pt, fill=vvorange!80] at (1, -0.2) {};
+    \node[circle, inner sep=3pt, draw=vvgray]     at (2, -0.2) {};
+    \node[circle, inner sep=3pt, fill=vvorange!80] at (3, -0.2) {};
+    \node[circle, inner sep=3pt, fill=vvorange!80] at (4, -0.2) {};
+    \node[circle, inner sep=3pt, draw=vvgray]     at (5, -0.2) {};
+    \node at (6.2, -0.2) {$\cdots$};
 
-    \node[left, font=\small] at (-0.3, -0.9) {$Y_2$:};
-    \node[circle, inner sep=3pt, draw=gray!50]    at (0, -0.9) {};
-    \node[circle, inner sep=3pt, draw=gray!50]    at (1, -0.9) {};
-    \node[circle, inner sep=3pt, fill=violet!50]  at (2, -0.9) {};
-    \node[circle, inner sep=3pt, draw=gray!50]    at (3, -0.9) {};
-    \node[circle, inner sep=3pt, draw=gray!50]    at (4, -0.9) {};
-    \node[circle, inner sep=3pt, draw=gray!50]    at (5, -0.9) {};
-    \node at (6.3, -0.9) {$\cdots$};
+    \node[left, font=\small] at (-0.35, -0.9) {$Y_2$:};
+    \node[circle, inner sep=3pt, draw=vvgray]     at (0, -0.9) {};
+    \node[circle, inner sep=3pt, draw=vvgray]     at (1, -0.9) {};
+    \node[circle, inner sep=3pt, fill=vvviolet!70] at (2, -0.9) {};
+    \node[circle, inner sep=3pt, draw=vvgray]     at (3, -0.9) {};
+    \node[circle, inner sep=3pt, draw=vvgray]     at (4, -0.9) {};
+    \node[circle, inner sep=3pt, draw=vvgray]     at (5, -0.9) {};
+    \node at (6.2, -0.9) {$\cdots$};
   \end{tikzpicture}
   \caption{Encoding a run $\sigma = q_0 q_1 q_2 q_1 q_1 q_0 \cdots$ of
            a 3-state automaton as sets $Y_0$ (teal), $Y_1$ (orange),
@@ -1061,18 +1139,86 @@ $\forall x\,\exists y$ pattern from Example~\ref{ex:s1s-infmany}):
   \label{fig:s1s-run-encoding}
 \end{figure}
 
+\Cref{fig:s1s-run-encoding} shows how a concrete run $\sigma$ is sliced
+into the state-indicator sets $Y_0, \dots, Y_m$.  We now prove that
+$\Phi_{\mathcal{A}}$ captures $L(\mathcal{A})$ exactly.
+
 \begin{theorem}[Correctness]
+\label{thm:buchi-fwd-correctness}
 $\underline{\alpha} \models \Phi_{\mathcal{A}}$ if and only if
 $\alpha \in L(\mathcal{A})$.
 \end{theorem}
-\begin{proof}[Proof sketch]
-($\Rightarrow$) If $\underline{\alpha} \models \Phi_{\mathcal{A}}$, then
-the existential witnesses $Y_0, \ldots, Y_m$ define a run of $\mathcal{A}$
-over $\alpha$ ($\varphi_1$ gives initiality, $\varphi_2$ gives valid
-transitions, $\varphi_3$ gives acceptance).  Hence $\alpha \in
-L(\mathcal{A})$.  ($\Leftarrow$) If $\alpha \in L(\mathcal{A})$, there
-exists an accepting run $\sigma$.  Setting $Y_i = \{j \mid \sigma(j) = i\}$
-satisfies all three conditions.
+\begin{proof}
+We establish both directions by translating between an accepting run
+$\sigma$ of $\mathcal{A}$ on $\alpha$ and a family of witness sets
+$P_0, \ldots, P_m \subseteq \mathbb{N}$ interpreting $Y_0, \ldots, Y_m$.
+
+\medskip\noindent
+\textbf{($\Rightarrow$) From a model to an accepting run.}
+Suppose $\underline{\alpha} \models \Phi_{\mathcal{A}}$.  By the outer
+existential quantifiers $\exists Y_0 \cdots \exists Y_m$, there exist
+subsets $P_0, \ldots, P_m \subseteq \mathbb{N}$ that satisfy
+$\varphi_1 \land \varphi_2 \land \varphi_3$ in $\underline{\alpha}$.
+\begin{enumerate}
+  \item \emph{The sets $P_0, \ldots, P_m$ partition $\mathbb{N}$.}
+        At each position $j \in \mathbb{N}$, \emph{at most one} $P_i$
+        contains $j$, because $\varphi_1$ asserts pairwise disjointness
+        ($\neg\exists x.\;(x \in Y_i \land x \in Y_k)$ for all $i \neq k$).
+        Conversely, \emph{at least one} $P_i$ contains $j$, because
+        $\varphi_2$ quantifies over every $x \in \mathbb{N}$ and requires
+        some transition $(i,a,k) \in \delta$ with $j \in P_i$.  Hence
+        for every $j \in \mathbb{N}$ there is a \emph{unique} state
+        $i \in \{0,\ldots,m\}$ with $j \in P_i$, so we can define an
+        infinite sequence of states $\sigma = q_{i_0} q_{i_1} q_{i_2} \cdots$
+        by setting $\sigma(j) = i$ for the unique $i$ such that $j \in P_i$.
+  \item \emph{$\sigma$ is a valid run of $\mathcal{A}$ on $\alpha$.}
+        The first conjunct of $\varphi_1$ gives $0 \in P_0$, so
+        $\sigma(0) = 0 = q_0$, matching the initial state.  Moreover,
+        for each $j \in \mathbb{N}$, $\varphi_2$ provides a transition
+        $(i, a, k) \in \delta$ such that $j \in P_i$, $j \in Q_a$
+        (i.e., $\alpha(j) = a$), and $j+1 \in P_k$.  By definition of
+        $\sigma$, this means $(\sigma(j), \alpha(j), \sigma(j+1)) =
+        (i, a, k) \in \delta$.  Thus $\sigma$ is a legal run on $\alpha$.
+  \item \emph{$\sigma$ satisfies the B\"uchi acceptance condition.}
+        By $\varphi_3$, there exists some accepting state $i \in F$ such
+        that $\forall x.\;\exists y.\; x < y \land y \in P_i$.  Hence $P_i$
+        is infinite, which means $\sigma(j) = i \in F$ for infinitely many
+        positions $j \in \mathbb{N}$.  Therefore
+        $\mathrm{Inf}(\sigma) \cap F \neq \emptyset$, so $\sigma$ is an
+        accepting run and $\alpha \in L(\mathcal{A})$.
+\end{enumerate}
+
+\medskip\noindent
+\textbf{($\Leftarrow$) From an accepting run to a model.}
+Conversely, suppose $\alpha \in L(\mathcal{A})$.  Then $\mathcal{A}$ has
+at least one accepting run $\sigma = q_{i_0} q_{i_1} q_{i_2} \cdots$ on
+$\alpha$.  Define the witness sets by collecting the positions where
+$\sigma$ visits each state:
+\[
+  P_i = \{j \in \mathbb{N} \mid \sigma(j) = i\}
+  \qquad (0 \le i \le m),
+\]
+and interpret each $Y_i$ as $P_i$.
+\begin{enumerate}
+  \item \emph{$\varphi_1$ holds:} Since $\sigma$ starts in $q_0 = 0$, we
+        have $\sigma(0) = 0$ and thus $0 \in P_0$.  At every position $j$,
+        $\sigma(j)$ is a single state, so $j$ cannot belong to two
+        distinct sets $P_i$ and $P_k$ ($i \neq k$).
+  \item \emph{$\varphi_2$ holds:} Fix any position $j \in \mathbb{N}$ and
+        let $i = \sigma(j)$, $a = \alpha(j)$, and $k = \sigma(j+1)$.
+        Because $\sigma$ is a valid run of $\mathcal{A}$ on $\alpha$, we
+        have $(i, a, k) \in \delta$.  By definition of the sets $P_i$,
+        $j \in P_i$, $j \in Q_a$, and $j+1 \in P_k$, so the $(i,a,k)$-disjunct
+        of $\varphi_2$ is satisfied at $x = j$.
+  \item \emph{$\varphi_3$ holds:} Because $\sigma$ is accepting,
+        $\mathrm{Inf}(\sigma) \cap F \neq \emptyset$, so some state
+        $i \in F$ occurs infinitely often along $\sigma$.  Consequently,
+        for every $x \in \mathbb{N}$ there exists $y > x$ with
+        $\sigma(y) = i$, i.e., $y \in P_i$.  Thus the $i$-th disjunct
+        of $\varphi_3$ holds.
+\end{enumerate}
+Since $P_0, \ldots, P_m$ witness $\varphi_1 \land \varphi_2 \land \varphi_3$,
+we conclude that $\underline{\alpha} \models \Phi_{\mathcal{A}}$.
 \end{proof}
 
 % -----------------------------------------------------------------------
@@ -1219,19 +1365,18 @@ It remains to give NBAs for the two atomic predicates of S1S$_0$.
 This formula has two free SO variables, so the alphabet is $\{0,1\}^2$.
 An $\omega$-word over $\{0,1\}^2$ encodes $X$ (first bit) and $Y$ (second
 bit).  $X \subseteq Y$ holds iff every position where the first bit is 1
-also has the second bit equal to 1---i.e., the symbol $(1,0)$ never occurs.
+also has the second bit equal to 1---i.e., the symbol $(1,0)$ never occurs
+(\cref{fig:nba-subset}).
 
 \begin{figure}[ht]
   \centering
-  \begin{tikzpicture}[
-    st/.style={draw, circle, minimum size=1cm, font=\small},
-    arr/.style={->, thick}]
-    \node[st, fill=teal!20, draw=teal!60, thick] (q0) at (0,0) {$q_0$};
-    \draw[->, gray, thick] (-1.4, 0) -- (q0);
-    \draw[arr] (q0) edge[loop right] node[right]
+  \begin{tikzpicture}[arr/.style={-Stealth, thick}]
+    \node[vv accepting] (q0) at (0,0) {$q_0$};
+    \draw[-Stealth, vvgray, thick] (-1.4, 0) -- (q0);
+    \draw[arr] (q0) edge[loop above] node[above]
           {\scriptsize$00, 01, 11$} (q0);
-    \node[red, font=\small] at (2.5, 0.4) {$10$ forbidden};
-    \draw[->, red!60, dashed] (q0.east) -- (2.0, 0.4);
+    \draw[-Stealth, tomato!80!black, dashed, thick] (q0.east) -- (2.1, 0)
+          node[right, font=\small, tomato!80!black] {$10$ forbidden};
   \end{tikzpicture}
   \caption{NBA for $X \subseteq Y$ over $\{0,1\}^2$.  A single accepting
            state loops on all symbols except $(1,0)$ (which would mean
@@ -1241,18 +1386,16 @@ also has the second bit equal to 1---i.e., the symbol $(1,0)$ never occurs.
 \end{figure}
 
 \paragraph{Automaton for $\mathrm{Succ}(X, Y)$.}
-This asserts: $X = \{x\}$, $Y = \{x+1\}$ for some $x$.  Three states suffice:
+This asserts: $X = \{x\}$, $Y = \{x+1\}$ for some $x$.  Three states suffice
+(\cref{fig:nba-succ}):
 
 \begin{figure}[ht]
   \centering
-  \begin{tikzpicture}[
-    st/.style={draw, circle, minimum size=1cm, font=\small},
-    acc/.style={draw, circle, minimum size=1cm, font=\small, double},
-    arr/.style={->, thick}]
-    \node[st, fill=teal!20, draw=teal!60] (q0) at (0,0) {$q_0$};
-    \node[st] (q1) at (3,0) {$q_1$};
-    \node[acc, fill=green!15] (q2) at (6,0) {$q_2$};
-    \draw[->, gray, thick] (-1.3,0) -- (q0);
+  \begin{tikzpicture}[arr/.style={-Stealth, thick}]
+    \node[vv state] (q0) at (0,0) {$q_0$};
+    \node[vv state] (q1) at (3,0) {$q_1$};
+    \node[vv accepting, double] (q2) at (6,0) {$q_2$};
+    \draw[-Stealth, vvgray, thick] (-1.3,0) -- (q0);
     \draw[arr] (q0) edge[loop above] node[above]{\scriptsize$00$} (q0);
     \draw[arr] (q0) -- node[above]{\scriptsize$10$} (q1);
     \draw[arr] (q1) -- node[above]{\scriptsize$01$} (q2);
@@ -1332,28 +1475,30 @@ a complementation of the current NBA.  Büchi complementation introduces an
 exponential blow-up (from the Safra construction or similar).  With $k$
 alternations, we apply complementation $k$ times, giving a tower of height
 $k$.  Since $k$ can be arbitrarily large (there is no bound on how many
-alternations an S1S formula can have), the tower is arbitrarily high.
+alternations an S1S formula can have), the tower is arbitrarily high
+(\cref{fig:complexity-hierarchy}).
 
 \begin{figure}[ht]
   \centering
-  \begin{tikzpicture}[x=2.5cm, y=0.8cm]
-    \node[draw, rounded corners, fill=teal!10, font=\small,
-          minimum width=3.5cm, minimum height=0.7cm]
+  \begin{tikzpicture}[x=2.5cm, y=0.85cm]
+    \node[draw=vvteal!80!black, rounded corners, fill=vvteal!10, font=\small,
+          minimum width=4.0cm, minimum height=0.7cm]
           at (0,4) {$\exists\ldots\forall\ldots\exists\ldots$ (S1S)};
-    \node[draw, rounded corners, fill=orange!10, font=\small,
-          minimum width=3.5cm, minimum height=0.7cm]
+    \node[draw=vvorange!80!black, rounded corners, fill=vvorange!10, font=\small,
+          minimum width=4.0cm, minimum height=0.7cm]
           at (0,3) {non-elementary complexity};
-    \node[draw, rounded corners, fill=blue!10, font=\small,
-          minimum width=3.5cm, minimum height=0.7cm]
+    \node[draw=brightsky!80!black, rounded corners, fill=brightsky!10, font=\small,
+          minimum width=4.0cm, minimum height=0.7cm]
           at (0,2) {EXPSPACE ($\exists\forall$ CTL$^*$)};
-    \node[draw, rounded corners, fill=green!10, font=\small,
-          minimum width=3.5cm, minimum height=0.7cm]
+    \node[draw=vvaccept!80!black, rounded corners, fill=vvaccept!10, font=\small,
+          minimum width=4.0cm, minimum height=0.7cm]
           at (0,1) {PSPACE (LTL, FO fragment)};
-    \node[draw, rounded corners, fill=violet!10, font=\small,
-          minimum width=3.5cm, minimum height=0.7cm]
+    \node[draw=vvlogic!80!black, rounded corners, fill=vvlogic!10, font=\small,
+          minimum width=4.0cm, minimum height=0.7cm]
           at (0,0) {P (CTL model checking)};
-    \draw[->, thick, gray] (0.5, 0.35) -- (0.5, 3.65);
-    \node[right, font=\tiny, gray, align=left] at (0.5, 2) {expressive\\power};
+    \draw[-Stealth, thick, vvgray] (1.15, 0.15) -- (1.15, 3.85);
+    \node[right=4pt, font=\scriptsize, graphite!80, align=left] at (1.15, 2)
+          {expressive\\power};
   \end{tikzpicture}
   \caption{Complexity vs.\ expressive power in the logic hierarchy.
            Full S1S is non-elementary.  Dropping second-order quantifiers
@@ -1524,13 +1669,10 @@ $b$'s appear.  The following NBA captures this:
 
 \begin{figure}[ht]
   \centering
-  \begin{tikzpicture}[
-    st/.style={draw, circle, minimum size=1cm, font=\small},
-    acc/.style={draw, circle, minimum size=1cm, font=\small, double},
-    arr/.style={->, thick}]
-    \node[st, fill=teal!20, draw=teal!60, thick] (q0) at (0,0) {$q_0$};
-    \node[acc, fill=green!15] (q1) at (3.5,0) {$q_1$};
-    \draw[->, gray, thick] (-1.3,0) -- (q0);
+  \begin{tikzpicture}[arr/.style={-Stealth, thick}]
+    \node[vv state] (q0) at (0,0) {$q_0$};
+    \node[vv accepting, double] (q1) at (3.5,0) {$q_1$};
+    \draw[-Stealth, vvgray, thick] (-1.3,0) -- (q0);
     \draw[arr] (q0) edge[loop above] node[above]{$a, b$} (q0);
     \draw[arr] (q0) -- node[above]{$a$} (q1);
     \draw[arr] (q1) edge[loop above] node[above]{$b$} (q1);
@@ -1552,21 +1694,18 @@ it is an NBA, the word is accepted iff at least one run is successful.
 
 \medskip\noindent
 \textbf{The complement} $\overline{L_{\mathrm{fin}}}$ = ``infinitely many
-$a$'s'' is accepted by the following DBA:
+$a$'s'' is accepted by the following DBA (\cref{fig:dba-infmany}):
 
 \begin{figure}[ht]
   \centering
-  \begin{tikzpicture}[
-    st/.style={draw, circle, minimum size=1cm, font=\small},
-    acc/.style={draw, circle, minimum size=1cm, font=\small, double, fill=green!15},
-    arr/.style={->, thick}]
-    \node[acc] (q0) at (0,0) {$q_0$};
-    \node[st]  (q1) at (3.5,0) {$q_1$};
-    \draw[->, gray, thick] (-1.3,0) -- (q0);
+  \begin{tikzpicture}[arr/.style={-Stealth, thick}]
+    \node[vv accepting, double] (q0) at (0,0) {$q_0$};
+    \node[vv state] (q1) at (3.6,0) {$q_1$};
+    \draw[-Stealth, vvgray, thick] (-1.3,0) -- (q0);
     \draw[arr] (q0) edge[loop above] node[above]{$a$} (q0);
-    \draw[arr] (q0) -- node[above]{$b$} (q1);
+    \draw[arr] (q0) edge[bend left=22] node[above]{$b$} (q1);
     \draw[arr] (q1) edge[loop above] node[above]{$b$} (q1);
-    \draw[arr] (q1) -- node[below]{$a$} (q0);
+    \draw[arr] (q1) edge[bend left=22] node[below]{$a$} (q0);
   \end{tikzpicture}
   \caption{DBA for $\overline{L_{\mathrm{fin}}}$ (infinitely many $a$'s).
            The accepting state $q_0$ is revisited every time an $a$ is read.
@@ -1643,30 +1782,36 @@ $(ab)^\omega \notin L(\text{NBA})$, as expected.
 \label{sec:towards-muller}
 
 The failure of DBAs to accept $L_{\mathrm{fin}}$ shows that determinism
-with the Büchi acceptance condition is too weak.  For model checking, we
-\emph{need} determinism (to complement specifications efficiently), but we
-also need full $\omega$-regular expressiveness.  This is the precise point
-at which the chapter hands off to deterministic $\omega$-automata proper:
-the proof above is a warning sign, and the repair is to keep determinism
-while replacing the acceptance condition.
+with the Büchi acceptance condition is too weak.  For model checking and
+reactive synthesis, however, determinism is indispensable: deterministic
+automata make complementation trivial and allow a controller to react to
+inputs in real time without guessing future events.  This is the precise
+point at which the chapter hands off to deterministic $\omega$-automata
+proper: the pumping argument above is a warning sign, and the repair is to
+keep determinism while replacing the B\"uchi acceptance condition.
 
-The solution is to change the acceptance condition.  Two classical approaches:
+Two classical acceptance conditions restore full $\omega$-regular
+expressiveness under determinism:
 
 \begin{description}
   \item[Muller automata:] Accept iff the set of states visited infinitely
-        often is exactly one of a specified collection $\mathcal{F}
+        often is \emph{equal} to one of a specified collection $\mathcal{F}
         \subseteq 2^Q$.  This condition is more refined than Büchi's
         ``at least one state in $F$ infinitely often''.
 
-  \item[Rabin automata:] Accept iff there exists a pair $(E_i, F_i)$ in a
-        specified list such that $F_i$ is visited infinitely often
-        \emph{and} $E_i$ is visited only finitely often.
+  \item[Rabin automata:] Accept iff there exists a pair $(L_i, U_i)$ in a
+        specified list such that $U_i$ is visited infinitely often
+        \emph{and} $L_i$ is visited only finitely often.
 \end{description}
 
-Both conditions, when combined with determinism, yield automata equivalent
-to NBAs in expressive power---which is exactly what we need.  We will
-study these automata and their connection to WS1S in
-Chapter~\ref{ch:deterministic-automata-star-free}.
+Both conditions---together with the closely related \emph{parity}
+condition---yield deterministic automata with the exact expressive power
+of NBAs.  In \cref{ch:deterministic-automata-star-free}, we will first
+diagnose the DBA limitation algebraically (via vectorial closures), then
+prove this restoration of $\omega$-regularity through McNaughton's
+theorem (for Muller automata) and Safra's construction (for Rabin
+automata), and finally return to logic by identifying the first-order
+fragment $\text{FO}[<]$ with star-free languages.
 
 \begin{summarybox}
 \begin{itemize}[nosep]

@@ -21,7 +21,7 @@ Consider the transition system shown on the left of \cref{fig:unfolding}. It has
 
 If we start in the initial state $A$ and trace all possible behaviors, we obtain the infinite computation tree shown on the right of \cref{fig:unfolding}. Each branch in this tree represents a unique execution path, and the branching points represent the non-deterministic choices available to the system at that step.
 
-\begin{figure}[H]
+\begin{figure}[ht]
 \centering
 \begin{minipage}{0.4\textwidth}
 \centering
@@ -142,7 +142,7 @@ Let $t$ be a $K$-ary $A$-valued tree:
 
 To visualize these definitions, let us look at the finite binary tree ($K=2$) in \cref{fig:frontiers}.
 
-\begin{figure}[H]
+\begin{figure}[ht]
 \centering
 \begin{tikzpicture}[
     st/.style={draw, circle, minimum size=0.8cm, font=\footnotesize},
@@ -273,7 +273,7 @@ This example demonstrates that when concatenating sets of trees, different occur
 
 An intuitive visualization of this substitution is shown in \cref{fig:tree-concatenation}.
 
-\begin{figure}[H]
+\begin{figure}[ht]
 \centering
 \begin{tikzpicture}[
     st/.style={draw, circle, minimum size=0.8cm, font=\small},
@@ -491,8 +491,9 @@ The tree $t$ is accepted by $A$ if there exists at least one successful run of $
 Let us visualize a run on the tree $t = f(a, b)$, which has the domain $\text{dom}(t) = \{\epsilon, 0, 1\}$ and outer frontier $\text{fr}^+(t) = \{00, 01, 10, 11\}$. 
 
 A run $R$ of the automaton must assign states to all nodes in $\text{dom}^+(t)$, as shown in \cref{fig:run-tree-comparison}.
+\end{example}
 
-\begin{figure}[H]
+\begin{figure}[ht]
 \centering
 \begin{minipage}{0.45\textwidth}
 \centering
@@ -537,7 +538,6 @@ A run $R$ of the automaton must assign states to all nodes in $\text{dom}^+(t)$,
 \caption{Side-by-side comparison of an input tree $t$ of height 1 and its corresponding run tree $R$ of height 2 over the extended domain.}
 \label{fig:run-tree-comparison}
 \end{figure}
-\end{example}
 
 \subsection{The Expressive Limit of Deterministic Top-Down Automata}
 A top-down tree automaton is \textbf{deterministic} (DTTA) if:
@@ -638,7 +638,7 @@ $$R(\epsilon) \in F$$
 A bottom-up tree automaton is \textbf{deterministic} (DBTA) if $|Q_0| = 1$ and for every $q_L, q_R \in Q$ and $a \in \Sigma$, there is \emph{at most one} state $q \in Q$ such that $(q_L, q_R, a, q) \in \Delta$.
 
 \subsection{Bottom-Up Determinization (Subset Construction)}
-Unlike the top-down case, bottom-up tree automata can always be determinized. This is because a bottom-up transition can collect and merge information from the children as it propagates upwards.
+Unlike the top-down case, bottom-up tree automata can always be determinized. Why does the direction make such a difference? Because a bottom-up transition sees the states computed on \emph{both} child subtrees before committing to a parent state: instead of guessing at the root how the left and right branches will match, the deterministic automaton tracks at every node the \emph{entire set} of states that the non-deterministic machine could reach there, and merges those sets upward (see \cref{fig:bottom-up-determinization}).
 
 \begin{theorem}[Bottom-Up Determinization]\label{thm:bottom-up-determinization}
 Deterministic bottom-up tree automata (DBTA) are expressively equivalent to non-deterministic bottom-up tree automata (NBTA):
@@ -694,8 +694,79 @@ We construct the DBTA $A'$:
     $$\delta'( \{q_a\}, \{q_a\}, f ) = \emptyset$$
     which is not an accepting state because $\emptyset \cap \{q_{acc}\} = \emptyset$.
 \end{itemize}
-Since $\{q_{acc}\} \cap F \neq \emptyset$, the DBTA accepts $f(a,b)$ and $f(b,a)$ but rejects $f(a,a)$ and $f(b,b)$ as desired, successfully determinizing the system.
+Since $\{q_{acc}\} \cap F \neq \emptyset$, the DBTA accepts $f(a,b)$ and $f(b,a)$ but rejects $f(a,a)$ and $f(b,b)$ as desired, successfully determinizing the system. \Cref{fig:bottom-up-determinization} contrasts the upward propagation of state sets on $f(a,b)$ and $f(a,a)$.
 \end{example}
+
+\begin{figure}[ht]
+\centering
+\resizebox{0.96\linewidth}{!}{%
+\begin{tikzpicture}[
+    node distance=0.8cm,
+    frontier/.style={draw=graphite!55, dashed, rounded corners=3pt, fill=gray!5,
+                     minimum width=1.15cm, minimum height=0.62cm, font=\scriptsize},
+    subset/.style={draw=vvlogic!80!black, rounded corners=4pt, fill=vvlogic!10,
+                   minimum width=1.35cm, minimum height=0.68cm, font=\footnotesize},
+    accset/.style={draw=vvteal!85!black, line width=1.1pt, rounded corners=4pt, fill=vvteal!14,
+                   minimum width=1.55cm, minimum height=0.72cm, font=\footnotesize\bfseries},
+    rejset/.style={draw=vvgray!85!black, line width=1.1pt, rounded corners=4pt, fill=vvgray!14,
+                   minimum width=1.55cm, minimum height=0.72cm, font=\footnotesize\bfseries},
+    uparr/.style={-Stealth, thick, draw=graphite!75},
+    lbl/.style={font=\scriptsize\sffamily, text=graphite!85},
+]
+  % --- Left tree: f(a,b) accepted ---
+  \node[lbl, font=\small\sffamily\bfseries] at (0, 0.75) {Accepted: $t = f(a,b)$};
+
+  \node[accset] (L_root) at (0, 0) {$\{q_{acc}\}$};
+  \node[lbl, above=2pt of L_root, text=vvteal!85!black] {$\cap F \neq \emptyset$ (accept)};
+  \node[lbl, right=4pt of L_root] {node $f$};
+
+  \node[subset] (L_a) at (-1.55, -1.45) {$\{q_a\}$};
+  \node[lbl, left=3pt of L_a] {leaf $a$};
+  \node[subset] (L_b) at (1.55, -1.45) {$\{q_b\}$};
+  \node[lbl, right=3pt of L_b] {leaf $b$};
+
+  \node[frontier] (L_f1) at (-2.25, -2.85) {$\{q_F\}$};
+  \node[frontier] (L_f2) at (-0.85, -2.85) {$\{q_F\}$};
+  \node[frontier] (L_f3) at (0.85, -2.85) {$\{q_F\}$};
+  \node[frontier] (L_f4) at (2.25, -2.85) {$\{q_F\}$};
+
+  \draw[uparr] (L_f1.north) -- (L_a.south west);
+  \draw[uparr] (L_f2.north) -- (L_a.south east);
+  \draw[uparr] (L_f3.north) -- (L_b.south west);
+  \draw[uparr] (L_f4.north) -- (L_b.south east);
+  \draw[uparr, draw=vvteal!80!black] (L_a.north) -- node[left=3pt, lbl] {$\delta'(\{q_a\},\{q_b\},f)$} (L_root.south west);
+  \draw[uparr, draw=vvteal!80!black] (L_b.north) -- (L_root.south east);
+
+  % --- Right tree: f(a,a) rejected ---
+  \node[lbl, font=\small\sffamily\bfseries] at (6.8, 0.75) {Rejected: $t_{aa} = f(a,a)$};
+
+  \node[rejset] (R_root) at (6.8, 0) {$\emptyset$};
+  \node[lbl, above=2pt of R_root, text=vvgray!85!black] {$\cap F = \emptyset$ (reject)};
+  \node[lbl, right=4pt of R_root] {node $f$};
+
+  \node[subset] (R_a1) at (5.25, -1.45) {$\{q_a\}$};
+  \node[lbl, left=3pt of R_a1] {leaf $a$};
+  \node[subset] (R_a2) at (8.35, -1.45) {$\{q_a\}$};
+  \node[lbl, right=3pt of R_a2] {leaf $a$};
+
+  \node[frontier] (R_f1) at (4.55, -2.85) {$\{q_F\}$};
+  \node[frontier] (R_f2) at (5.95, -2.85) {$\{q_F\}$};
+  \node[frontier] (R_f3) at (7.65, -2.85) {$\{q_F\}$};
+  \node[frontier] (R_f4) at (9.05, -2.85) {$\{q_F\}$};
+
+  \draw[uparr] (R_f1.north) -- (R_a1.south west);
+  \draw[uparr] (R_f2.north) -- (R_a1.south east);
+  \draw[uparr] (R_f3.north) -- (R_a2.south west);
+  \draw[uparr] (R_f4.north) -- (R_a2.south east);
+  \draw[uparr, draw=vvgray!80!black] (R_a1.north) -- node[left=3pt, lbl] {$\delta'(\{q_a\},\{q_a\},f)$} (R_root.south west);
+  \draw[uparr, draw=vvgray!80!black] (R_a2.north) -- (R_root.south east);
+
+  \node[lbl, text=graphite!70] at (3.4, -3.55) {Outer frontier $\text{fr}^+(t)$ initialized to $\{q_F\}$; state sets propagate upward to the root.};
+\end{tikzpicture}%
+}
+\caption{Bottom-up determinization (subset construction) on $T_{xor} = \{f(a,b), f(b,a)\}$. Starting from $\{q_F\}$ at the outer frontier, each parent combines the state sets of its two children deterministically: $f(a,b)$ merges $\{q_a\}$ and $\{q_b\}$ into $\{q_{acc}\}$ (accepted), whereas $f(a,a)$ merges $\{q_a\}$ and $\{q_a\}$ into $\emptyset$ (rejected).}
+\label{fig:bottom-up-determinization}
+\end{figure}
 
 \subsection{Decision Problems and Closure Properties}
 We conclude this section by stating the algorithmic and algebraic properties of finite tree languages.
@@ -763,10 +834,63 @@ In \cref{sec:tree-automata-finite}, we analyzed tree automata on finite trees an
 
 Consequently, on infinite trees, we are forced to process the tree in a \textbf{top-down} direction, starting at the root and moving down the branches. But as we proved in \cref{thm:top-down-deterministic-limit}, top-down determinism is strictly weaker than non-determinism, meaning we cannot determinize top-down automata using standard subset techniques. To build a robust theory of infinite tree languages, we must enrich the acceptance conditions of top-down automata to reason about behavior in the limit (along the infinite paths of the tree). This leads us to Büchi and Rabin tree automata.
 
+The proof map below charts the entire infinite-tree arc of this section, from the Büchi acceptance condition to Rabin's decidability theorem and the branching-time temporal logics of Part~II.
+
+\Needspace{18\baselineskip}
+\begin{proofmap}{From B\"uchi tree automata to S2S and branching-time logic}
+\resizebox{0.96\linewidth}{!}{%
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  pbox/.style={draw=graphite!55, rounded corners=4pt, fill=gray!5,
+               align=center, font=\footnotesize\sffamily,
+               inner xsep=7pt, inner ysep=4.5pt, minimum width=5.2cm},
+  bar/.style={pbox, draw=vvorange!85!black, fill=vvorange!8},
+  rab/.style={pbox, draw=vvlogic!85!black, fill=vvlogic!8},
+  goal/.style={pbox, draw=vvteal!85!black, fill=vvteal!10, line width=1pt,
+               minimum width=6.6cm},
+  arr/.style={-Stealth, thick, draw=graphite!75},
+  elbl/.style={font=\scriptsize\sffamily, text=graphite!80, fill=white,
+               inner sep=1.2pt},
+]
+  \node[pbox, minimum width=6.0cm] (bta) at (5.2, 0)
+    {\textbf{B\"uchi Tree Automata} (BTA, \cref{def:bta})\\[-1pt]
+     {\scriptsize $\forall \pi \in \{0,1\}^\omega,\; In(R|_\pi) \cap F \neq \emptyset$ (universal path check)}};
+
+  \node[bar, minimum width=6.2cm] (barrier) at (5.2, -1.55)
+    {\textbf{Complementation Barrier} (\cref{thm:buchi-non-closure})\\[-1pt]
+     {\scriptsize $T_{\exists,\infty,a} \in \text{BTA}$, but $\overline{T_{\exists,\infty,a}} = T_{co\text{-}\exists} \notin \text{BTA}$ (grafting fools any BTA)}};
+
+  \node[rab, minimum width=6.2cm] (rta) at (5.2, -3.15)
+    {\textbf{Rabin Tree Automata} (RTA, \cref{def:rta})\\[-1pt]
+     {\scriptsize pairs $(L_i, U_i)$: visit $L_i$ finitely often and $U_i$ infinitely often}};
+
+  \node[rab, minimum width=5.0cm] (s2s) at (2.4, -4.95)
+    {\textbf{Rabin Complementation \& S2S} (\cref{thm:rabin-complementation,thm:rabin-decidability})\\[-1pt]
+     {\scriptsize games + Borel determinacy $\implies$ $\text{S2S} \equiv \text{RTA}$ decidable}};
+
+  \node[pbox, minimum width=4.6cm] (ws2s) at (8.2, -4.95)
+    {\textbf{Weak S2S} (\cref{thm:ws2s-characterization})\\[-1pt]
+     {\scriptsize $\text{WS2S} \equiv \text{BTA} \cap \text{co-BTA} \subsetneq \text{S2S}$}};
+
+  \node[goal] (ctl) at (5.2, -6.75)
+    {\textbf{Branching-Time Logics: CTL / CTL$^*$} (\cref{sec:toward-temporal-logics})\\[-1pt]
+     {\scriptsize tractable fragments of S2S; polynomial-time model checking on regular unfoldings}};
+
+  \draw[arr, draw=vvorange!85!black] (bta.south) -- node[elbl] {fails on $\overline{T_{\exists,\infty,a}}$} (barrier.north);
+  \draw[arr, draw=vvlogic!85!black] (barrier.south) -- node[elbl] {add $L_i$ (finitely often)} (rta.north);
+  \draw[arr, draw=vvlogic!85!black] (rta.south west) -- node[elbl, left=3pt] {closure under $\neg$} (s2s.north);
+  \draw[arr] (rta.south east) -- node[elbl, right=3pt] {finite sets only} (ws2s.north);
+  \draw[arr, draw=vvteal!85!black] (s2s.south) -- node[elbl, left=3pt] {restrict syntax} (ctl.north west);
+  \draw[arr, draw=vvteal!85!black] (ws2s.south) -- (ctl.north east);
+\end{tikzpicture}%
+}
+\end{proofmap}
+
 \subsection{Büchi Tree Automata}
 A Büchi tree automaton checks whether every infinite path in the run tree satisfies a Büchi acceptance condition.
 
 \begin{definition}[Büchi Tree Automaton]
+\label{def:bta}
 A \emph{non-deterministic Büchi tree automaton} (BTA) over infinite binary trees is a tuple:
 $$A = (Q, \Sigma, q_0, \Delta, F)$$
 where:
@@ -853,7 +977,12 @@ Let us trace how this automaton evaluates a run on a tree $t$:
 \subsection{The Complementation Barrier for Büchi Tree Automata}
 In the case of infinite words, non-deterministic Büchi automata (NBAs) are closed under complementation. However, this closure property fails dramatically for tree automata.
 
+\begin{catalyst}{Why B\"uchi tree automata hit a wall}
+In \cref{ex:buchi-infinitely-many-existential}, a BTA recognized $T_{\exists, \infty, a}$ by guessing one ``good'' path and routing all other branches into a trivially accepting sink $q_T$. What happens when we negate the property and ask that \emph{every} path contain only finitely many $a$'s? No single path can be singled out, and any finite-state BTA that accepts the all-$b$ tree $t_b$ can be tricked by grafting a repeating accepting segment along one path.
+\end{catalyst}
+
 \begin{theorem}[Büchi Non-closure under Complementation]
+\label{thm:buchi-non-closure}
 The class of languages recognized by Büchi tree automata is not closed under complementation.
 \end{theorem}
 
@@ -878,7 +1007,7 @@ Since $Q$ is finite, by the pigeonhole principle, if we make these segments suff
     \item The path segment from $u$ to $uv$ visits at least one state in $F$.
 \end{enumerate}
 
-Now, since $R(u) = R(uv) = q$, the state at the boundary repeats. Because the transitions of the top-down automaton only depend on the current state and the current node label, we can "graft" this repeating transition sequence.
+Now, since $R(u) = R(uv) = q$, the state at the boundary repeats. Because the transitions of the top-down automaton only depend on the current state and the current node label, we can "graft" this repeating transition sequence, as illustrated in \cref{fig:buchi-complementation-barrier}.
 Specifically, let us construct a new input tree $t'$:
 \begin{itemize}
     \item Along the path $\pi$, we repeat the segment $v$ infinitely many times.
@@ -898,15 +1027,112 @@ This is a contradiction, since $L(A) = T_{co\text{-}\exists}$.
 Therefore, no BTA can recognize $T_{co\text{-}\exists}$, proving that Büchi tree automata are not closed under complementation.
 \end{proof}
 
+\begin{figure}[ht]
+\centering
+\resizebox{0.96\linewidth}{!}{%
+\begin{tikzpicture}[
+    st/.style={draw=graphite, circle, thick, minimum size=0.68cm, font=\scriptsize},
+    acc/.style={st, fill=vvteal!16, draw=vvteal!85!black, line width=1.1pt},
+    rep/.style={st, fill=vvlogic!14, draw=vvlogic!85!black, line width=1.1pt},
+    bad/.style={st, fill=vvorange!18, draw=vvorange!85!black, line width=1.1pt},
+    sub/.style={draw=graphite!55, fill=gray!8, isosceles triangle,
+                shape border rotate=90, minimum width=0.9cm, minimum height=0.85cm,
+                inner sep=1pt, font=\scriptsize},
+    arr/.style={-Stealth, thick, draw=graphite!75},
+    parr/.style={-Stealth, very thick, draw=vvteal!80!black},
+    lbl/.style={font=\scriptsize\sffamily, text=graphite!85},
+]
+  % --- Left panel: Successful run R on all-b tree t_b ---
+  \node[lbl, font=\small\sffamily\bfseries] at (0, 0.7) {1.\ Accepting run $R$ on all-$b$ tree $t_b$};
+
+  \node[st] (L_eps) at (0, 0) {$q_0$};
+  \node[lbl, left=3pt of L_eps] {$\epsilon\,(b)$};
+
+  \node[rep] (L_u) at (-0.65, -1.25) {$q$};
+  \node[lbl, left=3pt of L_u] {$u\,(b)$};
+  \node[sub] (L_s1) at (1.05, -1.35) {$t_b$};
+
+  \node[acc] (L_qf) at (-1.2, -2.5) {$q_F$};
+  \node[lbl, left=3pt of L_qf, text=vvteal!85!black] {$\in F$};
+  \node[sub] (L_s2) at (0.45, -2.6) {$t_b$};
+
+  \node[rep] (L_uv) at (-1.75, -3.75) {$q$};
+  \node[lbl, above right=1pt and 3pt of L_uv] {$uv\,(b)$};
+  \node[sub] (L_s3) at (-0.15, -3.85) {$t_b$};
+
+  \node[lbl, text=graphite!70] at (-1.95, -4.65) {$\vdots$};
+
+  \draw[parr] (L_eps) -- (L_u);
+  \draw[arr] (L_eps) -- (L_s1.apex);
+  \draw[parr] (L_u) -- node[left=2pt, lbl] {$v$} (L_qf);
+  \draw[arr] (L_u) -- (L_s2.apex);
+  \draw[parr] (L_qf) -- (L_uv);
+  \draw[arr] (L_qf) -- (L_s3.apex);
+  \draw[parr, dotted] (L_uv) -- (-1.95, -4.4);
+
+  % Brace / annotation for repeating segment
+  \draw[decorate, decoration={brace, amplitude=5pt}, thick, draw=vvlogic!80!black]
+    (-2.65, -3.75) -- (-2.65, -1.25)
+    node[midway, left=6pt, align=right, font=\scriptsize\sffamily, text=vvlogic!85!black]
+      {segment $v$:\\$R(u)=R(uv)=q$\\visits $q_F \in F$};
+
+  % --- Right panel: Grafted run R' on t' ---
+  \node[lbl, font=\small\sffamily\bfseries] at (6.6, 0.7) {2.\ Grafted run $R'$ on $t'$ (accepts, yet $t' \notin T_{co\text{-}\exists}$)};
+
+  \node[st] (R_eps) at (6.6, 0) {$q_0$};
+  \node[lbl, left=3pt of R_eps] {$\epsilon\,(b)$};
+
+  \node[rep] (R_u) at (5.95, -1.15) {$q$};
+  \node[lbl, left=3pt of R_u] {$u\,(b)$};
+  \node[sub] (R_s1) at (7.65, -1.25) {$t_b$};
+
+  \node[acc] (R_qf1) at (5.45, -2.2) {$q_F$};
+  \node[sub] (R_s2) at (7.05, -2.3) {$t_b$};
+
+  \node[bad] (R_uv1) at (4.95, -3.25) {$q$};
+  \node[lbl, left=3pt of R_uv1, text=vvorange!85!black] {$uv\,(\mathbf{a})$};
+  \node[sub] (R_s3) at (6.55, -3.35) {$t_b$};
+
+  \node[acc] (R_qf2) at (4.45, -4.3) {$q_F$};
+  \node[sub] (R_s4) at (6.05, -4.4) {$t_b$};
+
+  \node[bad] (R_uv2) at (3.95, -5.35) {$q$};
+  \node[lbl, left=3pt of R_uv2, text=vvorange!85!black] {$uv^2\,(\mathbf{a})$};
+  \node[sub] (R_s5) at (5.55, -5.45) {$t_b$};
+
+  \node[lbl, text=vvorange!85!black] at (3.75, -6.15) {$\vdots$ \quad ($\infty$ many $a$'s along $\pi$)};
+
+  \draw[parr] (R_eps) -- (R_u);
+  \draw[arr] (R_eps) -- (R_s1.apex);
+  \draw[parr] (R_u) -- (R_qf1);
+  \draw[arr] (R_u) -- (R_s2.apex);
+  \draw[parr] (R_qf1) -- (R_uv1);
+  \draw[arr] (R_qf1) -- (R_s3.apex);
+  \draw[parr] (R_uv1) -- (R_qf2);
+  \draw[arr] (R_uv1) -- (R_s4.apex);
+  \draw[parr] (R_qf2) -- (R_uv2);
+  \draw[arr] (R_qf2) -- (R_s5.apex);
+  \draw[parr, dotted, draw=vvorange!85!black] (R_uv2) -- (3.75, -5.95);
+\end{tikzpicture}%
+}
+\caption{The B\"uchi tree complementation barrier (\cref{thm:buchi-non-closure}). Left: any BTA recognizing $T_{co\text{-}\exists}$ must accept the all-$b$ tree $t_b$, so some path $\pi$ repeats a state $q$ at $u$ and $uv$ with an accepting state $q_F \in F$ in between. Right: grafting the segment $v$ infinitely many times and labeling each $uv^m$ ($m \ge 1$) with $a$ yields a valid run $R'$ where every off-path $t_b$-subtree still satisfies B\"uchi and $\pi$ visits $q_F$ infinitely often---fooling the automaton into accepting a tree outside $T_{co\text{-}\exists}$.}
+\label{fig:buchi-complementation-barrier}
+\end{figure}
+
 \aside{Why does complementation fail for Büchi tree automata?
 In words, an NBA can be complemented by converting it to a deterministic Rabin automaton (using Safra's construction) and then complement the Rabin condition. In trees, we cannot determinize top-down, and the lack of coordination between paths prevents us from using the word complementation techniques directly. The universal path quantification of BTA makes it impossible to check that a path property is violated existential-style on all paths simultaneously.}
+
+\begin{takeaway}
+B\"uchi tree automata can express $T_{\exists, \infty, a}$ by guessing one path, but they cannot express its complement $T_{co\text{-}\exists}$ because a finite-state top-down run has no way to forbid infinitely many $a$'s along every path without a ``finitely often'' acceptance component.
+\end{takeaway}
 
 \subsection{Rabin Tree Automata}
 To restore closure under complementation and build a complete logic-automata connection on infinite trees, Michael Rabin introduced \textbf{Rabin Tree Automata} in his landmark 1969 paper. Rabin tree automata generalize the acceptance condition by using pairs of state sets.
 
-Think of the Rabin condition as a combination of Muller and Büchi. A Büchi condition ($F$) says "visit this infinitely often". A Muller condition ($\mathcal{F}$) says "visit exactly these states infinitely often". A Rabin pair $(L, U)$ splits the requirement: $L$ acts as a negative condition ("you must visit $L$ only finitely many times"), while $U$ acts as a positive Büchi condition ("you must visit $U$ infinitely many times").
+Think of the Rabin condition as a combination of Muller and Büchi. A Büchi condition ($F$) says "visit this infinitely often". A Muller condition ($\mathcal{F}$) says "visit exactly these states infinitely often". A Rabin pair $(L, U)$ splits the requirement: $L$ acts as a negative condition ("you must visit $L$ only finitely many times"), while $U$ acts as a positive Büchi condition ("you must visit $U$ infinitely many times"). (In some texts, a Rabin pair is written $(E_i, F_i)$ with the same meaning: $E_i$ finitely often, $F_i$ infinitely often.)
 
 \begin{definition}[Rabin Tree Automaton]
+\label{def:rta}
 A \emph{non-deterministic Rabin tree automaton} (RTA) over infinite binary trees is a tuple:
 $$A = (Q, \Sigma, q_0, \Delta, \Omega)$$
 where $Q, \Sigma, q_0, \Delta$ are defined as in BTA, and:
@@ -923,6 +1149,7 @@ In words, for every path $\pi$, there must exist some pair $(L_i, U_i)$ such tha
 Let us see how Rabin pairs allow us to bypass the Büchi complementation barrier by recognizing the language $T_{co\text{-}\exists}$ of infinite binary trees where every path contains only finitely many $a$'s.
 
 \begin{example}[RTA for "Every Path Finitely Many $a$'s"]
+\label{ex:rta-finitely-many-a}
 Let $\Sigma = \{a, b\}$. We want to design a deterministic Rabin tree automaton (DRTA) for the language $T_{co\text{-}\exists}$ where every path contains only finitely many $a$'s.
 We construct the DRTA as follows:
 \begin{itemize}
@@ -940,8 +1167,89 @@ Let us trace the Rabin condition on any path $\pi$ of the unique run tree:
     \item If the path contains only finitely many $a$'s, then the state $q_a$ is visited only finitely many times, meaning $In(R|_\pi) \cap L_1 = \emptyset$. Since the path is infinite, it must contain infinitely many $b$'s, which means the state $q_0$ is visited infinitely often: $In(R|_\pi) \cap U_1 \neq \emptyset$. The Rabin condition is satisfied.
     \item If the path contains infinitely many $a$'s, then $q_a$ is visited infinitely often, meaning $In(R|_\pi) \cap L_1 \neq \emptyset$, violating the Rabin condition.
 \end{itemize}
-Since the condition is checked universally for all paths, the automaton accepts the tree if and only if every path contains only finitely many $a$'s. This deterministic RTA recognizes $T_{co\text{-}\exists}$ using a single Rabin pair.
+Since the condition is checked universally for all paths, the automaton accepts the tree if and only if every path contains only finitely many $a$'s. This deterministic RTA recognizes $T_{co\text{-}\exists}$ using a single Rabin pair, as illustrated in \cref{fig:rabin-tree-acceptance}.
 \end{example}
+
+\begin{figure}[ht]
+\centering
+\resizebox{0.96\linewidth}{!}{%
+\begin{tikzpicture}[
+    st/.style={draw=graphite, circle, thick, minimum size=0.72cm, font=\scriptsize},
+    ucol/.style={st, fill=vvteal!16, draw=vvteal!85!black, line width=1.1pt},
+    lcol/.style={st, fill=vvorange!18, draw=vvorange!85!black, line width=1.1pt},
+    arr/.style={-Stealth, thick, draw=graphite!75},
+    good/.style={-Stealth, very thick, draw=vvteal!80!black},
+    bad/.style={-Stealth, very thick, draw=vvorange!85!black},
+    lbl/.style={font=\scriptsize\sffamily, text=graphite!85},
+]
+  % Root and upper levels of infinite run R
+  \node[ucol] (r) at (0, 0) {$q_0$};
+  \node[lbl, above=2pt of r] {$\epsilon\,(b)$};
+
+  \node[lcol] (n0) at (-2.4, -1.25) {$q_a$};
+  \node[lbl, left=3pt of n0] {$0\,(a)$};
+  \node[ucol] (n1) at (2.4, -1.25) {$q_0$};
+  \node[lbl, right=3pt of n1] {$1\,(b)$};
+
+  % Left subtree: accepting path pi_1 (only finitely many q_a, then all q_0)
+  \node[ucol] (n00) at (-3.6, -2.55) {$q_0$};
+  \node[lbl, left=3pt of n00] {$00\,(b)$};
+  \node[ucol] (n01) at (-1.2, -2.55) {$q_0$};
+  \node[lbl, left=3pt of n01] {$01\,(b)$};
+
+  \node[ucol] (n000) at (-4.2, -3.85) {$q_0$};
+  \node[lbl, left=3pt of n000] {$000\,(b)$};
+  \node[ucol] (n001) at (-2.8, -3.85) {$q_0$};
+
+  % Right subtree: rejecting path pi_2 (visits q_a infinitely often)
+  \node[lcol] (n10) at (1.2, -2.55) {$q_a$};
+  \node[lbl, right=3pt of n10] {$10\,(a)$};
+  \node[ucol] (n11) at (3.6, -2.55) {$q_0$};
+  \node[lbl, right=3pt of n11] {$11\,(b)$};
+
+  \node[ucol] (n100) at (0.6, -3.85) {$q_0$};
+  \node[lcol] (n101) at (2.0, -3.85) {$q_a$};
+  \node[lbl, right=3pt of n101] {$101\,(a)$};
+
+  % Edges
+  \draw[good] (r) -- (n0);
+  \draw[bad] (r) -- (n1);
+  \draw[good] (n0) -- (n00);
+  \draw[arr] (n0) -- (n01);
+  \draw[good] (n00) -- (n000);
+  \draw[arr] (n00) -- (n001);
+
+  \draw[bad] (n1) -- (n10);
+  \draw[arr] (n1) -- (n11);
+  \draw[arr] (n10) -- (n100);
+  \draw[bad] (n10) -- (n101);
+
+  % Infinite continuations
+  \draw[good, dotted] (n000) -- (-4.5, -4.65);
+  \node[lbl, text=vvteal!85!black, align=center] at (-4.3, -5.2)
+    {$\pi_1$: $q_0^\omega$ from here\\$In(R|_{\pi_1}) \cap L_1 = \emptyset$, $U_1 \neq \emptyset$ (\checkmark)};
+
+  \draw[arr, dotted] (n001) -- (-2.8, -4.5);
+  \draw[arr, dotted] (n01) -- (-1.2, -3.2);
+  \draw[arr, dotted] (n11) -- (3.6, -3.2);
+  \draw[arr, dotted] (n100) -- (0.6, -4.5);
+
+  \draw[bad, dotted] (n101) -- (2.3, -4.65);
+  \node[lbl, text=vvorange!85!black, align=center] at (2.3, -5.2)
+    {$\pi_2$: visits $q_a \in L_1$ $\infty$ often\\$In(R|_{\pi_2}) \cap L_1 \neq \emptyset$ ($\times$)};
+
+  % Legend box
+  \node[draw=graphite!40, rounded corners=3pt, fill=gray!4, font=\scriptsize\sffamily,
+        align=left, inner sep=5pt] at (0, -6.2)
+    {Rabin pair $(L_1, U_1)$ (also written $(E_1, F_1)$): \quad
+     \textcolor{vvorange!85!black}{\textbf{orange}} $L_1 = \{q_a\}$ (must be finite) \quad $\cdot$ \quad
+     \textcolor{vvteal!85!black}{\textbf{teal}} $U_1 = \{q_0\}$ (must be infinite).\\
+     A run is accepting iff \emph{every} infinite path $\pi$ satisfies some pair $(L_i, U_i)$.};
+\end{tikzpicture}%
+}
+\caption{Rabin tree acceptance (\cref{def:rta,ex:rta-finitely-many-a}) with a single pair $(L_1, U_1) = (\{q_a\}, \{q_0\})$. Path $\pi_1$ visits $L_1$ only finitely many times and $U_1$ infinitely often, so $\pi_1$ satisfies $(L_1, U_1)$. By contrast, if any path such as $\pi_2$ visits $q_a \in L_1$ infinitely often, that path violates $(L_1, U_1)$ and the whole run is rejected.}
+\label{fig:rabin-tree-acceptance}
+\end{figure}
 
 \subsection{Rabin's Decidability Theorem and S2S}
 We have spent the whole chapter building an operational model on infinite trees. The pay-off is logical: just as Büchi's theorem connected S1S to NBA on words, Rabin's theorem connects the Monadic Second-Order Logic of Two Successors --- S2S --- to Rabin tree automata. S2S is the natural language for branching-time specifications: its first-order variables range over nodes of the computation tree, its second-order variables over arbitrary sets of nodes, and its two successor relations let us step down the left or right branch. Any property expressible in S2S --- including subtle ones that relate different branches, like ``whenever a request appears on some branch, every branch through that node eventually sees a grant'' --- is captured by a finite automaton.
@@ -966,6 +1274,7 @@ S2S is extremely powerful. We can express ordering relations ($x < y$, meaning $
 In 1969, Michael Rabin proved one of the most celebrated results in mathematical logic and computer science:
 
 \begin{theorem}[Rabin's Decidability Theorem]
+\label{thm:rabin-decidability}
 The Monadic Second-Order Theory of Two Successors (S2S) is decidable.
 \end{theorem}
 
@@ -987,7 +1296,12 @@ The emptiness step for infinite tree automata has its own tree analogue of the f
 
 To make this pipeline work, the key mathematical hurdle is proving that Rabin tree automata are closed under complementation. Unlike word automata, where this is relatively simple, tree complementation is incredibly complex and represents the core of Rabin's paper:
 
+\begin{catalyst}{Closing the complementation gap}
+Union and projection of Rabin tree automata follow standard product and hiding constructions, just as for finite trees. Without closure under complementation, however, the logical negation $\neg \phi$ cannot be compiled into an automaton, blocking the inductive translation from S2S formulas to RTA.
+\end{catalyst}
+
 \begin{theorem}[Rabin Complementation Theorem]
+\label{thm:rabin-complementation}
 The class of languages recognized by Rabin tree automata is closed under complementation.
 \end{theorem}
 
@@ -1016,6 +1330,7 @@ In the linear-time case, WS1S and S1S are expressively equivalent: both correspo
 We can characterize this expressiveness gap using Büchi tree automata:
 
 \begin{theorem}[Weak S2S Characterization]
+\label{thm:ws2s-characterization}
 A tree language $T \subseteq T_\omega(A)$ is definable in WS2S if and only if both $T$ and its complement $T^C$ are recognizable by Büchi tree automata.
 \end{theorem}
 
@@ -1025,6 +1340,10 @@ Since $T_{\exists, \infty, a}$ is recognizable by a BTA but its complement $T_{c
     \item The language $T_{\exists, \infty, a}$ is \emph{not} definable in WS2S.
 \end{itemize}
 This illustrates that restricting second-order quantification to finite sets limits our ability to reason about properties that must hold infinitely often along branching paths.
+
+\begin{takeaway}
+On $\omega$-words, weak and full MSO coincide ($\text{WS1S} \equiv \text{S1S}$). On $\omega$-trees, the B\"uchi complementation barrier (\cref{thm:buchi-non-closure}) splits them apart: $\text{WS2S} \equiv \text{BTA} \cap \text{co-BTA} \subsetneq \text{RTA} \equiv \text{S2S}$.
+\end{takeaway}
 
 \subsection{From Tree Automata to Temporal Logics}
 \label{sec:toward-temporal-logics}
