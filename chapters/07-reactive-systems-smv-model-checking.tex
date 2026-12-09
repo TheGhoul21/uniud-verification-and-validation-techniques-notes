@@ -393,6 +393,10 @@ Let us build its Kripke structure $M = (AP, Q, Q_0, R, L)$ piece by piece:
             \bottomrule
           \end{tabular}
         \end{center}
+        Read a row concretely: $L(\textsf{RT}) = \{\mathit{ready}, r\}$ says
+        that in state $\textsf{RT}$ both $\mathit{ready}$ (the arbiter is
+        ready) and $r$ (a request is arriving) are \emph{true}, while
+        $\mathit{busy}$---absent from the set---is \emph{false}.
   \item \textbf{Transitions $R$:} shown in \cref{fig:arbiter-kripke}.  From
         $\textsf{RT}$ ($\textsc{Ready}$ with $r=1$), the rule forces the next
         state to be $\textsc{Busy}$, so $\textsf{RT}$ only has arrows to
