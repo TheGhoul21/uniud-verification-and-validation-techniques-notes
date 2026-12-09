@@ -71,8 +71,7 @@ must still constrain the next environment interaction after every finite
 execution prefix.  If there is instead one final returned result, the
 functional input/output view is the more appropriate one.
 
-\medskip\noindent
-\textbf{The infinite-execution viewpoint.}  Think of a reactive system's
+\paragraph{Infinite executions and the environment.}  Think of a reactive system's
 execution as an infinite sequence of \emph{time points}:
 \[
   s_0 \tto{} s_1 \tto{} s_2 \tto{} \cdots
@@ -83,35 +82,24 @@ an \emph{$\omega$-word} over the alphabet of state labels, in the sense
 of \cref{def:omega-word} in Part~I.  This is more than an analogy: the
 document-editor traces we used to motivate B\"uchi automata in
 \cref{fig:infinitely-many-save} were already behaviours of an idealised
-reactive system.  The sequence is potentially infinite, so proving a
-property of the system means proving something about this infinite
-flow---very much like reasoning about the natural numbers
-$\mathbb{N}$.  This analogy is not accidental: we will see
-(\cref{ch:s1s-buchi}) that the theory of infinite executions is
-precisely the theory of the monadic second-order logic of one successor
-(S1S), which reasons directly over $\mathbb{N}$.
+reactive system.  Because the sequence is potentially infinite, proving a
+property of the system means reasoning over this entire infinite flow---very
+much like reasoning about the natural numbers $\mathbb{N}$, which is why
+the theory of infinite executions turns out to coincide with the monadic
+second-order logic of one successor (S1S, \cref{ch:s1s-buchi}).
+\emph{Temporal logics} are the specialised languages designed for stating
+such properties concisely, each with its own expressive power and algorithmic
+trade-offs.
 
-This is why we will study \emph{temporal logics}: they are the right language
-for asserting facts about infinite sequences of states.  The plural is
-intentional---there are many temporal logics, each with its own expressive
-power and algorithmic properties.
-
-\paragraph{Where does the environment go?}
-Real reactive systems receive inputs that the designer does not control.  A
-model checker nevertheless needs one self-contained model, so we represent
-those inputs by non-deterministic choices and check every possible input
-sequence.  In SMV, unconstrained variables and the more precise
-\texttt{IVAR} construct will provide exactly this interface
-(\cref{sec:smv-nondeterminism}).
-
-\paragraph{The cost of failure.}
-
-Reactive systems are frequently deployed in safety-critical domains where
-defects can be fatal or exceptionally costly.
-
-We return to the historical record in \cref{sec:mc-problem}, where the
-failures of the Therac-25, Ariane~5, and the Pentium FDIV bug motivate the
-model-checking workflow directly.
+Real reactive systems also receive inputs that the designer does not control.
+Because a model checker needs one self-contained model, we represent those
+inputs by non-deterministic choices and check every possible input sequence
+(\cref{sec:smv-nondeterminism} introduces unconstrained variables and
+\texttt{IVAR} for this purpose).  When these safety-critical systems fail---as
+in the Therac-25, Ariane~5, and Pentium FDIV incidents we revisit in
+\cref{sec:mc-problem}---the consequences can be fatal or exceptionally costly,
+which motivates placing automatic verification alongside traditional
+engineering checks.
 
 % -----------------------------------------------------------------------
 \section{Formal Methods in Context}
@@ -122,98 +110,53 @@ that an engineer might use.  This context matters because model checking is
 not a replacement for all validation activity: it is a precise answer to the
 specific question ``does this finite model satisfy this formal property?''
 
-\subsection{Validation techniques and formal methods}
+\subsection{Where model checking sits}
 
-Each category is best characterised by its \emph{method}, the \emph{tool}
-that automates it (if any), and the condition under which it is
-\emph{applicable} to a given system.  In the comparison, $P$ denotes the
-property under investigation:
+Three broad families of techniques check whether a system satisfies a
+property $P$.  They differ in how they explore behaviours, what tools automate
+them, and what guarantees they offer:
 
 \begin{center}
-  \renewcommand{\arraystretch}{1.3}
-  \begin{tabular}{p{2.5cm} p{4.55cm} p{4.55cm}}
+  \small
+  \renewcommand{\arraystretch}{1.35}
+  \begin{tabular}{p{2.3cm} p{3.1cm} p{2.5cm} p{3.4cm}}
     \toprule
-    & \textbf{Deductive methods} & \textbf{Model checking} \\
+    \textbf{Technique} & \textbf{How it checks $P$} & \textbf{Typical tools} & \textbf{Applicability \& trade-off} \\
     \midrule
-    \emph{method} & provide a formal proof that $P$ holds &
-      systematically check $P$ on all states \\
-    \emph{tool} & theorem prover / proof assistant / proof checker &
-      model checker (Spin, NuSMV, UPPAAL, \ldots) \\
-    \emph{applicable if} & the system has the form of a mathematical
-      theory & the system generates a (finite) behavioural model \\
-    \bottomrule
-  \end{tabular}
-
-  \medskip
-  \begin{tabular}{p{2.6cm} p{9.5cm}}
-    \toprule
-    & \textbf{Model-based simulation or testing} \\
-    \midrule
-    \emph{method} & test for $P$ by exploring possible behaviours \\
-    \emph{tool} & simulator / test harness (application-specific) \\
-    \emph{applicable if} & the system defines an executable model \\
+    \textbf{Testing \& simulation} &
+      Stimulates an executable model or implementation with chosen inputs and checks the observed reaction. &
+      Simulator, test harness (\texttt{JUnit}, \texttt{pytest}). &
+      Fast and widely used, but \emph{incomplete}: can show the presence of bugs, never their absence. \\
+    \textbf{Deductive verification} &
+      Constructs a mathematical proof of $P$ (e.g., Hoare logic with pre/post-conditions and loop invariants). &
+      Theorem prover or proof assistant. &
+      Handles infinite-state and general parametrised systems, but requires heavy manual effort. \\
+    \textbf{Model checking} &
+      Exhaustively explores all states and paths of a finite behavioural model. &
+      Model checker (Spin, NuSMV, NuXMV, UPPAAL). &
+      Automatic and unbiased toward common paths, but requires a finite model (state explosion). \\
     \bottomrule
   \end{tabular}
 \end{center}
 
-\begin{enumerate}
-  \item \textbf{Deductive methods} (e.g., Hoare logic, dating back to
-        Turing and Floyd): provide a formal proof that a property holds by
-        annotating code with pre/post-conditions and loop invariants.  Very
-        expressive but require substantial manual effort; not easily
-        automated for large systems.
-  \item \textbf{Simulation and testing}: unit testing, integration testing,
-        functional testing.  Fast and widely used but \emph{incomplete}: a
-        bug can hide in any unexplored behaviour.  Concretely, the
-        procedure is: take a model (simulation) or a real implementation
-        (testing); stimulate it with certain inputs, i.e., the test cases;
-        observe the reaction and check whether it is the ``desired'' one.
-        The important drawbacks mirror the state-explosion problem in
-        reverse: the number of possible behaviours is very large (or even
-        infinite), an unexplored behaviour may contain the fatal bug, and
-        so testing or simulation can only show the \emph{presence} of
-        errors, never their \emph{absence}.
-  \item \textbf{Model checking}: systematic, automatic, exhaustive.
-        Combines the rigour of deductive methods with the automation of
-        testing.  Used daily at NASA, ESA, Intel, Boeing, and major software
-        companies.
-\end{enumerate}
+Testing and simulation mirror the state-explosion problem in reverse: because
+the space of possible executions is huge or infinite, an unexplored trace
+can always hide a fatal bug.  Deductive methods avoid this incompleteness
+entirely, yet proving invariants by hand does not easily scale to large
+industrial designs.  Model checking sits in between, combining the rigour of
+formal proof with the automation of testing once the system is captured as a
+finite model---which is why it is used daily at NASA, ESA, Intel, and Boeing.
 
-\paragraph{Reviews, inspections, and testing in practice.}
-
-Before reaching for model checking, engineers routinely apply lighter-weight
-techniques, each targeting a different stage of the development pipeline
-(the cost curve in \cref{fig:cost-curve} will make this progression visible):
-\begin{itemize}
-  \item \textbf{Reviews and inspections}: a group of people examine
-        software documentation, code, or design to identify defects,
-        inconsistencies, or areas for improvement---e.g., code reviews,
-        design reviews, and walkthroughs.  Purely manual, but cheap and
-        effective early in the pipeline.
-  \item \textbf{Unit testing}: individual components or units of code are
-        tested in isolation to ensure they behave as expected; developers
-        write test cases that exercise specific functions or modules
-        (e.g., with \texttt{JUnit} or \texttt{pytest}).
-  \item \textbf{Integration testing}: verifies the interaction between
-        different modules or components of a software system, ensuring
-        that the integrated units work together seamlessly as intended.
-\end{itemize}
-None of these reasons about the infinite behaviours of a reactive system;
-that is precisely the gap model checking fills.
-
-\paragraph{Static analysis and abstract interpretation.}
-
-Two additional techniques deserve mention:
-\begin{itemize}
-  \item \textbf{Static analysis}: analyses source code without executing it,
-        often looking for security vulnerabilities (buffer overflows, null
-        dereferences, race conditions).  Unlike model checking, it usually
-        does not reason about infinite executions.
-  \item \textbf{Abstract interpretation}: a theoretical framework for static
-        analysis based on approximating the program semantics.  Closely
-        related to the notion of over-approximation used in symbolic model
-        checking.
-\end{itemize}
+In practice, model checking does not replace lighter-weight engineering
+techniques earlier in the pipeline (see the cost curve in
+\cref{fig:cost-curve}): \emph{reviews and inspections} catch specification
+and design mistakes manually; \emph{unit and integration testing} exercise
+individual modules and their interfaces; and \emph{static analysis} (often
+grounded in \emph{abstract interpretation}, whose over-approximations are
+closely related to symbolic model checking) scans source code without
+executing it for defects such as null dereferences or buffer overflows.  None
+of these, however, reasons exhaustively about the infinite reactive
+executions of a system---that is the specific gap model checking fills.
 
 \subsection{The model checking workflow: process and trade-offs}
 \label{sec:mc-process}
