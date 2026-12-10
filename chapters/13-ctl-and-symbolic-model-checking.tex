@@ -146,93 +146,172 @@ to be spoken as ordinary engineering statements:
   \item $AG\,\varphi$: every branch must stay in $\varphi$ forever.
 \end{itemize}
 
-\subsection{The microwave oven example}
+\subsection{The microwave oven case study}
+\label{subsec:microwave-ctl}
 
-The microwave controller is a good running example because it is small enough
-to draw and still rich enough to show the difference between ``some future''
-and ``all futures''.  A few states are enough:
-\begin{itemize}
-  \item \texttt{idle}: the oven is waiting for a command;
-  \item \texttt{ready}: the door is closed and the oven can begin heating;
-  \item \texttt{doorOpen}: the door is open, so heating must be disabled;
-  \item \texttt{heating}: the oven is running;
-  \item \texttt{done}: the cooking cycle has completed.
-\end{itemize}
+A classic benchmark for CTL specification and verification is a microwave oven
+controller.  It is small enough to draw completely on a whiteboard, yet rich
+enough to show how subtle interactions between safety, liveness, and error
+handling separate ``some future'' from ``all futures''.
 
-Think of the state names as atomic propositions describing the current mode of
-the controller.  From \texttt{idle}, there are at least two immediate
-futures: the door can be opened, or the cycle can move towards cooking.
-That is exactly the situation CTL is built for, because a single state does
-not determine a single future.
+\medskip\noindent
+\textbf{Informal specification.}  To cook food, the user opens the door, places
+the food inside, closes the door, and presses the start button.  The oven warms
+up and then begins cooking.  Cooking stops either when the cycle finishes or
+whenever the door is opened.  If the user presses start while the door is open,
+the oven enters an error state and must not heat; in that case, the user can
+close the door and press the reset button to recover.
 
-One safety requirement is that the magnetron never heats while the door is
-open.  In CTL this is naturally a universal branching property:
+\medskip\noindent
+\textbf{State variables and Kripke structure.}  Following the SMV model
+\texttt{microwave.smv}, we encode the controller with four Boolean state
+variables (which double as the atomic propositions of the Kripke structure):
 \[
-  AG(\texttt{doorOpen} \rightarrow \neg \texttt{heating})
+  \texttt{start},\qquad \texttt{close},\qquad \texttt{heat},\qquad \texttt{error}.
 \]
-Another requirement is that from every admissible start, there is a way to
-finish the cycle:
-\[
-  AG(\texttt{start} \rightarrow EF\,\texttt{done})
-\]
-Here \texttt{start} is the label for states from which the controller accepts
-a new cooking command.
-These formulas are not equivalent.  The first is a safety statement about
-every branch; the second is a reachability statement that only asks for one
-successful branch.
-
-The more interesting part is how the short operators behave on the same
-controller.  From \texttt{idle}, the formula $EX\,\texttt{ready}$ is true
-because one step can move into the \texttt{ready} state.  By contrast,
-$AX\,\texttt{ready}$ is false there if one of the immediate futures is
-\texttt{doorOpen}, since \texttt{doorOpen} is not \texttt{ready}.  The
-reachability formula $EF\,\texttt{done}$ is true from the initial state,
-because there is a branch
-\[
-  \texttt{idle} \rightarrow \texttt{ready} \rightarrow \texttt{heating}
-  \rightarrow \texttt{done}
-\]
-that reaches completion.  But $AF\,\texttt{done}$ is stronger and fails if the
-model allows the heating state to stutter forever: one branch can keep taking
-the \texttt{time} transition and never finish.  That same looping branch makes
-$EG\,\texttt{heating}$ true at \texttt{heating}, because there exists a future
-that can remain in the heating state indefinitely.
-
-The until operators read in the same way.  $E[\neg\texttt{doorOpen}\,U\,
-\texttt{done}]$ says that there exists a branch along which the door stays
-closed until the cooking cycle completes.  $A[\neg\texttt{doorOpen}\,U\,
-\texttt{done}]$ demands that every branch behave that well, which is too
-strong if the controller also admits an early door-open branch.  The universal
-formula $AG(\texttt{doorOpen} \rightarrow \neg\texttt{heating})$ then
-summarises the safety invariant: no branch may ever reach a state where the
-door is open and the heater is on at the same time.
+Each state is a truth assignment to these four propositions, and the user
+actions (\texttt{start oven}, \texttt{open door}, \texttt{close door},
+\texttt{reset}) together with internal steps (\texttt{warmup},
+\texttt{start cooking}, \texttt{cook}, \texttt{done}) generate seven reachable
+states $s_1,\dots,s_7$, starting from the initial state
+$s_1 = (\neg\texttt{start}, \neg\texttt{close}, \neg\texttt{heat}, \neg\texttt{error})$
+where the door is open and the oven is idle.  The resulting Kripke structure is
+shown in \cref{fig:microwave-ctl}.
 
 \begin{figure}[ht]
   \centering
+  \resizebox{\textwidth}{!}{%
   \begin{tikzpicture}[
-      st/.style={draw, circle, minimum size=1.15cm, font=\small, thick, align=center},
-      arr/.style={->, thick}
+      st/.style={draw=graphite, rounded corners=4pt, thick,
+                 minimum width=2.05cm, inner sep=4pt,
+                 align=center, font=\scriptsize\ttfamily, fill=gray!8},
+      err/.style={st, draw=vvcounter!85!black, fill=vvcounter!14},
+      warm/.style={st, draw=accent!80!black, fill=accent!12},
+      hot/.style={st, draw=vvaccept!80!black, fill=vvaccept!14},
+      tag/.style={font=\scriptsize\sffamily\bfseries, text=graphite!80},
+      arr/.style={-Stealth, thick, draw=graphite},
+      elab/.style={font=\scriptsize\sffamily, fill=white, inner sep=1.5pt}
     ]
-    \node[st, fill=gray!8] (idle) at (0,0) {idle};
-    \node[st, fill=green!10] (ready) at (2.8,1.6) {ready};
-    \node[st, fill=red!10] (door) at (2.8,-1.6) {door\\open};
-    \node[st, fill=orange!12] (heat) at (5.8,1.6) {heating};
-    \node[st, fill=blue!10] (done) at (8.6,1.6) {done};
-    \node[font=\small, align=center] at (5.8,-1.6) {unavailable\\branch};
+    % Top row: s1 (init), s4 (closed idle), s7 (cooking)
+    \node[st]  (s1) at (0, 3.6)    {$\neg$start\\$\neg$close\\$\neg$heat\\$\neg$error};
+    \node[st]  (s4) at (5.0, 3.6)  {$\neg$start\\close\\$\neg$heat\\$\neg$error};
+    \node[hot] (s7) at (10.0, 3.6) {$\neg$start\\close\\heat\\$\neg$error};
 
-    \draw[arr] (idle) -- node[above, font=\tiny] {start} (ready);
-    \draw[arr] (idle) -- node[below, font=\tiny] {open} (door);
-    \draw[arr] (ready) -- node[above, font=\tiny] {close} (heat);
-    \draw[arr] (door) -- node[above, font=\tiny] {close} (ready);
-    \draw[arr] (heat) -- node[above, font=\tiny] {finish} (done);
-    \draw[arr] (heat) edge[loop above] node[font=\tiny] {time} (heat);
-    \draw[arr] (done) edge[loop above] node[font=\tiny] {idle} (done);
-  \end{tikzpicture}
-  \caption{A branching view of a microwave oven.  From the same state the
-           future can split into safe, finishing, or blocked behaviours, and
-           CTL can quantify over those branches explicitly.}
+    % Bottom row: s2 (error open), s3 (error closed), s5 (warmup), s6 (start cook)
+    \node[err]  (s2) at (0, 0)    {start\\$\neg$close\\$\neg$heat\\error};
+    \node[err]  (s3) at (3.9, 0)  {start\\close\\$\neg$heat\\error};
+    \node[warm] (s5) at (7.5, 0)  {start\\close\\$\neg$heat\\$\neg$error};
+    \node[hot]  (s6) at (11.2, 0) {start\\close\\heat\\$\neg$error};
+
+    % State tags
+    \node[tag, above left=1pt and 1pt of s1.north west] {$s_1$};
+    \node[tag, above left=1pt and 1pt of s2.north west] {$s_2$};
+    \node[tag, below=2pt of s3.south] {$s_3$};
+    \node[tag, above left=1pt and 1pt of s4.north west] {$s_4$};
+    \node[tag, below=2pt of s5.south] {$s_5$};
+    \node[tag, below=2pt of s6.south] {$s_6$};
+    \node[tag, above left=1pt and 1pt of s7.north west] {$s_7$};
+
+    % Initial arrow
+    \draw[arr] (-1.9, 3.6) -- node[above, font=\scriptsize\sffamily] {init} (s1.west);
+
+    % Transitions
+    \draw[arr] (s1) -- node[elab, left=3pt] {start oven} (s2);
+    \draw[arr] (s1) to[bend left=14] node[elab, above=2pt] {close door} (s4);
+    \draw[arr] (s4) to[bend left=14] node[elab, below=2pt] {open door} (s1);
+
+    \draw[arr] (s2) to[bend left=16] node[elab, above=2pt] {close door} (s3);
+    \draw[arr] (s3) to[bend left=16] node[elab, below=2pt] {open door} (s2);
+    \draw[arr] (s3) -- node[elab, left=2pt] {reset} (s4);
+
+    \draw[arr] (s4) -- node[elab, right=2pt] {start oven} (s5);
+    \draw[arr] (s5) -- node[elab, above=2pt] {warmup} (s6);
+    \draw[arr] (s6) -- node[elab, right=3pt] {start cooking} (s7);
+
+    \draw[arr] (s7) -- node[elab, above=2pt] {done} (s4);
+    \draw[arr] (s7) edge[loop right, min distance=10mm, out=25, in=-25]
+               node[elab, right=2pt] {cook} (s7);
+    \draw[arr] (s7.north) to[out=145, in=35, looseness=0.95]
+               node[elab, above=2pt] {open door} (s1.north);
+  \end{tikzpicture}%
+  }
+  \caption{The seven-state Kripke structure of the microwave oven controller
+           (\texttt{microwave.smv}).  Error states are shaded orange, the
+           warm-up state blue, and heating states teal.  The cycle
+           $s_2 \leftrightarrow s_3$ traps executions that never press
+           \texttt{reset}.}
   \label{fig:microwave-ctl}
 \end{figure}
+
+\medskip\noindent
+\textbf{CTL specifications and verification walkthrough.}  Four natural
+requirements capture the safety, liveness, and recoverability of the oven:
+\begin{enumerate}
+  \item \emph{Safety: if the oven heats, then the door is closed.}
+        \[
+          \varphi_1 \;:=\; AG(\texttt{heat} \rightarrow \texttt{close}).
+        \]
+        \textbf{Result: true.}  Inspecting all seven reachable states in
+        \cref{fig:microwave-ctl}, the proposition \texttt{heat} holds only in
+        $s_6$ and $s_7$, and in both states \texttt{close} is also true.  Every
+        reachable state therefore satisfies $\texttt{heat} \rightarrow \texttt{close}$.
+
+  \item \emph{Naive liveness: whenever the start button is pressed, the oven
+        eventually heats.}
+        \[
+          \varphi_2 \;:=\; AG(\texttt{start} \rightarrow AF\,\texttt{heat}).
+        \]
+        \textbf{Result: false.}  From the initial state $s_1$, pressing
+        \texttt{start oven} while the door is open moves the controller to
+        $s_2 = (\texttt{start}, \neg\texttt{close}, \neg\texttt{heat}, \texttt{error})$,
+        where \texttt{start} holds.  However, $AF\,\texttt{heat}$ fails at $s_2$:
+        the infinite path
+        \[
+          s_2 \xrightarrow{\text{close door}} s_3 \xrightarrow{\text{open door}} s_2
+              \xrightarrow{\text{close door}} s_3 \to \cdots
+        \]
+        alternates opening and closing the door without ever pressing
+        \texttt{reset}, so \texttt{heat} never becomes true along this branch.
+        Notice that $s_2 \leftrightarrow s_3$ is a genuine counterexample unless
+        we either weaken the specification or add a fairness constraint forcing
+        \texttt{reset} to be taken.
+
+  \item \emph{Guarded liveness: whenever the oven is started without error, it
+        eventually heats.}
+        \[
+          \varphi_3 \;:=\; AG\bigl((\texttt{start} \land \neg\texttt{error})
+                           \rightarrow AF\,\texttt{heat}\bigr).
+        \]
+        \textbf{Result: true.}  The only reachable states satisfying
+        $\texttt{start} \land \neg\texttt{error}$ are $s_5$ and $s_6$.  In $s_6$,
+        \texttt{heat} already holds, so $AF\,\texttt{heat}$ is satisfied
+        immediately.  In $s_5$, the unique outgoing transition is
+        \texttt{warmup} to $s_6$, so \emph{every} path from $s_5$ reaches a
+        \texttt{heat} state in a single step.
+
+  \item \emph{Recoverability: whenever an error occurs, it is still possible to
+        cook.}
+        \[
+          \varphi_4 \;:=\; AG(\texttt{error} \rightarrow EF\,\texttt{heat}).
+        \]
+        \textbf{Result: true.}  The error states are $s_2$ and $s_3$.  From
+        $s_2$, there exists the finite recovery path
+        \[
+          s_2 \xrightarrow{\text{close door}} s_3 \xrightarrow{\text{reset}} s_4
+              \xrightarrow{\text{start oven}} s_5 \xrightarrow{\text{warmup}} s_6,
+        \]
+        and $s_3$ lies directly along it.  Here the existential quantifier
+        $EF$ is essential: the oven cannot \emph{force} the user to press
+        \texttt{reset} (so $AF\,\texttt{heat}$ fails at $s_2$), but the
+        controller guarantees that a recovery branch always \emph{exists}.
+\end{enumerate}
+
+The same graph also highlights the one-step and looping operators.  At $s_1$,
+$EX\,\texttt{close}$ holds (via $s_1 \to s_4$) whereas $AX\,\texttt{close}$
+fails (because of $s_1 \to s_2$).  At the cooking state $s_7$, the self-loop
+\texttt{cook} witnesses $EG\,\texttt{heat}$, which simultaneously falsifies
+$AF\,\neg\texttt{heat}$: even after cooking begins, a branch may keep heating
+indefinitely without ever taking \texttt{done} or \texttt{open door}.
 
 \subsection{The CTL restriction}
 
@@ -256,18 +335,203 @@ resulting model checking problem is much easier to solve.
 \section{Explicit State CTL Model Checking}
 \label{sec:ctl-explicit}
 
-Before we jump into advanced symbolic representations (which operate on formulas and binary decision diagrams), it is critical to understand the classic, explicit-state algorithm for CTL. Imagine stepping up to a whiteboard drawing of a finite state graph and physically sticking subformula labels onto the nodes.
+Before we jump into advanced symbolic representations (which operate on Boolean
+formulas and binary decision diagrams), it is essential to understand the
+classic explicit-state labeling algorithm of Clarke, Emerson, and Sistla.
+Imagine stepping up to a whiteboard drawing of a finite total Kripke structure
+$\mathcal{M} = (Q, I, R, L)$ and physically sticking subformula labels onto
+every state where they hold.  Initially, each state $w \in Q$ carries only the
+atomic propositions in $L(w)$.
 
-The explicit algorithm works \emph{bottom-up} on the syntax tree of the CTL formula.
-For example, to check $E[p\,U\,q]$, we first find all nodes where $p$ is true and stick a "$p$" label on them. We do the same for $q$. Then, we search the graph to figure out which nodes should get the "$E[p\,U\,q]$" label.
+\subsection{Bottom-up labeling and recursive until}
 
-A key pedagogical insight is the direction of the search:
+The explicit algorithm processes the subformulas $\mathrm{Sub}(\alpha)$ of the
+target CTL formula $\alpha$ \emph{bottom-up}, in order of increasing length
+$i = 1, \dots, |\alpha|$.  Whenever we evaluate a subformula $\beta$, the truth
+sets of all its strict subformulas are already recorded in the state labels
+$L(w)$.  Because every CTL formula can be rewritten into the adequate basis
+$\{\top, p, \neg, \land, EX, AX, EU, AU\}$ using the abbreviations of
+\cref{sec:ctl-basics} (in particular, $EG\,\gamma \equiv \neg A[\top\,U\,\neg\gamma]$
+and $AG\,\gamma \equiv \neg E[\top\,U\,\neg\gamma]$), it suffices to handle
+those operators.
+
+The one-step operators $EX\,\gamma$ and $AX\,\gamma$ are local: we inspect only
+the immediate successors of each state.  By contrast, $E[\gamma\,U\,\delta]$ and
+$A[\gamma\,U\,\delta]$ depend on arbitrarily long paths.  Their evaluation
+relies on two recursive equivalences (the unfolding laws for until):
+\begin{align}
+  E[\gamma\,U\,\delta] &\;\equiv\; \delta \lor \bigl(\gamma \land EX\,E[\gamma\,U\,\delta]\bigr),
+  \label{eq:eu-unfolding} \\
+  A[\gamma\,U\,\delta] &\;\equiv\; \delta \lor \bigl(\gamma \land AX\,A[\gamma\,U\,\delta]\bigr).
+  \label{eq:au-unfolding}
+\end{align}
+
+A key pedagogical insight is the \emph{direction} of the graph traversal:
 \begin{itemize}
-    \item \textbf{Backward search for EU/EF}: To find all states satisfying $E[p\,U\,q]$, we start at the target nodes (labeled $q$) and walk \emph{backwards} along the edges. If we step backward into a node labeled $p$, we label it $E[p\,U\,q]$ and continue our backward search from there. This is efficient because we are growing a set of successful states from the target outwards.
-    \item \textbf{Forward search for AU/AF}: It is intrinsically wrong to evaluate $A[p\,U\,q]$ by walking backwards! If we step backwards from $q$ into $p$, we only know that \emph{one} branch successfully reached $q$. But $A[p\,U\,q]$ demands that \emph{all} branches reach $q$. To check this safely, we must use a \emph{forward} recursive traversal, exploring every outgoing edge from a state to guarantee that no branch escapes the $p$-region without eventually hitting $q$.
+  \item \textbf{Backward search for $EU$ (and $EF$):} To find all states
+        satisfying $E[\gamma\,U\,\delta]$, we start at the target states already
+        labeled $\delta$ and walk \emph{backward} along reversed transitions
+        $(v,w) \in R$.  Whenever we step backward into an unmarked state $v$
+        labeled $\gamma$, we label $v$ with $E[\gamma\,U\,\delta]$ and continue
+        the backward search from $v$.  Each discovered state is immediately
+        justified by a concrete finite path to $\delta$.
+  \item \textbf{Forward search for $AU$ (and $AF$):} It is intrinsically wrong
+        to evaluate $A[\gamma\,U\,\delta]$ by a naive backward walk!  Stepping
+        backward from $\delta$ into a $\gamma$-state only certifies that
+        \emph{one} branch reaches $\delta$, whereas $A[\gamma\,U\,\delta]$
+        demands that \emph{every} branch reach $\delta$.  Instead, we run a
+        \emph{forward} recursive depth-first search along outgoing edges
+        $(w,v) \in R$, checking that every successor satisfies
+        $A[\gamma\,U\,\delta]$ and rejecting any cycle that avoids $\delta$.
 \end{itemize}
 
-Once the root formula is evaluated, the set of states containing the root label is exactly the set of states that satisfy the property. This physical labeling process builds the intuition for the symbolic set-manipulations (fixed points) we will see later.
+\subsection{The Clarke--Emerson--Sistla labeling algorithm}
+
+\Cref{alg:ctl-mc} gives the main bottom-up loop, and
+\cref{alg:ctl-check-eu-au} gives the backward and forward subroutines
+\textsc{CheckEU} and \textsc{CheckAU}.  At termination, $(\mathcal{M}, s) \models \alpha$
+holds if and only if $\alpha \in L(s)$.
+
+\begin{algorithm}[ht]
+  \caption{\textsc{CTLModelChecker}$(\mathcal{M}, \alpha)$}
+  \label{alg:ctl-mc}
+  \KwIn{Finite total Kripke structure $\mathcal{M} = (Q, I, R, L)$ and CTL formula $\alpha$}
+  \KwOut{Updated labeling $L$ with $\beta \in L(w) \iff (\mathcal{M}, w) \models \beta$ for all $\beta \in \mathrm{Sub}(\alpha)$ and $w \in Q$}
+  \For{$i \leftarrow 1$ \KwTo $|\alpha|$}{
+    \ForEach{$\beta \in \mathrm{Sub}(\alpha)$ with $|\beta| = i$}{
+      \uIf{$\beta = \top$, $\beta = \neg\gamma$, or $\beta = \gamma \land \delta$}{
+        update $L(w)$ for every $w \in Q$ according to propositional semantics\;
+      }
+      \uElseIf{$\beta = EX\,\gamma$}{
+        \ForEach{$w \in Q$}{
+          \If{$\exists v \in Q.\ (w,v) \in R \land \gamma \in L(v)$}{
+            $L(w) \leftarrow L(w) \cup \{EX\,\gamma\}$\;
+          }
+        }
+      }
+      \uElseIf{$\beta = AX\,\gamma$}{
+        \ForEach{$w \in Q$}{
+          \If{$\forall v \in Q.\ (w,v) \in R \rightarrow \gamma \in L(v)$}{
+            $L(w) \leftarrow L(w) \cup \{AX\,\gamma\}$\;
+          }
+        }
+      }
+      \uElseIf{$\beta = E[\gamma\,U\,\delta]$}{
+        \lForEach{$w \in Q$}{$\mathit{marked}(w) \leftarrow \mathbf{false}$}
+        \ForEach{$w \in Q$}{
+          \lIf{$\delta \in L(w)$}{\textsc{CheckEU}$(\mathcal{M}, w, \gamma, \delta)$}
+        }
+      }
+      \ElseIf{$\beta = A[\gamma\,U\,\delta]$}{
+        \lForEach{$w \in Q$}{$\mathit{marked}(w) \leftarrow \mathbf{false}$}
+        \ForEach{$w \in Q$}{
+          \lIf{$\neg\mathit{marked}(w)$}{\textsc{CheckAU}$(\mathcal{M}, w, \gamma, \delta)$}
+        }
+      }
+    }
+  }
+\end{algorithm}
+
+\begin{algorithm}[ht]
+  \caption{Backward and forward subroutines for $EU$ and $AU$}
+  \label{alg:ctl-check-eu-au}
+  \SetKwProg{Proc}{Procedure}{}{}
+  \SetKwProg{Fn}{Function}{}{}
+  \Proc{\textsc{CheckEU}$(\mathcal{M}, w, \gamma, \delta)$}{
+    \If{$\neg\mathit{marked}(w)$}{
+      $\mathit{marked}(w) \leftarrow \mathbf{true}$\;
+      $L(w) \leftarrow L(w) \cup \{E[\gamma\,U\,\delta]\}$\;
+      \ForEach{$v \in Q$ with $(v,w) \in R$}{
+        \lIf{$\gamma \in L(v)$}{\textsc{CheckEU}$(\mathcal{M}, v, \gamma, \delta)$}
+      }
+    }
+  }
+  \BlankLine
+  \Fn{\textsc{CheckAU}$(\mathcal{M}, w, \gamma, \delta)$}{
+    \If{$\mathit{marked}(w)$}{
+      \lIf{$A[\gamma\,U\,\delta] \in L(w)$}{\Return $\mathbf{true}$}
+      \lElse{\Return $\mathbf{false}$}
+    }
+    $\mathit{marked}(w) \leftarrow \mathbf{true}$\;
+    \If{$\delta \in L(w)$}{
+      $L(w) \leftarrow L(w) \cup \{A[\gamma\,U\,\delta]\}$\;
+      \Return $\mathbf{true}$\;
+    }
+    \lIf{$\gamma \notin L(w)$}{\Return $\mathbf{false}$}
+    \ForEach{$v \in Q$ with $(w,v) \in R$}{
+      \lIf{$\neg\textsc{CheckAU}(\mathcal{M}, v, \gamma, \delta)$}{\Return $\mathbf{false}$}
+    }
+    $L(w) \leftarrow L(w) \cup \{A[\gamma\,U\,\delta]\}$\;
+    \Return $\mathbf{true}$\;
+  }
+\end{algorithm}
+
+\medskip\noindent
+\textbf{Why \textsc{CheckAU} handles cycles cleanly.}  The opening check on
+$\mathit{marked}(w)$ in \textsc{CheckAU} serves two purposes at once.  If $w$
+was already completely explored in an earlier call, then
+$A[\gamma\,U\,\delta] \in L(w)$ holds if and only if $w$ passed, so returning
+that Boolean immediately memoises the result in $O(1)$ time.  If instead $w$ is
+still active on the current recursion stack, then $\mathit{marked}(w)$ is
+$\mathbf{true}$ while $A[\gamma\,U\,\delta]$ has \emph{not} yet been added to
+$L(w)$.  Returning $\mathbf{false}$ detects that we have closed a cycle of
+states none of which satisfies $\delta$, witnessing an infinite path that avoids
+$\delta$ forever---precisely what falsifies $A[\gamma\,U\,\delta]$.
+
+\begin{theorem}[Complexity of explicit CTL model checking]
+\label{thm:ctl-explicit-complexity}
+Let $\mathcal{M} = (Q, I, R, L)$ be a finite total Kripke structure with
+$n = |Q|$ states (written $|M|$ in the graph-size notation) and $m = |R|$
+transitions, and let $\alpha$ be a CTL formula of length $k = |\alpha|$.
+\Cref{alg:ctl-mc} computes $\{w \in Q \mid (\mathcal{M}, w) \models \alpha\}$
+in worst-case time
+\[
+  O\bigl(|\alpha| \cdot (|Q| + |R|)\bigr) \;=\; O\bigl(k \cdot (n + m)\bigr).
+\]
+\end{theorem}
+
+\begin{proof}
+Correctness follows by structural induction on $\beta \in \mathrm{Sub}(\alpha)$:
+processing subformulas in increasing length order ensures that the labels of
+strict subformulas are already exact when $\beta$ is evaluated.  The
+propositional, $EX$, and $AX$ cases directly implement
+\cref{def:ctl-semantics}.  For $E[\gamma\,U\,\delta]$, \textsc{CheckEU} performs
+a backward search from $\{w \mid \delta \in L(w)\}$ restricted to $\gamma$-states,
+so a state $w$ is labeled if and only if there is a finite path of $\gamma$-states
+from $w$ to some $\delta$-state.  For $A[\gamma\,U\,\delta]$, \textsc{CheckAU}
+labels $w$ if and only if every outgoing path from $w$ reaches a $\delta$-state
+through $\gamma$-states without closing a $\delta$-free cycle; since $\mathcal{M}$
+is total and finite, this coincides with $(\mathcal{M}, w) \models A[\gamma\,U\,\delta]$.
+
+For the time bound, $|\mathrm{Sub}(\alpha)| \le |\alpha| = k$, so the body of
+the inner loop executes at most $k$ times.  In each iteration:
+\begin{itemize}
+  \item The propositional cases ($\top$, $\neg\gamma$, $\gamma \land \delta$)
+        scan every state once and take $O(n)$ time.
+  \item The $EX$ and $AX$ cases examine each state $w \in Q$ and its outgoing
+        edges $(w,v) \in R$ once, taking $O(n + m)$ time.
+  \item In $E[\gamma\,U\,\delta]$, resetting $\mathit{marked}$ takes $O(n)$
+        time.  Because \textsc{CheckEU} returns immediately on marked states,
+        each state $w$ is marked at most once and each incoming edge $(v,w) \in R$
+        is inspected at most once, giving $O(n + m)$ total time.
+  \item In $A[\gamma\,U\,\delta]$, resetting $\mathit{marked}$ takes $O(n)$
+        time.  In \textsc{CheckAU}, each state $w$ transitions from unmarked to
+        marked at most once, so its outgoing edges $(w,v) \in R$ are iterated
+        at most once across all calls, while any revisit returns in $O(1)$ time.
+        Thus the whole $AU$ pass takes $O(n + m)$ time.
+\end{itemize}
+Summing over at most $k$ subformulas yields $O(k \cdot (n + m)) = O(|\alpha| \cdot (|Q| + |R|))$.
+\end{proof}
+
+\begin{takeaway}
+Explicit CTL model checking is bilinear---linear in the formula length and linear
+in the size of the Kripke structure.  Compare this with LTL model checking
+(Chapter~\ref{ch:ltl-mc-fairness}), which is exponential in the formula length.
+When explicit CTL checking still hits a wall in practice, the culprit is almost
+never the formula length $|\alpha|$, but the sheer number of states $|Q|$
+generated by concurrent components---which motivates symbolic model checking in
+\cref{sec:symbolic-vs-explicit}.
+\end{takeaway}
 
 % =======================================================================
 \section{CTL* and Expressiveness}
@@ -364,23 +628,23 @@ explosion problem in its cleanest form: the model is compact, the graph is not.
 
 \begin{figure}[ht]
   \centering
+  \resizebox{0.96\textwidth}{!}{%
   \begin{tikzpicture}[
-      box/.style={draw, rounded corners, minimum width=3.2cm,
-                  minimum height=1.0cm, align=center, font=\small, thick},
-      arr/.style={->, thick}
+      box/.style={draw=graphite, rounded corners, minimum width=3.6cm,
+                  minimum height=1.1cm, align=center, font=\small, thick},
+      arr/.style={-Stealth, thick, draw=graphite}
     ]
     \node[box, fill=gray!8] (explicit) at (0,0) {Explicit graph\\states and edges};
-    \node[box, fill=teal!10] (symb) at (6,0) {Symbolic transition system\\Boolean formulas over state bits};
-    \node[box, fill=orange!12] (bdd) at (6,-2.1) {BDDs / SAT\\sets as logic};
-    \node[box, fill=green!10] (reach) at (0,-2.1) {Reachability / CTL\\by set operations};
+    \node[box, fill=teal!10] (symb) at (7.0,0) {Symbolic transition system\\Boolean formulas over state bits};
+    \node[box, fill=orange!12] (bdd) at (7.0,-2.6) {BDDs / SAT\\sets as logic};
+    \node[box, fill=green!10] (reach) at (0,-2.6) {Reachability / CTL\\by set operations};
 
-    \draw[arr] (explicit) -- node[above, font=\small] {enumerate} (symb);
-    \draw[arr] (symb) -- node[right, font=\small] {compactly represent} (bdd);
-    \draw[arr] (bdd) -- node[midway, below=14pt, font=\small, fill=white, inner sep=1pt]
-      {compute predecessor sets} (reach);
-    \draw[arr] (reach) -- node[midway, left=10pt, font=\small, fill=white, inner sep=1pt]
-      {collect results} (explicit);
-  \end{tikzpicture}
+    \draw[arr] (explicit) -- node[above=3pt, font=\small] {encode} (symb);
+    \draw[arr] (symb) -- node[right=4pt, font=\small, align=left] {compactly\\represent} (bdd);
+    \draw[arr] (bdd) -- node[below=4pt, font=\small] {compute predecessor sets} (reach);
+    \draw[arr] (reach) -- node[left=4pt, font=\small, align=right] {collect\\results} (explicit);
+  \end{tikzpicture}%
+  }
   \caption{Explicit and symbolic model checking solve the same verification
            task, but symbolic methods replace graph storage by Boolean
            representation and Boolean operations.}
@@ -551,12 +815,12 @@ justify formally:
   = (x_0 \land x_1 \land \neg x_2) \lor (\neg x_0 \land x_1 \land \neg x_2)
     \lor (x_0 \land \neg x_1 \land \neg x_2),
 \]
-\[
+\begin{align*}
   [\mathit{target}] \cup [EX(\mathit{target})] \cup [EX(EX(\mathit{target}))]
-  = (x_0 \land x_1 \land \neg x_2) \lor (\neg x_0 \land x_1 \land \neg x_2)
-    \lor (x_0 \land \neg x_1 \land \neg x_2) \lor (\neg x_0 \land \neg x_1 \land \neg x_2)
+  &= (x_0 \land x_1 \land \neg x_2) \lor (\neg x_0 \land x_1 \land \neg x_2) \\
+  &\quad \lor (x_0 \land \neg x_1 \land \neg x_2) \lor (\neg x_0 \land \neg x_1 \land \neg x_2)
   \ \equiv\ \neg x_2.
-\]
+\end{align*}
 A third application of $Pre_E$ adds nothing new (every state with $\neg x_2$ is
 already included), so the iteration has reached a fixpoint:
 $[EF(\mathit{target})] = \neg x_2$.  Two Boolean-formula simplifications
@@ -592,7 +856,7 @@ encoded as a propositional satisfiability problem.
 \end{enumerate}
 
 These shapes dictate conservative bounded semantics. Consider an LTL property on a loop-free prefix. 
-An eventuality like $\mathbf{F}\,p$ can evaluate to True if $p$ occurs anywhere in the finite prefix. However, a global property like $\mathbf{G}\,p$ \emph{cannot} evaluate to True on a loop-free path—even if $p$ is true at every state up to $k$, we do not know what happens at $k+1$. $\mathbf{G}\,p$ can only be proven true if the prefix forms a k-loop (proving $p$ will hold forever). This is why BMC is naturally an asymmetric bug-finding tool: a finite loop-free prefix is often enough to decisively falsify a safety property, but not to prove it.
+An eventuality like $\mathbf{F}\,p$ can evaluate to True if $p$ occurs anywhere in the finite prefix. However, a global property like $\mathbf{G}\,p$ \emph{cannot} evaluate to True on a loop-free path---even if $p$ is true at every state up to $k$, we do not know what happens at $k+1$. $\mathbf{G}\,p$ can only be proven true if the prefix forms a k-loop (proving $p$ will hold forever). This is why BMC is naturally an asymmetric bug-finding tool: a finite loop-free prefix is often enough to decisively falsify a safety property, but not to prove it.
 
 \begin{definition}[$(k,l)$-loop]
 A path $\pi$ of length $k+1$ is a \emph{$(k,l)$-loop}, with $l \leq k$, if
@@ -604,8 +868,9 @@ $(k,l)$-loop for some $l \leq k$.
 
 \begin{definition}[Bounded semantics for LTL]
 Let $k \geq 0$ and let $\pi$ be a path of length $k+1$ that is \emph{not} a
-$k$-loop.  Formula $\varphi$ is valid along $\pi$ at position $i$ with
-bound $k$, written $\pi \models_k^i \varphi$, iff:
+$k$-loop.  Formula $\varphi$ (assumed in negation normal form) is valid along
+$\pi$ at position $i \le k$ with bound $k$, written $\pi \models_k^i \varphi$,
+iff:
 \begin{align*}
   \pi \models_k^i p              &\iff p \in L(\pi(i)) \\
   \pi \models_k^i \neg p         &\iff p \notin L(\pi(i)) \\
@@ -617,16 +882,164 @@ bound $k$, written $\pi \models_k^i \varphi$, iff:
     i < k \text{ and } \pi \models_k^{i+1} \varphi_1 \\
   \pi \models_k^i \varphi_1 \mathbf{U} \varphi_2 &\iff
     \exists\, i \leq j \leq k.\ \pi \models_k^j \varphi_2
-    \text{ and } \forall\, i \leq n < j.\ \pi \models_k^n \varphi_1
+    \text{ and } \forall\, i \leq n < j.\ \pi \models_k^n \varphi_1 \\
+  \pi \models_k^i \mathbf{F}\varphi_1 &\iff
+    \exists\, i \leq j \leq k.\ \pi \models_k^j \varphi_1 \\
+  \pi \models_k^i \mathbf{G}\varphi_1 &\iff
+    \text{always false.}
 \end{align*}
 \end{definition}
-The $\mathbf{X}$ clause is where the asymmetry above becomes formal: at the
-last position $i = k$, the side condition $i < k$ fails, so
-$\mathbf{X}\varphi_1$---and therefore anything built on it, including
-$\mathbf{G}p$---can never be witnessed true purely by a loop-free prefix.
-On a genuine $k$-loop, by contrast, ordinary (unbounded) LTL semantics apply
-directly to the infinite path $u \cdot v^\omega$, since the loop-back makes
-the represented behaviour fully determined.
+The $\mathbf{X}$ and $\mathbf{G}$ clauses make the conservative asymmetry
+formal: at the last position $i = k$, the side condition $i < k$ fails, and
+$\mathbf{G}\varphi_1$ is unconditionally false on any loop-free prefix because
+no finite prefix without a back-edge can certify that $\varphi_1$ holds
+forever.  On a genuine $k$-loop, by contrast, ordinary (unbounded) LTL
+semantics apply directly to the infinite lasso $u \cdot v^\omega$, since the
+loop-back $T(\pi(k), \pi(l))$ fixes the entire infinite behaviour
+(\cref{fig:bmc-lasso-vs-loopfree}).
+
+\begin{figure}[ht]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[
+      st/.style={draw=graphite, circle, thick, minimum size=8.5mm,
+                 font=\small, fill=gray!8},
+      loopst/.style={st, draw=vvaccept!80!black, fill=vvaccept!14},
+      arr/.style={-Stealth, thick, draw=graphite},
+      back/.style={-Stealth, thick, draw=vvcounter!85!black, dashed}
+    ]
+    % Left: loop-free prefix
+    \node[font=\small\sffamily\bfseries] at (2.8, 1.35) {Loop-free prefix ($\neg L_k$)};
+    \node[st] (a0) at (0, 0) {$x^0$};
+    \node[st] (a1) at (1.8, 0) {$x^1$};
+    \node[font=\small] (ad) at (3.6, 0) {$\cdots$};
+    \node[st] (ak) at (5.4, 0) {$x^k$};
+    \draw[arr] (a0) -- (a1);
+    \draw[arr] (a1) -- (ad);
+    \draw[arr] (ad) -- (ak);
+    \node[font=\scriptsize\sffamily, text=graphite!80] at (2.8, -1.05)
+      {bounded semantics: $\mathbf{G}\varphi$ always false};
+
+    % Right: (k,l)-loop
+    \node[font=\small\sffamily\bfseries] at (11.2, 1.35) {$(k,l)$-loop (${}_l L_k = T(x^k, x^l)$)};
+    \node[st]     (b0) at (7.6, 0) {$x^0$};
+    \node[font=\small] (bd1) at (9.1, 0) {$\cdots$};
+    \node[loopst] (bl) at (10.6, 0) {$x^l$};
+    \node[font=\small] (bd2) at (12.2, 0) {$\cdots$};
+    \node[loopst] (bk) at (13.8, 0) {$x^k$};
+    \draw[arr] (b0) -- (bd1);
+    \draw[arr] (bd1) -- (bl);
+    \draw[arr] (bl) -- (bd2);
+    \draw[arr] (bd2) -- (bk);
+    \draw[back] (bk.south) to[out=-135, in=-45, looseness=0.75]
+                node[below=2pt, font=\scriptsize\sffamily, text=vvcounter!85!black]
+                {$T(x^k, x^l)$} (bl.south);
+  \end{tikzpicture}%
+  }
+  \caption{The two shapes of a length-$k$ trace in bounded model checking: a
+           loop-free prefix evaluated under conservative bounded semantics
+           (left) and a $(k,l)$-loop representing the infinite lasso
+           $u \cdot v^\omega$ (right).}
+  \label{fig:bmc-lasso-vs-loopfree}
+\end{figure}
+
+\medskip\noindent
+\textbf{SAT-based encoding of BMC.}  To reduce the bounded existential problem
+$\mathcal{M} \models_k E\varphi$ (where $\varphi = \neg\psi$ is the negated
+specification) to propositional satisfiability, we replicate the state-variable
+vector $x$ across $k+1$ time frames $x^0, x^1, \dots, x^k$ and build three
+Boolean formulas:
+\begin{enumerate}
+  \item \textbf{Unfolding of the transition relation.}  All valid length-$k$
+        prefixes of $\mathcal{M}$ are captured by
+        \[
+          \llbracket \mathcal{M} \rrbracket_k
+          \;:=\;
+          I(x^0) \;\land\; \bigwedge_{i=0}^{k-1} T(x^i, x^{i+1}).
+        \]
+  \item \textbf{Loop condition.}  For each $0 \le l \le k$, the existence of a
+        back-edge from step $k$ to step $l$ is expressed by
+        \[
+          {}_l L_k \;:=\; T(x^k, x^l),
+          \qquad\text{and}\qquad
+          L_k \;:=\; \bigvee_{l=0}^{k} {}_l L_k
+        \]
+        asserts that the prefix is a $k$-loop for some $l$.  Inside a
+        $(k,l)$-loop, the cyclic successor of position $i \le k$ is
+        \[
+          \mathrm{succ}(i) \;:=\;
+          \begin{cases}
+            i + 1 & \text{if } i < k, \\
+            l     & \text{if } i = k.
+          \end{cases}
+        \]
+  \item \textbf{Propositional encoding of $\varphi$.}
+        For a \emph{$(k,l)$-loop}, we define ${}_l\llbracket \varphi \rrbracket_k^i$
+        (for $0 \le l, i \le k$) recursively:
+        \begin{align*}
+          {}_l\llbracket p \rrbracket_k^i &:= p(x^i), \qquad
+          {}_l\llbracket \neg p \rrbracket_k^i := \neg p(x^i), \\
+          {}_l\llbracket \varphi_1 \lor \varphi_2 \rrbracket_k^i &:=
+            {}_l\llbracket \varphi_1 \rrbracket_k^i \lor {}_l\llbracket \varphi_2 \rrbracket_k^i, \\
+          {}_l\llbracket \varphi_1 \land \varphi_2 \rrbracket_k^i &:=
+            {}_l\llbracket \varphi_1 \rrbracket_k^i \land {}_l\llbracket \varphi_2 \rrbracket_k^i, \\
+          {}_l\llbracket \mathbf{X}\varphi_1 \rrbracket_k^i &:=
+            {}_l\llbracket \varphi_1 \rrbracket_k^{\mathrm{succ}(i)}, \\
+          {}_l\llbracket \mathbf{G}\varphi_1 \rrbracket_k^i &:=
+            {}_l\llbracket \varphi_1 \rrbracket_k^i \land {}_l\llbracket \mathbf{G}\varphi_1 \rrbracket_k^{\mathrm{succ}(i)}, \\
+          {}_l\llbracket \mathbf{F}\varphi_1 \rrbracket_k^i &:=
+            {}_l\llbracket \varphi_1 \rrbracket_k^i \lor {}_l\llbracket \mathbf{F}\varphi_1 \rrbracket_k^{\mathrm{succ}(i)}, \\
+          {}_l\llbracket \varphi_1 \mathbf{U} \varphi_2 \rrbracket_k^i &:=
+            {}_l\llbracket \varphi_2 \rrbracket_k^i \lor
+            \bigl({}_l\llbracket \varphi_1 \rrbracket_k^i \land {}_l\llbracket \varphi_1 \mathbf{U} \varphi_2 \rrbracket_k^{\mathrm{succ}(i)}\bigr).
+        \end{align*}
+        Because $\mathrm{succ}$ wraps from $k$ back to $l$, the recursive
+        expansion is terminated in finite propositional form via \emph{subterm
+        sharing}: each pair $(\psi, i)$ is named by a fresh auxiliary variable
+        $y_{\psi,i}$ defined by a biconditional matching its right-hand side.
+        For a \emph{loop-free path}, we define $\llbracket \varphi \rrbracket_k^i$
+        by the same clauses with $i+1$ in place of $\mathrm{succ}(i)$ and the
+        truncation base case $\llbracket \varphi \rrbracket_k^{k+1} := \bot$,
+        which immediately forces $\llbracket \mathbf{X}\varphi_1 \rrbracket_k^k = \bot$
+        and $\llbracket \mathbf{G}\varphi_1 \rrbracket_k^i = \bot$.
+\end{enumerate}
+
+Combining the model unfolding with the loop-free and lasso cases yields the
+overall BMC encoding at bound $k$:
+\[
+  \llbracket \mathcal{M}, \varphi \rrbracket_k
+  \;:=\;
+  \underbrace{\llbracket \mathcal{M} \rrbracket_k}_{\text{unfolded model}}
+  \;\land\;
+  \left(
+    \underbrace{\bigl(\neg L_k \land \llbracket \varphi \rrbracket_k^0\bigr)}_{\text{loop-free witnesses}}
+    \;\lor\;
+    \underbrace{\bigvee_{l=0}^{k} \bigl({}_l L_k \land {}_l\llbracket \varphi \rrbracket_k^0\bigr)}_{\text{lasso-shaped witnesses}}
+  \right).
+\]
+
+\begin{theorem}[Soundness of SAT-based BMC]
+\label{thm:bmc-soundness}
+For any Kripke structure $\mathcal{M}$, LTL formula $\varphi$, and bound
+$k \ge 0$, the propositional formula $\llbracket \mathcal{M}, \varphi \rrbracket_k$
+is satisfiable if and only if $\mathcal{M} \models_k E\varphi$.
+\end{theorem}
+
+The incremental BMC loop starts at $k = 0$, queries a SAT solver on
+$\llbracket \mathcal{M}, \neg\psi \rrbracket_k$, and increments $k$ whenever
+the instance is unsatisfiable.  If $\mathcal{M} \models A\psi$ (no
+counterexample exists), this loop will not terminate unless $k$ reaches the
+\emph{recurrence diameter} of $\mathcal{M}$---the length of the longest simple
+path---which is generally too expensive to compute.  That is why plain BMC is
+used primarily as a fast bug finder rather than a complete prover.
+
+\begin{remark}[From BMC to bounded LTL satisfiability]
+Replacing the unfolded model $\llbracket \mathcal{M} \rrbracket_k$ by $\top$ in
+$\llbracket \mathcal{M}, \varphi \rrbracket_k$ removes all system constraints
+and asks whether \emph{any} infinite sequence satisfies $\varphi$.  This
+observation turns BMC directly into an LTL-SAT procedure and underlies the
+\textsc{BLACK} satisfiability checker mentioned below.
+\end{remark}
 
 The unrolling is direct, but it helps to see one concrete instance all the way
 through.  Consider a tiny two-bit transition system with state variables
@@ -739,46 +1152,83 @@ appear in the same fixed order along every path, and repeated subgraphs are
 shared.
 \end{definition}
 
-The starting point is a binary decision tree. Every internal node asks one variable, every edge corresponds to the value $0$ or $1$, and every leaf is a Boolean constant. We minimize this tree into an OBDD by applying three strict reduction rules from the bottom up:
+The starting point is a binary decision tree. Every internal node queries one variable, its $0$-edge (low) and $1$-edge (high) correspond to assigning that variable $0$ or $1$, and every leaf is a Boolean constant. We minimize this tree into a \emph{reduced OBDD} (ROBDD) by applying three reduction rules bottom-up until no rule applies:
 \begin{enumerate}
-    \item \textbf{Remove duplicate terminals}: If there are multiple leaf nodes representing $0$, merge them into a single $0$ node. Do the same for $1$.
-    \item \textbf{Remove duplicate non-terminals}: If two internal nodes query the same variable and their $0$-edges and $1$-edges point to the exact same respective children, they are identical. Merge them into a single node.
-    \item \textbf{Remove redundant tests}: If an internal node has both its $0$-edge and $1$-edge pointing to the same child, the test is useless (the outcome is identical regardless of the variable's value). Remove the node and bypass it, routing incoming edges directly to the child.
+    \item \textbf{Remove duplicate terminals}: Merge all $0$-leaves into a single $0$ terminal, and merge all $1$-leaves into a single $1$ terminal.
+    \item \textbf{Remove duplicate non-terminals (isomorphic subgraphs)}: If two internal nodes query the same variable and their $0$-edges and $1$-edges point to the exact same respective children, merge them into a single node.
+    \item \textbf{Remove redundant tests}: If an internal node has both its $0$-edge and $1$-edge pointing to the same child, the test is redundant (the outcome does not depend on that variable). Remove the node and route its incoming edges directly to that child.
 \end{enumerate}
 
-At the algebraic level this is just Shannon expansion:
+\begin{theorem}[Canonicity of ROBDDs (Bryant, 1986)]
+\label{thm:robdd-canonicity}
+For a fixed variable ordering, every Boolean function $f$ has a \emph{unique}
+(canonical) reduced OBDD up to isomorphism.  In particular, two Boolean
+functions $f$ and $g$ are equivalent if and only if their ROBDDs are
+identical, and $f$ is satisfiable if and only if its ROBDD is not the single
+terminal node $0$.
+\end{theorem}
+
+At the algebraic level this is Shannon expansion:
 \[
   f = (\neg x \land f|_{x=0}) \lor (x \land f|_{x=1}).
 \]
-An OBDD is the DAG form of that expansion, with one fixed variable order
-shared by every path.
+An ROBDD is the maximally shared DAG form of that expansion under one fixed
+variable order (\cref{fig:decision-tree-obdd}).
 
 \begin{figure}[ht]
   \centering
+  \resizebox{0.96\textwidth}{!}{%
   \begin{tikzpicture}[
-      node/.style={circle, draw, thick, minimum size=8mm, font=\small},
-      leaf/.style={rectangle, draw, thick, minimum width=8mm, minimum height=6mm, font=\small},
-      arr/.style={->, thick}
+      vnode/.style={circle, draw=graphite, thick, minimum size=8.5mm,
+                    font=\small, fill=gray!10},
+      leaf/.style={rectangle, draw=graphite, thick, minimum width=8mm,
+                   minimum height=6.5mm, font=\small},
+      arr/.style={-Stealth, thick, draw=graphite},
+      darr/.style={-Stealth, thick, dashed, draw=graphite!75},
+      elab/.style={font=\scriptsize, fill=white, inner sep=1pt}
     ]
-    \node[node, fill=gray!10] (x) at (0,0) {$x$};
-    \node[node, fill=gray!10] (y1) at (-2,-1.8) {$y$};
-    \node[node, fill=gray!10] (y2) at (2,-1.8) {$y$};
-    \node[leaf, fill=green!12] (t1) at (-3,-3.5) {$1$};
-    \node[leaf, fill=red!12] (f1) at (-1,-3.5) {$0$};
-    \node[leaf, fill=green!12] (t2) at (1,-3.5) {$1$};
-    \node[leaf, fill=red!12] (f2) at (3,-3.5) {$0$};
-    \draw[arr] (x) -- node[left, font=\tiny] {$0$} (y1);
-    \draw[arr] (x) -- node[right, font=\tiny] {$1$} (y2);
-    \draw[arr] (y1) -- node[left, font=\tiny] {$0$} (t1);
-    \draw[arr] (y1) -- node[right, font=\tiny] {$1$} (f1);
-    \draw[arr] (y2) -- node[left, font=\tiny] {$0$} (t2);
-    \draw[arr] (y2) -- node[right, font=\tiny] {$1$} (f2);
-    \draw[dashed, gray!60] (-4.1,-0.7) rectangle (4.1,0.9);
-    \node[font=\small] at (0,1.35) {Decision tree for $x \wedge \neg y$};
-  \end{tikzpicture}
-  \caption{A small decision tree.  The OBDD is obtained by fixing an order,
-           removing duplicated tests, and merging equal subtrees.  For this
-           example, the reduced form is already close to the tree.}
+    % Left: full binary decision tree for x /\ ~y
+    \node[font=\small\sffamily\bfseries] at (0, 1.15)
+      {Decision tree for $x \land \neg y$};
+    \node[vnode] (x) at (0, 0) {$x$};
+    \node[vnode, draw=vvcounter!85!black, fill=vvcounter!12] (y1) at (-2.1, -1.7) {$y$};
+    \node[vnode] (y2) at (2.1, -1.7) {$y$};
+    \node[leaf, fill=vvcounter!14, draw=vvcounter!85!black] (f0) at (-3.1, -3.4) {$0$};
+    \node[leaf, fill=vvcounter!14, draw=vvcounter!85!black] (f1) at (-1.1, -3.4) {$0$};
+    \node[leaf, fill=vvaccept!14, draw=vvaccept!80!black]   (t2) at (1.1, -3.4) {$1$};
+    \node[leaf, fill=vvcounter!14, draw=vvcounter!85!black] (f2) at (3.1, -3.4) {$0$};
+
+    \draw[darr] (x) -- node[elab, left=2pt] {$0$} (y1);
+    \draw[arr]  (x) -- node[elab, right=2pt] {$1$} (y2);
+    \draw[darr] (y1) -- node[elab, left=2pt] {$0$} (f0);
+    \draw[arr]  (y1) -- node[elab, right=2pt] {$1$} (f1);
+    \draw[darr] (y2) -- node[elab, left=2pt] {$0$} (t2);
+    \draw[arr]  (y2) -- node[elab, right=2pt] {$1$} (f2);
+
+    % Reduction arrow
+    \draw[-Stealth, very thick, draw=accent!85!black]
+      (4.1, -1.7) -- node[above=3pt, font=\scriptsize\sffamily\bfseries, text=accent!85!black]
+      {reduce} (5.8, -1.7);
+
+    % Right: canonical ROBDD for x /\ ~y
+    \node[font=\small\sffamily\bfseries] at (8.3, 1.15)
+      {Canonical ROBDD ($x < y$)};
+    \node[vnode] (rx) at (8.3, 0) {$x$};
+    \node[vnode] (ry) at (9.6, -1.7) {$y$};
+    \node[leaf, fill=vvcounter!14, draw=vvcounter!85!black] (r0) at (7.2, -3.4) {$0$};
+    \node[leaf, fill=vvaccept!14, draw=vvaccept!80!black]   (r1) at (9.6, -3.4) {$1$};
+
+    \draw[darr] (rx) -- node[elab, left=2pt] {$0$} (r0);
+    \draw[arr]  (rx) -- node[elab, right=2pt] {$1$} (ry);
+    \draw[darr] (ry) -- node[elab, right=2pt] {$0$} (r1);
+    \draw[arr]  (ry) -- node[elab, above left=0pt] {$1$} (r0);
+  \end{tikzpicture}%
+  }
+  \caption{Reducing the decision tree for $x \land \neg y$ (left) to its
+           canonical ROBDD (right) under order $x < y$.  Dashed edges denote
+           $0$-branches and solid edges $1$-branches: all $0$-terminals are
+           merged, and the redundant left $y$-node (highlighted orange) is
+           eliminated.}
   \label{fig:decision-tree-obdd}
 \end{figure}
 
@@ -868,12 +1318,21 @@ on OBDDs: to compute $f \mathbin{\circ} g$, recursively combine the cofactors
 of the two inputs and memoise the intermediate results.
 
 \medskip\noindent
-\textbf{Negation is the easiest case.}  If an OBDD already represents $f$, the
-graph for $\neg f$ has the same internal tests and the same sharing pattern;
-only the terminal values change.  Intuitively, every path that used to end in
-$0$ now ends in $1$, and vice versa.  In a reduced OBDD this is why
-complementation is so cheap: the variable order and the structure do not need
-to be rebuilt from scratch.
+\textbf{Negation and existential quantification.}  If an ROBDD already
+represents $f$, the graph for $\neg f$ has the same internal tests and the same
+sharing pattern; only the terminal values $0$ and $1$ are swapped.  Just as
+importantly, the restriction operator immediately implements existential
+quantification over a Boolean variable $y$:
+\[
+  \exists y.\, f \;\equiv\; f|_{y=0} \lor f|_{y=1}.
+\]
+Iterating this identity over a vector of next-state variables $y = (y_1,\dots,y_n)$
+is precisely how a BDD-based model checker evaluates the symbolic preimage
+\[
+  \beta'(x) \;=\; \exists y.\ \bigl(f_T(x, y) \land \beta_P(y)\bigr)
+\]
+for $Pre_E$: all Boolean operations ($\neg, \land, \lor, \exists$) reduce to
+memoised cofactor combinations on canonical ROBDDs.
 
 \subsection{Why ordering matters}
 
@@ -1072,13 +1531,13 @@ $\varphi$ must appear.
   \centering
   \resizebox{\textwidth}{!}{%
   \begin{tikzpicture}[
-      st/.style={draw, circle, minimum size=9mm, font=\small, thick},
-      marked/.style={st, fill=teal!18},
+      st/.style={draw=graphite, circle, minimum size=9mm, font=\small, thick},
+      marked/.style={st, fill=vvaccept!18, draw=vvaccept!80!black},
       pending/.style={st, fill=gray!10},
-      arr/.style={->, thick},
+      arr/.style={-Stealth, thick, draw=graphite},
       lab/.style={font=\small\bfseries}
     ]
-    \node[lab] at (1.5,1.5) {$Z_1=\llbracket\varphi\rrbracket$};
+    \node[lab] at (1.5,1.45) {$Z_1=\llbracket\varphi\rrbracket$};
     \node[pending] (a1) at (0,0) {$a$};
     \node[pending] (b1) at (1.5,0) {$b$};
     \node[marked]  (c1) at (3.0,0) {$c$};
@@ -1086,26 +1545,26 @@ $\varphi$ must appear.
     \draw[arr] (b1) -- (c1);
     \draw[arr] (c1) edge[loop right] (c1);
 
-    \node[lab] at (6.0,1.5) {$Z_2=Z_1\cup Pre_A(Z_1)$};
-    \node[pending] (a2) at (4.5,0) {$a$};
-    \node[marked]  (b2) at (6.0,0) {$b$};
-    \node[marked]  (c2) at (7.5,0) {$c$};
+    \node[lab] at (6.7,1.45) {$Z_2=Z_1\cup Pre_A(Z_1)$};
+    \node[pending] (a2) at (5.2,0) {$a$};
+    \node[marked]  (b2) at (6.7,0) {$b$};
+    \node[marked]  (c2) at (8.2,0) {$c$};
     \draw[arr] (a2) -- (b2);
     \draw[arr] (b2) -- (c2);
     \draw[arr] (c2) edge[loop right] (c2);
 
-    \node[lab] at (10.5,1.5) {$Z_3=Z_2\cup Pre_A(Z_2)$};
-    \node[marked] (a3) at (9.0,0) {$a$};
-    \node[marked] (b3) at (10.5,0) {$b$};
-    \node[marked] (c3) at (12.0,0) {$c$};
+    \node[lab] at (11.9,1.45) {$Z_3=Z_2\cup Pre_A(Z_2)$};
+    \node[marked] (a3) at (10.4,0) {$a$};
+    \node[marked] (b3) at (11.9,0) {$b$};
+    \node[marked] (c3) at (13.4,0) {$c$};
     \draw[arr] (a3) -- (b3);
     \draw[arr] (b3) -- (c3);
     \draw[arr] (c3) edge[loop right] (c3);
 
-    \node[font=\small, align=center] at (6,-1.35)
+    \node[font=\small, align=center] at (6.7,-1.35)
       {For $AF\,\varphi$, teal grows backward only through states whose
        successors are already teal.};
-  \end{tikzpicture}
+  \end{tikzpicture}%
   }
   \caption{Least-fixed-point growth for $AF\,\varphi$.  The first
            approximation marks states where $\varphi$ already holds.  Each
@@ -1148,11 +1607,11 @@ an abstract denotation: it is the exact form of the algorithm.
 \section*{Exercises}
 \addcontentsline{toc}{section}{Exercises}
 
-\begin{chapex}[One-step CTL operators]
-In the microwave model of \cref{fig:microwave-ctl}, decide
-whether each formula holds at \texttt{idle}:
-$EX\,\texttt{ready}$, $AX\,\texttt{ready}$, $EF\,\texttt{done}$,
-$AF\,\texttt{done}$.
+\begin{chapex}[One-step and branching CTL operators]
+In the microwave oven Kripke structure of \cref{fig:microwave-ctl}, decide
+whether each formula holds at the initial state $s_1$:
+$EX\,\texttt{close}$, $AX\,\texttt{close}$, $EF\,\texttt{heat}$,
+$AF\,\texttt{heat}$.
 For each answer, name the branch or successor that justifies it.
 \end{chapex}
 

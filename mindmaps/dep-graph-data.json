@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-09T06:46:56.539Z",
+  "generatedAt": "2026-12-10T05:32:22.473Z",
   "chapters": [
     {
       "number": 1,
@@ -1729,6 +1729,17 @@
       "proofLab": null
     },
     {
+      "id": "thm:ladner",
+      "kind": "theorem",
+      "chapter": 9,
+      "section": "9.5",
+      "sectionTitle": "The First-Order Fragment of S1S and Star-Free Languages",
+      "number": "9.5.8",
+      "title": "Ladner, 1977",
+      "statement": "Let $A$ be a finite alphabet. An $\\omega$-language $L \\subseteq A^\\omega$ is first-order definable in $\\mathrm{S1S}_A$ (with the ordering relation $<$ and unary predicates $Q_a$ for $a \\in A$) if and only if $L$ is obtained from $A^\\omega$ by finitely many applications of Boolean operations (union, intersection, and complementation relative to $A^\\omega$) and left-concatenat...",
+      "proofLab": null
+    },
+    {
       "id": "ch10-definition-10.1.1",
       "kind": "definition",
       "chapter": 10,
@@ -2103,14 +2114,14 @@
       "proofLab": null
     },
     {
-      "id": "ch11-theorem-11.5.1",
+      "id": "thm:gabbay-separation",
       "kind": "theorem",
       "chapter": 11,
       "section": "11.5",
       "sectionTitle": "Linear Temporal Logic with Past",
       "number": "11.5.1",
       "title": "Gabbay's Separation Theorem",
-      "statement": "$\\text{LTL}+\\text{P}$ is expressively equivalent to pure-future LTL.",
+      "statement": "$\\text{LTL}+\\text{P}$ is expressively equivalent to pure-future LTL: for every $\\text{LTL}+\\text{P}$ formula $\\phi$, there exists a pure-future LTL formula $\\psi$ with $\\mathcal{L}(\\phi) = \\mathcal{L}(\\psi)$.",
       "proofLab": null
     },
     {
@@ -2120,30 +2131,52 @@
       "section": "11.5",
       "sectionTitle": "Linear Temporal Logic with Past",
       "number": "11.5.2",
-      "title": "Succinctness of $\\text{LTL}+\\text{P}$",
+      "title": "Markey, 2003 –- Succinctness of $\\text{LTL}+\\text{P}$",
       "statement": "$\\text{LTL}+\\text{P}$ is exponentially more succinct than pure-future LTL.",
       "proofLab": null
     },
     {
-      "id": "ch11-lemma-11.5.3",
-      "kind": "lemma",
+      "id": "prop:an-succinct",
+      "kind": "proposition",
       "chapter": 11,
       "section": "11.5",
       "sectionTitle": "Linear Temporal Logic with Past",
       "number": "11.5.3",
-      "title": "Connection Lemma",
-      "statement": "If $A_n$ is definable by a pure-future LTL formula $\\phi_n$ of size $f(n)$, then $B_n$ is definable by $\\psi_n = G \\phi_n$ of size $f(n) + 1$.",
+      "title": "Linear $\\text{LTL}+\\text{P}$ Definition of $A_n$",
+      "statement": "For every $n \\ge 1$, the language $A_n$ is definable by an $\\text{LTL}+\\text{P}$ formula of size $\\mathcal{O}{n}$.",
       "proofLab": null
     },
     {
-      "id": "ch11-lemma-11.5.4",
+      "id": "lem:an-to-bn",
       "kind": "lemma",
       "chapter": 11,
       "section": "11.5",
       "sectionTitle": "Linear Temporal Logic with Past",
       "number": "11.5.4",
-      "title": "Lemma 11.5.4",
-      "statement": "Any NBA recognizing $B_n$ must have at least $2^{2^n}$ states.",
+      "title": "Connection between $A_n$ and $B_n$",
+      "statement": "For every $n \\ge 1$, if $A_n$ is definable by a pure-future LTL formula $\\phi_n$, then $B_n$ is definable by the formula $\\psi_n = G\\phi_n$ (which is in LTL, and hence in $\\text{LTL}+\\text{P}$) of size $|\\psi_n| = |\\phi_n| + 1$.",
+      "proofLab": null
+    },
+    {
+      "id": "lem:bn-nba-lower-bound",
+      "kind": "lemma",
+      "chapter": 11,
+      "section": "11.5",
+      "sectionTitle": "Linear Temporal Logic with Past",
+      "number": "11.5.5",
+      "title": "Doubly-Exponential NBA Lower Bound for $B_n$",
+      "statement": "For every $n \\ge 1$, any NBA $\\mathcal{A}$ over $\\Sigma_n = 2^{AP_n}$ recognizing $B_n$ has at least $2^{2^n}$ states.",
+      "proofLab": null
+    },
+    {
+      "id": "lem:bn-ltlp-lower-bound",
+      "kind": "lemma",
+      "chapter": 11,
+      "section": "11.5",
+      "sectionTitle": "Linear Temporal Logic with Past",
+      "number": "11.5.6",
+      "title": "Exponential Lower Bound for $B_n$ in $\\text{LTL}+\\text{P}$",
+      "statement": "For every $n \\ge 1$, any $\\text{LTL}+\\text{P}$ formula $\\psi$ defining $B_n$ has size $|\\psi| \\in 2^{\\Om{n}}$.",
       "proofLab": null
     },
     {
@@ -2224,14 +2257,25 @@
       "proofLab": null
     },
     {
-      "id": "ch11-definition-11.8.1",
+      "id": "def:gnba-ltlp",
       "kind": "definition",
       "chapter": 11,
       "section": "11.8",
       "sectionTitle": "Automata-Theoretic Translation",
       "number": "11.8.1",
       "title": "GNBA for $\\text{LTL}+\\text{P}$",
-      "statement": "Given an $\\text{LTL}+\\text{P}$ formula $\\psi$, we define the GNBA $\\mathcal{A}_\\psi = (Q, \\Sigma, I, \\Delta, \\mathcal{F})$: • $\\Sigma = 2^{AP}$. • $Q$ is the set of all propositionally, locally, and temporally consistent atoms over $Cl_{ex}(\\psi)$. • $I = \\{ S \\in Q \\mid \\psi \\in S \\text{ and } \\forall Y\\alpha \\in Cl_{ex}(\\psi), Y\\alpha \\notin S \\}$. • $(S, S') \\in \\Delta$ o...",
+      "statement": "Given an $\\text{LTL}+\\text{P}$ formula $\\psi$, we define the GNBA $\\mathcal{A}_\\psi = (Q, \\Sigma, I, \\Delta, \\mathcal{F})$: • $\\Sigma = 2^{AP}$. • $Q$ is the set of all propositionally, locally, and temporally consistent atoms over $Cl_{ex}(\\psi)$. • $I = \\{\\, S \\in Q \\mid \\psi \\in S,\\; \\forall Y_s\\alpha \\in Cl_{ex}(\\psi),\\, Y_s\\alpha \\notin S, \\text{ and } \\forall Y_w\\alpha...",
+      "proofLab": null
+    },
+    {
+      "id": "thm:ltlp-to-nba",
+      "kind": "theorem",
+      "chapter": 11,
+      "section": "11.8",
+      "sectionTitle": "Automata-Theoretic Translation",
+      "number": "11.8.2",
+      "title": "Single-Exponential Translation from $\\text{LTL}+\\text{P}$ to NBA",
+      "statement": "Every $\\text{LTL}+\\text{P}$ formula $\\psi$ of size $n$ can be translated into an equivalent NBA $\\mathcal{A}_\\psi$ with $2^{\\mathcal{O}{n}}$ states.",
       "proofLab": null
     },
     {
@@ -2257,25 +2301,47 @@
       "proofLab": null
     },
     {
-      "id": "ch12-definition-12.1.3",
+      "id": "def:consistency-trail",
       "kind": "definition",
       "chapter": 12,
       "section": "12.1",
       "sectionTitle": "P-Validity and P-Satisfiability",
       "number": "12.1.3",
-      "title": "Consistent Atom",
-      "statement": "Let $s$ be a state of the system and $A$ be a tableau atom. The pair $(s, A)$ is consistent if the physical state $s$ satisfies all the immediate propositional formulas promised by the logical atom $A$. Formally, for every atomic proposition $p \\in AP$, $p \\in A \\iff p \\in L(s)$.",
+      "title": "State consistency and trails",
+      "statement": "Let $P$ be a finite-state program and let $T_\\psi$ be a tableau for an LTL formula $\\psi$. • For each tableau atom $A$, let $\\mathrm{state}(A)$ denote the conjunction of all state (propositional) formulas belonging to $A$. By the propositional satisfiability rule of tableau atoms, $\\mathrm{state}(A)$ is satisfiable. • An atom $A$ is consistent with a program state $s$ if $s ...",
       "proofLab": null
     },
     {
-      "id": "ch12-definition-12.1.4",
+      "id": "def:pruned-tableau",
       "kind": "definition",
       "chapter": 12,
       "section": "12.1",
       "sectionTitle": "P-Validity and P-Satisfiability",
       "number": "12.1.4",
-      "title": "Behavior Graph",
-      "statement": "Let $\\mathcal{M} = (Q, I, R, L)$ be a Kripke structure and $T(\\neg\\varphi) = (V, E)$ be the tableau for $\\neg\\varphi$. The behavior graph $\\mathcal{B} = \\mathcal{M} \\times T(\\neg\\varphi)$ is a directed graph where: • Nodes are consistent pairs $(s, A) \\in Q \\times V$. • Edges $(s, A) \\to (s', A')$ exist if and only if $(s, s') \\in R$ (a valid system transition) and $(A, A') ...",
+      "title": "Pruned tableau $T_\\psi$",
+      "statement": "Given the complete tableau for an LTL formula $\\psi$, the pruned tableau $T_\\psi$ is the subgraph obtained in two cleanup steps: • Restrict the graph to the atoms reachable from the set of initial $\\psi$-atoms $\\{A \\mid \\psi \\in A\\}$. • Iteratively delete every atom $A$ with no outgoing edges ($\\delta(A) = \\emptyset$) until every surviving atom has at least one successor in ...",
+      "proofLab": null
+    },
+    {
+      "id": "def:behavior-graph",
+      "kind": "definition",
+      "chapter": 12,
+      "section": "12.1",
+      "sectionTitle": "P-Validity and P-Satisfiability",
+      "number": "12.1.5",
+      "title": "Behavior graph $B(P, \\psi)$",
+      "statement": "Let $P$ be a finite-state program with state-transition graph $G_P$ and transition set $\\mathcal{T}$, and let $T_\\psi$ be the pruned tableau for an LTL formula $\\psi$. The behavior graph $B(P, \\psi)$ is the directed, transition-labeled graph constructed by \\textsc{Behavior-Graph}: • Initial $\\psi$-nodes: place in $B(P, \\psi)$ every pair $(s, A)$ such that $s$ is an initial s...",
+      "proofLab": null
+    },
+    {
+      "id": "prop:behavior-graph-paths",
+      "kind": "proposition",
+      "chapter": 12,
+      "section": "12.1",
+      "sectionTitle": "P-Validity and P-Satisfiability",
+      "number": "12.1.6",
+      "title": "Paths and $P$-satisfiability in $B(P, \\psi)$",
+      "statement": "Let $P$ be a finite-state program and $\\psi$ an LTL formula. • An infinite sequence $\\pi : (s_0, A_0)(s_1, A_1)\\dots$ starting from an initial $\\psi$-node is a path in $B(P, \\psi)$ if and only if its state projection $\\sigma_\\pi : s_0 s_1 \\dots$ is a run of $P$ (ignoring fairness) and its atom projection $\\theta_\\pi : A_0 A_1 \\dots$ is a trail of $T_\\psi$ over $\\sigma_\\pi$. ...",
       "proofLab": null
     },
     {
@@ -2312,25 +2378,36 @@
       "proofLab": null
     },
     {
-      "id": "ch12-definition-12.3.1",
+      "id": "def:transition-justice-compassion",
       "kind": "definition",
       "chapter": 12,
       "section": "12.3",
       "sectionTitle": "Fairness",
       "number": "12.3.1",
       "title": "Transition-based Justice and Compassion",
-      "statement": "Let $S$ be a Strongly Connected Component (SCC) in the behavior graph. • Justice (Weak Fairness): A transition $\\tau$ is just in $S$ if either $\\tau$ is taken in $S$ (i.e., there is an edge in $S$ corresponding to $\\tau$), or $\\tau$ is not enabled in some node within $S$. • Compassion (Strong Fairness): A transition $\\tau$ is compassionate in $S$ if either $\\tau$ is taken in...",
+      "statement": "Let $S \\subseteq B(P, \\psi)$ be a strongly connected subgraph (SCS) of the behavior graph, where $P$ has justice set $\\mathcal{J}$ and compassion set $\\mathcal{C}$. • A transition $\\tau$ is enabled on a node $(s, A)$ if $\\tau$ is enabled on state $s$ in $G_P$. • A transition $\\tau$ is taken in $S$ if there exist nodes $(s, A), (s', A') \\in S$ with a $\\tau$-labeled edge $(s, ...",
       "proofLab": null
     },
     {
-      "id": "ch12-definition-12.3.2",
+      "id": "def:adequate-subgraph",
       "kind": "definition",
       "chapter": 12,
       "section": "12.3",
       "sectionTitle": "Fairness",
       "number": "12.3.2",
       "title": "Adequate Subgraph",
-      "statement": "A reachable SCC $S$ of the behavior graph is an adequate subgraph if it satisfies three conditions: • Fulfilling: For every promising formula $\\alpha U \\beta$ present in any atom in $S$, there exists a node in $S$ whose atom fulfills the promise ($\\beta$ or $\\neg(\\alpha U \\beta)$). • Just: Every transition $\\tau$ in the system is just in $S$. • Compassionate: Every transitio...",
+      "statement": "A strongly connected subgraph $S$ of the behavior graph $B(P, \\psi)$ (reachable from an initial $\\psi$-node) is adequate if it satisfies three conditions: • Fulfilling: For every promising formula (such as $\\Diamond\\chi$ or $\\alpha\\,\\mathcal{U}\\,\\beta$) appearing in some atom $A$ with $(s, A) \\in S$, there exists a node $(s', A') \\in S$ whose atom $A'$ fulfills that promise....",
+      "proofLab": null
+    },
+    {
+      "id": "prop:adequate-scs",
+      "kind": "proposition",
+      "chapter": 12,
+      "section": "12.3",
+      "sectionTitle": "Fairness",
+      "number": "12.3.3",
+      "title": "Adequate SCS characterization of $P$-satisfiability",
+      "statement": "A finite-state program $P$ has a fair computation $\\sigma$ satisfying an LTL formula $\\psi$ if and only if the behavior graph $B(P, \\psi)$ contains an adequate strongly connected subgraph $S$.",
       "proofLab": null
     },
     {
@@ -2364,6 +2441,17 @@
       "number": "13.1.3",
       "title": "CTL restriction",
       "statement": "A CTL formula is a CTL* formula in which every temporal operator is immediately preceded by a path quantifier, and path quantifiers do not nest arbitrarily inside each other. Informally: temporal structure lives on the path, but each path must be selected first.",
+      "proofLab": null
+    },
+    {
+      "id": "thm:ctl-explicit-complexity",
+      "kind": "theorem",
+      "chapter": 13,
+      "section": "13.2",
+      "sectionTitle": "Explicit State CTL Model Checking",
+      "number": "13.2.1",
+      "title": "Complexity of explicit CTL model checking",
+      "statement": "Let $\\mathcal{M} = (Q, I, R, L)$ be a finite total Kripke structure with $n = |Q|$ states (written $|M|$ in the graph-size notation) and $m = |R|$ transitions, and let $\\alpha$ be a CTL formula of length $k = |\\alpha|$. [alg:ctl-mc] computes $\\{w \\in Q \\mid (\\mathcal{M}, w) \\models \\alpha\\}$ in worst-case time $ O\\bigl(|\\alpha| \\cdot (|Q| + |R|)\\bigr) \\;=\\; O\\bigl(k \\cdot (n...",
       "proofLab": null
     },
     {
@@ -2418,18 +2506,40 @@
       "sectionTitle": "Bounded Model Checking and OBDDs",
       "number": "13.5.3",
       "title": "Bounded semantics for LTL",
-      "statement": "Let $k \\geq 0$ and let $\\pi$ be a path of length $k+1$ that is not a $k$-loop. Formula $\\varphi$ is valid along $\\pi$ at position $i$ with bound $k$, written $\\pi \\models_k^i \\varphi$, iff: \\begin{align*} \\pi \\models_k^i p &\\iff p \\in L(\\pi(i)) \\\\ \\pi \\models_k^i \\neg p &\\iff p \\notin L(\\pi(i)) \\\\ \\pi \\models_k^i \\varphi_1 \\lor \\varphi_2 &\\iff \\pi \\models_k^i \\varphi_1 \\text...",
+      "statement": "Let $k \\geq 0$ and let $\\pi$ be a path of length $k+1$ that is not a $k$-loop. Formula $\\varphi$ (assumed in negation normal form) is valid along $\\pi$ at position $i \\le k$ with bound $k$, written $\\pi \\models_k^i \\varphi$, iff: \\begin{align*} \\pi \\models_k^i p &\\iff p \\in L(\\pi(i)) \\\\ \\pi \\models_k^i \\neg p &\\iff p \\notin L(\\pi(i)) \\\\ \\pi \\models_k^i \\varphi_1 \\lor \\varphi...",
       "proofLab": null
     },
     {
-      "id": "ch13-definition-13.5.4",
-      "kind": "definition",
+      "id": "thm:bmc-soundness",
+      "kind": "theorem",
       "chapter": 13,
       "section": "13.5",
       "sectionTitle": "Bounded Model Checking and OBDDs",
       "number": "13.5.4",
+      "title": "Soundness of SAT-based BMC",
+      "statement": "For any Kripke structure $\\mathcal{M}$, LTL formula $\\varphi$, and bound $k \\ge 0$, the propositional formula $\\llbracket \\mathcal{M}, \\varphi \\rrbracket_k$ is satisfiable if and only if $\\mathcal{M} \\models_k E\\varphi$.",
+      "proofLab": null
+    },
+    {
+      "id": "ch13-definition-13.5.6",
+      "kind": "definition",
+      "chapter": 13,
+      "section": "13.5",
+      "sectionTitle": "Bounded Model Checking and OBDDs",
+      "number": "13.5.6",
       "title": "OBDD",
       "statement": "An ordered binary decision diagram is a reduced binary decision graph in which every internal node is labelled by a Boolean variable, variables appear in the same fixed order along every path, and repeated subgraphs are shared.",
+      "proofLab": null
+    },
+    {
+      "id": "thm:robdd-canonicity",
+      "kind": "theorem",
+      "chapter": 13,
+      "section": "13.5",
+      "sectionTitle": "Bounded Model Checking and OBDDs",
+      "number": "13.5.7",
+      "title": "Canonicity of ROBDDs (Bryant, 1986)",
+      "statement": "For a fixed variable ordering, every Boolean function $f$ has a unique (canonical) reduced OBDD up to isomorphism. In particular, two Boolean functions $f$ and $g$ are equivalent if and only if their ROBDDs are identical, and $f$ is satisfiable if and only if its ROBDD is not the single terminal node $0$.",
       "proofLab": null
     },
     {
@@ -2438,7 +2548,7 @@
       "chapter": 13,
       "section": "13.5",
       "sectionTitle": "Bounded Model Checking and OBDDs",
-      "number": "13.5.6",
+      "number": "13.5.9",
       "title": "Restrict",
       "statement": "The restrict operation returns the function obtained by assigning a Boolean value to one variable and simplifying the result.",
       "proofLab": null
@@ -2736,6 +2846,34 @@
     {
       "source": "thm:buchi-non-closure",
       "target": "thm:ws2s-characterization"
+    },
+    {
+      "source": "thm:gabbay-separation",
+      "target": "thm:succinctness"
+    },
+    {
+      "source": "lem:bn-nba-lower-bound",
+      "target": "lem:bn-ltlp-lower-bound"
+    },
+    {
+      "source": "prop:an-succinct",
+      "target": "lem:bn-ltlp-lower-bound"
+    },
+    {
+      "source": "lem:an-to-bn",
+      "target": "lem:bn-ltlp-lower-bound"
+    },
+    {
+      "source": "def:gnba-ltlp",
+      "target": "thm:ltlp-to-nba"
+    },
+    {
+      "source": "prop:behavior-graph-paths",
+      "target": "prop:adequate-scs"
+    },
+    {
+      "source": "def:ctl-semantics",
+      "target": "thm:ctl-explicit-complexity"
     },
     {
       "source": "def:myhill-nerode-equiv",

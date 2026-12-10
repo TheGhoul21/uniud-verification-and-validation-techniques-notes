@@ -177,7 +177,8 @@ The satisfaction relation $\sigma, i \models \phi$ (trace $\sigma$ satisfies $\p
   \sigma, i &\models \neg \phi &&\iff \sigma, i \not\models \phi \\
   \sigma, i &\models \phi_1 \land \phi_2 &&\iff \sigma, i \models \phi_1 \text{ and } \sigma, i \models \phi_2 \\
   \sigma, i &\models X \phi &&\iff \sigma, i+1 \models \phi \\
-  \sigma, i &\models \phi_1 U \phi_2 &&\iff \exists j \ge i \text{ such that } \sigma, j \models \phi_2 \text{ and } \forall k \in [i, j-1], \sigma, k \models \phi_1
+  \sigma, i &\models \phi_1 U \phi_2 &&\iff \exists j \ge i \text{ such that } \sigma, j \models \phi_2 \\
+            & && \quad\;\; \text{and } \forall k \in [i, j-1],\; \sigma, k \models \phi_1
 \end{align*}
 \end{definition}
 
@@ -196,9 +197,11 @@ We define three crucial temporal operators as syntactic sugar:
             \sigma, i \models G \phi \iff \forall j \ge i, \sigma, j \models \phi
           \]
     \item \textbf{Release} ($R$): The dual of Until. $\phi_1 R \phi_2 \equiv \neg(\neg\phi_1 U \neg\phi_2)$.
-          \[
-            \sigma, i \models \phi_1 R \phi_2 \iff \forall j \ge i, \left( \forall k \in [i, j], \sigma, k \not\models \phi_1 \right) \implies \sigma, j \models \phi_2
-          \]
+          \begin{align*}
+            \sigma, i \models \phi_1 R \phi_2 \iff \forall j \ge i,\;
+              &\bigl(\forall k \in [i, j],\; \sigma, k \not\models \phi_1\bigr) \\
+              &\implies \sigma, j \models \phi_2
+          \end{align*}
           Release requires that $\phi_2$ holds up to and including the point where $\phi_1$ becomes true; if $\phi_1$ never becomes true, $\phi_2$ must hold forever.
 \end{itemize}
 
@@ -445,13 +448,14 @@ The language $L' = \{ \sigma \in (2^{\{P\}})^{\omega} \mid \forall i \ge 0, P \i
 To make specifications more compact, LTL can be extended with past-time operators, yielding $\text{LTL}+\text{P}$.
 
 \subsection{Syntax and Semantics}
-The past-time operators are Yesterday ($Y_s$, strong previous), Weak Yesterday ($Y_w$), and Since ($S$, past-time counterpart of Until):
+The past-time operators are \emph{Yesterday} ($Y_s$, strong previous; also written $Y$), \emph{Weak Yesterday} ($Y_w$, defined by $Y_w \phi \equiv \neg Y_s \neg \phi$ and also written $\widetilde{Y}$), and \emph{Since} ($S$, the past-time counterpart of Until):
 \begin{align*}
   \sigma, i &\models Y_s \phi &&\iff i > 0 \text{ and } \sigma, i-1 \models \phi \\
   \sigma, i &\models Y_w \phi &&\iff i = 0 \text{ or } (i > 0 \text{ and } \sigma, i-1 \models \phi) \\
-  \sigma, i &\models \phi_1 S \phi_2 &&\iff \exists j \in [0, i] \text{ s.t. } \sigma, j \models \phi_2 \text{ and } \forall k \in [j+1, i], \sigma, k \models \phi_1
+  \sigma, i &\models \phi_1 S \phi_2 &&\iff \exists j \in [0, i] \text{ s.t. } \sigma, j \models \phi_2 \\
+            & && \quad\;\; \text{and } \forall k \in [j+1, i],\; \sigma, k \models \phi_1
 \end{align*}
-We derive Once ($O \phi \equiv \top S \phi$) and Historically ($H \phi \equiv \neg O \neg \phi$).
+We derive \emph{Once} ($O \phi \equiv \top S \phi$) and \emph{Historically} ($H \phi \equiv \neg O \neg \phi$).
 
 \paragraph{Unrolling Rules for Past Operators.}
 Just like future temporal operators, past operators satisfy expansion recurrence relations looking backward in time:
@@ -477,95 +481,217 @@ To support the translation of formulas with past operators to automata, we defin
     \item If $Y_s \chi$ or $Y_w \chi \in Cl_{ex}(\psi)$, then $\chi \in Cl_{ex}(\psi)$.
     \item If $\chi_1 U \chi_2 \in Cl_{ex}(\psi)$, then $\chi_1, \chi_2 \in Cl_{ex}(\psi)$ and $X(\chi_1 U \chi_2) \in Cl_{ex}(\psi)$.
     \item If $\chi_1 R \chi_2 \in Cl_{ex}(\psi)$, then $\chi_1, \chi_2 \in Cl_{ex}(\psi)$ and $X(\chi_1 R \chi_2) \in Cl_{ex}(\psi)$.
-    \item If $\chi_1 S \chi_2 \in Cl_{ex}(\psi)$, then $\chi_1, \chi_2 \in Cl_{ex}(\psi)$ and $Y_s(\chi_1 S \chi_2) \in Cl_{ex}(\psi)$.
+    \item If $\chi_1 S \chi_2 \in Cl_{ex}(\psi)$, then $\chi_1, \chi_2 \in Cl_{ex}(\psi)$ and $\{Y_s(\chi_1 S \chi_2),\, Y_w(\chi_1 S \chi_2)\} \subseteq Cl_{ex}(\psi)$.
 \end{enumerate}
 
-\subsection{Gabbay's Equivalence vs. Succinctness}
-Past operators do not add expressive power, but they make formulas exponentially smaller.
+\subsection{Gabbay's Equivalence and Markey's Succinctness Theorem}
+\label{subsec:ltl-past-succinctness}
+Past operators do not increase the class of definable $\omega$-languages, as established by Gabbay's Separation Theorem.
+
 \begin{theorem}[Gabbay's Separation Theorem]
-$\text{LTL}+\text{P}$ is expressively equivalent to pure-future LTL.
+\label{thm:gabbay-separation}
+$\text{LTL}+\text{P}$ is expressively equivalent to pure-future LTL: for every $\text{LTL}+\text{P}$ formula $\phi$, there exists a pure-future LTL formula $\psi$ with $\mathcal{L}(\phi) = \mathcal{L}(\psi)$.
 \end{theorem}
 
-\begin{theorem}[Succinctness of $\text{LTL}+\text{P}$]
+\begin{catalyst}{Why add past operators if they add no expressive power?}
+\Cref{thm:gabbay-separation} tells us that past operators can always be eliminated in principle. Why, then, do specification languages and model checkers bother supporting $\text{LTL}+\text{P}$? The answer is \emph{succinctness}: eliminating past operators can incur an unavoidable exponential blow-up in formula size.
+\end{catalyst}
+
+To make succinctness precise, let $|\phi|$ denote the \emph{size} of a formula $\phi$, measured as the number of nodes in its parse tree. Saying that $\text{LTL}+\text{P}$ is \emph{exponentially more succinct} than pure-future LTL means that there exists a family of $\omega$-languages $\{L_n\}_{n \ge 1}$ over alphabets $2^{AP_n}$ such that:
+\begin{itemize}[nosep]
+  \item for every $n \ge 1$, $L_n$ is definable in $\text{LTL}+\text{P}$ by a formula of linear size $\Oh{n}$;
+  \item for every $n \ge 1$, every pure-future LTL formula $\psi$ with $\mathcal{L}(\psi) = L_n$ has size $|\psi| \in 2^{\Om{n}}$.
+\end{itemize}
+
+\begin{theorem}[Markey, 2003 --- Succinctness of $\text{LTL}+\text{P}$]
 \label{thm:succinctness}
 $\text{LTL}+\text{P}$ is exponentially more succinct than pure-future LTL.
 \end{theorem}
 
-\begin{proof}
-For each $n \ge 1$, let $AP_n = \{P_0, \dots, P_n\}$. We define the language family $A_n \subseteq (2^{AP_n})^\omega$:
-\[
-  A_n = \left\{ w \in (2^{AP_n})^\omega \;\middle|\; \forall i \ge 0 : \left( \left[ \bigwedge_{j=1}^n \left( P_j \in w_i \iff P_j \in w_0 \right) \right] \implies \left( P_0 \in w_i \iff P_0 \in w_0 \right) \right) \right\}
-\]
-That is, any state $i$ that agrees with the initial state on $\{P_1, \dots, P_n\}$ must also agree on $P_0$.
+Before diving into the technical lemmas, the proof map below outlines the four-step indirect strategy behind Markey's proof: we construct a family $A_n$ with a tiny $\Oh{n}$ $\text{LTL}+\text{P}$ formula, link it via a pure-future $G$-wrapper to a harder family $B_n$, and prove a doubly-exponential $2^{2^n}$ state lower bound on any NBA recognizing $B_n$.
 
-\medskip\noindent
-\textbf{1. Linear $\text{LTL}+\text{P}$ Formula.} We can define $A_n$ in $\text{LTL}+\text{P}$ with a formula of size $\mathcal{O}(n)$:
-\[
-  \phi_n = G \left( \bigwedge_{j=1}^n \left( P_j \iff O( Y_w \bot \land P_j ) \right) \implies \left( P_0 \iff O( Y_w \bot \land P_0 ) \right) \right)
-\]
-Since $Y_w \bot$ anchors the evaluation to index $0$, $O(Y_w \bot \land P_j)$ retrieves the value of $P_j$ at state 0.
-
-\medskip\noindent
-\textbf{2. Exponential Lower Bound for LTL.} We generalize $A_n$ to $B_n$, where any two matching states $i, j$ must agree on $P_0$:
-\[
-  B_n = \left\{ w \in (2^{AP_n})^\omega \;\middle|\; \forall i, j \ge 0 : \left( \left[ \bigwedge_{k=1}^n \left( P_k \in w_i \iff P_k \in w_j \right) \right] \implies \left( P_0 \in w_i \iff P_0 \in w_j \right) \right) \right\}
-\]
-\begin{lemma}[Connection Lemma]
-If $A_n$ is definable by a pure-future LTL formula $\phi_n$ of size $f(n)$, then $B_n$ is definable by $\psi_n = G \phi_n$ of size $f(n) + 1$.
-\end{lemma}
-\begin{proof}
-$w \models G \phi_n \iff \forall k \ge 0, w^{(k)} \models \phi_n$. Since $\phi_n$ defines $A_n$, this requires every suffix $w^{(k)}$ to satisfy the $A_n$ condition. This translates to verifying the implication for all pairs $k, k+i$, which is exactly the definition of $B_n$.
-\end{proof}
-
-\begin{lemma}
-Any NBA recognizing $B_n$ must have at least $2^{2^n}$ states.
-\end{lemma}
-\begin{proof}
-Let $L = 2^n$. Let $\bar{A} = S_0 S_1 \dots S_{L-1}$ be a finite word enumerating all possible subsets of $\{P_1, \dots, P_n\}$. 
-For each subset $K \subseteq \{0, \dots, L-1\}$, define the word $\bar{A}_K$ by adding $P_0$ to states at indices in $K$. 
-The infinite word $w_K = (\bar{A}_K)^\omega$ belongs to $B_n$ by construction.
-
-Assume an NBA $\mathcal{B}$ recognizing $B_n$ has fewer than $2^{2^n}$ states. Then, by pigeonhole principle, there must be two distinct subsets $K \neq K'$ such that the runs of $\mathcal{B}$ on $w_K$ and $w_{K'}$ reach the same state $q_K = q_{K'}$ after reading the first block $\bar{A}_K$ and $\bar{A}_{K'}$.
-This allows the automaton to accept the hybrid word $w^* = \bar{A}_{K'} \cdot (\bar{A}_K)^\omega$ (since the state runs merge at $q_K$).
-However, because $K \neq K'$, there is some index $r$ where $r \in K'$ and $r \notin K$. Comparing positions $r$ and $L+r$ in $w^*$: they share the same $\{P_1, \dots, P_n\}$ signature $S_r$, but differ on $P_0$ ($P_0$ is true in the first block, false in the second). Thus, $w^* \notin B_n$, contradicting that $\mathcal{B}$ recognizes $B_n$. Hence, $\mathcal{B}$ must have at least $2^{2^n}$ states.
-\end{proof}
-
-The run merging logic is represented visually in Figure~\ref{fig:run-merging-ex}.
-
-\begin{center}
+\begin{proofmap}{How Markey's succinctness proof fits together}
+  \resizebox{\linewidth}{!}{%
   \begin{tikzpicture}[
-      st/.style={draw, circle, minimum size=1.2cm, thick, font=\small},
-      arr/.style={->, >=stealth, thick}
+      box/.style={draw=graphite!60, rounded corners, align=center,
+        minimum width=3.1cm, minimum height=1.0cm, font=\scriptsize\sffamily,
+        fill=gray!6},
+      logic/.style={box, vv logic},
+      aut/.style={box, vv accepting},
+      contra/.style={box, vv counterexample},
+      arr/.style={vv edge}
+    ]
+    \node[logic] (an) at (0, 0) {\Cref{prop:an-succinct}\\$A_n$ has an $\Oh{n}$\\$\text{LTL}+\text{P}$ formula};
+    \node[logic] (conn) at (4.1, 0) {\Cref{lem:an-to-bn}\\Sub-exp LTL for $A_n$\\$\Rightarrow$ sub-exp $G\phi_n$ for $B_n$};
+    \node[aut] (nba) at (8.2, 0.9) {\Cref{thm:ltlp-to-nba}\\$\text{LTL}+\text{P} \to \text{NBA}$\\is $2^{\Oh{|\psi|}}$};
+    \node[aut] (evw) at (8.2, -0.9) {\Cref{lem:bn-nba-lower-bound}\\Any NBA for $B_n$\\has $\ge 2^{2^n}$ states};
+    \node[contra] (final) at (12.4, 0) {\Cref{thm:succinctness}\\Any LTL formula for $A_n$\\has size $2^{\Om{n}}$};
+
+    \draw[arr] (an) -- (conn);
+    \draw[arr] (conn) -- (final);
+    \draw[arr] (nba) -- (final);
+    \draw[arr] (evw) -- (final);
+  \end{tikzpicture}%
+  }
+\end{proofmap}
+
+\paragraph{Step 1: The candidate family $A_n$ and its $\Oh{n}$ $\text{LTL}+\text{P}$ formula.}
+For each $n \ge 1$, fix the set of $n+1$ atomic propositions $AP_n = \{p_0, p_1, \dots, p_n\}$. Think of $p_1, \dots, p_n$ as an $n$-bit \emph{address} (or key) and $p_0$ as a single \emph{value} bit. We define the language $A_n \subseteq (2^{AP_n})^\omega$ as the set of infinite words in which every position $i$ that matches position $0$ on the address bits $p_1, \dots, p_n$ must also match position $0$ on the value bit $p_0$:
+\begin{align*}
+  A_n = \Bigl\{\, \sigma \in (2^{AP_n})^\omega \;\Big|\; \forall i \ge 0,\;
+    &\Bigl(\bigwedge_{j=1}^n (p_j \in \sigma_i \iff p_j \in \sigma_0)\Bigr) \\
+    &\implies (p_0 \in \sigma_i \iff p_0 \in \sigma_0) \,\Bigr\}.
+\end{align*}
+For example, when $n = 2$ ($AP_2 = \{p_0, p_1, p_2\}$):
+\begin{itemize}[nosep]
+  \item $\{p_0, p_2\} \cdot (\{p_1\} \cdot \{p_1, p_2\} \cdot \emptyset)^\omega \in A_2$ (no later position matches the address $\{p_2\}$ of position $0$, so the implication holds vacuously);
+  \item $\{p_0, p_2\} \cdot (\{p_1\} \cdot \{p_0, p_2\} \cdot \emptyset)^\omega \in A_2$ (every position with address $\{p_2\}$ also has $p_0$);
+  \item $\{p_0, p_1, p_2\} \cdot (\{p_1\} \cdot \{p_1, p_2\} \cdot \emptyset)^\omega \notin A_2$ (positions $0$ and $2$ both have address $\{p_1, p_2\}$, but $p_0$ holds at position $0$ and not at position $2$).
+\end{itemize}
+
+\begin{proposition}[Linear $\text{LTL}+\text{P}$ Definition of $A_n$]
+\label{prop:an-succinct}
+For every $n \ge 1$, the language $A_n$ is definable by an $\text{LTL}+\text{P}$ formula of size $\Oh{n}$.
+\end{proposition}
+\begin{proof}
+Consider the $\text{LTL}+\text{P}$ formula
+\begin{align*}
+  \phi_n = G\biggl(
+    &\Bigl(\bigwedge_{j=1}^n \bigl(p_j \leftrightarrow O(Y_w \bot \land p_j)\bigr)\Bigr) \\
+    &\implies \bigl(p_0 \leftrightarrow O(Y_w \bot \land p_0)\bigr)
+  \biggr).
+\end{align*}
+Recall that $\sigma, k \models Y_w \bot$ if and only if $k = 0$. Therefore, at any position $i \ge 0$, the subformula $O(Y_w \bot \land p_j)$ holds if and only if there exists $k \le i$ with $k = 0$ and $p_j \in \sigma_k$, that is, if and only if $p_j \in \sigma_0$. Hence the biconditional $p_j \leftrightarrow O(Y_w \bot \land p_j)$ tests whether position $i$ agrees with position $0$ on $p_j$. Wrapping the implication in $G$ checks the condition at every position $i \ge 0$, so $\mathcal{L}(\phi_n) = A_n$. Since each proposition $p_0, \dots, p_n$ appears a constant number of times, $|\phi_n| \in \Oh{n}$.
+\end{proof}
+
+\medskip\noindent
+\textbf{Why past operators help.}
+The formula $\phi_n$ is linear because past operators give every position $i$ direct random access back to position $0$ via the anchor $Y_w \bot$: we compare $p_j$ at position $i$ against $p_j$ at position $0$ one bit at a time. A pure-future LTL formula cannot look backward to position $0$; to express $A_n$ without past operators, it would naively branch over all $2^n$ possible valuations of $\{p_1, \dots, p_n\}$ at position $0$ and record the corresponding truth value of $p_0$ inside a $G$-clause. We now prove that this exponential blow-up is unavoidable.
+
+\paragraph{Step 2: Generalizing to $B_n$ and the Connection Lemma.}
+Define the family of languages $B_n \subseteq (2^{AP_n})^\omega$ by replacing ``position $0$'' with ``any two positions $i$ and $j$'':
+\begin{align*}
+  B_n = \Bigl\{\, \sigma \in (2^{AP_n})^\omega \;\Big|\; \forall i, j \ge 0,\;
+    &\Bigl(\bigwedge_{k=1}^n (p_k \in \sigma_i \iff p_k \in \sigma_j)\Bigr) \\
+    &\implies (p_0 \in \sigma_i \iff p_0 \in \sigma_j) \,\Bigr\}.
+\end{align*}
+In other words, $B_n$ requires that $p_0$ behave as a consistent function of the address bits $(p_1, \dots, p_n)$ across the entire trace. For $n = 2$:
+\begin{itemize}[nosep]
+  \item $\{p_0, p_2\} \cdot (\{p_1\} \cdot \{p_1, p_2\} \cdot \emptyset)^\omega \in B_2$;
+  \item $(\{p_0, p_2\} \cdot \{p_1\} \cdot \{p_0, p_2\} \cdot \emptyset \cdot \{p_1\})^\omega \in B_2$;
+  \item $(\{p_0, p_2\} \cdot \{p_1\} \cdot \{p_0, p_2\} \cdot \emptyset \cdot \{p_0, p_1\})^\omega \notin B_2$ (positions $1$ and $4$ both have address $\{p_1\}$, yet disagree on $p_0$).
+\end{itemize}
+
+\begin{lemma}[Connection between $A_n$ and $B_n$]
+\label{lem:an-to-bn}
+For every $n \ge 1$, if $A_n$ is definable by a pure-future LTL formula $\phi_n$, then $B_n$ is definable by the formula $\psi_n = G\phi_n$ (which is in LTL, and hence in $\text{LTL}+\text{P}$) of size $|\psi_n| = |\phi_n| + 1$.
+\end{lemma}
+\begin{proof}
+Because $\phi_n$ contains only future temporal operators, evaluating $\phi_n$ at position $i$ of $\sigma$ depends exclusively on the suffix $\sigma[i..]$:
+\[
+  \sigma \models G\phi_n \iff \forall i \ge 0,\; \sigma, i \models \phi_n \iff \forall i \ge 0,\; \sigma[i..] \models \phi_n.
+\]
+Since $\mathcal{L}(\phi_n) = A_n$, the condition $\sigma[i..] \models \phi_n$ states that every position $j \ge i$ agreeing with position $i$ on $p_1, \dots, p_n$ must also agree with position $i$ on $p_0$. Quantifying over all $i \ge 0$ covers every unordered pair $\{i, j\}$ of positions, so $\mathcal{L}(G\phi_n) = B_n$. Clearly $|\psi_n| = |\phi_n| + 1$.
+\end{proof}
+
+\begin{counterpoint}{Why $\phi_n$ must be pure-future in \cref{lem:an-to-bn}}
+Why cannot we apply $G$ to the $\Oh{n}$ $\text{LTL}+\text{P}$ formula from \cref{prop:an-succinct} to obtain a linear formula for $B_n$? Because past operators break suffix invariance: evaluating $O(Y_w \bot \land p_j)$ at position $i$ inside $G(\dots)$ still reaches all the way back to the global initial position $0$, \emph{not} to the start of the suffix $\sigma[i..]$. Hence wrapping the past formula in $G$ still only compares against position $0$ and still defines $A_n$, not $B_n$.
+\end{counterpoint}
+
+\paragraph{Step 3: Doubly-exponential NBA lower bound for $B_n$.}
+The heart of the lower bound is a state-counting (Myhill--Nerode style) argument due to Etessami, Vardi, and Wilke (2002): any NBA recognizing $B_n$ must remember the entire truth table mapping each of the $2^n$ addresses to a bit $p_0 \in \{0, 1\}$, and there are $2^{2^n}$ such truth tables.
+
+\begin{lemma}[Doubly-Exponential NBA Lower Bound for $B_n$]
+\label{lem:bn-nba-lower-bound}
+For every $n \ge 1$, any NBA $\mathcal{A}$ over $\Sigma_n = 2^{AP_n}$ recognizing $B_n$ has at least $2^{2^n}$ states.
+\end{lemma}
+\begin{proof}
+Fix an arbitrary enumeration $a = \langle a_0, a_1, \dots, a_{2^n - 1} \rangle$ of all $2^n$ subsets of $AP_n \setminus \{p_0\} = \{p_1, \dots, p_n\}$. For instance, for $n = 3$, one such enumeration is
+\begin{align*}
+  a = \langle &\{p_1\},\, \{p_1, p_2\},\, \emptyset,\, \{p_3\}, \\
+              &\{p_2, p_3\},\, \{p_1, p_2, p_3\},\, \{p_2\},\, \{p_1, p_3\} \rangle.
+\end{align*}
+For every subset $K \subseteq \{0, 1, \dots, 2^n - 1\}$, define a finite word $a_K = \langle a_0^K, \dots, a_{2^n - 1}^K \rangle$ of length $2^n$ over $2^{AP_n}$ by setting
+\[
+  a_i^K =
+  \begin{cases}
+    a_i            & \text{if } i \notin K, \\
+    a_i \cup \{p_0\} & \text{if } i \in K.
+  \end{cases}
+\]
+Continuing the $n = 3$ example with $K = \{1, 7\}$, we attach $p_0$ precisely to indices $1$ and $7$:
+\begin{align*}
+  a_{\{1,7\}} = \langle &\{p_1\},\, \{p_0, p_1, p_2\},\, \emptyset,\, \{p_3\}, \\
+                        &\{p_2, p_3\},\, \{p_1, p_2, p_3\},\, \{p_2\},\, \{p_0, p_1, p_3\} \rangle.
+\end{align*}
+Distinct subsets $K \neq K'$ produce distinct blocks $a_K \neq a_{K'}$, so there are $2^{2^n}$ distinct finite words $a_K$.
+
+For each $K$, the infinite periodic word $(a_K)^\omega$ belongs to $B_n$: because $a$ lists each subset of $\{p_1, \dots, p_n\}$ exactly once, two positions in $(a_K)^\omega$ agree on $p_1, \dots, p_n$ if and only if they occupy the same offset $i \pmod{2^n}$ in different repetitions of $a_K$, where $p_0$ holds in both if $i \in K$ and in neither if $i \notin K$.
+
+Now let $\mathcal{A}$ be an NBA recognizing $B_n$. Since $(a_K)^\omega \in B_n$ for every $K \subseteq \{0, \dots, 2^n - 1\}$, we can pick an accepting run $\pi^K$ of $\mathcal{A}$ on $(a_K)^\omega$. Let $q^K$ denote the state reached by $\pi^K$ after reading the first block $a_K$ (i.e., the $2^n$-th state of $\pi^K$).
+
+Suppose for the sake of contradiction that $q^K = q^{K'}$ for two distinct subsets $K \neq K'$. Then we can splice the prefix of $\pi^{K'}$ reading $a_{K'}$ (ending at $q^{K'} = q^K$) with the infinite suffix of $\pi^K$ starting from $q^K$ (reading $(a_K)^\omega$), as illustrated in \cref{fig:run-merging-ex}. Because the suffix of $\pi^K$ visits accepting states infinitely often, this spliced run is an accepting run of $\mathcal{A}$ on the hybrid word $w^* = a_{K'} \cdot (a_K)^\omega$.
+
+However, since $K \neq K'$, there is at least one index $r \in \{0, \dots, 2^n - 1\}$ that belongs to exactly one of $K$ and $K'$. Comparing positions $r$ and $2^n + r$ in $w^*$: both positions share the same address $a_r \subseteq \{p_1, \dots, p_n\}$, yet one contains $p_0$ and the other does not. Thus $w^* \notin B_n$, contradicting $\mathcal{L}(\mathcal{A}) = B_n$.
+
+Consequently, $q^K \neq q^{K'}$ whenever $K \neq K'$. Since there are $2^{2^n}$ choices for $K$, the automaton $\mathcal{A}$ must have at least $2^{2^n}$ distinct states.
+\end{proof}
+
+\begin{figure}[ht]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[
+      st/.style={vv state, minimum size=1.15cm},
+      arr/.style={vv edge}
     ]
     % Separate runs diagram
     \begin{scope}
-      \node[st, initial, initial where=left] (q0) at (0,0) {$q_0$};
-      \node[st] (qk) at (2.2, 0.8) {$q_K$};
-      \node[st] (qkp) at (2.2, -0.8) {$q_{K'}$};
+      \node[font=\scriptsize\sffamily\bfseries, color=graphite] at (1.5, 2.35) {Required: distinct states $q^K \neq q^{K'}$};
+      \node[st, initial, initial where=left, initial text={}] (q0) at (0,0) {$q_0$};
+      \node[st] (qk) at (2.4, 0.85) {$q^K$};
+      \node[st] (qkp) at (2.4, -0.85) {$q^{K'}$};
 
-      \draw[arr] (q0) to[bend left=15] node[above] {$\bar{A}_K$} (qk);
-      \draw[arr] (q0) to[bend right=15] node[below] {$\bar{A}_{K'}$} (qkp);
-      \draw[arr] (qk) edge[loop right] node {$(\bar{A}_K)^\omega$} (qk);
-      \draw[arr] (qkp) edge[loop right] node {$(\bar{A}_{K'})^\omega$} (qkp);
+      \draw[arr] (q0) to[bend left=18] node[above, font=\small] {$a_K$} (qk);
+      \draw[arr] (q0) to[bend right=18] node[below, font=\small] {$a_{K'}$} (qkp);
+      \draw[arr] (qk) edge[loop right] node[font=\small] {$(a_K)^\omega$} (qk);
+      \draw[arr] (qkp) edge[loop right] node[font=\small] {$(a_{K'})^\omega$} (qkp);
     \end{scope}
 
     % Merged runs diagram
-    \begin{scope}[xshift=6.5cm]
-      \node[st, initial, initial where=left] (q0) at (0,0) {$q_0$};
-      \node[st] (qm) at (2.5, 0) {$q_K = q_{K'}$};
+    \begin{scope}[xshift=6.8cm]
+      \node[font=\scriptsize\sffamily\bfseries, color=vvcounter!85!black] at (1.7, 2.35) {Collision $q^K = q^{K'}$ accepts $a_{K'}\cdot(a_K)^\omega \notin B_n$};
+      \node[st, initial, initial where=left, initial text={}] (q0m) at (0,0) {$q_0$};
+      \node[st, vv counterexample] (qm) at (2.7, 0) {$q^K{=}q^{K'}$};
 
-      \draw[arr] (q0) to[bend left=25] node[above] {$\bar{A}_K$} (qm);
-      \draw[arr] (q0) to[bend right=25] node[below] {$\bar{A}_{K'}$} (qm);
-      \draw[arr] (qm) edge[loop above] node {$(\bar{A}_K)^\omega$} (qm);
-      \draw[arr] (qm) edge[loop below] node {$(\bar{A}_{K'})^\omega$} (qm);
+      \draw[arr] (q0m) to[bend left=22] node[above, font=\small] {$a_K$} (qm);
+      \draw[arr, draw=vvcounter!85!black] (q0m) to[bend right=22] node[below, font=\small, text=vvcounter!85!black] {$a_{K'}$} (qm);
+      \draw[arr, draw=vvcounter!85!black] (qm) edge[loop above] node[font=\small, text=vvcounter!85!black] {$(a_K)^\omega$} (qm);
+      \draw[arr] (qm) edge[loop below] node[font=\small] {$(a_{K'})^\omega$} (qm);
     \end{scope}
-  \end{tikzpicture}
-  \captionof{figure}{Run merging argument: if the NBA has fewer than $2^{2^n}$ states, two distinct runs on $w_K$ and $w_{K'}$ must merge at some state, causing the automaton to incorrectly accept the hybrid trace $w^*$.}
+  \end{tikzpicture}%
+  }
+  \caption{Run-splicing argument for \cref{lem:bn-nba-lower-bound}. If an NBA for $B_n$ has fewer than $2^{2^n}$ states, two runs on $(a_K)^\omega$ and $(a_{K'})^\omega$ must collide at $q^K = q^{K'}$ after the first block, forcing the automaton to accept the invalid hybrid word $a_{K'} \cdot (a_K)^\omega \notin B_n$ (highlighted in orange).}
   \label{fig:run-merging-ex}
-\end{center}
+\end{figure}
 
-Combining the pieces: if $A_n$ were definable by a sub-exponential pure-future LTL formula $\phi_n$ ($|\phi_n| < 2^{cn}$), then $B_n$ would be definable by $\psi_n = G \phi_n$ of size $< 2^{cn} + 1$. Translating $\psi_n$ to an NBA would yield an automaton of size $2^{\mathcal{O}(|\psi_n|)} < 2^{2^n}$ for large $n$. This contradicts the $2^{2^n}$ lower bound. Thus, any pure-future LTL formula defining $A_n$ must be at least exponential in $n$.
+\paragraph{Step 4: Closing the chain.}
+Combining \cref{lem:bn-nba-lower-bound} with the single-exponential $\text{LTL}+\text{P}$-to-NBA translation (\cref{thm:ltlp-to-nba} in \cref{sec:ltl-automata}) immediately yields an exponential formula-size lower bound for $B_n$, and hence for $A_n$ in pure-future LTL.
+
+\begin{lemma}[Exponential Lower Bound for $B_n$ in $\text{LTL}+\text{P}$]
+\label{lem:bn-ltlp-lower-bound}
+For every $n \ge 1$, any $\text{LTL}+\text{P}$ formula $\psi$ defining $B_n$ has size $|\psi| \in 2^{\Om{n}}$.
+\end{lemma}
+\begin{proof}
+By \cref{thm:ltlp-to-nba}, every $\text{LTL}+\text{P}$ formula $\psi$ can be translated into an equivalent NBA $\mathcal{A}_\psi$ with $2^{\Oh{|\psi|}}$ states, i.e., at most $2^{c|\psi|}$ states for a constant $c > 0$. By \cref{lem:bn-nba-lower-bound}, any NBA recognizing $B_n$ has at least $2^{2^n}$ states. Hence $2^{c|\psi|} \ge 2^{2^n}$, which implies $|\psi| \ge \frac{1}{c} 2^n \in 2^{\Om{n}}$.
 \end{proof}
+
+\begin{proof}[Proof of \cref{thm:succinctness}]
+By \cref{prop:an-succinct}, each language $A_n$ is definable in $\text{LTL}+\text{P}$ by a formula of size $\Oh{n}$. Conversely, let $\phi_n$ be any pure-future LTL formula with $\mathcal{L}(\phi_n) = A_n$. By \cref{lem:an-to-bn}, the formula $\psi_n = G\phi_n$ defines $B_n$ in $\text{LTL}+\text{P}$ with $|\psi_n| = |\phi_n| + 1$. Applying \cref{lem:bn-ltlp-lower-bound} gives $|\phi_n| + 1 \in 2^{\Om{n}}$, and therefore $|\phi_n| \in 2^{\Om{n}}$. Thus $\text{LTL}+\text{P}$ is exponentially more succinct than pure-future LTL.
+\end{proof}
+
+\begin{takeaway}
+Past operators do not enlarge the class of expressible properties, but they can make specifications exponentially shorter---and because $\text{LTL}+\text{P}$ still compiles to an NBA in single-exponential size $2^{\Oh{|\phi|}}$, adding past operators gives this succinctness benefit without raising the asymptotic $\mathrm{PSPACE}$ complexity of satisfiability or model checking.
+\end{takeaway}
 
 % =======================================================================
 \section{LTL Satisfiability: The Tableau Construction}
@@ -820,31 +946,70 @@ The only state containing $\phi$ is $A_7$. The only path starting from $A_7$ is 
 \section{Automata-Theoretic Translation}
 \label{sec:ltl-automata}
 
-We compile LTL with past formulas directly into Generalized B\"uchi Automata.
+We compile $\text{LTL}+\text{P}$ formulas directly into Generalized Nondeterministic B\"uchi Automata (GNBA), and from there into standard NBA.
 
 \begin{definition}[GNBA for $\text{LTL}+\text{P}$]
+\label{def:gnba-ltlp}
 Given an $\text{LTL}+\text{P}$ formula $\psi$, we define the GNBA $\mathcal{A}_\psi = (Q, \Sigma, I, \Delta, \mathcal{F})$:
 \begin{enumerate}
     \item $\Sigma = 2^{AP}$.
     \item $Q$ is the set of all propositionally, locally, and temporally consistent atoms over $Cl_{ex}(\psi)$.
-    \item $I = \{ S \in Q \mid \psi \in S \text{ and } \forall Y\alpha \in Cl_{ex}(\psi), Y\alpha \notin S \}$.
-    \item $(S, S') \in \Delta$ on symbol $a$ iff:
-          \begin{itemize}
-              \item $P \in a \iff P \in S$ (for all $p \in AP$).
-              \item $X \alpha \in S \iff \alpha \in S'$.
-              \item $Y \alpha \in S' \iff \alpha \in S$.
+    \item $I = \{\, S \in Q \mid \psi \in S,\; \forall Y_s\alpha \in Cl_{ex}(\psi),\, Y_s\alpha \notin S, \text{ and } \forall Y_w\alpha \in Cl_{ex}(\psi),\, \neg Y_w\alpha \notin S \,\}$.
+    \item $(S, a, S') \in \Delta$ iff:
+          \begin{itemize}[nosep]
+              \item $p \in a \iff p \in S$ for all $p \in AP$;
+              \item $X \alpha \in S \iff \alpha \in S'$ for all $X\alpha \in Cl_{ex}(\psi)$;
+              \item $Y_s \alpha \in S' \iff \alpha \in S$ for all $Y_s\alpha \in Cl_{ex}(\psi)$;
+              \item $Y_w \alpha \in S' \iff \alpha \in S$ for all $Y_w\alpha \in Cl_{ex}(\psi)$.
           \end{itemize}
-    \item $\mathcal{F} = \{ F_{\alpha U \beta} \mid \alpha U \beta \in Cl_{ex}(\psi) \}$ where $F_{\alpha U \beta} = \{ S \in Q \mid \beta \in S \lor \neg(\alpha U \beta) \in S \}$.
+    \item For every until-formula $\alpha = \alpha_1 U \alpha_2 \in Cl_{ex}(\psi)$, a state $S \in Q$ is \emph{$\alpha$-fulfilling} if $\alpha \in S \implies \alpha_2 \in S$ (equivalently, $\alpha_2 \in S \lor \neg\alpha \in S$). The acceptance family is
+          \begin{align*}
+            \mathcal{F} &= \{\, F_\alpha \mid \alpha = (\alpha_1 U \alpha_2) \in Cl_{ex}(\psi) \,\}, \\
+            F_\alpha    &= \{\, S \in Q \mid S \text{ is } \alpha\text{-fulfilling} \,\}.
+          \end{align*}
 \end{enumerate}
 \end{definition}
 
-To translate the GNBA with acceptance sets $\{F_1, \dots, F_k\}$ to a standard NBA, we apply a counter construction:
+To translate a GNBA with acceptance sets $\{F_1, \dots, F_k\}$ into an equivalent standard NBA, we apply a counter construction (analogous to NBA intersection):
 \begin{align*}
-  Q' &= Q \times \{1, \dots, k\} \\
-  I' &= I \times \{1\} \\
-  F' &= Q \times \{k\}
+  Q' &= Q \times \{1, \dots, k\}, \\
+  I' &= I \times \{1\}, \\
+  F' &= Q \times \{k\}.
 \end{align*}
-The transition relation advances the counter from $i$ to $(i \bmod k) + 1$ if and only if the current state belongs to $F_i$.
+The transition relation advances the counter from $i$ to $(i \bmod k) + 1$ whenever the current state belongs to $F_i$, and keeps it at $i$ otherwise.
+
+\begin{theorem}[Single-Exponential Translation from $\text{LTL}+\text{P}$ to NBA]
+\label{thm:ltlp-to-nba}
+Every $\text{LTL}+\text{P}$ formula $\psi$ of size $n$ can be translated into an equivalent NBA $\mathcal{A}_\psi$ with $2^{\Oh{n}}$ states.
+\end{theorem}
+\begin{proof}
+The extended closure satisfies $|Cl_{ex}(\psi)| \in \Oh{n}$, so the GNBA of \cref{def:gnba-ltlp} has at most $2^{\Oh{n}}$ states and at most $k \in \Oh{n}$ acceptance sets (one per until-subformula). Degeneralization multiplies the state space by $k$, yielding at most $k \cdot 2^{\Oh{n}} = 2^{\Oh{n}}$ states.
+\end{proof}
+
+This translation immediately yields an automata-based decision procedure for $\text{LTL}+\text{P}$ satisfiability: build $\mathcal{A}_\psi$ and check whether $\mathcal{L}(\mathcal{A}_\psi) = \emptyset$. Because NBA non-emptiness runs in $\mathrm{NLOGSPACE}$ and the states of $\mathcal{A}_\psi$ can be generated on the fly, the combined procedure runs in $\mathrm{NPSPACE} = \mathrm{PSPACE}$ (by Savitch's Theorem).
+
+\subsection{Alternative M\"uller Acceptance View and Translation Tools}
+\label{subsec:ltl-muller-tools}
+
+Instead of degeneralizing the GNBA $\mathcal{A}_\psi$ with a counter, one can keep the state space $Q$ unchanged and replace the generalized B\"uchi condition with a \emph{M\"uller acceptance condition}. Recall that a M\"uller automaton $\mathcal{A} = (Q, \Sigma, I, \Delta, \mathcal{F})$ specifies a family $\mathcal{F} = \{F_1, \dots, F_m\}$ of subsets $F_i \subseteq Q$ and accepts a run $\pi$ if and only if the set of infinitely visited states matches one of them exactly: $\mathrm{Inf}(\pi) = F_i$ for some $1 \le i \le m$.
+
+For an $\text{LTL}+\text{P}$ formula $\psi$, we can equip the same states $Q$, initial states $I$, and transitions $\Delta$ of \cref{def:gnba-ltlp} with the M\"uller acceptance family
+\begin{align*}
+  \mathcal{F}_{\mathrm{M}} = \bigl\{\, F \subseteq Q \;\big|\;
+    &\forall \alpha = (\alpha_1 U \alpha_2) \in Cl_{ex}(\psi), \\
+    &\exists S_\alpha \in F \text{ such that } S_\alpha \text{ is } \alpha\text{-fulfilling} \,\bigr\}.
+\end{align*}
+Operationally, a run is accepted whenever its infinity set $\mathrm{Inf}(\pi)$ contains at least one $\alpha$-fulfilling state for every until-formula $\alpha \in Cl_{ex}(\psi)$---the exact same fairness requirement as the GNBA condition, expressed directly over $\mathrm{Inf}(\pi)$ rather than through counter copies.
+
+\begin{remark}[Practical LTL-to-Automata Translation Tools]
+\label{rem:ltl-tools}
+While \cref{def:gnba-ltlp} establishes the $2^{\Oh{n}}$ theoretical upper bound, practical verification tools avoid materializing the full closure automaton and instead rely on syntactic simplifications, alternating automata, and on-the-fly pruning. Widely used translators include:
+\begin{itemize}[nosep]
+  \item \textbf{LTL2BA} (P.\ Gastin and D.\ Oddoux): a compact, fast translator from LTL to NBA via very weak alternating automata; it is easy to experiment with (for example on $p \land G(p \leftrightarrow \neg X p)$ or $F p \land F q$), though its output is not always minimally pruned.
+  \item \textbf{Rabinizer~4} (J.\ K\v{r}et\'insk\'y, T.\ Meggendorfer, S.\ Sickert, et al.): translates LTL into deterministic Rabin/parity automata as well as generalized B\"uchi automata, supporting synthesis and probabilistic model checking.
+  \item \textbf{OWL} (J.\ K\v{r}et\'insk\'y, T.\ Meggendorfer, S.\ Sickert): a modern modular library and toolset for LTL-to-$\omega$-automata translation and manipulation.
+\end{itemize}
+\end{remark}
 
 % =======================================================================
 \paragraph{Bridge to Chapter~\ref{ch:ltl-mc-fairness}.}

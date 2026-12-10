@@ -1154,6 +1154,19 @@ model checking restricts attention to \emph{fair paths}---initialized paths
 satisfying all constraints in $\mathcal{J}$ and $\mathcal{C}$---so a property
 that previously failed on an unfair counterexample may become true.
 
+\begin{remark}[Encoding compassion directly in LTL]
+Because the \texttt{COMPASSION} keyword has a known bug in some versions of
+\textsc{NuXMV}, the course's SMV models fold strong fairness directly into the
+LTL specification as an implication:
+\begin{verbatim}
+LTLSPEC NAME pr3 :=
+  ((G F producer.running) -> (G F consumer.running))
+  -> G (full -> F all_empty);
+\end{verbatim}
+This says ``for every path where infinitely many producer steps imply
+infinitely many consumer steps, the specification holds.''
+\end{remark}
+
 % -----------------------------------------------------------------------
 \section{LTL, CTL, and CTL*: Looking Ahead}
 \label{sec:ltl-ctl-overview}
