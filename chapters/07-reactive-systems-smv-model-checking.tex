@@ -728,7 +728,9 @@ execution interactively.
 \label{ex:nuxmv-mod4}
 Running an interactive NuXMV session on the flip-flop (\cref{ex:flipflop})
 produces a console trace of the following form:
-\begin{lstlisting}[numbers=none, backgroundcolor=\color{graphite}, basicstyle=\ttfamily\footnotesize\color{ghostwhite}, rulecolor=\color{graphite}, frame=single, xleftmargin=0.4em, framexleftmargin=0.4em]
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[numbers=none, backgroundcolor=\color{graphite}, basicstyle=\ttfamily\footnotesize\color{ghostwhite}, rulecolor=\color{graphite}, frame=single, framesep=5pt, xleftmargin=5pt, xrightmargin=5pt, framexleftmargin=0pt, framexrightmargin=0pt]
 $ nuXmv -int flipflop.smv
 nuXmv > go
 nuXmv > pick_state -r
@@ -748,7 +750,9 @@ Trace Type: Simulation
     x = FALSE
 nuXmv > check_ctlspec
 \end{lstlisting}
-Running the same sequence with \texttt{simulate -r -k 6} on the modulo-4
+\end{minipage}
+
+\noindent Running the same sequence with \texttt{simulate -r -k 6} on the modulo-4
 counter prints the six-step progression \texttt{0 -> 1 -> 2 -> 3 -> 0 -> 1 -> 2}.
 Once these short traces match expectations, the commands
 \texttt{check\_ctlspec} and \texttt{check\_ltlspec} launch the exhaustive
@@ -845,10 +849,31 @@ that exposed the defect.
 
 \begin{example}[A diagnostic trace for the unfixed arbiter]
 \label{ex:arbiter-safety-ce}
-For the unfixed arbiter of \cref{ex:arbiter-smv}, NuXMV refutes
+For the unfixed arbiter of \cref{ex:arbiter-smv}, running NuXMV refutes
 $\mathbf{AG}(\texttt{request} \to \mathbf{AX}(\texttt{state}=\textsc{Busy}))$
-with the three-state trace $\textsf{RF} \to \textsf{BT} \to \textsf{RF}$
-(\cref{fig:arbiter-ce-trace}), where the first letter abbreviates
+with the following console counterexample:
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[numbers=none, backgroundcolor=\color{graphite}, basicstyle=\ttfamily\footnotesize\color{ghostwhite}, rulecolor=\color{graphite}, frame=single, framesep=5pt, xleftmargin=5pt, xrightmargin=5pt, framexleftmargin=0pt, framexrightmargin=0pt]
+$ nuXmv arbiter.smv
+-- specification AG (request -> AX state = busy) is false
+-- as demonstrated by the following execution sequence
+Trace Description: CTL Counterexample
+Trace Type: Counterexample
+  -> State: 1.1 <-
+    request = FALSE
+    state = ready
+  -> State: 1.2 <-
+    request = TRUE
+    state = busy
+  -> State: 1.3 <-
+    request = FALSE
+    state = ready
+\end{lstlisting}
+\end{minipage}
+
+\noindent Compactly, this is the three-state trace $\textsf{RF} \to \textsf{BT} \to
+\textsf{RF}$ (\cref{fig:arbiter-ce-trace}), where the first letter abbreviates
 \texttt{state} (\textsc{Ready}/\textsc{Busy}) and the second abbreviates
 \texttt{request} (\textsc{False}/\textsc{True}).  Starting from $\textsf{RF}$,
 where \texttt{state = ready} and \texttt{request = FALSE}, the first
