@@ -726,12 +726,33 @@ execution interactively.
 \begin{example}[Simulating the flip-flop and modulo-4 counter]
 \label{ex:nuxmv-flipflop}
 \label{ex:nuxmv-mod4}
-On the flip-flop (\cref{ex:flipflop}), running \texttt{pick\_state -r} and
-\texttt{simulate -r -k 4} produces the deterministic trace
-\texttt{x = FALSE -> TRUE -> FALSE -> TRUE -> FALSE}; on the modulo-4
-counter, \texttt{simulate -r -k 6} produces \texttt{0 -> 1 -> 2 -> 3 -> 0 ->
-1 -> 2}.  Once a model passes simulation, \texttt{check\_ctlspec} or
-\texttt{check\_ltlspec} runs the exhaustive check.
+Running an interactive NuXMV session on the flip-flop (\cref{ex:flipflop})
+produces a console trace of the following form:
+\begin{lstlisting}[numbers=none, backgroundcolor=\color{graphite}, basicstyle=\ttfamily\footnotesize\color{ghostwhite}, rulecolor=\color{graphite}, frame=single, xleftmargin=0.4em, framexleftmargin=0.4em]
+$ nuXmv -int flipflop.smv
+nuXmv > go
+nuXmv > pick_state -r
+nuXmv > simulate -r -k 4
+********  Simulation Starting From State 1.1   ********
+Trace Description: Simulation Trace
+Trace Type: Simulation
+  -> State: 1.1 <-
+    x = FALSE
+  -> State: 1.2 <-
+    x = TRUE
+  -> State: 1.3 <-
+    x = FALSE
+  -> State: 1.4 <-
+    x = TRUE
+  -> State: 1.5 <-
+    x = FALSE
+nuXmv > check_ctlspec
+\end{lstlisting}
+Running the same sequence with \texttt{simulate -r -k 6} on the modulo-4
+counter prints the six-step progression \texttt{0 -> 1 -> 2 -> 3 -> 0 -> 1 -> 2}.
+Once these short traces match expectations, the commands
+\texttt{check\_ctlspec} and \texttt{check\_ltlspec} launch the exhaustive
+model check.
 \end{example}
 
 \paragraph{Safety, liveness, and the structure of counterexamples.}
