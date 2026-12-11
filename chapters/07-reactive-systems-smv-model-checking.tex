@@ -1208,14 +1208,25 @@ ASSIGN
     TRUE               : empty;
   esac;
 \end{verbatim}
+\noindent\textbf{Reading the prioritized \texttt{case} blocks.}
+In \texttt{producer}, the first guard of \texttt{next(buffer[1])} checks
+\texttt{buffer[0] = empty : buffer[1]}: if cell~0 is empty, the new object
+goes into cell~0 and cell~1 is left untouched, so the producer never fills
+both cells in one step.  Only when cell~0 is already occupied does the second
+guard fill cell~1.  Dually, \texttt{consumer} always clears cell~0; if cell~0
+was occupied, cell~1 is preserved for the next step, whereas if cell~0 was
+already empty, cell~1 was the leftmost non-empty cell and is cleared now.
+
 \Cref{fig:producer-consumer-buffer} traces the representative updates.  Consider
 now the liveness property ``whenever the buffer is full, eventually at least
 one cell is freed'':
 \[
-  \mathbf{G}\bigl(\texttt{buf[0]}\neq\texttt{empty} \wedge
-  \texttt{buf[1]}\neq\texttt{empty} \to
-  \mathbf{F}(\texttt{buf[0]}=\texttt{empty} \vee
-  \texttt{buf[1]}=\texttt{empty})\bigr).
+  \begin{aligned}
+    \mathbf{G}\bigl(&\texttt{buf[0]}\neq\texttt{empty} \wedge
+                     \texttt{buf[1]}\neq\texttt{empty} \\
+                    &\to \mathbf{F}(\texttt{buf[0]}=\texttt{empty} \vee
+                     \texttt{buf[1]}=\texttt{empty})\bigr).
+  \end{aligned}
 \]
 Without scheduling assumptions, this property is \textbf{false}: the scheduler
 can pick \texttt{producer} at every single step and starve \texttt{consumer}
@@ -1342,6 +1353,25 @@ if $C$ is \emph{enabled infinitely often} (even with gaps), it must be
 \emph{taken infinitely often}.
 \end{definition}
 
+\begin{center}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.35}
+  \begin{tabular}{@{}p{2.6cm} p{3.5cm} p{2.7cm} p{3.1cm}@{}}
+    \toprule
+    \textbf{Fairness} & \textbf{Trigger (Enabled)} & \textbf{Requirement} & \textbf{Intuition} \\
+    \midrule
+    \textbf{Justice} (weak) &
+      Continuously enabled from some step $k$ onward &
+      Taken infinitely often &
+      A light that stays green forever must eventually be crossed. \\
+    \textbf{Compassion} (strong) &
+      Enabled infinitely often (even with gaps) &
+      Taken infinitely often &
+      A light that turns green infinitely often must eventually be crossed. \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+
 Compassion is strictly stronger than justice: continuous availability implies
 infinitely-often availability, whereas a choice enabled infinitely often with
 gaps can satisfy justice while violating compassion.
@@ -1418,13 +1448,19 @@ forever, keeping both processes fair while never draining the buffer to zero.
 In NuSMV, \texttt{FAIRNESS P} (synonym \texttt{JUSTICE P}) requires formula $P$
 to hold infinitely often on every fair path, while \texttt{COMPASSION (P, Q)}
 requires that infinitely many occurrences of $P$ imply infinitely many
-occurrences of $Q$.  (Keep this formula-level syntax distinct from the
-enabled/taken semantic Definitions~\ref{def:justice}--\ref{def:compassion}:
-\texttt{FAIRNESS p.running} implements weak fairness only because a process
-is continuously enabled.)  Under fairness sets $(\mathcal{J}, \mathcal{C})$,
+occurrences of $Q$.  Under fairness sets $(\mathcal{J}, \mathcal{C})$,
 model checking restricts attention to \emph{fair paths}---initialized paths
 satisfying all constraints in $\mathcal{J}$ and $\mathcal{C}$---so a property
 that previously failed on an unfair counterexample may become true.
+
+\begin{remark}[NuSMV terminology mismatch]
+Keep the keyword syntax separate from the enabled/taken semantic
+Definitions~\ref{def:justice}--\ref{def:compassion}: in NuSMV,
+\texttt{FAIRNESS P} (or \texttt{JUSTICE P}) simply means ``$P$ holds
+infinitely often'' ($\mathbf{G}\mathbf{F}\,P$).  Writing
+\texttt{FAIRNESS consumer.running} implements weak fairness only because the
+asynchronous scheduler keeps \texttt{consumer} continuously enabled.
+\end{remark}
 
 \begin{remark}[Encoding compassion directly in LTL]
 Because the \texttt{COMPASSION} keyword has a known bug in some versions of
@@ -1458,6 +1494,20 @@ is developed in Chapters~\ref{ch:ltl}--\ref{ch:ctl-symbolic}:
   \item \textbf{CTL*} allows free nesting of path quantifiers and temporal
         operators, subsuming both LTL and CTL.
 \end{itemize}
+\begin{center}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.35}
+  \begin{tabular}{@{}p{1.6cm} p{2.8cm} p{3.6cm} p{3.5cm}@{}}
+    \toprule
+    \textbf{Logic} & \textbf{View of time} & \textbf{Characteristic operators} & \textbf{Where developed} \\
+    \midrule
+    \textbf{LTL} & Single infinite path & $\mathbf{X}, \mathbf{U}, \mathbf{F}, \mathbf{G}$ & Chapters~\ref{ch:ltl}--\ref{ch:ltl-mc-fairness} \\
+    \textbf{CTL} & Computation tree & $\mathbf{AX}, \mathbf{EX}, \mathbf{AF}, \mathbf{EF}, \mathbf{AG}, \mathbf{EG}$ & \Cref{ch:ctl-symbolic} \\
+    \textbf{CTL*} & Both (unrestricted) & Free nesting of $\mathbf{A}/\mathbf{E}$ and LTL & \Cref{ch:ctl-symbolic} \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+
 Neither LTL nor CTL subsumes the other: $\mathbf{AG\,EF}\,p$ (branching
 resetability) has no LTL equivalent, while $\mathbf{F\,G}\,p$ has no CTL
 equivalent (whereas $\mathbf{G\,F}\,p$ corresponds under universal
