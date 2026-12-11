@@ -944,20 +944,64 @@ SMV supports both \emph{synchronous hierarchy} (modules) and
 \label{sec:mech-counter-props}
 
 SMV modules act like classes in object-oriented programming: a module is
-declared once and instantiated multiple times, with parameters passed
-\emph{by reference}.  Before verification, the tool performs \emph{flattening},
-inlining every instance and prefixing local variables with the instance path.
+declared once and instantiated multiple times, each instance receiving its own
+private copies of internal variables.  Parameters, however, are passed
+\emph{by reference}: assigning to a formal parameter inside a module modifies
+the caller's variable directly.  Before verification, NuXMV performs
+\emph{flattening}: it inlines every module instance into \texttt{main},
+substituting actual arguments for formal parameters and prefixing local
+variables with the instance name (e.g., \texttt{y.x}).
 
-\begin{example}[Flattening \texttt{my\_module}]
+\begin{example}[Flattening \texttt{my\_module}: before and after]
 \label{ex:flattening}
-If \texttt{MODULE main} declares \texttt{x : boolean; y : my\_module(x);}
-and \texttt{MODULE my\_module(z)} sets local \texttt{x := FALSE;} and
-parameter \texttt{z := TRUE;}, flattening produces \texttt{x := TRUE;} and
-\texttt{y.x := FALSE;} inside \texttt{main}.
+Compare a modular SMV program (left) with the flattened model that NuXMV
+actually verifies (right):
+
+\medskip
+\noindent\begin{minipage}[t]{0.48\linewidth}\footnotesize
+\textbf{Before flattening}
+\begin{verbatim}
+MODULE main
+VAR
+  x : boolean;
+  y : my_module(x);
+
+MODULE my_module(z)
+VAR
+  x : boolean;
+ASSIGN
+  x := FALSE;
+  z := TRUE;
+\end{verbatim}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\linewidth}\footnotesize
+\textbf{After flattening}
+\begin{verbatim}
+MODULE main
+VAR
+  x   : boolean;
+  y.x : boolean;
+ASSIGN
+  y.x := FALSE;
+  x   := TRUE;
+\end{verbatim}
+\end{minipage}
+\medskip
+
+Because \texttt{x} is passed \emph{by reference} into parameter \texttt{z},
+the assignment \texttt{z := TRUE} acts directly on \texttt{main}'s variable
+\texttt{x}.  Meanwhile, \texttt{my\_module}'s own local variable \texttt{x}
+does not clash with \texttt{main}'s \texttt{x}: flattening renames it to
+\texttt{y.x}.
 \end{example}
 
-To see modules at scale, consider a 5-digit mechanical decimal counter where
-each digit increments whenever its predecessor wraps from $9$ to $0$:
+\paragraph{Case study: the 5-digit mechanical decimal counter.}
+To see modules working together, consider a 5-digit mechanical counter (like a
+tally counter on an assembly line) with a manual \texttt{reset} button.  Each
+digit is an instance of a single reusable module \texttt{cell}:
+
+\medskip
+\noindent\begin{minipage}[t]{0.50\linewidth}\footnotesize
 \begin{verbatim}
 MODULE cell(carry_in, reset)
 VAR
@@ -972,9 +1016,35 @@ ASSIGN
     TRUE     : value;
   esac;
 \end{verbatim}
-Instantiating \texttt{d0 : cell(TRUE, reset)} through \texttt{d4 :
-cell(d3.carry\_out, reset)} with \texttt{IVAR reset : boolean;} yields
-$10^5 = 100{,}000$ states (\cref{fig:mech-counter-graph}).
+\end{minipage}\hfill
+\begin{minipage}[t]{0.46\linewidth}\footnotesize
+\begin{verbatim}
+MODULE main
+IVAR
+  reset : boolean;
+VAR
+  d0 : cell(TRUE,         reset);
+  d1 : cell(d0.carry_out, reset);
+  d2 : cell(d1.carry_out, reset);
+  d3 : cell(d2.carry_out, reset);
+  d4 : cell(d3.carry_out, reset);
+\end{verbatim}
+\end{minipage}
+\medskip
+
+\noindent\textbf{How the carry chain works.}  The least-significant digit
+\texttt{d0} receives \texttt{carry\_in = TRUE}, so it increments on every
+non-reset tick.  Every higher digit \texttt{d}$_i$ receives
+\texttt{d}$_{i-1}$\texttt{.carry\_out}.  Notice why \texttt{carry\_out} must
+be \texttt{(value = 9) \& carry\_in} and \emph{not} merely \texttt{value = 9}:
+at state $00090$, digit \texttt{d1} already holds $9$, but \texttt{d0} is $0$
+(\texttt{d0.carry\_out = FALSE}), so \texttt{d2} must \emph{not} increment
+yet.  Only at $00099$ do both \texttt{d0} and \texttt{d1} hold $9$ with an
+incoming carry, propagating \texttt{carry\_out = TRUE} to \texttt{d2} so the
+next state becomes $00100$.  When the environment sets the input variable
+\texttt{reset = TRUE}, the first branch of every cell's \texttt{case} fires
+simultaneously, sending all five digits back to $00000$.  The resulting
+$10^5 = 100{,}000$-state graph is sketched in \cref{fig:mech-counter-graph}.
 
 \begin{figure}[ht]
   \centering
@@ -1009,9 +1079,11 @@ $10^5 = 100{,}000$ states (\cref{fig:mech-counter-graph}).
   \label{fig:mech-counter-graph}
 \end{figure}
 
-Using \texttt{DEFINE} macros for \texttt{first\_state} ($00000$),
-\texttt{last\_state} ($99999$), and \texttt{state\_81100}, the table below
-contrasts the counter with and without \texttt{reset}:
+\paragraph{Checking properties with and without \texttt{reset}.}
+Defining macros \texttt{first\_state} ($00000$), \texttt{last\_state}
+($99999$), and \texttt{state\_81100}, the table below compares four queries
+(here $\mathbf{E}$/$\mathbf{A}$ mean ``some/all paths'', and
+$\mathbf{X}$/$\mathbf{F}$/$\mathbf{G}$ mean ``next/eventually/always''):
 
 \begin{center}
   \footnotesize
@@ -1031,10 +1103,22 @@ contrasts the counter with and without \texttt{reset}:
     \bottomrule
   \end{tabular}
 \end{center}
-Notice that checking $\mathbf{G}\,\mathbf{F}(\texttt{first\_state})$ in LTL
-on the 5-digit model can exhaust resources in explicit/interactive runs
-(\cref{fig:mc-flow}), whereas shrinking the model to 3 digits makes it
-tractable---a concrete encounter with state explosion.
+Why do these verdicts change?
+\begin{itemize}[nosep]
+  \item \textbf{$\mathbf{AF}(\texttt{last\_state})$ flips from T to F:}
+        with \texttt{reset} available, the environment can press reset at
+        every step (staying at $00000$ forever) and never reach $99999$.
+  \item \textbf{$\mathbf{EF}(\texttt{state\_81100} \land \mathbf{EX}(\texttt{first\_state}))$ flips from F to T:}
+        without reset, the unique successor of $81100$ is $81101$; with reset,
+        pressing the button at $81100$ jumps directly to $00000$ in one step.
+  \item \textbf{$\mathbf{G}\,\mathbf{F}(\texttt{first\_state})$ stays T:}
+        whether reset is pressed or not, the counter returns to $00000$ at
+        least once every $100{,}000$ steps.
+\end{itemize}
+In practice, checking $\mathbf{G}\,\mathbf{F}(\texttt{first\_state})$ in LTL
+on the full 5-digit model can exhaust resources during an interactive run
+(\cref{fig:mc-flow}), whereas shrinking the counter to 3 digits makes the
+check instantaneous---a concrete encounter with state explosion.
 
 \subsection{Synchronous vs.\ asynchronous composition}
 \label{subsec:sync-async}
