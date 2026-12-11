@@ -698,12 +698,30 @@ but not in CTL specifications.
 \label{sec:nuxmv-simulation}
 \label{sec:counterexamples}
 
-Before asking NuXMV for an exhaustive proof, engineers run short interactive
-simulations to verify that the model behaves as intended.  In NuXMV's
-interactive shell (\texttt{nuXmv -int}), the standard setup commands are
-\texttt{read\_model}, \texttt{flatten\_hierarchy}, \texttt{encode\_variables},
-and \texttt{build\_model} (abbreviated by \texttt{go}), followed by
-\texttt{pick\_state} and \texttt{simulate}.
+Exhaustive model checking is computationally expensive and unforgiving of
+modelling mistakes.  On a realistic system, a verification run may take
+minutes or exhaust available memory; worse still, if the SMV description
+contains an elementary error---such as a variable inadvertently frozen at its
+initial value---an exhaustive proof merely certifies a defective model.
+Before invoking a model-checking algorithm, engineers therefore perform short
+interactive simulations to validate the basic dynamics of the Kripke
+structure, much as software engineers run quick sanity tests before a full
+verification suite.
+
+In NuXMV's interactive shell (\texttt{nuXmv -int}), preparing a model for
+execution passes through a four-stage compilation pipeline, all four steps of
+which can be invoked together via the shorthand command \texttt{go}.  First,
+\texttt{read\_model} parses the SMV source file; next,
+\texttt{flatten\_hierarchy} expands every \texttt{MODULE} instantiation into a
+single flat transition system; then \texttt{encode\_variables} assigns Boolean
+representations to all state and input variables; finally,
+\texttt{build\_model} compiles the transition relation into symbolic data
+structures.  Once the model is built, \texttt{pick\_state} selects an initial
+state and \texttt{simulate} generates a finite execution prefix along valid
+transitions.  Whenever a state admits multiple successors due to
+nondeterminism or unconstrained inputs, \texttt{simulate -r} resolves the
+choice randomly, whereas \texttt{simulate -i} prompts the user to steer the
+execution interactively.
 
 \begin{example}[Simulating the flip-flop and modulo-4 counter]
 \label{ex:nuxmv-flipflop}
@@ -716,31 +734,155 @@ counter, \texttt{simulate -r -k 6} produces \texttt{0 -> 1 -> 2 -> 3 -> 0 ->
 \texttt{check\_ltlspec} runs the exhaustive check.
 \end{example}
 
-\paragraph{Safety, liveness, and diagnostic evidence.}
-A \emph{safety} property asserts that ``nothing bad ever happens''; its
-violation is witnessed by a \emph{finite prefix} reaching the bad event.  A
-\emph{liveness} property asserts that ``something good eventually happens''
-(or keeps happening); on a finite model, an LTL liveness violation is
-reported as a \emph{lasso}---a finite prefix followed by a repeating cycle.
-For branching-time CTL formulas, a counterexample or witness may itself be a
-branching tree rather than a single linear trace.
+\paragraph{Safety, liveness, and the structure of counterexamples.}
+One of the decisive strengths of model checking is that a failed verification
+does not end with a bare \textbf{false}: NuXMV produces a
+\emph{counterexample}, namely a concrete behaviour of the Kripke structure
+that refutes the specification.  Crucially, the mathematical shape of this
+diagnostic evidence is dictated by the nature of the property being checked
+(\cref{fig:safety-vs-liveness-ce}).
+
+A \emph{safety} property asserts that ``nothing bad ever happens''---for
+instance, that two processes never enter a critical section simultaneously, or
+that a controller never exceeds a safe threshold.  Its defining feature is
+\emph{irrevocability}: the moment an execution enters a forbidden state, no
+subsequent continuation can repair the violation.  Consequently, a
+\textbf{finite prefix} terminating at the bad state constitutes complete,
+self-contained evidence that the safety property fails.
+
+By contrast, a \emph{liveness} property asserts that ``something good
+eventually happens'' (or recurs infinitely often), such as requiring that
+every request is eventually granted.  No finite prefix can ever refute a
+liveness property on its own, because the desired event could always occur one
+step later.  To demonstrate that the good condition is \emph{never} achieved,
+a counterexample must exhibit an infinite run that avoids it forever.  Because
+the underlying Kripke structure has finitely many states, any such infinite
+run must revisit states by the pigeonhole principle; NuXMV therefore reports a
+linear-time liveness violation as a \textbf{lasso}---a finite stem leading
+into a repeating cycle along which the good condition never holds.  Finally,
+when specifications are written in branching-time CTL rather than linear-time
+LTL, formulas quantify over trees of alternative futures rather than isolated
+paths; as a result, a counterexample or witness for nested operators such as
+$\mathbf{AG}\,\mathbf{EF}\,p$ may itself take the form of a \textbf{branching
+tree} rather than a single linear trace.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  panel/.style={rounded corners=5pt, thick},
+  lbl/.style={font=\small\sffamily\bfseries},
+  sublbl/.style={font=\scriptsize, text=graphite},
+  st/.style={circle, draw=graphite!80, fill=white, minimum size=6mm, inner sep=1pt, font=\scriptsize},
+  bad/.style={circle, draw=tomato!85!black, fill=tomato!15, thick, minimum size=6mm, inner sep=1pt, font=\scriptsize\bfseries},
+  loopst/.style={circle, draw=vvorange!85!black, fill=vvorange!14, thick, minimum size=6mm, inner sep=1pt, font=\scriptsize},
+  arr/.style={-Stealth, thick, graphite!75}
+]
+  % Left panel: Safety (finite prefix)
+  \draw[panel, draw=tomato!55, fill=tomato!3] (-6.3,-1.65) rectangle (-0.25,1.65);
+  \node[lbl, text=tomato!80!black] at (-3.275,1.28) {Safety violation: finite prefix};
+  \node[sublbl] at (-3.275,0.88) {One bad state settles the violation};
+
+  \node[st] (s0) at (-5.35,-0.05) {$s_0$};
+  \node[st] (s1) at (-3.95,-0.05) {$s_1$};
+  \node[st] (s2) at (-2.55,-0.05) {$s_2$};
+  \node[bad] (sb) at (-1.10,-0.05) {$\mathrm{bad}$};
+
+  \draw[arr] (s0) -- (s1);
+  \draw[arr] (s1) -- (s2);
+  \draw[arr, tomato!80!black] (s2) -- (sb);
+
+  \node[sublbl, text=tomato!80!black] at (-3.275,-1.18) {Irrevocable: future steps cannot undo $\mathrm{bad}$};
+
+  % Right panel: Liveness (infinite lasso)
+  \draw[panel, draw=vvorange!65, fill=vvorange!4] (0.25,-1.65) rectangle (6.3,1.65);
+  \node[lbl, text=vvorange!80!black] at (3.275,1.28) {Liveness violation: infinite lasso};
+  \node[sublbl] at (3.275,0.88) {Stem + repeating loop avoiding ``good''};
+
+  \node[st] (l0) at (1.05,-0.15) {$s_0$};
+  \node[st] (l1) at (2.25,-0.15) {$s_1$};
+  \node[loopst] (l2) at (3.55,-0.15) {$s_2$};
+  \node[loopst] (l3) at (4.70,0.35) {$s_3$};
+  \node[loopst] (l4) at (5.45,-0.38) {$s_4$};
+
+  \draw[arr] (l0) -- (l1);
+  \draw[arr] (l1) -- (l2);
+  \draw[arr, vvorange!85!black] (l2) to[bend left=14] (l3);
+  \draw[arr, vvorange!85!black] (l3) to[bend left=18] (l4);
+  \draw[arr, vvorange!85!black] (l4) to[bend left=22] (l2);
+
+  \node[sublbl, text=vvorange!80!black] at (3.275,-1.18) {Cycle repeats forever without reaching goal};
+\end{tikzpicture}
+\caption{Diagnostic evidence in NuXMV. A safety failure terminates as soon as a forbidden state is reached (left); a liveness failure must exhibit an infinite run---represented on a finite model as a lasso---that stays away from the goal forever (right).}
+\label{fig:safety-vs-liveness-ce}
+\end{figure}
+
+\paragraph{Interpreting a counterexample trace.}
+In practice, a counterexample serves as a formal debugger: reading the trace
+side by side with the \texttt{case} expressions of the SMV model reveals both
+the exact valuation of every variable and the specific nondeterministic branch
+that exposed the defect.
 
 \begin{example}[A diagnostic trace for the unfixed arbiter]
 \label{ex:arbiter-safety-ce}
 For the unfixed arbiter of \cref{ex:arbiter-smv}, NuXMV refutes
 $\mathbf{AG}(\texttt{request} \to \mathbf{AX}(\texttt{state}=\textsc{Busy}))$
-with the three-state trace $\textsf{RF} \to \textsf{BT} \to \textsf{RF}$:
-from \textsf{RF} the default branch moves to \textsc{Busy} while the
-environment raises \texttt{request}, and from \textsf{BT} the same default
-branch returns to \textsc{Ready} despite the pending request---pinpointing
-the missing \texttt{state = busy \& request : busy;} clause.
+with the three-state trace $\textsf{RF} \to \textsf{BT} \to \textsf{RF}$
+(\cref{fig:arbiter-ce-trace}), where the first letter abbreviates
+\texttt{state} (\textsc{Ready}/\textsc{Busy}) and the second abbreviates
+\texttt{request} (\textsc{False}/\textsc{True}).  Starting from $\textsf{RF}$,
+where \texttt{state = ready} and \texttt{request = FALSE}, the first
+\texttt{case} guard does not apply, so the default branch
+\texttt{TRUE : \{ready, busy\}} nondeterministically moves \texttt{state} to
+\textsc{Busy} while the unconstrained environment raises \texttt{request} to
+\texttt{TRUE}, landing in $\textsf{BT}$.  At $\textsf{BT}$, the antecedent
+\texttt{request} holds, activating the obligation
+$\mathbf{AX}(\texttt{state}=\textsc{Busy})$: \emph{every} successor of
+$\textsf{BT}$ must remain \textsc{Busy}.  Yet because the \texttt{case} block
+lacks a clause for \texttt{state = busy \& request}, evaluation falls through
+to the default branch once more and chooses \textsc{Ready}, returning to
+$\textsf{RF}$ and refuting $\mathbf{AX}(\texttt{state}=\textsc{Busy})$.  The
+trace thus pinpoints the missing
+\texttt{state = busy \& request : busy;} clause directly.
 \end{example}
 
-Remember that a model checker proves statements strictly about the formal
-model and formula it receives: if a large specification accidentally reduces
-to a tautology such as $p \lor \neg p$, NuXMV rightly reports \textbf{true}.
-Simulation and careful specification review are therefore inseparable from
-verification.
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  nodebox/.style={rounded corners=4pt, draw=graphite!80, fill=white, thick, minimum width=2.45cm, minimum height=1.15cm, align=center, font=\scriptsize},
+  failbox/.style={nodebox, draw=tomato!85!black, fill=tomato!8},
+  warnbox/.style={nodebox, draw=vvorange!85!black, fill=vvorange!8},
+  arr/.style={-Stealth, thick, graphite!80},
+  lbl/.style={font=\scriptsize, text=graphite!85, align=center}
+]
+  \node[nodebox] (n1) at (-4.3,0) {\textbf{1. \textsf{RF}}\\[2pt]\texttt{state = ready}\\\texttt{request = FALSE}};
+  \node[warnbox] (n2) at (0,0) {\textbf{2. \textsf{BT}}\\[2pt]\texttt{state = busy}\\\texttt{request = TRUE}};
+  \node[failbox] (n3) at (4.3,0) {\textbf{3. \textsf{RF}}\\[2pt]\texttt{state = ready}\\\texttt{request = FALSE}};
+
+  \draw[arr] (n1) -- node[above, lbl] {default \texttt{TRUE}} node[below, lbl] {picks \texttt{busy}} (n2);
+  \draw[arr, tomato!80!black] (n2) -- node[above, lbl] {default \texttt{TRUE}} node[below, lbl, text=tomato!80!black] {picks \texttt{ready} $\times$} (n3);
+
+  \node[font=\scriptsize, text=vvorange!80!black, align=center] at (0,-1.15) {Obligation triggered: $\mathbf{AX}(\texttt{state}=\textsc{Busy})$};
+  \node[font=\scriptsize, text=tomato!80!black, align=center] at (4.3,-1.15) {Violates $\texttt{state}=\textsc{Busy}$};
+\end{tikzpicture}
+\caption{Step-by-step reading of the arbiter counterexample (\cref{ex:arbiter-safety-ce}). Reaching $\textsf{BT}$ activates the obligation $\mathbf{AX}(\texttt{state}=\textsc{Busy})$, which the missing \texttt{case} clause allows the default branch to break on the next transition.}
+\label{fig:arbiter-ce-trace}
+\end{figure}
+
+\paragraph{Vacuous satisfaction and the limits of a positive verdict.}
+A final methodological caution is essential: a model checker establishes
+statements strictly about the \emph{formal model and formula} it receives, not
+about the informal requirements the engineer had in mind.  Consequently, a
+\textbf{true} verdict does not automatically certify a correct design.  If a
+complex specification accidentally simplifies to a logical tautology such as
+$p \lor \neg p$, NuXMV rightly reports \textbf{true} regardless of how the
+system behaves.  More subtly, an implication such as
+$\mathbf{AG}(\texttt{request} \to \mathbf{AF}\,\texttt{grant})$ holds
+\emph{vacuously} whenever \texttt{request} is never reachable as \texttt{TRUE}
+in the model, since $\mathbf{FALSE} \to \varphi$ is identically true.  Sound
+verification practice therefore pairs every main property with auxiliary
+reachability checks---such as confirming $\mathbf{EF}\,\texttt{request}$---and
+with interactive simulation, ensuring that the scenarios of interest actually
+occur in the model.
 
 % -----------------------------------------------------------------------
 \section{Hierarchical and Concurrent Modelling}
