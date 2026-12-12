@@ -1,0 +1,152 @@
+% Appendix A: Logic and Discrete-Math Refresher
+
+\chapter{Logic and Discrete-Math Refresher}
+\label{app:logic-refresher}
+
+This appendix collects the foundational logical and set-theoretic facts that
+recur throughout both parts of the course---especially the places where
+small misunderstandings routinely cause exam mistakes.
+
+% -----------------------------------------------------------------------
+\section{Propositional Logic and the Implication Trap}
+
+Given Boolean propositions $P, Q \in \{0, 1\}$ (false/true), the standard
+connectives are defined by the truth table below:
+
+\begin{center}
+  \small
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{@{}cc|cccccc@{}}
+    \toprule
+    $P$ & $Q$ & $\neg P$ & $P \land Q$ & $P \lor Q$ & $P \oplus Q$ & $P \to Q$ & $P \leftrightarrow Q$ \\
+    \midrule
+    $0$ & $0$ & $1$ & $0$ & $0$ & $0$ & $\mathbf{1}$ & $1$ \\
+    $0$ & $1$ & $1$ & $0$ & $1$ & $1$ & $\mathbf{1}$ & $0$ \\
+    $1$ & $0$ & $0$ & $0$ & $1$ & $1$ & $0$ & $0$ \\
+    $1$ & $1$ & $0$ & $1$ & $1$ & $0$ & $1$ & $1$ \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+
+\paragraph{Vacuous truth of $P \to Q$.}
+An implication $P \to Q$ is false \emph{only} when $P$ is true and $Q$ is
+false.  Whenever the antecedent $P$ is false, $P \to Q$ evaluates to
+\textbf{true} regardless of $Q$ (recall $P \to Q \equiv \neg P \lor Q$).
+This single fact explains three recurring phenomena in the course:
+\begin{itemize}[nosep]
+  \item \textbf{Implicit SMV transitions (\cref{sec:smv-mod4}):}
+        \texttt{TRANS !x -> next(x)} constrains the successor only when
+        $x = 0$; when $x = 1$, the antecedent $\neg x$ is false, so
+        \emph{both} $x' = 0$ and $x' = 1$ satisfy the formula (creating a
+        self-loop on $x = 1$).
+  \item \textbf{Vacuous specifications (\cref{sec:counterexamples}):}
+        $\mathbf{AG}(\texttt{request} \to \mathbf{AF}\,\texttt{grant})$ holds
+        trivially on any model where \texttt{request} is never reachable.
+  \item \textbf{S1S ``infinitely often'' (\cref{ch:s1s-buchi}):}
+        writing $\forall x.\,(x \in Q_a \to \exists y.\,x < y \land y \in Q_a)$
+        wrongly accepts $b^\omega$, because $x \in Q_a$ is always false.
+\end{itemize}
+
+\paragraph{Essential equivalences.}
+\begin{align*}
+  P \to Q &\equiv \neg P \lor Q \equiv \neg Q \to \neg P && \text{(implication \& contrapositive)} \\
+  \neg(P \land Q) &\equiv \neg P \lor \neg Q, \quad \neg(P \lor Q) \equiv \neg P \land \neg Q && \text{(De Morgan)} \\
+  \neg(P \to Q) &\equiv P \land \neg Q && \text{(negating an implication)}
+\end{align*}
+Notice the last identity: to \emph{refute} a requirement $P \to Q$ (for
+example, to build a counterexample in model checking), you must exhibit a
+witness where $P$ holds and $Q$ fails.
+
+% -----------------------------------------------------------------------
+\section{Quantifiers and Temporal Patterns}
+
+First-order and second-order formulas quantify over positions ($x, y \in
+\mathbb{N}$) or sets of positions ($X, Y \subseteq \mathbb{N}$).
+
+\paragraph{Negating quantifiers.}
+Pushing negation past a quantifier flips $\forall$ and $\exists$:
+\[
+  \neg \forall x.\,\varphi(x) \equiv \exists x.\,\neg\varphi(x),
+  \qquad
+  \neg \exists x.\,\varphi(x) \equiv \forall x.\,\neg\varphi(x).
+\]
+This is the exact duality behind LTL/CTL negation:
+$\neg \mathbf{G}\varphi \equiv \mathbf{F}\neg\varphi$,
+$\neg \mathbf{F}\varphi \equiv \mathbf{G}\neg\varphi$,
+$\neg \mathbf{AG}\varphi \equiv \mathbf{EF}\neg\varphi$, and
+$\neg \mathbf{AF}\varphi \equiv \mathbf{EG}\neg\varphi$.
+
+\paragraph{Pairing quantifiers with connectives.}
+Two standard idioms govern restricted quantification:
+\begin{itemize}[nosep]
+  \item \textbf{Universal + implication:} ``every $A$ is a $B$'' is
+        $\forall x.\,(A(x) \to B(x))$.  Using $\land$ instead would claim
+        that \emph{every} element in the universe satisfies $A$.
+  \item \textbf{Existential + conjunction:} ``some $A$ is a $B$'' is
+        $\exists x.\,(A(x) \land B(x))$.  Using $\to$ instead is almost
+        always a bug, because any single element with $\neg A(x)$ makes
+        $A(x) \to B(x)$ vacuously true!
+\end{itemize}
+
+\paragraph{Quantifier order on $\mathbb{N}$ (fairness and $\omega$-automata).}
+Swapping $\forall$ and $\exists$ changes meaning completely:
+\begin{center}
+  \small
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    Formula over $\mathbb{N}$ & Temporal reading & LTL counterpart \\
+    \midrule
+    $\forall i.\,P(i)$ & $P$ holds \emph{always} & $\mathbf{G}\,P$ \\
+    $\exists i.\,P(i)$ & $P$ holds \emph{eventually} & $\mathbf{F}\,P$ \\
+    $\forall k.\,\exists i \ge k.\,P(i)$ & $P$ holds \emph{infinitely often} & $\mathbf{G}\mathbf{F}\,P$ \\
+    $\exists k.\,\forall i \ge k.\,P(i)$ & $P$ holds \emph{almost always} (eventually forever) & $\mathbf{F}\mathbf{G}\,P$ \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+Thus \emph{justice} (\cref{def:justice}) is $\mathbf{FG}\,\mathrm{Enabled} \to
+\mathbf{GF}\,\mathrm{Taken}$, whereas \emph{compassion} (\cref{def:compassion})
+is $\mathbf{GF}\,\mathrm{Enabled} \to \mathbf{GF}\,\mathrm{Taken}$.
+
+% -----------------------------------------------------------------------
+\section{Sets, Relations, and Equivalence Quotients}
+
+\begin{itemize}
+  \item \textbf{Power set $2^S$:} the set of all subsets of $S$, with
+        $|2^S| = 2^{|S|}$.  Used for Kripke state labels $L : Q \to 2^{AP}$
+        (\cref{def:kripke}) and subset-construction states $Q' = 2^Q$
+        (\cref{ch:fsa}).
+  \item \textbf{Cartesian product $A \times B$:} the set of ordered pairs
+        $\{(a, b) \mid a \in A, b \in B\}$, with $|A \times B| = |A|\cdot|B|$.
+        Used for product automata and concurrent state spaces
+        (\cref{sec:state-explosion}).
+  \item \textbf{Equivalence relation $\sim$:} a binary relation that is
+        \emph{reflexive} ($x \sim x$), \emph{symmetric} ($x \sim y \Rightarrow
+        y \sim x$), and \emph{transitive} ($x \sim y \land y \sim z \Rightarrow
+        x \sim z$).  It partitions its domain $D$ into disjoint equivalence
+        classes $[x]_\sim = \{y \in D \mid x \sim y\}$; the set of classes is
+        the \emph{quotient} $D/{\sim}$, and its cardinality $|D/{\sim}|$ is
+        the \emph{index} of $\sim$.  Finite-index congruences underpin
+        Myhill--Nerode (\cref{ch:regular-decision}), B\"uchi complementation
+        (\cref{ch:omega-complementation}), and McNaughton--Papert
+        (\cref{ch:deterministic-automata-star-free}).
+\end{itemize}
+
+% -----------------------------------------------------------------------
+\section{Induction and Fixpoints}
+
+\begin{itemize}
+  \item \textbf{Mathematical and structural induction:} to prove $P(n)$ for
+        all $n \in \mathbb{N}$, prove the base case $P(0)$ and the step
+        $P(n) \Rightarrow P(n+1)$.  \emph{Structural induction} applies the
+        same pattern to recursively defined objects (regular expressions,
+        finite trees, LTL/CTL/S1S formulas): prove the property for atomic
+        base cases and show every constructor preserves it.
+  \item \textbf{Least vs.\ greatest fixpoints:} given a monotone operator
+        $f : 2^Q \to 2^Q$ ($X \subseteq Y \Rightarrow f(X) \subseteq f(Y)$) on
+        a finite state space $Q$, iterating from $\emptyset$ upward reaches the
+        \emph{least fixpoint} $\mu Z.\,f(Z)$ (used for reachability and
+        $\mathbf{EF}$/$\mathbf{EU}$), while iterating from $Q$ downward
+        reaches the \emph{greatest fixpoint} $\nu Z.\,f(Z)$ (used for safety
+        invariants and $\mathbf{EG}$/$\mathbf{AG}$; see \cref{ch:ctl-symbolic}).
+\end{itemize}

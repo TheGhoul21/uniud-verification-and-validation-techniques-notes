@@ -1,0 +1,139 @@
+% Appendix B: SMV and NuXMV Quick Reference
+
+\chapter{SMV and \textsc{NuXMV} Quick Reference}
+\label{app:smv-reference}
+
+This appendix summarizes the finite-state SMV syntax and interactive
+\textsc{NuXMV} commands used in Chapters~\ref{ch:reactive-smv},
+\ref{ch:ltl-mc-fairness}, and~\ref{ch:ctl-symbolic}.
+
+% -----------------------------------------------------------------------
+\section{Module Structure and Declarations}
+
+Every SMV file has an entry-point module named \texttt{main}.  Auxiliary
+modules act like reusable templates whose parameters are passed
+\emph{by reference} and inlined during flattening (\cref{sec:smv-modules}).
+
+\begin{center}
+  \small
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabular}{@{}p{2.9cm} p{4.2cm} p{5.0cm}@{}}
+    \toprule
+    \textbf{Keyword} & \textbf{Example} & \textbf{Semantic role} \\
+    \midrule
+    \texttt{MODULE} & \texttt{MODULE cell(c\_in)} & Declares a module (\texttt{main} is root). \\
+    \texttt{VAR} & \texttt{x : boolean; y : 0..9;} & Declares state variables (part of $Q$). \\
+    \texttt{IVAR} & \texttt{req : boolean;} & Declares unconstrained input variables (label edges; allowed in LTL, not CTL). \\
+    \texttt{DEFINE} & \texttt{full := b[0]!=e \& b[1]!=e;} & Syntactic macro expanded at flattening (creates \emph{no} state variable). \\
+    \texttt{ASSIGN} & \texttt{init(x) := F; next(x) := !x;} & Imperative initial, next-state, or invariant (\texttt{v := e}) assignments. \\
+    \texttt{INIT} & \texttt{INIT !x;} & Declarative Boolean formula for $Q_0$. \\
+    \texttt{INVAR} & \texttt{INVAR x -> y;} & State constraint restricting $Q$. \\
+    \texttt{TRANS} & \texttt{TRANS !x -> next(x);} & Declarative relation over $(s, s') \in R$; multiple \texttt{TRANS} conjoin ($\land$). \\
+    \texttt{FAIRNESS} / \texttt{JUSTICE} & \texttt{FAIRNESS cons.running} & Restricts verification to paths where $P$ holds infinitely often ($\mathbf{GF}\,P$). \\
+    \texttt{COMPASSION} & \texttt{COMPASSION (P, Q)} & Requires $\mathbf{GF}\,P \to \mathbf{GF}\,Q$ (see NuXMV note below). \\
+    \texttt{SPEC} / \texttt{CTLSPEC} & \texttt{CTLSPEC AG (r -> AX b)} & CTL property to check on $M$. \\
+    \texttt{LTLSPEC} & \texttt{LTLSPEC G (r -> X b)} & LTL property to check on $M$. \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+
+\paragraph{Variable types.}
+Finite types supported in SMV include \texttt{boolean} ($\{\texttt{FALSE},
+\texttt{TRUE}\}$), bounded integer ranges (\texttt{0..9}), enumerations
+(\texttt{\{ready, busy\}}), arrays (\texttt{array 0..1 of \{empty, o1, o2\}}),
+and module instances (\texttt{d0 : cell(TRUE)} or asynchronous
+\texttt{prod : process producer(buf)}).
+
+% -----------------------------------------------------------------------
+\section{Expressions, \texttt{ASSIGN} Rules, and Non-Determinism}
+
+\begin{center}
+  \small
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{@{}p{3.2cm} p{8.8cm}@{}}
+    \toprule
+    \textbf{Category} & \textbf{Operators} \\
+    \midrule
+    Boolean & \texttt{!} (not), \texttt{\&} (and), \texttt{|} (or), \texttt{xor}, \texttt{->} (implies), \texttt{<->} (iff) \\
+    Comparison & \texttt{=}, \texttt{!=}, \texttt{<}, \texttt{<=}, \texttt{>}, \texttt{>=} \\
+    Arithmetic & \texttt{+}, \texttt{-}, \texttt{*}, \texttt{/}, \texttt{mod}, \texttt{abs}, \texttt{max}, \texttt{min} \\
+    Conditional & \texttt{case cond1 : val1; ... TRUE : default; esac} (first true guard wins) \\
+    Non-deterministic set & \texttt{\{v1, v2, ...\}} (evaluates to any element of the set) \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+
+\paragraph{Well-formedness rules for \texttt{ASSIGN}.}
+\begin{enumerate}[nosep]
+  \item Each of \texttt{init(v)} and \texttt{next(v)} may be assigned at most
+        once; a direct invariant \texttt{v := expr} cannot be combined with
+        either form on the same variable.
+  \item Cyclic \texttt{next} dependencies (e.g., \texttt{next(x) := next(y)}
+        with \texttt{next(y) := next(x)}) and nested \texttt{next(next(v))}
+        are illegal.
+  \item Every \texttt{case} expression must be exhaustive (usually via a final
+        \texttt{TRUE : ...;} branch); otherwise evaluation fails at runtime.
+\end{enumerate}
+
+\paragraph{Three ways to express non-determinism.}
+(1)~Leave a \texttt{VAR} unconstrained (no \texttt{init}/\texttt{next});
+(2)~assign a set \texttt{next(x) := \{a, b\}};
+(3)~write an underspecified \texttt{TRANS} formula (e.g.,
+\texttt{!x -> next(x)} leaves \texttt{next(x)} free when $x = 1$).
+
+\paragraph{Naming specifications and the \texttt{COMPASSION} workaround.}
+Any specification can be named with \texttt{NAME}, for instance
+\texttt{LTLSPEC NAME pr1 := G\,(full -> F\,empty);}.  Because the
+\texttt{COMPASSION} keyword has a known bug in some \textsc{NuXMV} versions,
+strong fairness can be folded directly into an LTL formula as
+\texttt{((G F P) -> (G F Q)) -> phi}.
+
+% -----------------------------------------------------------------------
+\section{Temporal Operators in SMV}
+
+\begin{center}
+  \small
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{@{}p{2.4cm} p{3.6cm} p{6.0cm}@{}}
+    \toprule
+    \textbf{Logic} & \textbf{SMV syntax} & \textbf{Reading} \\
+    \midrule
+    \textbf{CTL} & \texttt{EX p}, \texttt{AX p} & Next state on some / all paths \\
+                 & \texttt{EF p}, \texttt{AF p} & Eventually $p$ on some / all paths \\
+                 & \texttt{EG p}, \texttt{AG p} & Always $p$ on some / all paths \\
+                 & \texttt{E [p U q]}, \texttt{A [p U q]} & $p$ until $q$ on some / all paths \\
+    \midrule
+    \textbf{LTL} & \texttt{X p}, \texttt{F p}, \texttt{G p} & Next, eventually, always \\
+                 & \texttt{p U q}, \texttt{p V q} & Strong until, release \\
+    \textbf{LTL+P} & \texttt{Y p}, \texttt{Z p}, \texttt{O p}, \texttt{H p}, \texttt{p S q} & Yesterday (strong/weak), once, historically, since \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+
+% -----------------------------------------------------------------------
+\section{Interactive \textsc{NuXMV} Shell Commands}
+
+Launch the interactive shell with \texttt{nuXmv -int} (or run batch checks
+directly with \texttt{nuXmv model.smv}):
+
+\begin{center}
+  \small
+  \renewcommand{\arraystretch}{1.28}
+  \begin{tabular}{@{}p{4.6cm} p{7.5cm}@{}}
+    \toprule
+    \textbf{Command} & \textbf{Effect} \\
+    \midrule
+    \texttt{read\_model -i file.smv} & Reads and parses the SMV file (or \texttt{set input\_file file.smv}). \\
+    \texttt{flatten\_hierarchy} & Inlines all modules and \texttt{DEFINE} macros into \texttt{main}. \\
+    \texttt{encode\_variables} & Builds the symbolic Boolean/BDD variable encoding. \\
+    \texttt{build\_model} & Constructs the symbolic transition relation (Kripke structure). \\
+    \texttt{go} & Shortcut executing the four setup steps above in sequence. \\
+    \texttt{pick\_state -i -v} & Interactively selects an initial state (use \texttt{-r} for random). \\
+    \texttt{simulate -i -v -k 10} & Simulates $10$ steps interactively (use \texttt{-r} for random). \\
+    \texttt{show\_traces} & Displays traces collected during simulation or verification. \\
+    \texttt{check\_ctlspec [-p "phi"]} & Checks all \texttt{CTLSPEC}s (or a single inline CTL formula). \\
+    \texttt{check\_ltlspec [-p "phi"]} & Checks all \texttt{LTLSPEC}s (or a single inline LTL formula). \\
+    \texttt{quit} & Exits the interactive shell. \\
+    \bottomrule
+  \end{tabular}
+\end{center}
