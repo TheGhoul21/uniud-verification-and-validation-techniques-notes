@@ -605,20 +605,64 @@ $(s_1, s_0)$ (\cref{fig:flipflop}): a pure alternation with no self-loops.
 \paragraph{Implicit transitions with \texttt{TRANS} and the modulo-4 counter.}
 \label{sec:smv-mod4}
 Instead of imperative \texttt{ASSIGN} rules, SMV also offers the declarative
-\texttt{INIT} / \texttt{TRANS} / \texttt{INVAR} style, which states joint
-relational constraints over current and next variables:
+\texttt{INIT} / \texttt{TRANS} / \texttt{INVAR} style, where \texttt{INIT}
+gives a simple Boolean formula for $Q_0$, \texttt{INVAR} restricts $Q$, and
+\texttt{TRANS} gives a single relational next-expression over current and
+next variables describing $R$.  Compare the two ways of adding a self-loop on
+state $x = \mathit{true}$:
+
+\medskip
+\noindent\begin{minipage}[t]{0.49\linewidth}\footnotesize
+\textbf{Explicit (\texttt{ASSIGN})}
 \begin{verbatim}
 MODULE main
 VAR   x : boolean;
-INIT  !x
-TRANS !x -> next(x)
+ASSIGN
+  init(x) := FALSE;
+  next(x) := case
+    !x : TRUE;
+    x  : {TRUE, FALSE};
+  esac;
 \end{verbatim}
-When $x$ is false, \texttt{next(x)} must be true; when $x$ is true, the
-implication $\neg x \to x'$ holds vacuously for both $x'=0$ and $x'=1$,
-adding a self-loop on $s_1$ (\cref{fig:flipflop-selfloop}).  Both paradigms
-compile to the same kind of Kripke structure: \texttt{ASSIGN} is clearer for
-individual variable updates, while \texttt{TRANS} shines when multiple
-variables are coupled relationally.
+\end{minipage}\hfill
+\begin{minipage}[t]{0.47\linewidth}\footnotesize
+\textbf{Implicit (\texttt{INIT} / \texttt{TRANS})}
+\begin{verbatim}
+MODULE main
+VAR   x : boolean;
+INIT  !x;
+TRANS !x -> next(x);
+\end{verbatim}
+\end{minipage}
+\medskip
+
+\noindent\textbf{Reading \texttt{TRANS} via its truth table.}
+A pair $(s, s') \in Q \times Q$ belongs to $R$ iff it makes the \texttt{TRANS}
+formula true.  Testing all four candidate pairs $(x, \texttt{next}(x))$ on
+$\neg x \to \texttt{next}(x)$:
+\begin{center}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{@{}ccccl@{}}
+    \toprule
+    Current $x$ & Next $x'$ & $\neg x$ & $\neg x \to x'$ & Edge in $R$? \\
+    \midrule
+    $0$ & $0$ & $1$ & $0$ & $\times$ excluded (from $x=0$ must flip) \\
+    $0$ & $1$ & $1$ & $1$ & \checkmark $(s_0, s_1)$ \\
+    $1$ & $0$ & $0$ & $1$ & \checkmark $(s_1, s_0)$ (vacuously true) \\
+    $1$ & $1$ & $0$ & $1$ & \checkmark $(s_1, s_1)$ self-loop (vacuously true) \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+Because a false antecedent makes an implication vacuously true, leaving $x=1$
+unconstrained on the left-hand side automatically allows \emph{both}
+$x'=0$ and $x'=1$, yielding \cref{fig:flipflop-selfloop}.  In general,
+multiple \texttt{TRANS} declarations combine in \emph{conjunction} ($\land$):
+under-constraining adds non-determinism, whereas over-constraining can leave a
+state with no outgoing transitions (a deadlock, violating left-totality).
+Both paradigms compile to the exact same Kripke semantics: \texttt{ASSIGN} is
+clearer for independent variable updates, while \texttt{TRANS} shines for
+joint relational constraints across variables.
 
 \begin{figure}[ht]
   \centering
