@@ -347,6 +347,35 @@ infinite length.  Because $M$ encodes all non-deterministic choices
 simultaneously, verifying $M \models \varphi$ means checking that $\varphi$
 holds along \emph{every} initialized path.
 
+\begin{remark}[Automata vs.\ Kripke structures: edge labels vs.\ state labels]
+\label{rem:automata-vs-kripke}
+Unlike the finite and B\"uchi automata of Part~I, the transitions $R \subseteq
+Q \times Q$ of a Kripke structure carry \emph{no edge labels}.  The two
+formalisms simply place observable information in different spots:
+\begin{itemize}[nosep]
+  \item \textbf{Automata (edge-labelled):} $\Delta \subseteq Q \times \Sigma
+        \times Q$ models a language recogniser driven by external symbols
+        $a \in \Sigma$ along edges $q \tto{a} q'$.
+  \item \textbf{Kripke structures (state-labelled):} $R \subseteq Q \times Q$
+        models a closed system (system plus environment) whose observable
+        facts sit on the \emph{nodes} via $L : Q \to 2^{AP}$, so an execution
+        emits the infinite trace of labels $L(q_0), L(q_1), \ldots$.
+\end{itemize}
+The two views have identical expressive power and convert mechanically into
+each other:
+\begin{itemize}[nosep]
+  \item \emph{Kripke $\to$ automaton:} set $\Sigma = 2^{AP}$ and move each
+        state's label onto its outgoing edges, turning $(s, s') \in R$ into
+        $s \tto{L(s)} s'$ (the exact bridge used for LTL model checking in
+        \cref{ch:ltl-mc-fairness}).
+  \item \emph{Automaton $\to$ Kripke:} absorb the input symbol into the state
+        via the product $Q \times \Sigma$, declaring an unconstrained input
+        variable in SMV (so $(q, a)$ means ``in state $q$, about to read
+        $a$'')---or using \texttt{IVAR} to keep inputs on edges
+        (\cref{sec:smv-nondeterminism}).
+\end{itemize}
+\end{remark}
+
 \begin{example}[Arbiter Kripke structure]
 \label{ex:arbiter-kripke}
 Consider a simple resource arbiter with two variables: an external input
