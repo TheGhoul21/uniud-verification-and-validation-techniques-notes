@@ -757,13 +757,30 @@ expanding the state space, shrinking the arbiter from four states to two
   \label{fig:arbiter-ivar}
 \end{figure}
 
-\begin{remark}[Naming, finite automata, and NuSMV's \texttt{IVAR} rule]
-Properties can be named with \texttt{NAME}, e.g.\ \texttt{LTLSPEC NAME pr1 :=
-G(request -> X(state = busy));}, so NuXMV reports verdicts by name.  Because
-\texttt{IVAR}s label transitions, Boolean \texttt{IVAR}s also encode any
-finite-automaton alphabet $\Sigma$ directly into SMV.  Note one tool-level
-restriction: in NuSMV/NuXMV, \texttt{IVAR}s may appear in LTL specifications
-but not in CTL specifications.
+\begin{remark}[Rules and uses of \texttt{IVAR} in NuSMV/NuXMV]
+\label{rem:ivar-rules}
+Input variables follow three practical rules in NuSMV/NuXMV:
+\begin{itemize}[nosep]
+  \item \textbf{Assignments (\texttt{init}/\texttt{next} vs.\ right-hand side):}
+        an \texttt{IVAR} cannot appear as the argument of \texttt{init($\cdot$)}
+        or \texttt{next($\cdot$)}---neither on the left-hand side of an
+        assignment (\texttt{next(request) := ...} is illegal, since inputs are
+        chosen by the environment) nor inside a \texttt{next(request)}
+        expression.  It \emph{can}, however, appear bare on the right-hand side
+        of \texttt{:=} for a state variable, including inside the guards or
+        values of a \texttt{case \dots\ esac} block (as in
+        \texttt{request : busy;} above, because the whole \texttt{case} block is
+        the right-hand side of \texttt{next(state) := \dots}).
+  \item \textbf{Specifications (\texttt{LTLSPEC}/\texttt{INVARSPEC} vs.\ CTL):}
+        \texttt{IVAR}s are allowed in linear-time and invariant specifications
+        (\texttt{LTLSPEC}, \texttt{INVARSPEC}), but \emph{forbidden} in CTL
+        specifications (\texttt{SPEC}, \texttt{CTLSPEC}), because CTL formulas
+        are evaluated over states rather than transition-labelled paths.
+  \item \textbf{Encoding finite-automaton alphabets:}
+        because \texttt{IVAR}s label transitions rather than multiplying states,
+        Boolean or enumerated \texttt{IVAR}s directly encode an automaton input
+        alphabet $\Sigma$ in SMV (cf.\ \cref{rem:automata-vs-kripke}).
+\end{itemize}
 \end{remark}
 
 % -----------------------------------------------------------------------
@@ -918,7 +935,10 @@ tree} rather than a single linear trace.
 In practice, a counterexample serves as a formal debugger: reading the trace
 side by side with the \texttt{case} expressions of the SMV model reveals both
 the exact valuation of every variable and the specific nondeterministic branch
-that exposed the defect.
+that exposed the defect.  Any specification can also be given an explicit label
+via \texttt{NAME} (for instance,
+\texttt{LTLSPEC NAME pr1 := G (request -> X (state = busy));}), so NuXMV
+reports verdicts and counterexamples by name.
 
 \begin{example}[A diagnostic trace for the unfixed arbiter]
 \label{ex:arbiter-safety-ce}
