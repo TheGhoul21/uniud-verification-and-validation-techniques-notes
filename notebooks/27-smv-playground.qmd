@@ -1,0 +1,1775 @@
+---
+title: "Notebook 27: SMV Playground & CTL Model Checker"
+pagetitle: "SMV Playground & CTL Model Checker — Browser Sandbox | VVT UniUD"
+description: "Write and run SMV models directly in the browser: compile to a live Kripke structure, simulate transitions step by step, and verify CTL specifications with counterexamples."
+format:
+  html:
+    toc: false
+    page-layout: full
+---
+
+```{=html}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "LearningResource",
+  "name": "Notebook 27: SMV Playground & CTL Model Checker",
+  "learningResourceType": "Interactive Notebook"
+}
+</script>
+
+<style>
+:root {
+  --pg-primary: #30bced;
+  --pg-primary-dark: #1f8fb7;
+  --pg-teal: #00897b;
+  --pg-orange: #f28e2c;
+  --pg-red: #dc2626;
+  --pg-violet: #7e57c2;
+  --pg-bg: #fffaff;
+  --pg-panel: #f8f9fb;
+  --pg-border: #d7d7dc;
+  --pg-text: #1c1c21;
+  --pg-muted: #5c5c66;
+}
+
+.pg-wrap {
+  max-width: 1360px;
+  margin: 0 auto 2.5rem;
+  font-family: system-ui, -apple-system, sans-serif;
+  color: var(--pg-text);
+}
+
+.pg-intro {
+  font-size: 0.96rem;
+  color: var(--pg-muted);
+  max-width: 78ch;
+  margin-bottom: 1.1rem;
+  line-height: 1.55;
+}
+
+.pg-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 14px;
+  align-items: center;
+}
+.pg-presets-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--pg-muted);
+  margin-right: 4px;
+}
+.pg-preset-btn {
+  border: 1px solid var(--pg-border);
+  background: var(--pg-bg);
+  color: var(--pg-text);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+.pg-preset-btn:hover {
+  border-color: var(--pg-primary);
+  color: var(--pg-primary-dark);
+}
+.pg-preset-btn.active {
+  background: var(--pg-primary);
+  border-color: var(--pg-primary);
+  color: #fff;
+}
+
+.pg-grid {
+  display: grid;
+  grid-template-columns: minmax(340px, 430px) 1fr;
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 960px) {
+  .pg-grid { grid-template-columns: 1fr; }
+}
+
+.pg-card {
+  background: var(--pg-bg);
+  border: 1px solid var(--pg-border);
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+}
+.pg-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--pg-panel);
+  border-bottom: 1px solid var(--pg-border);
+  font-size: 0.83rem;
+  font-weight: 700;
+  color: var(--pg-text);
+}
+.pg-card-body {
+  padding: 12px 14px;
+}
+
+.pg-editor {
+  width: 100%;
+  min-height: 330px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  padding: 12px;
+  border: none;
+  outline: none;
+  resize: vertical;
+  background: #1e2028;
+  color: #edf0f7;
+  tab-size: 2;
+  display: block;
+}
+
+.pg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--pg-panel);
+  border-top: 1px solid var(--pg-border);
+  align-items: center;
+}
+.pg-btn {
+  border: 1px solid var(--pg-border);
+  background: #fff;
+  color: var(--pg-text);
+  border-radius: 7px;
+  padding: 6px 12px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+.pg-btn:hover { border-color: var(--pg-primary-dark); }
+.pg-btn.primary {
+  background: var(--pg-primary);
+  border-color: var(--pg-primary);
+  color: #fff;
+}
+.pg-btn.primary:hover {
+  background: var(--pg-primary-dark);
+  border-color: var(--pg-primary-dark);
+}
+.pg-btn.teal {
+  background: var(--pg-teal);
+  border-color: var(--pg-teal);
+  color: #fff;
+}
+.pg-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.pg-status {
+  font-size: 0.8rem;
+  color: var(--pg-muted);
+  margin-left: auto;
+}
+.pg-error {
+  margin: 10px 14px;
+  padding: 9px 12px;
+  border-radius: 7px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  font-family: ui-monospace, monospace;
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+  display: none;
+}
+
+.pg-right-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pg-svg-wrap {
+  position: relative;
+  background: #fcfcfd;
+  height: 390px;
+  overflow: hidden;
+}
+.pg-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.pg-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--pg-border);
+  background: var(--pg-panel);
+  font-size: 0.76rem;
+  color: var(--pg-muted);
+}
+.pg-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 5px;
+  vertical-align: -1px;
+}
+
+.pg-spec-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pg-spec-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--pg-border);
+  background: #fff;
+  font-size: 0.84rem;
+}
+.pg-spec-row.is-true { border-left: 4px solid var(--pg-teal); }
+.pg-spec-row.is-false { border-left: 4px solid var(--pg-red); }
+.pg-spec-code {
+  font-family: ui-monospace, monospace;
+  font-size: 0.82rem;
+  color: var(--pg-text);
+}
+.pg-badge {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+.pg-badge.ok { background: #e0f2f1; color: #00695c; }
+.pg-badge.fail { background: #fee2e2; color: #b91c1c; }
+
+.pg-custom-ctl {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.pg-custom-ctl input {
+  flex: 1;
+  font-family: ui-monospace, monospace;
+  font-size: 0.83rem;
+  padding: 7px 10px;
+  border: 1px solid var(--pg-border);
+  border-radius: 7px;
+  background: #fff;
+}
+
+.pg-console {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.79rem;
+  line-height: 1.48;
+  background: #1e2028;
+  color: #e5e7eb;
+  padding: 11px 13px;
+  border-radius: 7px;
+  max-height: 185px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+}
+
+.pg-sim-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.pg-succ-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.pg-succ-btn {
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  border-radius: 6px;
+  padding: 4px 9px;
+  font-family: ui-monospace, monospace;
+  font-size: 0.77rem;
+  cursor: pointer;
+}
+.pg-succ-btn:hover {
+  border-color: var(--pg-primary);
+  background: #f0f9ff;
+}
+
+.pg-help {
+  margin-top: 14px;
+  font-size: 0.82rem;
+  color: var(--pg-muted);
+  line-height: 1.55;
+}
+.pg-help code {
+  background: #f1f5f9;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 0.8rem;
+}
+</style>
+
+<div class="pg-wrap">
+  <p class="pg-intro">
+    A 100% browser-based <strong>SMV sandbox and explicit CTL model checker</strong>.
+    Write or edit an SMV model on the left, click <strong>Compile &amp; Check</strong> to build its
+    Kripke structure, inspect atomic-proposition labels <em>L(q)</em>, simulate transitions step by step,
+    and verify <code>SPEC</code>/<code>CTLSPEC</code> properties with counterexample traces.
+  </p>
+
+  <div class="pg-presets" id="pg-presets">
+    <span class="pg-presets-label">Course presets:</span>
+  </div>
+
+  <div class="pg-grid">
+    <!-- Left: SMV Editor -->
+    <div class="pg-card">
+      <div class="pg-card-head">
+        <span>SMV Model Editor (<code>MODULE main</code>)</span>
+        <span style="font-weight:500;color:var(--pg-muted);font-size:0.75rem;">Ctrl/Cmd + Enter to run</span>
+      </div>
+      <textarea class="pg-editor" id="pg-editor" spellcheck="false"></textarea>
+      <div class="pg-error" id="pg-error"></div>
+      <div class="pg-actions">
+        <button class="pg-btn primary" id="pg-run">Compile &amp; Check</button>
+        <button class="pg-btn" id="pg-reset-preset">Reset preset</button>
+        <span class="pg-status" id="pg-status">Ready</span>
+      </div>
+      <div class="pg-card-body pg-help" style="border-top:1px solid var(--pg-border);margin-top:0;">
+        <strong>Supported SMV subset:</strong>
+        <code>VAR</code> (<code>boolean</code>, <code>lo..hi</code>, <code>{e1, e2}</code>),
+        <code>IVAR</code>, <code>DEFINE</code>,
+        <code>ASSIGN</code> (<code>init</code>, <code>next</code>, invariant <code>v :=</code>, <code>case ... esac</code>, sets <code>{a, b}</code>),
+        <code>INIT</code>, <code>INVAR</code>, <code>TRANS</code>,
+        <code>SPEC</code> / <code>CTLSPEC</code> (<code>AG</code>, <code>AF</code>, <code>EG</code>, <code>EF</code>, <code>AX</code>, <code>EX</code>, <code>E[p U q]</code>, <code>A[p U q]</code>).
+        Explicit state cap: <strong>512 states</strong>.
+      </div>
+    </div>
+
+    <!-- Right: Graph + CTL Checker + Simulator -->
+    <div class="pg-right-col">
+      <!-- Kripke Graph -->
+      <div class="pg-card">
+        <div class="pg-card-head">
+          <span id="pg-graph-title">Compiled Kripke Structure</span>
+          <span id="pg-graph-stats" style="font-weight:500;color:var(--pg-muted);font-size:0.77rem;"></span>
+        </div>
+        <div class="pg-svg-wrap">
+          <svg class="pg-svg" id="pg-svg" viewBox="0 0 760 390" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="pg-arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" markerUnits="userSpaceOnUse" orient="auto">
+                <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#64748b"/>
+              </marker>
+              <marker id="pg-arr-ce" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto">
+                <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#dc2626"/>
+              </marker>
+              <marker id="pg-arr-sim" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto">
+                <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#00897b"/>
+              </marker>
+              <marker id="pg-arr-init" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" markerUnits="userSpaceOnUse" orient="auto">
+                <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#30bced"/>
+              </marker>
+            </defs>
+            <g id="pg-edges"></g>
+            <g id="pg-nodes"></g>
+          </svg>
+        </div>
+        <div class="pg-legend">
+          <span><span class="pg-dot" style="background:#30bced;"></span>Initial state (Q₀)</span>
+          <span><span class="pg-dot" style="background:#00897b;"></span>Current simulated state</span>
+          <span><span class="pg-dot" style="background:#dc2626;"></span>Counterexample trace</span>
+          <span id="pg-hover-info" style="margin-left:auto;font-family:ui-monospace,monospace;">Click a state to inspect L(q)</span>
+        </div>
+      </div>
+
+      <!-- CTL Verification -->
+      <div class="pg-card">
+        <div class="pg-card-head">
+          <span>CTL Model Checking (<code>check_ctlspec</code>)</span>
+          <button class="pg-btn" id="pg-clear-ce" style="padding:3px 9px;font-size:0.75rem;">Clear highlight</button>
+        </div>
+        <div class="pg-card-body">
+          <div class="pg-spec-list" id="pg-spec-list"></div>
+          <div class="pg-custom-ctl">
+            <input id="pg-ctl-input" type="text" placeholder="Try a custom CTL formula, e.g. AG(request -> AX(state = busy)) or EF(x = 3)">
+            <button class="pg-btn teal" id="pg-ctl-check">Check CTL</button>
+          </div>
+          <div id="pg-ce-wrap" style="margin-top:10px;display:none;">
+            <div class="pg-console" id="pg-ce-console"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step Simulator -->
+      <div class="pg-card">
+        <div class="pg-card-head">
+          <span>Interactive Simulator (<code>pick_state</code> &amp; <code>simulate</code>)</span>
+          <span id="pg-sim-step-count" style="font-weight:500;color:var(--pg-muted);font-size:0.77rem;">Step 0</span>
+        </div>
+        <div class="pg-card-body">
+          <div class="pg-sim-bar">
+            <button class="pg-btn" id="pg-sim-init">pick_state -r</button>
+            <button class="pg-btn" id="pg-sim-rand">simulate -r -k 5</button>
+            <button class="pg-btn" id="pg-sim-reset">Reset trace</button>
+          </div>
+          <div style="font-size:0.78rem;color:var(--pg-muted);">Choose next transition from current state:</div>
+          <div class="pg-succ-list" id="pg-succ-list"></div>
+          <div class="pg-console" id="pg-sim-console" style="margin-top:9px;">Click "pick_state -r" to start an interactive simulation.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const MAX_STATES = 512;
+
+  const PRESETS = [
+    {
+      id: "arbiter-buggy",
+      label: "Arbiter (buggy)",
+      code: `-- request-ready-busy.smv (Course 89, L01-L02)
+MODULE main
+VAR
+  request : boolean;
+  state   : {ready, busy};
+ASSIGN
+  init(state) := ready;
+  next(state) := case
+    state = ready & request : busy;
+    TRUE                    : {ready, busy};
+  esac;
+SPEC
+  AG (request -> AX (state = busy))`
+    },
+    {
+      id: "arbiter-fixed",
+      label: "Arbiter (fixed)",
+      code: `-- request-ready-busy-fixed.smv
+MODULE main
+VAR
+  request : boolean;
+  state   : {ready, busy};
+ASSIGN
+  init(state) := ready;
+  next(state) := case
+    request : busy;
+    TRUE    : {ready, busy};
+  esac;
+SPEC
+  AG (request -> AX (state = busy))`
+    },
+    {
+      id: "arbiter-ivar",
+      label: "Arbiter (IVAR)",
+      code: `-- request-ready-busy-ivar.smv (2 states, input on edges)
+MODULE main
+IVAR
+  request : boolean;
+VAR
+  state : {ready, busy};
+ASSIGN
+  init(state) := ready;
+  next(state) := case
+    request : busy;
+    TRUE    : {ready, busy};
+  esac;
+SPEC
+  AG (EF (state = ready))`
+    },
+    {
+      id: "flip",
+      label: "Flip-Flop",
+      code: `-- flip.smv
+MODULE main
+VAR
+  x : boolean;
+ASSIGN
+  init(x) := FALSE;
+  next(x) := !x;
+SPEC
+  AG (x -> AX (!x))
+SPEC
+  AG (EF (x))`
+    },
+    {
+      id: "flip-trans",
+      label: "Flip-Flop (TRANS)",
+      code: `-- flip-nondet-im.smv (implicit modelling with TRANS)
+MODULE main
+VAR
+  x : boolean;
+INIT
+  !x
+TRANS
+  !x -> next(x)
+SPEC
+  AG (!x -> AX (x))
+SPEC
+  AG (x -> AX (!x))`
+    },
+    {
+      id: "mod4",
+      label: "Modulo-4 Counter",
+      code: `-- counter-modulo-4.smv
+MODULE main
+VAR
+  x : 0..3;
+ASSIGN
+  init(x) := 0;
+  next(x) := (x + 1) mod 4;
+SPEC
+  AG (x = 3 -> AX (x = 0))
+SPEC
+  AF (x = 3)`
+    },
+    {
+      id: "microwave",
+      label: "Microwave Oven (CTL)",
+      code: `-- microwave.smv (Chapter 13 CTL case study, 7 reachable states)
+MODULE main
+VAR
+  s : {s1, s2, s3, s4, s5, s6, s7};
+DEFINE
+  start := (s = s2) | (s = s3) | (s = s5) | (s = s6);
+  close := (s = s3) | (s = s4) | (s = s5) | (s = s6) | (s = s7);
+  heat  := (s = s6) | (s = s7);
+  error := (s = s2) | (s = s3);
+ASSIGN
+  init(s) := s1;
+  next(s) := case
+    s = s1 : {s2, s4};
+    s = s2 : {s3};
+    s = s3 : {s2, s4};
+    s = s4 : {s1, s5};
+    s = s5 : {s6};
+    s = s6 : {s7};
+    s = s7 : {s1, s4, s7};
+  esac;
+SPEC NAME safety := AG (heat -> close)
+SPEC NAME liveness_broken := AG (start -> AF (heat))
+SPEC NAME liveness_ok := AG ((start & !error) -> AF (heat))
+SPEC NAME recover := AG (error -> EF (heat))`
+    }
+  ];
+
+  /* ===================== TOKENIZER & EXPRESSION PARSER ===================== */
+  function tokenize(src) {
+    const tokens = [];
+    let i = 0;
+    while (i < src.length) {
+      const ch = src[i];
+      if (/\s/.test(ch)) { i++; continue; }
+      if (ch === "-" && src[i + 1] === "-") {
+        while (i < src.length && src[i] !== "\n") i++;
+        continue;
+      }
+      const three = src.slice(i, i + 3);
+      if (three === "<->") { tokens.push({ t: "OP", v: "<->" }); i += 3; continue; }
+      const two = src.slice(i, i + 2);
+      if ([":=", "..", "!=", "<=", ">=", "->"].includes(two)) {
+        tokens.push({ t: "OP", v: two }); i += 2; continue;
+      }
+      if ("(){}[],;:+-*/&|!=<>".includes(ch)) {
+        tokens.push({ t: "SYM", v: ch }); i++; continue;
+      }
+      if (/[0-9]/.test(ch)) {
+        let j = i;
+        while (j < src.length && /[0-9]/.test(src[j])) j++;
+        tokens.push({ t: "NUM", v: parseInt(src.slice(i, j), 10) });
+        i = j; continue;
+      }
+      if (/[A-Za-z_]/.test(ch)) {
+        let j = i;
+        while (j < src.length && /[A-Za-z0-9_.]/.test(src[j])) j++;
+        const word = src.slice(i, j);
+        tokens.push({ t: "ID", v: word });
+        i = j; continue;
+      }
+      throw new Error(`Unexpected character '${ch}' at position ${i}`);
+    }
+    return tokens;
+  }
+
+  class ExprParser {
+    constructor(tokens, pos = 0) {
+      this.tokens = tokens;
+      this.pos = pos;
+    }
+    peek(offset = 0) { return this.tokens[this.pos + offset] || null; }
+    next() { return this.tokens[this.pos++] || null; }
+    match(val) {
+      const tk = this.peek();
+      if (tk && tk.v === val) { this.pos++; return true; }
+      return false;
+    }
+    expect(val) {
+      const tk = this.next();
+      if (!tk || tk.v !== val) {
+        throw new Error(`Expected '${val}', got '${tk ? tk.v : "EOF"}'`);
+      }
+    }
+
+    parseExpr() { return this.parseIff(); }
+    parseIff() {
+      let left = this.parseImplies();
+      while (this.match("<->")) {
+        left = { k: "bin", op: "<->", l: left, r: this.parseImplies() };
+      }
+      return left;
+    }
+    parseImplies() {
+      let left = this.parseOr();
+      if (this.match("->")) {
+        return { k: "bin", op: "->", l: left, r: this.parseImplies() };
+      }
+      return left;
+    }
+    parseOr() {
+      let left = this.parseAnd();
+      while (true) {
+        if (this.match("|")) left = { k: "bin", op: "|", l: left, r: this.parseAnd() };
+        else if (this.match("xor")) left = { k: "bin", op: "xor", l: left, r: this.parseAnd() };
+        else break;
+      }
+      return left;
+    }
+    parseAnd() {
+      let left = this.parseRel();
+      while (this.match("&")) {
+        left = { k: "bin", op: "&", l: left, r: this.parseRel() };
+      }
+      return left;
+    }
+    parseRel() {
+      let left = this.parseAdd();
+      const tk = this.peek();
+      if (tk && ["=", "!=", "<", "<=", ">", ">="].includes(tk.v)) {
+        this.next();
+        return { k: "bin", op: tk.v, l: left, r: this.parseAdd() };
+      }
+      return left;
+    }
+    parseAdd() {
+      let left = this.parseMul();
+      while (true) {
+        const tk = this.peek();
+        if (tk && (tk.v === "+" || tk.v === "-")) {
+          this.next();
+          left = { k: "bin", op: tk.v, l: left, r: this.parseMul() };
+        } else break;
+      }
+      return left;
+    }
+    parseMul() {
+      let left = this.parseUnary();
+      while (true) {
+        const tk = this.peek();
+        if (tk && (tk.v === "*" || tk.v === "/" || tk.v === "mod")) {
+          this.next();
+          left = { k: "bin", op: tk.v, l: left, r: this.parseUnary() };
+        } else break;
+      }
+      return left;
+    }
+    parseUnary() {
+      if (this.match("!")) return { k: "un", op: "!", e: this.parseUnary() };
+      if (this.match("-")) return { k: "un", op: "-", e: this.parseUnary() };
+      const tk = this.peek();
+      if (tk && tk.t === "ID" && ["EX", "AX", "EF", "AF", "EG", "AG"].includes(tk.v)) {
+        this.next();
+        return { k: "ctl1", op: tk.v, e: this.parseUnary() };
+      }
+      if (tk && tk.t === "ID" && (tk.v === "E" || tk.v === "A") && this.peek(1) && this.peek(1).v === "[") {
+        const q = this.next().v;
+        this.expect("[");
+        const l = this.parseExpr();
+        this.expect("U");
+        const r = this.parseExpr();
+        this.expect("]");
+        return { k: "ctlU", op: q + "U", l, r };
+      }
+      return this.parsePrimary();
+    }
+    parsePrimary() {
+      const tk = this.peek();
+      if (!tk) throw new Error("Unexpected end of expression");
+      if (tk.t === "NUM") { this.next(); return { k: "lit", v: tk.v }; }
+      if (tk.v === "TRUE") { this.next(); return { k: "lit", v: true }; }
+      if (tk.v === "FALSE") { this.next(); return { k: "lit", v: false }; }
+      if (tk.v === "next") {
+        this.next();
+        this.expect("(");
+        const name = this.next();
+        if (!name || name.t !== "ID") throw new Error("Expected variable inside next(...)");
+        this.expect(")");
+        return { k: "next", v: name.v };
+      }
+      if (tk.v === "case") {
+        this.next();
+        const branches = [];
+        while (this.peek() && this.peek().v !== "esac") {
+          const cond = this.parseExpr();
+          this.expect(":");
+          const val = this.parseExpr();
+          this.expect(";");
+          branches.push({ cond, val });
+        }
+        this.expect("esac");
+        return { k: "case", branches };
+      }
+      if (tk.v === "{") {
+        this.next();
+        const items = [];
+        while (this.peek() && this.peek().v !== "}") {
+          items.push(this.parseExpr());
+          if (!this.match(",")) break;
+        }
+        this.expect("}");
+        return { k: "set", items };
+      }
+      if (tk.v === "(") {
+        this.next();
+        const e = this.parseExpr();
+        this.expect(")");
+        return e;
+      }
+      if (tk.t === "ID") {
+        this.next();
+        return { k: "id", v: tk.v };
+      }
+      throw new Error(`Unexpected token '${tk.v}'`);
+    }
+  }
+
+  /* ===================== SMV MODULE PARSER ===================== */
+  const SECTION_KWS = new Set(["MODULE", "VAR", "IVAR", "DEFINE", "ASSIGN", "INIT", "INVAR", "TRANS", "SPEC", "CTLSPEC", "LTLSPEC", "FAIRNESS", "JUSTICE"]);
+
+  function parseSMV(code) {
+    const tokens = tokenize(code);
+    let pos = 0;
+    const peek = (o = 0) => tokens[pos + o] || null;
+    const next = () => tokens[pos++] || null;
+    const expect = (v) => {
+      const tk = next();
+      if (!tk || tk.v !== v) throw new Error(`Expected '${v}', got '${tk ? tk.v : "EOF"}'`);
+    };
+
+    const model = {
+      vars: [],      // { name, domain: [...] }
+      ivars: [],     // { name, domain: [...] }
+      defines: {},   // name -> ast
+      inits: {},     // varName -> ast
+      nexts: {},     // varName -> ast
+      invAssigns: {},// varName -> ast
+      initExprs: [], // ast[]
+      invarExprs: [],// ast[]
+      transExprs: [],// ast[]
+      specs: []      // { name, text, ast }
+    };
+
+    function parseType() {
+      const tk = next();
+      if (!tk) throw new Error("Expected variable type");
+      if (tk.v === "boolean") return [false, true];
+      if (tk.t === "NUM") {
+        expect("..");
+        const hi = next();
+        if (!hi || hi.t !== "NUM") throw new Error("Expected upper integer bound");
+        const dom = [];
+        for (let n = tk.v; n <= hi.v; n++) dom.push(n);
+        if (dom.length === 0) throw new Error("Empty integer range");
+        return dom;
+      }
+      if (tk.v === "{") {
+        const dom = [];
+        while (peek() && peek().v !== "}") {
+          const item = next();
+          if (item.v === "TRUE") dom.push(true);
+          else if (item.v === "FALSE") dom.push(false);
+          else dom.push(item.v);
+          if (peek() && peek().v === ",") next();
+        }
+        expect("}");
+        if (dom.length === 0) throw new Error("Empty enum set");
+        return dom;
+      }
+      throw new Error(`Unsupported type starting at '${tk.v}'`);
+    }
+
+    function parseExprAt() {
+      const ep = new ExprParser(tokens, pos);
+      const ast = ep.parseExpr();
+      pos = ep.pos;
+      return ast;
+    }
+
+    while (peek()) {
+      const kw = next().v;
+      if (kw === "MODULE") {
+        const name = next();
+        if (!name || name.v !== "main") {
+          throw new Error(`Only single-module 'MODULE main' is supported in the browser sandbox (found '${name ? name.v : ""}')`);
+        }
+      } else if (kw === "VAR" || kw === "IVAR") {
+        while (peek() && !SECTION_KWS.has(peek().v)) {
+          const name = next().v;
+          expect(":");
+          const domain = parseType();
+          expect(";");
+          (kw === "VAR" ? model.vars : model.ivars).push({ name, domain });
+        }
+      } else if (kw === "DEFINE") {
+        while (peek() && !SECTION_KWS.has(peek().v)) {
+          const name = next().v;
+          expect(":=");
+          const ast = parseExprAt();
+          expect(";");
+          model.defines[name] = ast;
+        }
+      } else if (kw === "ASSIGN") {
+        while (peek() && !SECTION_KWS.has(peek().v)) {
+          const first = next().v;
+          if (first === "init" || first === "next") {
+            expect("(");
+            const vname = next().v;
+            expect(")");
+            expect(":=");
+            const ast = parseExprAt();
+            expect(";");
+            if (first === "init") model.inits[vname] = ast;
+            else model.nexts[vname] = ast;
+          } else {
+            expect(":=");
+            const ast = parseExprAt();
+            expect(";");
+            model.invAssigns[first] = ast;
+          }
+        }
+      } else if (kw === "INIT" || kw === "INVAR" || kw === "TRANS") {
+        const ast = parseExprAt();
+        if (peek() && peek().v === ";") next();
+        if (kw === "INIT") model.initExprs.push(ast);
+        else if (kw === "INVAR") model.invarExprs.push(ast);
+        else model.transExprs.push(ast);
+      } else if (kw === "SPEC" || kw === "CTLSPEC") {
+        let specName = null;
+        if (peek() && peek().v === "NAME") {
+          next();
+          specName = next().v;
+          expect(":=");
+        }
+        const startPos = pos;
+        const ast = parseExprAt();
+        const endPos = pos;
+        if (peek() && peek().v === ";") next();
+        const rawText = tokens.slice(startPos, endPos).map(t => t.v).join(" ")
+          .replace(/\s*\(\s*/g, "(").replace(/\s*\)\s*/g, ")")
+          .replace(/!\s+/g, "!");
+        model.specs.push({ name: specName, text: rawText, ast });
+      } else if (kw === "LTLSPEC" || kw === "FAIRNESS" || kw === "JUSTICE") {
+        // Skip until next section keyword (inform user gently)
+        while (peek() && !SECTION_KWS.has(peek().v)) next();
+      } else {
+        throw new Error(`Unexpected top-level token '${kw}'`);
+      }
+    }
+    if (model.vars.length === 0) throw new Error("Declare at least one VAR variable.");
+    return model;
+  }
+
+  /* ===================== EXPRESSION EVALUATOR ===================== */
+  function evalExpr(ast, cur, nxt, ivar, defines, enumSet) {
+    // Returns an ARRAY of possible values (to handle non-deterministic {v1, v2})
+    if (ast.k === "lit") return [ast.v];
+    if (ast.k === "id") {
+      if (ast.v in cur) return [cur[ast.v]];
+      if (ivar && ast.v in ivar) return [ivar[ast.v]];
+      if (ast.v in defines) return evalExpr(defines[ast.v], cur, nxt, ivar, defines, enumSet);
+      if (enumSet.has(ast.v)) return [ast.v];
+      throw new Error(`Unknown identifier '${ast.v}'`);
+    }
+    if (ast.k === "next") {
+      if (!nxt || !(ast.v in nxt)) throw new Error(`next(${ast.v}) used outside transition context`);
+      return [nxt[ast.v]];
+    }
+    if (ast.k === "set") {
+      const out = [];
+      for (const it of ast.items) {
+        for (const val of evalExpr(it, cur, nxt, ivar, defines, enumSet)) {
+          if (!out.includes(val)) out.push(val);
+        }
+      }
+      return out;
+    }
+    if (ast.k === "case") {
+      for (const br of ast.branches) {
+        const cvals = evalExpr(br.cond, cur, nxt, ivar, defines, enumSet);
+        if (cvals.some(Boolean)) {
+          return evalExpr(br.val, cur, nxt, ivar, defines, enumSet);
+        }
+      }
+      throw new Error("Non-exhaustive case expression (add a TRUE : ...; branch)");
+    }
+    if (ast.k === "un") {
+      const vals = evalExpr(ast.e, cur, nxt, ivar, defines, enumSet);
+      return vals.map(v => ast.op === "!" ? !v : -v);
+    }
+    if (ast.k === "bin") {
+      const ls = evalExpr(ast.l, cur, nxt, ivar, defines, enumSet);
+      const rs = evalExpr(ast.r, cur, nxt, ivar, defines, enumSet);
+      const out = [];
+      for (const a of ls) {
+        for (const b of rs) {
+          let r;
+          switch (ast.op) {
+            case "&": r = Boolean(a) && Boolean(b); break;
+            case "|": r = Boolean(a) || Boolean(b); break;
+            case "xor": r = Boolean(a) !== Boolean(b); break;
+            case "->": r = (!Boolean(a)) || Boolean(b); break;
+            case "<->": r = Boolean(a) === Boolean(b); break;
+            case "=": r = a === b; break;
+            case "!=": r = a !== b; break;
+            case "<": r = a < b; break;
+            case "<=": r = a <= b; break;
+            case ">": r = a > b; break;
+            case ">=": r = a >= b; break;
+            case "+": r = a + b; break;
+            case "-": r = a - b; break;
+            case "*": r = a * b; break;
+            case "/": r = Math.trunc(a / b); break;
+            case "mod": r = ((a % b) + b) % b; break;
+            default: throw new Error(`Unknown operator '${ast.op}'`);
+          }
+          if (!out.includes(r)) out.push(r);
+        }
+      }
+      return out;
+    }
+    throw new Error(`Cannot evaluate expression node '${ast.k}'`);
+  }
+
+  /* ===================== KRIPKE COMPILER ===================== */
+  function cartesian(varDefs) {
+    let acc = [{}];
+    for (const v of varDefs) {
+      const nextAcc = [];
+      for (const st of acc) {
+        for (const val of v.domain) {
+          nextAcc.push({ ...st, [v.name]: val });
+          if (nextAcc.length > MAX_STATES) {
+            throw new Error(`State space exceeds sandbox limit of ${MAX_STATES} states. Shrink variable ranges.`);
+          }
+        }
+      }
+      acc = nextAcc;
+    }
+    return acc;
+  }
+
+  function stateKey(st, varNames) {
+    return varNames.map(k => `${k}=${st[k]}`).join(",");
+  }
+
+  function formatVal(v) {
+    if (v === true) return "T";
+    if (v === false) return "F";
+    return String(v);
+  }
+
+  function shortStateLabel(st, varDefs) {
+    if (varDefs.length === 1) return `${varDefs[0].name}=${formatVal(st[varDefs[0].name])}`;
+    return varDefs.map(v => `${v.name.slice(0, 3)}=${formatVal(st[v.name])}`).join("\n");
+  }
+
+  function compileKripke(model) {
+    const enumSet = new Set();
+    for (const v of [...model.vars, ...model.ivars]) {
+      for (const val of v.domain) if (typeof val === "string") enumSet.add(val);
+    }
+
+    const rawStates = cartesian(model.vars);
+    const ivarAssignments = model.ivars.length > 0 ? cartesian(model.ivars) : [{}];
+
+    // Filter by INVAR and invariant assignments
+    const states = [];
+    for (const st of rawStates) {
+      let ok = true;
+      for (const inv of model.invarExprs) {
+        if (!evalExpr(inv, st, null, {}, model.defines, enumSet).some(Boolean)) { ok = false; break; }
+      }
+      if (!ok) continue;
+      for (const [vn, ast] of Object.entries(model.invAssigns)) {
+        const allowed = evalExpr(ast, st, null, {}, model.defines, enumSet);
+        if (!allowed.includes(st[vn])) { ok = false; break; }
+      }
+      if (ok) states.push(st);
+    }
+    if (states.length === 0) throw new Error("No admissible states satisfy INVAR constraints.");
+
+    // Initial states
+    const initIds = [];
+    for (let i = 0; i < states.length; i++) {
+      const st = states[i];
+      let ok = true;
+      for (const [vn, ast] of Object.entries(model.inits)) {
+        const allowed = evalExpr(ast, st, null, {}, model.defines, enumSet);
+        if (!allowed.includes(st[vn])) { ok = false; break; }
+      }
+      if (!ok) continue;
+      for (const ie of model.initExprs) {
+        if (!evalExpr(ie, st, null, {}, model.defines, enumSet).some(Boolean)) { ok = false; break; }
+      }
+      if (ok) initIds.push(i);
+    }
+    if (initIds.length === 0) throw new Error("No initial states satisfy INIT/init(...) constraints.");
+
+    // Transitions
+    const adj = Array.from({ length: states.length }, () => []);
+    const pred = Array.from({ length: states.length }, () => []);
+    const edgeLabels = new Map(); // "u->v" => Set(labelStrings)
+
+    for (let u = 0; u < states.length; u++) {
+      const cur = states[u];
+      for (const iv of ivarAssignments) {
+        // Compute allowed next values per variable from ASSIGN next(v)
+        const nextAllowed = {};
+        let impossible = false;
+        for (const [vn, ast] of Object.entries(model.nexts)) {
+          const vals = evalExpr(ast, cur, null, iv, model.defines, enumSet);
+          if (vals.length === 0) { impossible = true; break; }
+          nextAllowed[vn] = vals;
+        }
+        if (impossible) continue;
+
+        for (let v = 0; v < states.length; v++) {
+          const nxt = states[v];
+          let ok = true;
+          for (const [vn, vals] of Object.entries(nextAllowed)) {
+            if (!vals.includes(nxt[vn])) { ok = false; break; }
+          }
+          if (!ok) continue;
+          for (const te of model.transExprs) {
+            if (!evalExpr(te, cur, nxt, iv, model.defines, enumSet).some(Boolean)) { ok = false; break; }
+          }
+          if (ok) {
+            if (!adj[u].includes(v)) {
+              adj[u].push(v);
+              pred[v].push(u);
+            }
+            if (model.ivars.length > 0) {
+              const key = `${u}->${v}`;
+              if (!edgeLabels.has(key)) edgeLabels.set(key, new Set());
+              const lbl = model.ivars.map(ivd => iv[ivd.name] === true ? ivd.name : (iv[ivd.name] === false ? `!${ivd.name}` : `${ivd.name}=${iv[ivd.name]}`)).join(",");
+              edgeLabels.get(key).add(lbl);
+            }
+          }
+        }
+      }
+    }
+
+    // Restrict to reachable states for clean display (keep all if <= 12)
+    const reachSet = new Set(initIds);
+    const queue = [...initIds];
+    while (queue.length) {
+      const u = queue.shift();
+      for (const v of adj[u]) {
+        if (!reachSet.has(v)) { reachSet.add(v); queue.push(v); }
+      }
+    }
+
+    // Re-index reachable states
+    const oldToNew = new Map();
+    const rStates = [];
+    const rInit = [];
+    for (let i = 0; i < states.length; i++) {
+      if (reachSet.has(i)) {
+        oldToNew.set(i, rStates.length);
+        rStates.push(states[i]);
+        if (initIds.includes(i)) rInit.push(oldToNew.get(i));
+      }
+    }
+    const rAdj = Array.from({ length: rStates.length }, () => []);
+    const rPred = Array.from({ length: rStates.length }, () => []);
+    const rEdgeLabels = new Map();
+    for (const [oldU, newU] of oldToNew.entries()) {
+      for (const oldV of adj[oldU]) {
+        if (oldToNew.has(oldV)) {
+          const newV = oldToNew.get(oldV);
+          rAdj[newU].push(newV);
+          rPred[newV].push(newU);
+          const oldKey = `${oldU}->${oldV}`;
+          if (edgeLabels.has(oldKey)) rEdgeLabels.set(`${newU}->${newV}`, edgeLabels.get(oldKey));
+        }
+      }
+    }
+
+    return {
+      model,
+      enumSet,
+      states: rStates,
+      totalStates: states.length,
+      initIds: rInit,
+      adj: rAdj,
+      pred: rPred,
+      edgeLabels: rEdgeLabels
+    };
+  }
+
+  /* ===================== EXPLICIT CTL MODEL CHECKER ===================== */
+  function evalCTL(ast, K) {
+    const N = K.states.length;
+    const all = new Set(Array.from({ length: N }, (_, i) => i));
+
+    function complement(S) {
+      const R = new Set();
+      for (let i = 0; i < N; i++) if (!S.has(i)) R.add(i);
+      return R;
+    }
+    function preE(S) {
+      const R = new Set();
+      for (const v of S) for (const u of K.pred[v]) R.add(u);
+      return R;
+    }
+    function preA(S) {
+      const R = new Set();
+      for (let u = 0; u < N; u++) {
+        if (K.adj[u].length > 0 && K.adj[u].every(v => S.has(v))) R.add(u);
+      }
+      return R;
+    }
+    function satEU(P, Q) {
+      const Z = new Set(Q);
+      const q = [...Q];
+      while (q.length) {
+        const v = q.shift();
+        for (const u of K.pred[v]) {
+          if (P.has(u) && !Z.has(u)) { Z.add(u); q.push(u); }
+        }
+      }
+      return Z;
+    }
+    function satAU(P, Q) {
+      // Least fixpoint: Z_0 = Q, Z_{i+1} = Q union (P intersect preA(Z_i))
+      let Z = new Set(Q);
+      let changed = true;
+      while (changed) {
+        changed = false;
+        const pA = preA(Z);
+        for (const u of pA) {
+          if (P.has(u) && !Z.has(u)) { Z.add(u); changed = true; }
+        }
+      }
+      return Z;
+    }
+    function satEG(P) {
+      // Greatest fixpoint: Z_0 = P, Z_{i+1} = P intersect preE(Z_i)
+      let Z = new Set(P);
+      let changed = true;
+      while (changed) {
+        changed = false;
+        const nextZ = new Set();
+        for (const u of Z) {
+          if (K.adj[u].some(v => Z.has(v))) nextZ.add(u);
+        }
+        if (nextZ.size !== Z.size) { Z = nextZ; changed = true; }
+      }
+      return Z;
+    }
+
+    function sat(node) {
+      if (node.k === "ctl1") {
+        const S = sat(node.e);
+        switch (node.op) {
+          case "EX": return preE(S);
+          case "AX": return preA(S);
+          case "EF": return satEU(all, S);
+          case "AF": return satAU(all, S);
+          case "EG": return satEG(S);
+          case "AG": return complement(satEU(all, complement(S)));
+        }
+      }
+      if (node.k === "ctlU") {
+        const P = sat(node.l), Q = sat(node.r);
+        return node.op === "EU" ? satEU(P, Q) : satAU(P, Q);
+      }
+      if (node.k === "un" && node.op === "!") return complement(sat(node.e));
+      if (node.k === "bin" && ["&", "|", "->", "<->", "xor"].includes(node.op)) {
+        const L = sat(node.l), R = sat(node.r);
+        const out = new Set();
+        for (let i = 0; i < N; i++) {
+          const a = L.has(i), b = R.has(i);
+          let ok = false;
+          if (node.op === "&") ok = a && b;
+          else if (node.op === "|") ok = a || b;
+          else if (node.op === "->") ok = (!a) || b;
+          else if (node.op === "<->") ok = a === b;
+          else if (node.op === "xor") ok = a !== b;
+          if (ok) out.add(i);
+        }
+        return out;
+      }
+      // State-level atomic formula
+      const out = new Set();
+      for (let i = 0; i < N; i++) {
+        if (evalExpr(node, K.states[i], null, {}, K.model.defines, K.enumSet).some(Boolean)) {
+          out.add(i);
+        }
+      }
+      return out;
+    }
+
+    const satSet = sat(ast);
+    const failingInits = K.initIds.filter(id => !satSet.has(id));
+    const holds = failingInits.length === 0;
+
+    // Counterexample finder for common AG / AF formulas
+    let trace = null;
+    if (!holds) {
+      trace = findCounterexample(ast, failingInits[0], K, sat);
+    }
+    return { holds, satSet, trace };
+  }
+
+  function bfsPath(startIds, targetSet, K) {
+    const parent = new Map();
+    const q = [];
+    for (const s of startIds) {
+      parent.set(s, -1);
+      if (targetSet.has(s)) return [s];
+      q.push(s);
+    }
+    while (q.length) {
+      const u = q.shift();
+      for (const v of K.adj[u]) {
+        if (!parent.has(v)) {
+          parent.set(v, u);
+          if (targetSet.has(v)) {
+            const path = [];
+            let cur = v;
+            while (cur !== -1) { path.push(cur); cur = parent.get(cur); }
+            return path.reverse();
+          }
+          q.push(v);
+        }
+      }
+    }
+    return null;
+  }
+
+  function findLassoAvoiding(start, allowedSet, K) {
+    // Find a cycle inside allowedSet reachable from start
+    const parent = new Map([[start, -1]]);
+    const q = [start];
+    const visited = [start];
+    while (q.length) {
+      const u = q.shift();
+      for (const v of K.adj[u]) {
+        if (!allowedSet.has(v)) continue;
+        if (!parent.has(v)) {
+          parent.set(v, u);
+          visited.push(v);
+          q.push(v);
+        }
+      }
+    }
+    for (const c of visited) {
+      // BFS from c's successors inside allowedSet back to c
+      const p2 = new Map();
+      const q2 = [];
+      for (const nxt of K.adj[c]) {
+        if (!allowedSet.has(nxt)) continue;
+        p2.set(nxt, c);
+        if (nxt === c) {
+          const stem = [];
+          let cur = c;
+          while (cur !== -1) { stem.push(cur); cur = parent.get(cur); }
+          stem.reverse();
+          return { path: [...stem, c], loopIndex: stem.length - 1 };
+        }
+        q2.push(nxt);
+      }
+      while (q2.length) {
+        const u = q2.shift();
+        for (const v of K.adj[u]) {
+          if (!allowedSet.has(v)) continue;
+          if (v === c) {
+            const stem = [];
+            let cur = c;
+            while (cur !== -1) { stem.push(cur); cur = parent.get(cur); }
+            stem.reverse();
+            const cyc = [u];
+            let x = u;
+            while (p2.get(x) !== c) { x = p2.get(x); cyc.push(x); }
+            cyc.reverse();
+            return { path: [...stem, ...cyc, c], loopIndex: stem.length - 1 };
+          }
+          if (!p2.has(v)) { p2.set(v, u); q2.push(v); }
+        }
+      }
+    }
+    return { path: [start], loopIndex: -1 };
+  }
+
+  function findCounterexample(ast, badInit, K, satFn) {
+    if (ast.k === "ctl1" && ast.op === "AG") {
+      const innerSat = satFn(ast.e);
+      const badSet = new Set();
+      for (let i = 0; i < K.states.length; i++) if (!innerSat.has(i)) badSet.add(i);
+      const p = bfsPath([badInit], badSet, K);
+      if (!p) return { path: [badInit], loopIndex: -1 };
+      const last = p[p.length - 1];
+      // If inner is p -> AX(q), append the violating successor!
+      if (ast.e.k === "bin" && ast.e.op === "->" && ast.e.r.k === "ctl1" && ast.e.r.op === "AX") {
+        const qSat = satFn(ast.e.r.e);
+        const badNext = K.adj[last].find(v => !qSat.has(v));
+        if (badNext !== undefined) return { path: [...p, badNext], loopIndex: -1 };
+      }
+      // If inner is p -> AF(q), append lasso avoiding q!
+      if (ast.e.k === "bin" && ast.e.op === "->" && ast.e.r.k === "ctl1" && ast.e.r.op === "AF") {
+        const qSat = satFn(ast.e.r.e);
+        const notQ = new Set();
+        for (let i = 0; i < K.states.length; i++) if (!qSat.has(i)) notQ.add(i);
+        const lasso = findLassoAvoiding(last, notQ, K);
+        if (lasso.path.length > 1) {
+          return { path: [...p.slice(0, -1), ...lasso.path], loopIndex: p.length - 1 + lasso.loopIndex };
+        }
+      }
+      return { path: p, loopIndex: -1 };
+    }
+    if (ast.k === "ctl1" && ast.op === "AF") {
+      const qSat = satFn(ast.e);
+      const notQ = new Set();
+      for (let i = 0; i < K.states.length; i++) if (!qSat.has(i)) notQ.add(i);
+      return findLassoAvoiding(badInit, notQ, K);
+    }
+    return { path: [badInit], loopIndex: -1 };
+  }
+
+  /* ===================== SVG GRAPH RENDERER ===================== */
+  let currentK = null;
+  let activeCE = null;
+  let simTrace = [];
+  let currentPresetId = PRESETS[0].id;
+
+  function renderGraph(K) {
+    const svgEdges = document.getElementById("pg-edges");
+    const svgNodes = document.getElementById("pg-nodes");
+    svgEdges.innerHTML = "";
+    svgNodes.innerHTML = "";
+
+    const N = K.states.length;
+    document.getElementById("pg-graph-stats").textContent =
+      `${N} reachable state${N === 1 ? "" : "s"} (${K.totalStates} total) · ${K.adj.reduce((a, b) => a + b.length, 0)} transitions`;
+
+    if (N > 24) {
+      const t = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      t.setAttribute("x", 380); t.setAttribute("y", 195);
+      t.setAttribute("text-anchor", "middle");
+      t.setAttribute("fill", "#64748b");
+      t.setAttribute("font-size", "14");
+      t.textContent = `Graph has ${N} reachable states (visual diagram hidden above 24 states; CTL checking & simulation work normally).`;
+      svgNodes.appendChild(t);
+      return;
+    }
+
+    const W = 760, H = 390, cx = W / 2, cy = H / 2;
+    const R = N <= 2 ? 125 : Math.min(138, 95 + N * 8);
+    const nodeR = N <= 6 ? 30 : (N <= 12 ? 24 : 19);
+    const pos = [];
+    for (let i = 0; i < N; i++) {
+      const ang = -Math.PI / 2 + (2 * Math.PI * i) / N;
+      pos.push({ x: cx + R * Math.cos(ang), y: cy + R * Math.sin(ang), ang });
+    }
+
+    // Build highlight sets
+    const ceEdgeSet = new Set();
+    const ceNodeSet = new Set();
+    if (activeCE && activeCE.path) {
+      activeCE.path.forEach(id => ceNodeSet.add(id));
+      for (let i = 0; i < activeCE.path.length - 1; i++) {
+        ceEdgeSet.add(`${activeCE.path[i]}->${activeCE.path[i + 1]}`);
+      }
+    }
+    const simCur = simTrace.length ? simTrace[simTrace.length - 1] : -1;
+    const simEdgeSet = new Set();
+    for (let i = 0; i < simTrace.length - 1; i++) {
+      simEdgeSet.add(`${simTrace[i]}->${simTrace[i + 1]}`);
+    }
+
+    // Draw edges
+    for (let u = 0; u < N; u++) {
+      for (const v of K.adj[u]) {
+        const key = `${u}->${v}`;
+        const isCE = ceEdgeSet.has(key);
+        const isSim = simEdgeSet.has(key);
+        const stroke = isCE ? "#dc2626" : (isSim ? "#00897b" : "#94a3b8");
+        const sw = isCE || isSim ? 2.4 : 1.4;
+        const marker = isCE ? "url(#pg-arr-ce)" : (isSim ? "url(#pg-arr-sim)" : "url(#pg-arr)");
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+
+        let lx, ly;
+        if (u === v) {
+          // Self-loop pointing outward from center
+          const ux = Math.cos(pos[u].ang), uy = Math.sin(pos[u].ang);
+          const px = -uy, py = ux;
+          const sx = pos[u].x + ux * (nodeR * 0.85) + px * 10;
+          const sy = pos[u].y + uy * (nodeR * 0.85) + py * 10;
+          const ex = pos[u].x + ux * (nodeR * 0.85) - px * 10;
+          const ey = pos[u].y + uy * (nodeR * 0.85) - py * 10;
+          const c1x = pos[u].x + ux * (nodeR + 40) + px * 28;
+          const c1y = pos[u].y + uy * (nodeR + 40) + py * 28;
+          const c2x = pos[u].x + ux * (nodeR + 40) - px * 28;
+          const c2y = pos[u].y + uy * (nodeR + 40) - py * 28;
+          path.setAttribute("d", `M ${sx} ${sy} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${ex} ${ey}`);
+          lx = pos[u].x + ux * (nodeR + 38);
+          ly = pos[u].y + uy * (nodeR + 38);
+        } else {
+          const dx = pos[v].x - pos[u].x, dy = pos[v].y - pos[u].y;
+          const dist = Math.hypot(dx, dy) || 1;
+          const ux = dx / dist, uy = dy / dist;
+          const hasReverse = K.adj[v].includes(u);
+          const bend = hasReverse ? 24 : 0;
+          const mx = (pos[u].x + pos[v].x) / 2 - uy * bend;
+          const my = (pos[u].y + pos[v].y) / 2 + ux * bend;
+          const sx = pos[u].x + ux * nodeR;
+          const sy = pos[u].y + uy * nodeR;
+          const ex = pos[v].x - ux * (nodeR + 2);
+          const ey = pos[v].y - uy * (nodeR + 2);
+          path.setAttribute("d", `M ${sx} ${sy} Q ${mx} ${my} ${ex} ${ey}`);
+          lx = mx; ly = my - 4;
+        }
+        path.setAttribute("fill", "none");
+        path.setAttribute("stroke", stroke);
+        path.setAttribute("stroke-width", sw);
+        path.setAttribute("marker-end", marker);
+        svgEdges.appendChild(path);
+
+        if (K.edgeLabels.has(key)) {
+          const lbl = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          lbl.setAttribute("x", lx); lbl.setAttribute("y", ly);
+          lbl.setAttribute("text-anchor", "middle");
+          lbl.setAttribute("font-size", "10");
+          lbl.setAttribute("font-family", "ui-monospace, monospace");
+          lbl.setAttribute("fill", "#7e57c2");
+          lbl.textContent = [...K.edgeLabels.get(key)].join(" | ");
+          svgEdges.appendChild(lbl);
+        }
+      }
+    }
+
+    // Draw nodes
+    for (let i = 0; i < N; i++) {
+      const isInit = K.initIds.includes(i);
+      const isCE = ceNodeSet.has(i);
+      const isCur = i === simCur;
+
+      if (isInit) {
+        const ux = Math.cos(pos[i].ang), uy = Math.sin(pos[i].ang);
+        const ix = pos[i].x + ux * (nodeR + 24);
+        const iy = pos[i].y + uy * (nodeR + 24);
+        const ex = pos[i].x + ux * (nodeR + 3);
+        const ey = pos[i].y + uy * (nodeR + 3);
+        const initArr = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        initArr.setAttribute("x1", ix); initArr.setAttribute("y1", iy);
+        initArr.setAttribute("x2", ex); initArr.setAttribute("y2", ey);
+        initArr.setAttribute("stroke", "#30bced");
+        initArr.setAttribute("stroke-width", "2");
+        initArr.setAttribute("marker-end", "url(#pg-arr-init)");
+        svgEdges.appendChild(initArr);
+      }
+
+      const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      g.style.cursor = "pointer";
+
+      const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      circle.setAttribute("cx", pos[i].x);
+      circle.setAttribute("cy", pos[i].y);
+      circle.setAttribute("r", nodeR);
+      circle.setAttribute("fill", isCur ? "#ccfbf1" : (isCE ? "#fee2e2" : (isInit ? "#e0f6fd" : "#ffffff")));
+      circle.setAttribute("stroke", isCur ? "#00897b" : (isCE ? "#dc2626" : (isInit ? "#30bced" : "#475569")));
+      circle.setAttribute("stroke-width", isCur || isCE || isInit ? "2.4" : "1.6");
+      g.appendChild(circle);
+
+      const lines = shortStateLabel(K.states[i], K.model.vars).split("\n");
+      lines.forEach((ln, idx) => {
+        const t = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        t.setAttribute("x", pos[i].x);
+        t.setAttribute("y", pos[i].y + (idx - (lines.length - 1) / 2) * 12 + 4);
+        t.setAttribute("text-anchor", "middle");
+        t.setAttribute("font-size", N <= 6 ? "10.5" : "9.5");
+        t.setAttribute("font-family", "ui-monospace, monospace");
+        t.setAttribute("fill", "#0f172a");
+        t.textContent = ln;
+        g.appendChild(t);
+      });
+
+      g.addEventListener("click", () => {
+        const st = K.states[i];
+        const props = Object.entries(st).map(([k, v]) => `${k}=${v}`);
+        for (const [dn, dast] of Object.entries(K.model.defines)) {
+          const val = evalExpr(dast, st, null, {}, K.model.defines, K.enumSet)[0];
+          if (val === true) props.push(dn);
+        }
+        document.getElementById("pg-hover-info").textContent =
+          `q${i}: L(q${i}) = { ${props.join(", ")} }`;
+      });
+
+      svgNodes.appendChild(g);
+    }
+  }
+
+  /* ===================== UI LOGIC ===================== */
+  function formatStateOneLine(st) {
+    return Object.entries(st).map(([k, v]) => `${k}=${v}`).join(", ");
+  }
+
+  function showCounterexample(specLabel, res, K) {
+    activeCE = res.trace;
+    renderGraph(K);
+    const wrap = document.getElementById("pg-ce-wrap");
+    const con = document.getElementById("pg-ce-console");
+    wrap.style.display = "block";
+    if (!res.trace || !res.trace.path) {
+      con.textContent = `-- specification ${specLabel} is false`;
+      return;
+    }
+    const lines = [`-- specification ${specLabel} is FALSE`, `-- counterexample trace:`];
+    res.trace.path.forEach((sid, idx) => {
+      const loopTag = res.trace.loopIndex === idx ? "  <-- Loop starts here" : "";
+      lines.push(`  -> State 1.${idx + 1}:  ${formatStateOneLine(K.states[sid])}${loopTag}`);
+    });
+    con.textContent = lines.join("\n");
+  }
+
+  function renderSpecs(K) {
+    const list = document.getElementById("pg-spec-list");
+    list.innerHTML = "";
+    document.getElementById("pg-ce-wrap").style.display = "none";
+
+    if (K.model.specs.length === 0) {
+      list.innerHTML = `<div style="font-size:0.82rem;color:var(--pg-muted);">No <code>SPEC</code>/<code>CTLSPEC</code> declared in model. Use the custom CTL box below!</div>`;
+      return;
+    }
+
+    let firstFail = null;
+    for (const sp of K.model.specs) {
+      const res = evalCTL(sp.ast, K);
+      const row = document.createElement("div");
+      row.className = `pg-spec-row ${res.holds ? "is-true" : "is-false"}`;
+
+      const left = document.createElement("div");
+      const nameTag = sp.name ? `<strong style="margin-right:6px;">${sp.name}:</strong>` : "";
+      left.innerHTML = `${nameTag}<span class="pg-spec-code">${sp.text}</span>`;
+
+      const right = document.createElement("div");
+      right.style.display = "flex";
+      right.style.gap = "8px";
+      right.style.alignItems = "center";
+
+      const badge = document.createElement("span");
+      badge.className = `pg-badge ${res.holds ? "ok" : "fail"}`;
+      badge.textContent = res.holds ? "TRUE" : "FALSE";
+      right.appendChild(badge);
+
+      if (!res.holds) {
+        const btn = document.createElement("button");
+        btn.className = "pg-btn";
+        btn.style.padding = "3px 8px";
+        btn.style.fontSize = "0.75rem";
+        btn.textContent = "Show trace";
+        btn.addEventListener("click", () => showCounterexample(sp.text, res, K));
+        right.appendChild(btn);
+        if (!firstFail) firstFail = { sp, res };
+      }
+
+      row.appendChild(left);
+      row.appendChild(right);
+      list.appendChild(row);
+    }
+
+    if (firstFail) showCounterexample(firstFail.sp.text, firstFail.res, K);
+  }
+
+  function updateSimUI() {
+    const succEl = document.getElementById("pg-succ-list");
+    const con = document.getElementById("pg-sim-console");
+    const stepEl = document.getElementById("pg-sim-step-count");
+    succEl.innerHTML = "";
+
+    if (!currentK || simTrace.length === 0) {
+      stepEl.textContent = "Step 0";
+      con.textContent = 'Click "pick_state -r" to start an interactive simulation.';
+      return;
+    }
+    stepEl.textContent = `Step ${simTrace.length - 1}`;
+    const cur = simTrace[simTrace.length - 1];
+    const lines = simTrace.map((sid, idx) => `  State ${idx}:  ${formatStateOneLine(currentK.states[sid])}`);
+    con.textContent = lines.join("\n");
+    con.scrollTop = con.scrollHeight;
+
+    for (const nxt of currentK.adj[cur]) {
+      const btn = document.createElement("button");
+      btn.className = "pg-succ-btn";
+      const lbl = currentK.edgeLabels.has(`${cur}->${nxt}`)
+        ? `[${[...currentK.edgeLabels.get(`${cur}->${nxt}`)].join("|")}] -> `
+        : "-> ";
+      btn.textContent = `${lbl}${formatStateOneLine(currentK.states[nxt])}`;
+      btn.addEventListener("click", () => {
+        simTrace.push(nxt);
+        renderGraph(currentK);
+        updateSimUI();
+      });
+      succEl.appendChild(btn);
+    }
+  }
+
+  function compileAndRun() {
+    const errEl = document.getElementById("pg-error");
+    const statusEl = document.getElementById("pg-status");
+    errEl.style.display = "none";
+    activeCE = null;
+    simTrace = [];
+
+    try {
+      const t0 = performance.now();
+      const model = parseSMV(document.getElementById("pg-editor").value);
+      const K = compileKripke(model);
+      currentK = K;
+      renderGraph(K);
+      renderSpecs(K);
+      updateSimUI();
+      const ms = (performance.now() - t0).toFixed(1);
+      statusEl.textContent = `Compiled in ${ms} ms`;
+    } catch (e) {
+      errEl.textContent = `Error: ${e.message}`;
+      errEl.style.display = "block";
+      statusEl.textContent = "Parse/compile error";
+    }
+  }
+
+  // Preset buttons
+  const presetsWrap = document.getElementById("pg-presets");
+  function loadPreset(id) {
+    currentPresetId = id;
+    const p = PRESETS.find(x => x.id === id);
+    document.getElementById("pg-editor").value = p.code;
+    document.querySelectorAll(".pg-preset-btn").forEach(b => {
+      b.classList.toggle("active", b.dataset.id === id);
+    });
+    compileAndRun();
+  }
+  for (const p of PRESETS) {
+    const btn = document.createElement("button");
+    btn.className = "pg-preset-btn";
+    btn.dataset.id = p.id;
+    btn.textContent = p.label;
+    btn.addEventListener("click", () => loadPreset(p.id));
+    presetsWrap.appendChild(btn);
+  }
+
+  document.getElementById("pg-run").addEventListener("click", compileAndRun);
+  document.getElementById("pg-reset-preset").addEventListener("click", () => loadPreset(currentPresetId));
+  document.getElementById("pg-editor").addEventListener("keydown", (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); compileAndRun(); }
+  });
+  document.getElementById("pg-clear-ce").addEventListener("click", () => {
+    activeCE = null;
+    document.getElementById("pg-ce-wrap").style.display = "none";
+    if (currentK) renderGraph(currentK);
+  });
+
+  // Custom CTL check
+  document.getElementById("pg-ctl-check").addEventListener("click", () => {
+    if (!currentK) return;
+    const raw = document.getElementById("pg-ctl-input").value.trim();
+    if (!raw) return;
+    const errEl = document.getElementById("pg-error");
+    errEl.style.display = "none";
+    try {
+      const toks = tokenize(raw);
+      const ep = new ExprParser(toks, 0);
+      const ast = ep.parseExpr();
+      const res = evalCTL(ast, currentK);
+      const list = document.getElementById("pg-spec-list");
+      const row = document.createElement("div");
+      row.className = `pg-spec-row ${res.holds ? "is-true" : "is-false"}`;
+      row.innerHTML = `<div><strong style="margin-right:6px;">custom:</strong><span class="pg-spec-code">${raw}</span></div>`;
+      const right = document.createElement("div");
+      right.style.display = "flex"; right.style.gap = "8px"; right.style.alignItems = "center";
+      const badge = document.createElement("span");
+      badge.className = `pg-badge ${res.holds ? "ok" : "fail"}`;
+      badge.textContent = res.holds ? "TRUE" : "FALSE";
+      right.appendChild(badge);
+      if (!res.holds) {
+        const btn = document.createElement("button");
+        btn.className = "pg-btn"; btn.style.padding = "3px 8px"; btn.style.fontSize = "0.75rem";
+        btn.textContent = "Show trace";
+        btn.addEventListener("click", () => showCounterexample(raw, res, currentK));
+        right.appendChild(btn);
+        showCounterexample(raw, res, currentK);
+      }
+      row.appendChild(right);
+      list.prepend(row);
+    } catch (e) {
+      errEl.textContent = `CTL syntax error: ${e.message}`;
+      errEl.style.display = "block";
+    }
+  });
+
+  // Simulator controls
+  document.getElementById("pg-sim-init").addEventListener("click", () => {
+    if (!currentK) return;
+    const init = currentK.initIds[Math.floor(Math.random() * currentK.initIds.length)];
+    simTrace = [init];
+    renderGraph(currentK);
+    updateSimUI();
+  });
+  document.getElementById("pg-sim-rand").addEventListener("click", () => {
+    if (!currentK) return;
+    if (simTrace.length === 0) {
+      simTrace = [currentK.initIds[Math.floor(Math.random() * currentK.initIds.length)]];
+    }
+    for (let k = 0; k < 5; k++) {
+      const cur = simTrace[simTrace.length - 1];
+      const nexts = currentK.adj[cur];
+      if (!nexts || nexts.length === 0) break;
+      simTrace.push(nexts[Math.floor(Math.random() * nexts.length)]);
+    }
+    renderGraph(currentK);
+    updateSimUI();
+  });
+  document.getElementById("pg-sim-reset").addEventListener("click", () => {
+    simTrace = [];
+    if (currentK) renderGraph(currentK);
+    updateSimUI();
+  });
+
+  // Boot with first preset
+  loadPreset(PRESETS[0].id);
+})();
+</script>
+```
