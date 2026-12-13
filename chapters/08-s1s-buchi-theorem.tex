@@ -212,6 +212,28 @@ individual positions in $\mathbb{N}$); uppercase letters $X, Y, Z, \ldots$
 denote \emph{second-order variables} (ranging over \emph{monadic}
 predicates---i.e., subsets of $\mathbb{N}$).
 
+\begin{intermezzo}{What does ``monadic'' mean? (And why it keeps S1S decidable)}
+In logic, \emph{monadic} simply means \textbf{arity~$1$} (from Greek
+\emph{monas}, ``one''---nothing to do with monads in functional programming!).
+A \emph{monadic predicate} $P(x)$ takes a single argument, so it is
+mathematically identical to a \emph{set} $X \subseteq \mathbb{N}$ via
+$x \in X \iff P(x)$.
+\begin{itemize}[nosep]
+  \item \textbf{First-order (FO):} quantifiers range only over individual
+        elements ($\forall x, \exists y$).
+  \item \textbf{Monadic second-order (MSO / S1S):} quantifiers may also range
+        over \emph{unary} predicates---sets of positions $X \subseteq \mathbb{N}$.
+  \item \textbf{Full (dyadic/polyadic) second-order:} quantifiers range over
+        binary or $k$-ary relations $R(x, y)$ (sets of \emph{pairs} of
+        positions, or arbitrary functions).
+\end{itemize}
+Why stop at arity~$1$?  Because a set $X \subseteq \mathbb{N}$ can be encoded
+as a single $0/1$ row along an $\omega$-word (\cref{sec:s1s-encoding}), which
+a finite automaton can read left-to-right.  Allow quantification over binary
+relations $R(x, y)$, and you can immediately encode multiplication and Turing
+machines---destroying decidability.
+\end{intermezzo}
+
 \begin{itemize}
   \item \textbf{Terms:} built from the constant $0$, first-order variables
         $x, y, z, \ldots$, and repeated application of the unary successor
