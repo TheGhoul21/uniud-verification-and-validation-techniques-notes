@@ -18,47 +18,52 @@ mathematical object---$\omega$-regular languages.  As a consequence,
 the truth of any S1S sentence is decidable by an algorithm.  We will
 also characterise the \emph{limits} of deterministic Büchi automata,
 which turn out to be strictly weaker than their non-deterministic
-counterparts---a fact that motivates the whole machinery of
-complementation and, ultimately, the need for richer acceptance
-conditions (Muller automata, studied in Chapter~\ref{ch:deterministic-automata-star-free}).
+counterparts---a fact that motivates the richer deterministic acceptance
+conditions (Muller, Rabin, and parity automata) studied in
+\cref{ch:deterministic-automata-star-free}.
 
-The chapter has one narrative spine.  First we learn how S1S talks about
-positions of an infinite execution.  Then we turn formulas with free set
-variables into $\omega$-words over bit-vectors.  That encoding lets every
-logical operation become an automata operation: Boolean connectives become
-closure constructions, and existential set quantification becomes
-projection.  The Büchi theorem is the point where these translations meet.
-The final section on deterministic Büchi automata is a deliberate bridge:
-it keeps the theorem in view while explaining why the next chapter must
-enrich deterministic acceptance conditions rather than merely repeat the
-non-deterministic story.
+The chapter follows one narrative spine.  First we learn how S1S talks about
+positions and sets of positions along an infinite execution, and we test its
+expressive power on ordering, parity, and recurrence.  Then we turn formulas
+with free set variables into $\omega$-words over bit-vectors $\{0,1\}^n$,
+allowing every logical operation to become an automata operation: Boolean
+connectives become closure constructions, and existential set quantification
+becomes projection.  Büchi's theorem is where these translations meet, yielding
+decidability (at non-elementary cost).  Finally, we turn to deterministic
+Büchi automata and prove why ``finitely many $a$'s'' breaks determinism under
+Büchi acceptance, setting up the next chapter.
 
 \begin{chapteropening}
 \textbf{Where we are.}  \Cref{ch:reactive-smv} introduced infinite executions
 as the behaviours of reactive systems.  Earlier, \cref{ch:omega-automata}
 gave us B\"uchi automata as operational recognisers for such behaviours.
 
-\textbf{What this chapter adds.}  S1S gives a logical language for talking
-directly about positions and sets of positions along an infinite execution.
-The B\"uchi theorem proves that this logical view and the automata view define
-the same $\omega$-regular behaviours.
+\textbf{What this chapter adds.}  S1S gives a declarative logical language for
+talking directly about positions and sets of positions along an infinite
+execution.  The B\"uchi theorem proves that this logical view and the automata
+view define the exact same $\omega$-regular behaviours.
 
 \textbf{Where it leads.}  The proof explains why temporal logics can be
-compiled to automata.  The deterministic B\"uchi limitation at the end also
-sets up the deterministic acceptance conditions of the next chapter.
+compiled to automata.  The deterministic B\"uchi limitation at the end
+motivates Muller, Rabin, and parity acceptance in
+\cref{ch:deterministic-automata-star-free}.
 
 \textbf{Chapter map.}
 \begin{itemize}[nosep]
-  \item \Cref{sec:s1s-motivation,sec:s1s-def,sec:s1s-expressive} introduce the
-        time-flow view, the syntax of S1S, and representative specifications.
-  \item \Cref{sec:s1s-encoding} turns formulas with free variables into
-        bit-vector words.
-  \item \Cref{sec:buchi-theorem,sec:buchi-proof-fwd,sec:closure-projection,sec:buchi-proof-bwd}
-        prove both directions of the B\"uchi correspondence.
-  \item \Cref{sec:s1s-decidability,sec:s1s-extensions} extract decidability
-        and mark the boundary of decidable extensions.
-  \item \Cref{sec:dba,sec:towards-muller} explain why deterministic B\"uchi
-        automata are too weak and why richer conditions are needed.
+  \item \Cref{sec:s1s-def} introduces the time-flow perspective, the syntax of
+        $\mathrm{S1S}_A$, and word-structure semantics.
+  \item \Cref{sec:s1s-expressive} builds fluency with S1S through ordering
+        ($\mathrm{FO}[+1]$ vs.\ $\mathrm{FO}[<]$), parity, and recurrence
+        ($\forall x\,\exists y$).
+  \item \Cref{sec:s1s-encoding} encodes free second-order variables as
+        bit-vector $\omega$-words over $\{0,1\}^n$.
+  \item \Cref{sec:buchi-theorem} states and proves B\"uchi's theorem in both
+        directions (NBA $\to$ S1S and S1S $\to$ S1S$_0$ $\to$ NBA via
+        projection).
+  \item \Cref{sec:s1s-decidability} extracts decidability, Stockmeyer's
+        non-elementary lower bound, WS1S, and the decidability boundary.
+  \item \Cref{sec:dba} proves that deterministic B\"uchi automata cannot
+        recognise ``finitely many $a$'s'' and bridges to Muller/Rabin automata.
 \end{itemize}
 \end{chapteropening}
 
@@ -67,7 +72,7 @@ sets up the deterministic acceptance conditions of the next chapter.
   \resizebox{\textwidth}{!}{%
   \begin{tikzpicture}[
       box/.style={draw=graphite!60, rounded corners, align=center,
-        text width=2.15cm, minimum height=0.9cm, font=\small\sffamily,
+        text width=2.2cm, minimum height=0.95cm, font=\small\sffamily,
         fill=gray!6},
       logic/.style={box, vv logic},
       aut/.style={box, draw=vvaccept!80!black, fill=vvaccept!12, thick},
@@ -75,10 +80,10 @@ sets up the deterministic acceptance conditions of the next chapter.
       lbl/.style={above, font=\tiny\sffamily, text=graphite, align=center}
     ]
     \node[logic] (formula) at (0,0) {S1S formula\\$\varphi(X_1,\dots,X_k)$};
-    \node[box] (word) at (3.5,0) {bit-vector\\word encoding};
-    \node[aut] (base) at (7.0,0) {atomic-formula\\automata};
-    \node[aut] (ops) at (10.5,0) {closure\\operations\\$\cap,\cup,\neg$};
-    \node[aut] (proj) at (14.0,0) {projection\\for $\exists X$};
+    \node[box] (word) at (3.6,0) {bit-vector\\word encoding};
+    \node[aut] (base) at (7.2,0) {atomic-formula\\automata};
+    \node[aut] (ops) at (10.8,0) {closure\\operations\\$\cap,\cup,\neg$};
+    \node[aut] (proj) at (14.4,0) {projection\\for $\exists X$};
 
     \draw[arr] (formula) -- node[lbl] {free\\variables} (word);
     \draw[arr] (word) -- node[lbl] {local\\tests} (base);
@@ -94,20 +99,18 @@ sets up the deterministic acceptance conditions of the next chapter.
 \end{figure}
 
 % -----------------------------------------------------------------------
-\section{The Time-Flow Perspective}
+\section{The Logic S1S: Syntax, Semantics, and the Time-Flow View}
 \label{sec:s1s-motivation}
+\label{sec:s1s-def}
 
 A reactive system produces an infinite sequence of states
-$s_0, s_1, s_2, \ldots$.  The indices $0, 1, 2, \ldots$ are just the
-\emph{natural numbers $\mathbb{N}$}: the set of positions of an
-$\omega$-word.  Every property we want to assert about the system is
-therefore a property of $\mathbb{N}$ equipped with its successor function.
-
-This is not an accident.  Historically, Büchi introduced non-deterministic
-automata over infinite words precisely in order to prove that a certain
-fragment of arithmetic---a logic about $\mathbb{N}$---is \emph{decidable}.
-The resulting theory has since become the theoretical foundation of
-virtually every temporal logic used in model checking.
+$s_0, s_1, s_2, \ldots$.  The indices $0, 1, 2, \ldots$ are simply the
+\emph{natural numbers $\mathbb{N}$}: the positions of an $\omega$-word.
+Every property we want to assert about the system is therefore a property of
+$\mathbb{N}$ equipped with its successor function $+1$ and its ordering $<$.
+Historically, Büchi introduced non-deterministic automata over infinite words
+precisely to prove that this fragment of arithmetic---the \emph{Monadic
+Second-Order Theory of One Successor} (S1S)---is \emph{decidable}.
 
 \begin{example}[From a run to a word of positions]
 \label{ex:s1s-run-to-word}
@@ -119,435 +122,334 @@ has just been granted).  A run might look like:
   \{\mathit{req}\}\;\varnothing\;\{\mathit{req}\}\;\{\mathit{grant}\}\;
   \varnothing\;\{\mathit{req}\} \cdots
 \]
-Forget, for a moment, what the states \emph{are}---all that matters for
-S1S is \emph{where} things happen.  $\mathit{req}$ holds at positions
-$0, 2, 5, \ldots$; $\mathit{grant}$ holds at position $3$.  A question
-like ``is every request eventually granted?'' becomes a question about
-these two \emph{sets of positions}, not about the states themselves.
-This is exactly what S1S lets us write down.
+Forget, for a moment, what the internal states \emph{are}---all that matters
+for S1S is \emph{where} events happen.  $\mathit{req}$ holds at positions
+$\{0, 2, 5, \ldots\}$; $\mathit{grant}$ holds at $\{3, \ldots\}$.  Asking
+``is every request eventually granted?'' becomes a logical question about
+these two \emph{sets of positions}.
 \end{example}
 
 \begin{center}
-  \begin{tikzpicture}[x=1.05cm, y=0.7cm]
+  \begin{tikzpicture}[x=1.08cm, y=0.7cm]
     \foreach \i/\lab in {0/req, 1/{}, 2/req, 3/grant, 4/{}, 5/req}
-      \node[draw, minimum width=0.85cm, minimum height=0.65cm, font=\tiny]
+      \node[draw=graphite!75, rounded corners=2pt, minimum width=0.88cm,
+            minimum height=0.65cm, font=\scriptsize\sffamily, fill=gray!5]
             (b\i) at (\i, 0) {\lab};
     \foreach \i in {0,...,5}
-      \node[font=\tiny, below=4pt of b\i] {$\i$};
-    \node[right=4pt of b5, font=\tiny] {$\cdots$};
+      \node[font=\tiny, below=4pt of b\i, text=graphite] {$\i$};
+    \node[right=4pt of b5, font=\small] {$\cdots$};
   \end{tikzpicture}\par\medskip
   {\small\itshape A run reduced to positions: $\mathit{req}$ holds at
-  $\{0,2,5,\ldots\}$, $\mathit{grant}$ at $\{3,\ldots\}$.  S1S talks
-  about these sets, exactly as it will later talk about $Q_a$.}
+  $\{0,2,5,\ldots\}$, $\mathit{grant}$ at $\{3,\ldots\}$.  S1S talks directly
+  about these sets of positions, just as it talks about the letter predicates
+  $Q_a$.}
 \end{center}
 
 \medskip\noindent
-\textbf{Preview.}  The two logics we will study in the next chapters---LTL
-and CTL---are \emph{not} S1S.  They are strictly less expressive, on
-purpose.  LTL corresponds precisely to the \emph{first-order} fragment of
-S1S (without second-order quantification).  Sacrificing second-order
-quantification reduces decidability from \emph{non-elementary} complexity
-to \emph{PSPACE-complete} for LTL and \emph{polynomial} for CTL---a
-trade-off that makes model checking tractable in practice.  Understanding
-S1S is therefore not merely academic: it is the bedrock on which the
-whole temporal-logic edifice is built.
+\textbf{Preview of the landscape.}  The temporal logics we will study in
+\cref{ch:ltl,ch:ctl-symbolic}---LTL and CTL---are \emph{not} full S1S; they are
+strictly less expressive by design.  LTL corresponds precisely to the
+\emph{first-order} fragment of S1S (no quantification over sets).  Giving up
+second-order quantification drops decision complexity from
+\emph{non-elementary} down to \emph{PSPACE-complete} for LTL and
+\emph{polynomial} for CTL---the trade-off that makes practical model checking
+feasible.  Understanding S1S is therefore the bedrock on which the entire
+temporal-logic edifice sits.
 
-% -----------------------------------------------------------------------
-\section{The Logic S1S}
-\label{sec:s1s-def}
+Before writing down the formal grammar, let us look at one concrete S1S
+specification so every syntactic ingredient has an immediate meaning.
 
-\subsection{Simple example: every \texorpdfstring{$a$}{a} is followed by a \texorpdfstring{$b$}{b}}
-\label{sec:s1s-ex1}
-
-\begin{example}
-Let $A = \{a, b, c\}$.  Define the language:
+\begin{example}[Every $a$ is followed by a $b$]
+\label{ex:s1s-l1-words}
+Let $A = \{a, b, c\}$ and consider the language
 \[
   L_1 = \{\alpha \in A^\omega \mid
           \text{every occurrence of } a \text{ is followed by some } b\}.
 \]
-An S1S$_A$ sentence for $L_1$:
+In S1S$_A$, this is a single line:
 \[
-  \forall x.\; (x \in Q_a) \to (\exists y.\; x < y \land y \in Q_b).
+  \Phi_1 \;\equiv\; \forall x.\; (x \in Q_a) \to (\exists y.\; x < y \land y \in Q_b).
 \]
-Reading in natural language: ``for every position $x$, if $a$ holds at
-$x$, then there exists a future position $y > x$ where $b$ holds.''
-\end{example}
-
-Note how naturally the logic captures the English description: every
-universal quantifier over positions $\forall x$ corresponds to ``for
-every time point'', the predicate $Q_a$ says ``the symbol at that
-position is $a$'', and $\exists y.\; x < y$ means ``there is a future
-time point $y$''.
-
-\begin{example}[Checking $L_1$ on concrete words]
-\label{ex:s1s-l1-words}
-It helps to test the formula against actual words before trusting it in
-the abstract.
-\begin{itemize}
-  \item $\alpha = (ab)^\omega$: every $a$ is immediately followed by a
-        $b$, hence certainly ``eventually'' followed by one.
-        $\alpha \in L_1$.
-  \item $\alpha = a^\omega$: infinitely many $a$'s and \emph{no} $b$
-        ever.  No $a$ has a future $b$-witness.  $\alpha \notin L_1$.
-  \item $\alpha = b^\omega$: there is no $a$ at all, so the universal
-        quantifier $\forall x.\;(x \in Q_a) \to \cdots$ has nothing to
-        check---the implication is \emph{vacuously} true for every $x$.
-        $\alpha \in L_1$, even though the word says nothing about a $b$
-        ``following'' anything.  Keep this vacuous-truth pattern in
-        mind: it is exactly the trap discussed in
-        Example~\ref{ex:s1s-infmany}.
+Read it literally: ``for every time position $x$, if the symbol at $x$ is $a$
+(written $x \in Q_a$), then there exists a strictly later position $y > x$
+whose symbol is $b$ ($y \in Q_b$).''  Testing $\Phi_1$ on concrete words
+builds immediate intuition:
+\begin{itemize}[nosep]
+  \item $\alpha = (ab)^\omega$: every $a$ is immediately followed by a $b$,
+        so $\alpha \in L_1$.
+  \item $\alpha = a^\omega$: infinitely many $a$'s and no $b$ ever, so
+        $\alpha \notin L_1$.
+  \item $\alpha = b^\omega$: there is no $a$ at all, so the antecedent
+        $x \in Q_a$ is always false and the implication holds \emph{vacuously}
+        for every $x$; hence $\alpha \in L_1$.  Keep this vacuous-truth
+        mechanism in mind---it returns as a classic exam trap in
+        \cref{ex:s1s-infmany}.
 \end{itemize}
 \end{example}
 
 \begin{center}
-  \begin{tikzpicture}[x=0.85cm, y=0.65cm]
+  \begin{tikzpicture}[x=0.9cm, y=0.65cm]
     \foreach \i/\sym in {0/a, 1/b, 2/a, 3/b, 4/a, 5/b}
-      \node[draw, minimum width=0.65cm, minimum height=0.6cm, font=\small]
+      \node[draw=graphite!75, rounded corners=2pt, minimum width=0.68cm,
+            minimum height=0.6cm, font=\small, fill=gray!5]
             (s\i) at (\i, 0) {$\sym$};
     \node[right=4pt of s5] {$\cdots$};
     \foreach \x/\y in {0/1, 2/3, 4/5}
       \draw[-Stealth, vvteal!80!black, thick]
             (s\x.north) .. controls +(0,0.65) and +(0,0.65) .. (s\y.north);
   \end{tikzpicture}\par\medskip
-  {\small\itshape $\alpha = (ab)^\omega \in L_1$: every $a$ has an
-  immediate $b$-witness (arrows).}
+  {\small\itshape $\alpha = (ab)^\omega \in L_1$: every $a$ has an immediate
+  $b$-witness (teal arcs).}
 \end{center}
 
-The time-flow perspective gives us the intended structure:
-$0,1,2,\ldots$ with a successor operation.  S1S is the formal language for
-talking about that structure.  First-order variables name individual time
-positions; second-order variables name sets of positions, such as ``all
-times where a request is pending''.
+\subsection{Syntax and word-structure semantics of S1S$_A$}
+\label{sec:s1s-ex1}
 
-\subsection{S1S$_A$: S1S over an alphabet}
+Let $A$ be a finite alphabet.  \emph{S1S$_A$} is the monadic second-order
+language of one successor tailored to $\omega$-words over $A$.  Lowercase
+letters $x, y, z, \ldots$ denote \emph{first-order variables} (ranging over
+individual positions in $\mathbb{N}$); uppercase letters $X, Y, Z, \ldots$
+denote \emph{second-order variables} (ranging over \emph{monadic}
+predicates---i.e., subsets of $\mathbb{N}$).
 
-Let $A$ be a finite alphabet (a finite set of symbols).  We first define
-\emph{S1S$_A$}, a version of the logic tailored to reason about
-$\omega$-words over $A$.
-
-\paragraph{Terms.}
-Terms are built from:
 \begin{itemize}
-  \item the constant $0$ (zero);
-  \item \emph{first-order variables} $x, y, z, \ldots$ (ranging over
-        natural numbers, i.e., positions in a word); and
-  \item the \emph{successor function} $+1$, applied to any term.
+  \item \textbf{Terms:} built from the constant $0$, first-order variables
+        $x, y, z, \ldots$, and repeated application of the unary successor
+        function $+1$.  Thus $0$, $x$, $x+1$, $y+1+1$ are terms.  Notice what
+        is \emph{absent}: there is no addition $x+y$, no subtraction, and no
+        multiplication---these restrictions are what keep S1S decidable.
+  \item \textbf{Atomic formulas:} each atomic formula has one of four forms:
+        \[
+          t_1 = t_2, \qquad
+          t_1 < t_2, \qquad
+          t \in X, \qquad
+          t \in Q_a \quad (a \in A),
+        \]
+        where $t, t_1, t_2$ are terms and $X$ is a second-order variable.
+        The unary predicates $Q_a$ are the interface between logic and words:
+        $t \in Q_a$ asserts that the symbol at position $t$ is $a$.
+  \item \textbf{Formulas:} built from atomic formulas using Boolean
+        connectives ($\neg, \land, \lor, \to, \leftrightarrow$), first-order
+        quantifiers ($\exists x, \forall x$), and second-order quantifiers
+        ($\exists X, \forall X$).
 \end{itemize}
-So $0$, $x$, $x+1$, $y+1+1$, etc.\ are all terms.  There is no subtraction
-and no multiplication---these are the key restrictions that keep the logic
-decidable.
-
-\paragraph{Atomic formulas.}
-An atomic formula has one of four forms:
-\begin{enumerate}
-  \item $t_1 = t_2$ \quad (equality between terms)
-  \item $t_1 < t_2$ \quad (ordering: term $t_1$ is less than term $t_2$)
-  \item $t \in X$ \quad (set membership: position $t$ belongs to the
-        \emph{second-order variable} $X$, which ranges over \emph{sets} of
-        natural numbers)
-  \item $t \in Q_a$ \quad for each symbol $a \in A$ (the position $t$ is
-        labelled by $a$ in the word being described)
-\end{enumerate}
-
-The predicates $Q_a$ are the interface between the logic and the words: they
-``read'' the word at a given position.
-
-\paragraph{Formulas.}
-Full formulas are built from atomic formulas by:
-\begin{itemize}
-  \item Boolean connectives: $\neg$, $\land$, $\lor$, $\to$, $\leftrightarrow$;
-  \item \emph{first-order} quantifiers: $\exists x$, $\forall x$ (over positions);
-  \item \emph{second-order} quantifiers: $\exists X$, $\forall X$ (over
-        sets of positions).
-\end{itemize}
-First-order variables are written as lowercase $x, y, z$; second-order
-variables as uppercase $X, Y, Z$.
 
 \begin{definition}[S1S$_A$ sentence]
-A \emph{sentence} of S1S$_A$ is a formula with no free variables.  A
-sentence has no parameters: it is either \emph{true} or \emph{false}
-over a given structure, with no room for ambiguity about the value of
-any variable.
+A \emph{sentence} of S1S$_A$ is a formula with no free variables.  With no
+open parameters left, a sentence evaluates unambiguously to \emph{true} or
+\emph{false} on any given $\omega$-word.
 \end{definition}
 
-\subsection{Semantics: words as structures}
+To evaluate sentences rigorously, we view each $\omega$-word $\alpha \in A^\omega$
+as a relational structure over $\mathbb{N}$.
 
-The key insight is to interpret an $\omega$-word $\alpha \in A^\omega$
-as a mathematical \emph{structure}.
-
-\begin{definition}[Word structure]
+\begin{definition}[Word structure and language of a sentence]
 \label{def:word-structure}
-Let $\alpha \in A^\omega$.  The \emph{word structure} $\underline{\alpha}$
-is the tuple
+Let $\alpha \in A^\omega$.  The \emph{word structure} $\underline{\alpha}$ is
+the tuple
 \[
-  \underline{\alpha} = \bigl(\mathbb{N},\; 0,\; {+1},\; {<},\;
-                             \{Q_a\}_{a \in A}\bigr)
+  \underline{\alpha} \;=\; \bigl(\mathbb{N},\; 0,\; {+1},\; {<},\;
+                                 \{Q_a\}_{a \in A}\bigr),
 \]
-where:
-\begin{itemize}
-  \item the domain is $\mathbb{N} = \{0, 1, 2, \ldots\}$;
-  \item $0$, ${+1}$, and ${<}$ have their standard arithmetic meanings;
-  \item $Q_a = \{i \in \mathbb{N} \mid \alpha(i) = a\}$ is the set of
-        positions at which symbol $a$ appears in $\alpha$.
-\end{itemize}
+where the domain is $\mathbb{N} = \{0, 1, 2, \ldots\}$, the symbols $0, {+1}, {<}$
+carry their standard arithmetic meanings, and
+\[
+  Q_a \;=\; \{i \in \mathbb{N} \mid \alpha(i) = a\}
+\]
+is the set of positions where $\alpha$ carries symbol $a$.  The
+\emph{language} of an S1S$_A$ sentence $\Phi$ is
+\[
+  L(\Phi) \;=\; \{\alpha \in A^\omega \mid \underline{\alpha} \models \Phi\}.
+\]
 \end{definition}
 
-\begin{example}[$Q_a$ for a periodic word]
-Let $A = \{a, b\}$ and $\alpha = (ab)^\omega = ababab\cdots$.  Then:
-\[
-  Q_a = \{0, 2, 4, 6, \ldots\} = \text{even positions}, \qquad
-  Q_b = \{1, 3, 5, 7, \ldots\} = \text{odd positions}.
-\]
-\end{example}
-
-\begin{definition}[Language of a formula]
-The \emph{language} of an S1S$_A$ sentence $\Phi$, written $L(\Phi)$,
-is the set of all $\omega$-words $\alpha$ such that $\underline{\alpha}
-\models \Phi$.
-\end{definition}
-
-This is exactly the notion of language we know from Büchi automata---a
-set of $\omega$-words---but now defined logically.
+For example, on $A = \{a, b\}$ and $\alpha = (ab)^\omega = ababab\cdots$, we
+have $Q_a = \{0, 2, 4, \ldots\}$ (the even positions) and
+$Q_b = \{1, 3, 5, \ldots\}$ (the odd positions).  Thus $L(\Phi)$ is the exact
+same mathematical object as $L(\mathcal{A})$ for a Büchi automaton---a subset
+of $A^\omega$---just specified declaratively instead of operationally.
 
 % -----------------------------------------------------------------------
-\section{What S1S Can Express}
+\section{Expressive Power: From Local Order to Parity and Recurrence}
 \label{sec:s1s-expressive}
 
-Before proving the Büchi theorem, let us develop an intuition for the
-expressive power of S1S$_A$ through four examples of increasing
-difficulty.  These patterns appear constantly in exam problems.
-They also foreshadow the proof: every example below isolates a logical move
-that later becomes an automata construction.
+Before proving Büchi's theorem, let us build real fluency in writing S1S
+formulas.  Three canonical patterns cover almost everything that appears in
+proofs and exam problems, and each one reveals a sharp boundary in expressive
+power:
+\begin{enumerate}[nosep]
+  \item \emph{Inductive closure} (defining $x < y$ from $+1$ alone), which
+        splits first-order logic into $\mathrm{FO}[+1]$ and $\mathrm{FO}[<]$;
+  \item \emph{Alternating sets} (parity and modular counting), which separates
+        second-order S1S from all first-order logics (including LTL);
+  \item \emph{Unbounded recurrence} ($\forall x\,\exists y$), which captures
+        Büchi acceptance and fairness.
+\end{enumerate}
 
-
-
-\subsection{Defining \texorpdfstring{$x < y$}{x < y} using only \texorpdfstring{$+1$}{+1}}
+\subsection{Inductive closure: defining \texorpdfstring{$x < y$}{x < y} from \texorpdfstring{$+1$}{+1} and \texorpdfstring{$\text{FO}[+1]$}{FO[+1]} vs.\ \texorpdfstring{$\text{FO}[<]$}{FO[<]}}
 \label{sec:s1s-ordering}
+\label{subsec:fo-plus1-vs-fo-order}
 
-The structure $\underline{\alpha}$ includes the ordering $<$, but it is
-instructive to see that $<$ can actually be \emph{defined} using only
-the successor function $+1$ and second-order variables---which shows
-the power of the monadic quantification.
+Although $\underline{\alpha}$ includes $<$, the ordering is actually
+\emph{redundant} in full S1S: second-order quantification lets us define $<$
+purely from $+1$.
 
 \begin{example}[Defining the ordering from the successor]
 \label{ex:s1s-order}
-We want to write a formula $\varphi(x, y)$ with two free variables that
-holds if and only if $x < y$, using no occurrence of $<$.
+We want a formula $\varphi(x, y)$ that holds iff $x < y$, using only $+1$
+(no occurrence of $<$).
 
 \medskip\noindent
 \textbf{Key idea.}  The set $\{x+1, x+2, x+3, \ldots\}$ is the
-\emph{smallest} set that (a) contains $x+1$, and (b) is closed under
-$+1$.  If $y$ is in this set, then $y > x$.
+\emph{smallest} subset of $\mathbb{N}$ that (a)~contains $x+1$ and (b)~is
+closed under $+1$.  Hence $x < y$ iff $y$ belongs to this minimal set.
 
 \medskip\noindent
 \textbf{Wrong first attempt} (using $\exists X$):
 \[
   \exists X.\;\bigl[(x+1) \in X \;\land\;
-              \forall z.\; z \in X \to (z+1) \in X \;\land\;
+              \forall z.\;(z \in X \to (z+1) \in X) \;\land\;
               y \in X\bigr].
 \]
-This looks right, but is \emph{wrong}.  The problem: if $y < x$, we can
-still choose $X = \mathbb{N}$, which satisfies all the conditions (it
-contains $x+1$, is closed under $+1$, and contains $y$).  The existential
-is too weak---it lets us pick any set, including ones that are ``too big''.
-
-\textbf{Correcting the Existential Attempt}:
-We \emph{can} make the existential definition work by adding a "breakpoint". We need to force the set $X$ to start strictly after $x$. We do this by simply forbidding $x \in X$:
-\[
-  \exists X.\;\bigl[x \notin X \;\land\; (x+1) \in X \;\land\;
-              \forall z.\; z \in X \to (z+1) \in X \;\land\;
-              y \in X\bigr].
-\]
-This prevents the choice of $X = \mathbb{N}$ and forces $X$ to be exactly $\{x+1, x+2, \ldots\}$ (or a subset of it, but closure under $+1$ makes it exactly that set), as illustrated in \cref{fig:s1s-order-counterexample}.
+This fails whenever $y < x$: we can simply choose $X = \mathbb{N}$, which
+contains $x+1$, is closed under $+1$, and also contains $y$
+(\cref{fig:s1s-order-counterexample}).  An existential quantifier is too
+permissive---it lets us pick a set that is ``too big''.
 
 \begin{center}
-  \begin{tikzpicture}[x=0.75cm, y=0.75cm]
+  \begin{tikzpicture}[x=0.76cm, y=0.75cm]
     \draw[-Stealth, thick] (0,0) -- (11.8,0)
           node[right=2pt, font=\small] {$\mathbb{N}$};
     \foreach \i in {0,...,11}
       \node[font=\tiny, below=3pt] at (\i, 0) {$\i$};
-    \fill[vvlogic] (7,0) circle (4pt) node[above=4pt, font=\small]{$x$};
-    \fill[vvcounter] (3,0) circle (4pt) node[above=4pt, font=\small]{$y < x$};
+    \fill[vvlogic] (7,0) circle (4pt) node[above=5pt, font=\small]{$x$};
+    \fill[vvcounter] (3,0) circle (4pt) node[above=5pt, font=\small]{$y < x$};
     \draw[tomato!80!black, very thick] (0, -1.05) -- (11.3, -1.05);
-    \node[font=\tiny, tomato!80!black, below=3pt] at (5.65, -1.05) {$X = \mathbb{N}$ (bad choice)};
+    \node[font=\tiny, tomato!80!black, below=3pt] at (5.65, -1.05)
+          {$X = \mathbb{N}$ (``too big'' witness for $\exists X$)};
     \draw[vvteal, very thick] (8, -2.15) -- (11.3, -2.15);
-    \node[font=\tiny, vvteal, below=3pt] at (9.65, -2.15) {good $X = \{x{+}1, x{+}2, \ldots\}$};
-    \node[font=\tiny, tomato!80!black] at (3, -3.1) {$y \in X_{\text{bad}}$ even though $y < x$!};
+    \node[font=\tiny, vvteal, below=3pt] at (9.65, -2.15)
+          {minimal closed set $X_{\min} = \{x{+}1, x{+}2, \ldots\}$};
+    \node[font=\tiny, tomato!80!black] at (3, -3.1)
+          {$y \in \mathbb{N}$ even though $y < x$, while $y \notin X_{\min}$};
   \end{tikzpicture}
-  \captionof{figure}{With $\exists X$, one can always choose $X = \mathbb{N}$
-    (red bar), which contains both $x+1$ and $y$ even when $y < x$---the
-    existential formula is wrongly satisfied.  The minimal, ``honest''
-    candidate $\{x+1, x+2, \ldots\}$ (teal bar) does \emph{not} contain
-    $y$, which is exactly the gap the universally quantified formula
-    exploits.}
+  \captionof{figure}{Why a naive $\exists X$ fails to define $x < y$: taking
+    $X = \mathbb{N}$ (red bar) satisfies closure under $+1$ and contains both
+    $x+1$ and $y$ even when $y < x$.  The minimal closed set $X_{\min} =
+    \{x+1, x+2, \ldots\}$ (teal bar) excludes $y$, which is exactly what
+    universal quantification $\forall X$ exploits.}
   \label{fig:s1s-order-counterexample}
 \end{center}
 
 \medskip\noindent
-\textbf{Correct formula} (using $\forall X$):
-\[
-  \varphi(x, y) \;\equiv\;
-  \forall X.\;\bigl[(x+1) \in X \;\land\;
-                \forall z.\; z \in X \to (z+1) \in X\bigr]
-             \to y \in X.
-\]
-Reading: ``for \emph{every} set $X$ that contains $x+1$ and is closed
-under $+1$, $y$ must belong to $X$.''  Since the smallest such $X$ is
-$\{x+1, x+2, \ldots\}$, and this set does \emph{not} contain any
-$y \leq x$, the formula holds if and only if $y > x$.
-
-Why does the wrong case fail now?  If $y < x$, take $X = \{x+1, x+2, \ldots\}$
-(the \emph{minimal} candidate).  This set satisfies the hypothesis (contains
-$x+1$ and is closed under $+1$), but does \emph{not} contain $y$.  So the
-implication is false, and $\varphi(x, y)$ is false.  Correctness achieved.
+\textbf{Two ways to fix it.}
+\begin{enumerate}
+  \item \emph{Canonical universal definition ($\forall X$):}
+        \[
+          \varphi(x, y) \;\equiv\;
+          \forall X.\;\bigl[(x+1) \in X \;\land\;
+                        \forall z.\;(z \in X \to (z+1) \in X)\bigr]
+                     \to y \in X.
+        \]
+        Reading: ``$y$ belongs to \emph{every} set containing $x+1$ and closed
+        under $+1$.''  Because $X_{\min} = \{x+1, x+2, \ldots\}$ is one such
+        set, $y$ must lie in $X_{\min}$---so if $y \le x$, taking $X = X_{\min}$
+        falsifies the implication and makes $\varphi(x,y)$ false.
+  \item \emph{Existential definition with a breakpoint:} one can also rescue
+        $\exists X$ by forbidding $x$ from entering $X$:
+        \[
+          \exists X.\;\bigl[x \notin X \;\land\; (x+1) \in X \;\land\;
+                      \forall z.\;(z \in X \to (z+1) \in X) \;\land\;
+                      y \in X\bigr].
+        \]
+        Because $X$ is closed under $+1$ and $x \notin X$, no $z \le x$ can
+        belong to $X$ either (otherwise iterating $+1$ would eventually hit
+        $x \in X$), forcing $X = \{x+1, x+2, \ldots\}$ exactly.
+\end{enumerate}
 \end{example}
 
-\begin{remark}[Second-order universals are essential here]
-The ordering $<$ is \emph{not} definable from $+1$ in the
-\emph{first-order} fragment of S1S (without second-order quantifiers).
-The inductive construction above fundamentally relies on the ability to
-quantify over the \emph{set} of all successors, which is a second-order
-concept.  This separation will reappear when we compare LTL to S1S.
-
-However, the converse is true: we \emph{can} define the successor $+1$ from the ordering $<$ in purely first-order logic. The successor of $x$ is the strictly greater element $y$ such that there is no other element $z$ strictly between them:
-\[
-  y = x+1 \;\iff\; x < y \;\land\; \neg\exists z.\; (x < z \land z < y).
-\]
-\end{remark}
-
-\subsection{Refresher: \texorpdfstring{$\text{FO}[+1]$}{FO[+1]} versus \texorpdfstring{$\text{FO}[<]$}{FO[<]}}
-\label{subsec:fo-plus1-vs-fo-order}
-
-\begin{intermezzo}{Why the community split into two first-order fragments}
-\Cref{ex:s1s-order} just defined $x < y$ starting only from $+1$---but
-the construction was thoroughly \emph{second-order}: it quantified over
-the set $\{x+1, x+2, x+3, \ldots\}$ and asked, for \emph{every} set
-closed under $+1$ starting at $x+1$, that $y$ belong to it. That ``for
-every set'' is exactly the ingredient that first-order logic does not
-have.
-
-Drop second-order quantification, and the two directions of
-inter-definability come apart: $+1$ is still definable from $<$ (the
-formula $x < y \land \neg\exists z\,(x < z \land z < y)$ above uses only
-individual variables), but $<$ is no longer definable from $+1$ alone.
-Historically, this asymmetry is exactly what pushed researchers to study
-\emph{two} distinct first-order fragments of S1S rather than one:
-$\text{FO}[+1]$, with only the successor relation in its signature, and
-$\text{FO}[<]$, with the full ordering relation. They are not the same
-logic, and---as the examples below show---they do not express the same
-properties. We will meet $\text{FO}[<]$ again, formally, when we study
-star-free languages in \cref{ch:deterministic-automata-star-free}.
+\begin{intermezzo}{Why dropping second-order splits $\mathrm{FO}[+1]$ from $\mathrm{FO}[<]$}
+\Cref{ex:s1s-order} defined $<$ from $+1$ using a \emph{second-order}
+quantifier over sets.  Drop second-order quantification, and the two
+directions of inter-definability come apart:
+\begin{itemize}[nosep]
+  \item $+1$ \emph{is} definable from $<$ in pure first-order logic:
+        \[
+          y = x+1 \;\iff\; x < y \;\land\; \neg\exists z.\;(x < z \land z < y).
+        \]
+  \item $<$ is \emph{not} definable from $+1$ in pure first-order logic: a
+        first-order formula has a fixed quantifier depth, so with only $+1$ it
+        can inspect only a \emph{bounded} neighbourhood around named positions.
+\end{itemize}
+This asymmetry splits the first-order fragment of S1S into two distinct
+logics: $\mathrm{FO}[+1]$ (local, bounded-window properties) and
+$\mathrm{FO}[<]$ (unbounded eventualities).  We will meet $\mathrm{FO}[<]$
+again in \cref{ch:deterministic-automata-star-free} (star-free languages) and
+\cref{ch:ltl} (Kamp's theorem: $\mathrm{LTL} \equiv \mathrm{FO}[<]$).
 \end{intermezzo}
 
-The gap between the two fragments is not a technicality; it is exactly
-the gap between ``local'' properties (inspect a fixed neighbourhood of
-positions) and ``unbounded eventuality'' properties (inspect an
-arbitrarily distant future), which is the same gap LTL's temporal
-operators are built to cross.
-
-\begin{example}[{A property $\text{FO}[+1]$ \emph{can} express}]
+\begin{example}[{What $\text{FO}[+1]$ can and cannot express}]
 \label{ex:fo-plus1-can}
-Let $A = \{a, b, c\}$ and consider the language
-\[
-  L_4 = \{\alpha \in A^\omega \mid \alpha(0) = a \text{ and } \alpha(2) = b\},
-\]
-i.e., the word starts with $a$, and the symbol two steps later is $b$.
-This is captured with only the successor relation, using $0$ as a
-shorthand for the unique position with no predecessor:
-\[
-  \Phi_4 \;\equiv\; 0 \in Q_a \;\land\; \bigl(0+1+1\bigr) \in Q_b.
-\]
-No $<$ is needed: the formula names a fixed, bounded chain of
-successors---position $0$, then $0+1$, then $0+1+1$---and checks a
-predicate at each named position. Any property that only ever inspects
-a bounded window around named positions can be written this way.
-\end{example}
-
-\begin{example}[{A property $\text{FO}[+1]$ \emph{cannot} express}]
 \label{ex:fo-plus1-cannot}
-Consider instead ``eventually $a$'':
+Over $A = \{a, b, c\}$, the local property ``the word starts with $a$ and has
+$b$ two steps later'' is expressible in $\mathrm{FO}[+1]$:
 \[
-  L_5 = \{\alpha \in A^\omega \mid \exists i.\ \alpha(i) = a\}.
+  \Phi_{\mathrm{loc}} \;\equiv\; 0 \in Q_a \;\land\; (0+1+1) \in Q_b.
 \]
-With $<$ available, this is one line, the very pattern used repeatedly
-in \cref{sec:s1s-expressive}:
-\[
-  \Phi_5 \;\equiv\; \exists y.\; y \in Q_a.
-\]
-Here the free-standing $\exists y$ ranges over \emph{all} of
-$\mathbb{N}$ without needing $<$ at all in this particular case---but
-compare it to a slightly less trivial variant, ``$a$ eventually holds
-\emph{after} $x$'':
-\[
-  \Phi_5'(x) \;\equiv\; \exists y.\; x < y \land y \in Q_a.
-\]
-Without $<$, there is no way to say ``some position after $x$,
-whichever it may be.'' A first-order formula only has finitely many
-variables and a fixed quantifier depth, so with only $+1$ available it
-can name at most a \emph{bounded} chain of positions
-$x, x+1, x+1+1, \ldots$ of length fixed by the formula itself. It can
-never say ``some $y$, no matter how far away''---that requires
-quantifying over an unbounded, a priori unknown distance, exactly the
-job that $<$ does in one relation symbol (or that induction over a
-second-order set did in \cref{ex:s1s-order}). This is why, when we
-later study the first-order fragment of S1S in its own right
-(\cref{ch:deterministic-automata-star-free}), the signature keeps $<$
-as primitive rather than trying to make do with $+1$.
+By contrast, the unbounded eventuality ``$a$ holds at some position strictly
+after $x$''---namely $\Phi_{\Diamond}(x) \equiv \exists y.\;(x < y \land y \in Q_a)$,
+which is the exact logical meaning of LTL's $\mathbf{F}\,a$ ($\Diamond a$)---is
+expressible in $\mathrm{FO}[<]$ but \emph{not} in $\mathrm{FO}[+1]$, because
+no fixed chain of $+1$ applications can reach an arbitrarily distant witness
+$y$.
 \end{example}
-
-\begin{remark}[Why this matters for LTL]
-The property $\Phi_5'$ above---``$a$ holds at some point strictly
-after $x$''---is exactly the meaning of the temporal operator
-$\Diamond a$ (``eventually $a$'') that we meet in \cref{ch:ltl}. LTL is
-built entirely on $\text{FO}[<]$, never on $\text{FO}[+1]$: every
-temporal operator ($\mathbf{X}$, $\Diamond$, $\Box$, $\mathbf{U}$)
-compiles to a first-order formula over $<$, and Kamp's theorem states
-that the two logics have exactly the same expressive power. Had
-temporal logic been designed around $+1$ instead of $<$, it could not
-even express ``eventually'' in the unbounded sense we rely on for
-liveness properties---only bounded lookahead, as in
-\cref{ex:fo-plus1-can}. This is precisely why $\text{FO}[<]$, not
-$\text{FO}[+1]$, is the fragment that matters for verification.
-\end{remark}
 
 \begin{center}
-\begin{tabular}{@{}p{3.2cm}p{4.6cm}p{4.6cm}@{}}
+\small
+\begin{tabular}{@{}p{2.9cm}p{4.6cm}p{4.8cm}@{}}
 \toprule
  & $\text{FO}[+1]$ & $\text{FO}[<]$ \\
 \midrule
 Signature & $0$, $+1$, $Q_a$ & $0$, $<$, $Q_a$ (and $+1$, definable) \\
-Can express & bounded-distance / local patterns & unbounded eventualities, ``some/every future position'' \\
-Cannot express & unbounded reachability (no $<$) & --- (strictly more expressive) \\
-Matches & finite windows, fixed lookahead & star-free languages, LTL (Kamp's theorem) \\
+Expresses & bounded-window / local patterns & unbounded eventualities ($\mathbf{F}, \mathbf{G}, \mathbf{U}$) \\
+Matches & finite lookahead & star-free languages, LTL (Kamp's theorem) \\
 \bottomrule
 \end{tabular}
 \end{center}
 
-\subsection{Parity: positions of A in even locations}
+\subsection{Parity and modular counting: the second-order superpower}
 \label{sec:s1s-parity}
+\label{sec:s1s-counting}
+
+Even with $<$ included, first-order logic $\mathrm{FO}[<]$ (and therefore LTL)
+cannot count modulo~$2$: it cannot say ``$a$ occurs at an even position''.
+Second-order S1S expresses parity effortlessly by building an
+\emph{alternating set}.
 
 \begin{example}[Even-position predicate]
 \label{ex:s1s-parity}
-Let $A = \{a, b\}$.  The language:
+\label{ex:s1s-parity-alt}
+Let $A = \{a, b\}$ and consider
 \[
-  L_2 = \{\alpha \in A^\omega \mid \exists
-          \text{ an even position } i \text{ with } \alpha(i) = a\}.
+  L_2 \;=\; \{\alpha \in A^\omega \mid \exists\text{ an even position } i
+              \text{ with } \alpha(i) = a\}.
 \]
-First, we define a formula $\mathrm{Even}(y)$ asserting that $y$ is even.
-The idea: the set of even numbers is the \emph{unique} set $X$ satisfying:
-\begin{itemize}
-  \item Base case: $0 \in X$.
-  \item Alternating step: $\forall z.\; z \in X \leftrightarrow (z+1) \notin X$.
-\end{itemize}
-Note that the $\leftrightarrow$ (if-and-only-if) forces a strict alternation:
-for every $z$ that is in $X$, its successor is \emph{not} in $X$, and vice
-versa (\cref{fig:s1s-parity-alternation}).  This produces exactly the set
-$\{0, 2, 4, 6, \ldots\}$.
+The set of even numbers $\{0, 2, 4, 6, \ldots\}$ is the \emph{unique} subset
+$X \subseteq \mathbb{N}$ satisfying $0 \in X$ and strict alternation
+$\forall z.\;(z \in X \leftrightarrow (z+1) \notin X)$
+(\cref{fig:s1s-parity-alternation}).  Because $X$ is uniquely pinned down, we
+can write:
+\[
+  \mathrm{Even}(y) \;\equiv\;
+  \exists X.\;\bigl[0 \in X \;\land\;
+    \forall z.\;(z \in X \leftrightarrow (z+1) \notin X) \;\land\; y \in X\bigr],
+\]
+and then $L_2$ is simply $\exists y.\;(y \in Q_a \land \mathrm{Even}(y))$.
 
 \begin{center}
   \begin{tikzpicture}[x=1cm, y=0.75cm]
     \foreach \i in {0,...,9}
-      \node[font=\small] at (\i, 0.95) {$\i$};
+      \node[font=\small] at (\i, 0.9) {$\i$};
     \foreach \i in {0,...,8}
       \draw[-Stealth, vvgray, thin] (\i+0.25, 0) -- (\i+0.75, 0);
     \foreach \i in {0,2,4,6,8}
@@ -559,300 +461,199 @@ $\{0, 2, 4, 6, \ldots\}$.
     \foreach \i in {1,3,5,7,9}
       \node[font=\tiny, vvgray, below=6pt] at (\i, 0) {$\notin X$};
   \end{tikzpicture}
-  \captionof{figure}{Alternating definition of parity: starting from
-    $0 \in X$ (teal) and applying $z \in X \leftrightarrow z{+}1 \notin X$
-    at every step, the construction lands exactly on the even positions;
-    odd positions (gray) are excluded.}
+  \captionof{figure}{Alternating definition of parity: starting from $0 \in X$
+    (teal) and enforcing $z \in X \leftrightarrow z{+}1 \notin X$ uniquely
+    produces the even positions.}
   \label{fig:s1s-parity-alternation}
 \end{center}
 
-Because the set is uniquely determined by these constraints, existential and
-universal quantification collapse: ``there exists an $X$ with these
-properties'' and ``for all $X$ with these properties'' give the same answer.
-The formula for $L_2$:
-\begin{align*}
-  \exists y.\; &(y \in Q_a) \;\land\\
-               &\exists X.\;\bigl[0 \in X \;\land\;
-                 \forall z.\; (z \in X \leftrightarrow (z+1) \notin X)\bigr]
-               \;\land\; y \in X.
-\end{align*}
-\end{example}
-
-\begin{example}[An alternative construction: universal quantification with step $+2$]
-\label{ex:s1s-parity-alt}
-The $\exists X$-with-$\leftrightarrow$ formula above is not the only way
-to define $\mathrm{Even}(y)$. Instead of building the set of evens by
-alternation, we can mimic the trick used for the ordering relation in
-\cref{ex:s1s-order}: build a set by \emph{induction with step $+2$},
-and quantify over it \emph{universally} rather than existentially:
+\medskip\noindent
+\textbf{Alternative via minimal closure ($\forall X$ with step $+2$).}
+Exactly as in \cref{ex:s1s-order}, we can also define $\mathrm{Even}(y)$ as
+the smallest set containing $0$ and closed under $+2$:
 \[
   \mathrm{Even}'(y) \;\equiv\; \forall X.\;
-  \bigl[0 \in X \;\land\; \forall x.\;(x \in X \to (x+2) \in X)\bigr]
+  \bigl[0 \in X \;\land\; \forall z.\;(z \in X \to (z+1+1) \in X)\bigr]
   \;\to\; y \in X.
 \]
-Here $X$ is built forward from $0$ in steps of $2$, exactly as $X$ was
-built forward from $x+1$ in steps of $1$ in \cref{ex:s1s-order}, and the
-outer $\forall X$ plays the same role: it forces $y$ to belong to
-\emph{every} set satisfying the hypothesis, in particular to the
-smallest one.
-
-\medskip\noindent
-\textbf{Is it correct?} Let us check both directions, the way we did
-for the ordering relation.
-\begin{itemize}
-  \item \emph{Every valid $X$ contains all even numbers.} Any $X$
-        satisfying the hypothesis contains $0$, hence (by the step rule
-        applied to $x=0$) contains $2$, hence (applied to $x=2$)
-        contains $4$, and so on. So every valid $X$ is a
-        \emph{superset} of $\{0, 2, 4, 6, \ldots\}$---in particular, for
-        even $y$, every valid $X$ contains $y$, and the implication
-        holds no matter which $X$ we picked.
-  \item \emph{No valid $X$ is forced to contain an odd number.} For odd
-        $y$, take $X = \{0, 2, 4, 6, \ldots\}$ itself as the witness: it
-        satisfies the hypothesis ($0 \in X$, and it is closed under
-        $x \mapsto x+2$), but $y \notin X$. Since $\forall X$ must hold
-        for \emph{this} $X$ too, the implication is false for this $X$,
-        so $\forall X.\;(\ldots \to y \in X)$ is false---exactly what we
-        want for odd $y$.
-\end{itemize}
-Both directions check out, so $\mathrm{Even}'(y)$ is a correct, and
-in fact simpler, alternative to the alternation-based
-$\mathrm{Even}(y)$. Note that no side condition like ``$0+1 \notin X$''
-is needed: the minimal set reachable from $0$ by steps of $2$ is already
-exactly the evens, and the universal quantifier over $X$ automatically
-picks it as a witness whenever we need to rule an odd $y$ out---the same
-mechanism that made the $\forall X$ formula for $x < y$ work in
-\cref{ex:s1s-order}.
+Every such $X$ contains all even numbers; conversely, if $y$ is odd, taking
+$X = \{0, 2, 4, \ldots\}$ itself falsifies the implication.
 \end{example}
 
 \begin{remark}[Parity is not first-order]
-The parity property is a canonical example of a property that is
-\emph{not} expressible in the first-order fragment of S1S.  Its formula
-makes essential use of a second-order variable $X$ to simulate induction.
-This is directly connected to the fact that LTL cannot express ``$a$ occurs
-at an even position''---temporal operators correspond to first-order
-quantifiers, which are not powerful enough for parity.
+Parity is the canonical witness that $\mathrm{FO}[<] \subsetneq \mathrm{S1S}$:
+both formulas above rely essentially on a second-order set variable $X$ to
+simulate induction.  This is why LTL cannot express ``$a$ occurs at an even
+position''---a limitation we will prove algebraically in
+\cref{ch:deterministic-automata-star-free} via aperiodic monoids.
 \end{remark}
 
-\subsection{Counting between consecutive occurrences}
-\label{sec:s1s-counting}
+The same alternating-set trick works between any two \emph{arbitrary} positions
+$x < y$, letting S1S check modular distances anywhere in a word.
 
-\begin{example}[Even number of symbols between consecutive A's]
+\begin{example}[Even number of symbols between consecutive $a$'s]
 \label{ex:s1s-consecutive}
-Let $A = \{a, b, c\}$.  Define:
-\[
-  L_3 = \{\alpha \in A^\omega \mid \text{between every pair of
-          consecutive $a$'s, there is an even number of $b$'s or $c$'s}\}.
-\]
-(This is the same language for which we built a Büchi automaton in
-Part~I.)  The S1S sentence proceeds in two parts:
-
-\medskip\noindent
-\textbf{Part 1: ``$x$ and $y$ are consecutive $a$'s.''} Positions $x$ and
-$y$ are consecutive occurrences of $a$ if: $x \in Q_a$, $y \in Q_a$,
-$x < y$, and there is no $z$ with $x < z < y$ and $z \in Q_a$:
-\[
-  \mathrm{consec}(x, y) \;\equiv\;
-  x \in Q_a \;\land\; y \in Q_a \;\land\; x < y
-  \;\land\; \neg\exists z.\;(x < z \land z < y \land z \in Q_a).
-\]
-
-\textbf{Part 2: ``there is an even number of symbols strictly between
-$x$ and $y$.''} Using an alternating set $X$, analogous to the parity
-example but rooted one step \emph{after} $x$---the base case is
-$x+1 \in X$, not $x \in X$:
-\[
-  \mathrm{sameParity}(x, y) \;\equiv\;
-  \exists X.\;\bigl[(x+1) \in X \;\land\;
-    \forall z.\;(z \in X \leftrightarrow (z+1) \notin X)\bigr]
-  \;\land\; y \in X.
-\]
-Unwinding the alternation from the base case $x+1 \in X$ gives
-$x+2 \notin X$, $x+3 \in X$, $x+4 \notin X, \ldots$: position $x+k$
-is in $X$ exactly when $k$ is odd.  So $y \in X$ iff $y - x$ is odd,
-i.e.\ iff $y = x + 2k+1$ for some $k \geq 0$.  The number of symbols
-strictly between $x$ and $y$ is $y - x - 1 = 2k$, which is
-\emph{even}.  So ``an even number of symbols lie in $(x,y)$'' is
-exactly $\mathrm{sameParity}(x,y)$, despite the name: the predicate
-tracks an \emph{odd} distance $y - x$ precisely because the base case
-starts counting one position after $x$, not at $x$ itself.  (Rooting
-the alternation at $x$ instead of $x+1$, as in
-Example~\ref{ex:s1s-parity}, would count the wrong parity here---an
-easy off-by-one to fall into.)
+Over $A = \{a, b, c\}$, define $L_3 \subseteq A^\omega$ as the set of
+$\omega$-words such that between every pair of consecutive $a$'s there is an
+even number of symbols.
+We decompose the requirement into two clean predicates:
+\begin{enumerate}
+  \item \emph{$x$ and $y$ are consecutive $a$'s:}
+        \[
+          \mathrm{consec}(x, y) \;\equiv\;
+          x \in Q_a \;\land\; y \in Q_a \;\land\; x < y
+          \;\land\; \neg\exists z.\;(x < z \land z < y \land z \in Q_a).
+        \]
+  \item \emph{Evenly many symbols lie strictly between $x$ and $y$:}
+        start the alternation one step \emph{after} $x$ (base case $x+1 \in X$,
+        not $x \in X$!):
+        \[
+          \mathrm{evenGap}(x, y) \;\equiv\;
+          \exists X.\;\bigl[(x+1) \in X \;\land\;
+            \forall z.\;(z \in X \leftrightarrow (z+1) \notin X) \;\land\;
+            y \in X\bigr].
+        \]
+        Unwinding from $x+1 \in X$ gives $x+2 \notin X$, $x+3 \in X$, \dots,
+        so $y \in X$ iff $y - x$ is odd, i.e.\ $y = x + 2k + 1$, meaning there
+        are $(y - x - 1) = 2k$ (an \emph{even} number of) symbols strictly
+        between $x$ and $y$.  (Rooting at $x$ instead of $x+1$ is a classic
+        off-by-one error!)
+\end{enumerate}
 
 \begin{center}
   \begin{tikzpicture}[x=0.95cm, y=0.7cm]
-    \node[font=\small] at (-0.7, 1.3) {$\alpha$:};
+    \node[font=\small] at (-0.75, 1.25) {$\alpha$:};
     \foreach \i/\sym in {0/a, 1/b, 2/c, 3/b, 4/c, 5/a}
-      \node[draw, minimum width=0.7cm, font=\small] at (\i, 1.3) {$\sym$};
-    \node[font=\tiny, above] at (0, 1.8) {$x$};
-    \node[font=\tiny, above] at (5, 1.8) {$y$};
-    \node[font=\small] at (-0.7, 0.2) {$X$:};
+      \node[draw=graphite!75, rounded corners=2pt, minimum width=0.7cm,
+            font=\small, fill=gray!5] at (\i, 1.25) {$\sym$};
+    \node[font=\scriptsize, above] at (0, 1.72) {$x$};
+    \node[font=\scriptsize, above] at (5, 1.72) {$y$};
+    \node[font=\small] at (-0.75, 0.2) {$X$:};
     \node[circle, inner sep=3pt, draw=vvgray]    at (0, 0.2) {};
-    \node[circle, inner sep=3pt, fill=vvteal!80]  at (1, 0.2) {};
+    \node[circle, inner sep=3pt, fill=vvteal!80] at (1, 0.2) {};
     \node[circle, inner sep=3pt, draw=vvgray]    at (2, 0.2) {};
-    \node[circle, inner sep=3pt, fill=vvteal!80]  at (3, 0.2) {};
+    \node[circle, inner sep=3pt, fill=vvteal!80] at (3, 0.2) {};
     \node[circle, inner sep=3pt, draw=vvgray]    at (4, 0.2) {};
-    \node[circle, inner sep=3pt, fill=vvteal!80]  at (5, 0.2) {};
+    \node[circle, inner sep=3pt, fill=vvteal!80] at (5, 0.2) {};
     \node[font=\tiny, below=6pt] at (0, 0.2) {$x$};
     \node[font=\tiny, below=6pt] at (1, 0.2) {$x{+}1$};
     \node[font=\tiny, below=6pt] at (3, 0.2) {$x{+}3$};
     \node[font=\tiny, below=6pt] at (5, 0.2) {$y$};
   \end{tikzpicture}\par\medskip
-  {\small\itshape $x=0$, $y=5$: four symbols $b,c,b,c$ lie strictly
-  between them (even).  Walking $X$ from the base case $x{+}1$:
-  $x{+}1\in X$, $x{+}2\notin X$, $x{+}3\in X$, $x{+}4\notin X$, and
-  finally $y=x{+}5 \in X$---confirming $\mathrm{sameParity}(x,y)$.  Move
-  $y$ one position earlier (three symbols between, odd) and the same
-  walk lands on $y \notin X$, correctly ruling that word out of $L_3$.}
+  {\small\itshape Four symbols $b,c,b,c$ lie strictly between $x=0$ and $y=5$.
+  Starting the alternation at $x+1 \in X$ lands on $y = x+5 \in X$, confirming
+  an even gap; three symbols in between would land on $y \notin X$.}
 \end{center}
 
-The full S1S sentence:
-\[
-  \forall x, y.\;
-  \mathrm{consec}(x, y) \to \mathrm{sameParity}(x, y).
-\]
+Combining the two parts gives the full sentence:
+$\forall x.\;\forall y.\;\mathrm{consec}(x, y) \to \mathrm{evenGap}(x, y)$.
 \end{example}
 
-\subsection{The key pattern: infinitely many occurrences}
+\subsection{Infinitely many occurrences and the vacuous-truth trap}
 \label{sec:s1s-infinitely}
+
+Our final pattern is the logical heartbeat of Büchi acceptance and fairness.
 
 \begin{example}[Infinitely many $a$'s]
 \label{ex:s1s-infmany}
 The language $L_\infty = \{\alpha \in A^\omega \mid \alpha \text{ contains
-infinitely many } a\text{'s}\}$ is expressed by:
+infinitely many } a\text{'s}\}$ is expressed by
 \[
-  \Phi_\infty \;\equiv\; \forall x.\;\exists y.\; x < y \;\land\; y \in Q_a.
+  \Phi_\infty \;\equiv\; \forall x.\;\exists y.\;(x < y \;\land\; y \in Q_a).
 \]
-Reading: ``for every time point $x$, there is a future time point $y$
-where $a$ holds.''  This forces $a$ to appear arbitrarily far in the
-future---equivalently, infinitely often.
+Reading: ``for every position $x$, there is a strictly later position $y$ where
+$a$ holds'' (\cref{fig:s1s-infmany}).  Because $x$ can be arbitrarily large,
+$a$ must recur infinitely often.
 
 \medskip\noindent
-\textbf{Why not} $\forall x.\;(x \in Q_a) \to \exists y.\;x < y \land y \in Q_a$?
-That formula has a trivially true antecedent: if there are \emph{no} $a$'s
-at all, then $x \in Q_a$ is always false and the implication holds vacuously.
-So the word $b^\omega$ (no $a$'s anywhere) would satisfy that formula---which
-is wrong.  The correct $\Phi_\infty$ has no conditional: it asserts that
-\emph{regardless} of what symbol is at $x$, a future $a$ must exist
-(\cref{fig:s1s-infmany}).
+\textbf{The vacuous-truth trap.}  A very common mistake is to write
+$\forall x.\;(x \in Q_a \to \exists y.\;(x < y \land y \in Q_a))$.  That
+formula fails on $b^\omega$: when there are \emph{no} $a$'s at all, $x \in Q_a$
+is always false, so the implication holds vacuously for every $x$ and $b^\omega$
+is wrongly accepted!  The correct $\Phi_\infty$ has no conditional on $x$:
+\emph{every} position, whether or not it carries $a$, must have a future $a$.
 \end{example}
 
 \begin{figure}[ht]
   \centering
-  \begin{tikzpicture}[x=0.6cm]
-    \draw[->, thick] (0,0) -- (14,0);
+  \begin{tikzpicture}[x=0.65cm]
+    \draw[-Stealth, thick] (0,0) -- (14.2,0);
     \foreach \i in {0,...,13}
       \node[font=\tiny, below=2pt] at (\i, 0) {$\i$};
-    % a's at positions 2,5,9,12
     \foreach \i in {2,5,9,12}
-      \fill[teal!70] (\i,0) circle (4pt) node[above=2pt, font=\tiny]{$a$};
-    % "for all x" arrows: dip scales with span so short and long arcs keep
-    % the same round shape instead of colliding at a fixed depth
+      \fill[vvteal] (\i,0) circle (4pt) node[above=3pt, font=\scriptsize]{$a$};
     \foreach \x/\y/\d in {0/2/1.2, 1/2/0.85, 3/5/1.2, 4/5/0.85,
                           6/9/1.55, 7/9/1.2, 8/9/0.85, 10/12/1.2, 11/12/0.85} {
-      \draw[->, gray!55, thin]
-            (\x, -0.4) .. controls (\x, -\d) and (\y, -\d) .. (\y, -0.4);
+      \draw[-Stealth, graphite!55, thin]
+            (\x, -0.45) .. controls (\x, -\d) and (\y, -\d) .. (\y, -0.45);
     }
-    \node[font=\tiny, gray] at (6.5,-2.0)
-          {each position has a future $a$};
+    \node[font=\scriptsize, graphite!80] at (6.5,-2.0)
+          {every position $x$ has a future $a$-witness $y > x$};
   \end{tikzpicture}
   \caption{The $\forall x\,\exists y$ pattern for ``infinitely many $a$'s''.
-           Every position (including non-$a$ ones) has a future occurrence of
-           $a$ to witness the existential.  This pattern is the S1S counterpart
-           of the LTL operator $\mathbf{GF}\,a$ (``globally eventually $a$'').}
+           Every position (including non-$a$ positions) must find a future $a$,
+           ruling out $b^\omega$.  This is the S1S counterpart of LTL's
+           $\mathbf{GF}\,a$ and NuSMV's \texttt{JUSTICE} clauses
+           (\cref{ch:reactive-smv}).}
   \label{fig:s1s-infmany}
 \end{figure}
 
 \begin{remark}[$\forall x\,\exists y$ = $\mathbf{GF}$ in LTL]
-The pattern $\forall x.\;\exists y.\;x < y \land P(y)$ is one of the most
-recurring in S1S, model checking, and temporal logic.  In LTL it corresponds
-to $\mathbf{G}(\mathbf{F}\,P)$ (``$P$ holds infinitely often'').  In fairness
-constraints, the same infinitely-often pattern appears in NuSMV
-\texttt{JUSTICE} clauses (Chapter~\ref{ch:reactive-smv}).
+The quantifier alternation $\forall x.\;\exists y.\;(x < y \land P(y))$ is one
+of the most recurring idioms in verification: in LTL it is written
+$\mathbf{G}(\mathbf{F}\,P)$, and in Büchi automata it is literally the
+acceptance condition ``visit $F$ infinitely often''.
 \end{remark}
 
 % -----------------------------------------------------------------------
-\section{Free Variables and the Encoding \texorpdfstring{$\{0,1\}^n$}{0-1-n}}
+\section{Encoding Free Variables as Bit-Vector Words}
 \label{sec:s1s-encoding}
 
-\begin{intermezzo}{Zooming out: why bother with any of this?}
-It is easy to lose the thread here, so let us restate the goal in plain
-terms. We ultimately only care about \emph{sentences}: closed S1S
-formulas, with no free variables, that state a property of an entire
-execution---``every request is eventually granted'', ``$a$ occurs
-infinitely often''. These are exactly the kind of specifications
-\cref{ch:reactive-smv} taught us to write down. What we want is an
-\emph{algorithm} that takes such a sentence and tells us, mechanically,
-whether it is true of every run of our system. The Büchi theorem gets us
-there by giving a recipe to compile any S1S sentence into an equivalent
-Büchi automaton, on which truth becomes a graph question (emptiness,
-solvable in NLOGSPACE, as we saw in \cref{ch:omega-automata}).
-
-The catch is \emph{how} that compilation recipe has to work. Büchi's
-construction proceeds \emph{recursively} on the syntax tree of the
-formula: build automata for the atomic pieces, then combine them
-following $\land$, $\lor$, $\neg$, $\exists X$. But look at what
-$\exists X\,\Psi(X)$ requires: before we can quantify $X$ away, we need
-an automaton for the \emph{subformula} $\Psi(X)$---and $\Psi(X)$ has $X$
-\emph{free}. So even though the sentence we started with had no free
-variables, the recursion forces us to build automata for formulas that
-do. This section solves exactly that sub-problem: how do we even talk
-about a Büchi automaton for a formula whose truth depends on values we
-have not yet fixed? Once this is settled, the rest of the proof is
-bookkeeping: Boolean connectives become the automata closure properties
-we already have (\cref{ch:omega-automata}), and $\exists X$ becomes the
-projection lemma we prove right after this section. This is not an
-academic exercise, either---tools such as MONA implement exactly this
-compilation pipeline, turning a monadic second-order formula into a
-working automaton you can inspect.
+\begin{intermezzo}{Zooming out: why we need open formulas}
+Ultimately we care about \emph{sentences}---closed formulas with no free
+variables that state a property of an entire run.  To compile a sentence into a
+Büchi automaton, however, Büchi's proof works \emph{bottom-up on the syntax
+tree}: build automata for atomic formulas, then combine them for $\land, \lor,
+\neg, \exists X$.  To handle $\exists X\,\Psi(X)$, we must first have an
+automaton for the subformula $\Psi(X)$---in which $X$ is \emph{free}!  This
+section solves that bookkeeping problem: how can an automaton read a word that
+carries the interpretation of $n$ free set variables $X_1, \ldots, X_n$?
+Once that is settled, Boolean connectives become automata closure operations
+and $\exists X$ becomes projection.  Tools like MONA implement this exact
+pipeline.
 \end{intermezzo}
 
-For the Büchi theorem proof, we need to handle \emph{open formulas} with
-$n$ free \emph{second-order} variables $X_1, \ldots, X_n$.
-This is not just a technical detail: it is the mechanism that lets logic
-and automata communicate.  An automaton reads a word, so a valuation for the
-free variables must itself be presented as a word: a sentence $\Phi$ is
-true or false over $\underline{\alpha}$ with no parameters to fix, but a
-formula $\Psi(X_1, X_2)$ with two free SO variables needs an
-\emph{interpretation} of $X_1$ and $X_2$ (as sets of naturals) before it
-can be evaluated, and a single $\omega$-word over the original alphabet
-does not carry that information.
-
-\subsection{Words as value assignments}
-
-The elegant solution: \emph{encode} the value of all free variables
-inside the word itself.  Instead of words over $A$, use words over
-$\{0,1\}^n$, where each position carries an $n$-bit tuple that specifies,
-for each variable $X_k$, whether that position belongs to $X_k$.
+An open formula $\Phi(X_1, \ldots, X_n)$ with $n$ free second-order variables
+cannot be evaluated until we assign a subset $P_k \subseteq \mathbb{N}$ to each
+$X_k$.  The clean idea is to \emph{pack all $n$ subsets into a single
+$\omega$-word over the bit-vector alphabet $\{0,1\}^n$}: at position $i$, bit
+$k$ is $1$ iff $i \in P_k$.
 
 \begin{definition}[Free-variable encoding]
-Given a formula $\Phi(X_1, \ldots, X_n)$ with $n$ free SO variables and
-an $\omega$-word $\alpha \in (\{0,1\}^n)^\omega$, define:
+Given a formula $\Phi(X_1, \ldots, X_n)$ with $n$ free second-order variables
+and an $\omega$-word $\alpha \in (\{0,1\}^n)^\omega$, define for each
+$k \in \{1, \ldots, n\}$:
 \[
-  P_k = \{i \in \mathbb{N} \mid \alpha(i)_k = 1\}
+  P_k \;=\; \{i \in \mathbb{N} \mid \alpha(i)_k = 1\},
 \]
-where $\alpha(i)_k$ is the $k$-th bit of the $n$-tuple at position $i$.
-The set $P_k$ is the \emph{interpretation} assigned to $X_k$ by the
-word $\alpha$.
+where $\alpha(i)_k \in \{0,1\}$ is the $k$-th bit of the $n$-tuple at position
+$i$.  We write $\alpha \models \Phi$ iff $(\mathbb{N}, 0, {+1}, {<}) \models
+\Phi[X_1 \mapsto P_1, \ldots, X_n \mapsto P_n]$, and set
+$L(\Phi) = \{\alpha \in (\{0,1\}^n)^\omega \mid \alpha \models \Phi\}$.
 \end{definition}
 
 \begin{example}[Visualising the encoding]
-Suppose $n = 2$ (variables $X_1$, $X_2$) and the word is:
+For $n = 2$ (variables $X_1, X_2$), consider the word over $\{0,1\}^2$:
 \[
-  \alpha = \underbrace{\binom{1}{1}}_{\alpha(0)}\;
-           \underbrace{\binom{0}{1}}_{\alpha(1)}\;
-           \underbrace{\binom{1}{0}}_{\alpha(2)}\;
-           \underbrace{\binom{0}{0}}_{\alpha(3)}\;
-           \underbrace{\binom{1}{0}}_{\alpha(4)}\;\cdots
+  \alpha \;=\; \underbrace{\binom{1}{1}}_{\alpha(0)}\;
+               \underbrace{\binom{0}{1}}_{\alpha(1)}\;
+               \underbrace{\binom{1}{0}}_{\alpha(2)}\;
+               \underbrace{\binom{0}{0}}_{\alpha(3)}\;
+               \underbrace{\binom{1}{0}}_{\alpha(4)}\;\cdots
 \]
-Reading by rows: row 1 (top) encodes $X_1$; row 2 (bottom) encodes $X_2$.
-\[
-  X_1 = P_1 = \{0, 2, 4, \ldots\}, \qquad
-  X_2 = P_2 = \{0, 1\}.
-\]
-So this word represents the interpretation ``$X_1$ is the set of even
-numbers; $X_2$ is the set $\{0,1\}$''.
+Reading horizontally by rows (\cref{fig:s1s-encoding}), row~1 gives
+$X_1 = P_1 = \{0, 2, 4, \ldots\}$ (the even numbers) and row~2 gives
+$X_2 = P_2 = \{0, 1\}$.
 \end{example}
 
 \begin{figure}[ht]
@@ -875,82 +676,49 @@ numbers; $X_2$ is the set $\{0,1\}$''.
     \node at (5.35, 0.5) {$\cdots$};
     \node at (5.35, -0.3) {$\cdots$};
   \end{tikzpicture}
-  \caption{Encoding two free SO variables $X_1$ (top row, teal) and $X_2$
-           (bottom row, orange) as an $\omega$-word over $\{0,1\}^2$.
-           Each column is one position; a~$1$ means ``this position belongs
-           to the variable''.  The word uniquely determines the interpretation
-           $X_1 = \{0,2,4,\ldots\}$ and $X_2 = \{0,1\}$.}
+  \caption{Encoding two free second-order variables $X_1$ (top row, teal) and
+           $X_2$ (bottom row, orange) as an $\omega$-word over $\{0,1\}^2$.
+           Each column is one position; a~$1$ marks membership.}
   \label{fig:s1s-encoding}
 \end{figure}
 
-This encoding is key: a formula with $n$ free SO variables becomes a
-\emph{language} over $\{0,1\}^n$.  Every closure property (union,
-intersection, complementation, projection) for Büchi automata over
-$\{0,1\}^n$ then translates directly to a logical operation on formulas.
-
 \begin{remark}[You have already seen this trick]
-This bit-vector encoding is not a new idea invented for this proof---it
-is the same thing as the labelling function
-$L : Q \to 2^{AP}$ of a Kripke structure (\cref{def:kripke}).  There,
-each state is tagged with the subset of atomic propositions that hold
-there; here, each \emph{position} of an $\omega$-word is tagged with the
-subset of free variables it belongs to. Fix an ordering of the free
-variables $X_1, \ldots, X_n$ exactly as one fixes an ordering of $AP$,
-and a position's tag $\{0,1\}^n$ is nothing but a state's label
-$L(q) \subseteq AP$ written as a bit-vector. The only difference is what
-the tags mean: for a Kripke structure they say which facts hold now, for
-an S1S formula they say which set variables this position belongs to.
-Concretely, if $X_1$ were the set of positions where a \texttt{request}
-holds and $X_2$ the set of positions where \texttt{grant} holds---the
-same kind of atomic propositions we used for the arbiter in
-\cref{ch:reactive-smv}---the bit-vector word of \cref{fig:s1s-encoding}
-would be exactly the trace $L(q_0), L(q_1), \ldots$ that a model checker
-already manipulates when it walks a Kripke structure. Nothing alien is
-happening; we are only reusing, at the level of logic, a representation
-model checking already needs at the level of automata.
+This bit-vector encoding is identical to the labelling function
+$L : Q \to 2^{AP}$ of a Kripke structure (\cref{def:kripke}).  Fix an ordering
+of $AP$ or of $X_1, \ldots, X_n$, and a state's label $L(q) \subseteq AP$ is
+just an $n$-bit column.  If $X_1$ records where \texttt{request} holds and
+$X_2$ where \texttt{grant} holds, then \cref{fig:s1s-encoding} is literally the
+trace $L(q_0), L(q_1), \ldots$ of a Kripke structure.
 \end{remark}
 
 \paragraph{S1S$_A \equiv$ S1S.}
-S1S$_A$ (with alphabet predicates $Q_a$) can be converted to S1S (pure
-arithmetic, no alphabet) by replacing each symbol $a \in A$ with a binary
-encoding of length $\lceil \log_2 |A| \rceil$.  The two logics are
-expressively equivalent; we use whichever is more convenient.
+Notice that any alphabet predicate $Q_a$ ($a \in A$) is just a fixed set of
+positions, so we can treat $\{Q_a\}_{a \in A}$ as extra bit-vector rows (or
+encode each symbol $a \in A$ in $\lceil \log_2 |A| \rceil$ bits).  Hence
+$\mathrm{S1S}_A$ and pure $\mathrm{S1S}$ over $\{0,1\}^n$ are expressively
+equivalent, and we may switch freely between them.
 
 % -----------------------------------------------------------------------
-\section{The Büchi Theorem}
+\section{Büchi's Theorem: Equivalence of S1S and NBAs}
 \label{sec:buchi-theorem}
 
-At this point the two sides have the same shape.  An S1S sentence defines a
-set of infinite words; a Büchi automaton recognises a set of infinite words.
-The theorem says that these two ways of describing sets are extensionally
-identical.
-
-We can now state the central result.
+We now have both sides in the same currency: an S1S$_A$ sentence defines a set
+of $\omega$-words $L(\Phi) \subseteq A^\omega$, and a non-deterministic Büchi
+automaton recognises a set $L(\mathcal{A}) \subseteq A^\omega$.  Büchi's
+landmark theorem states that these two classes coincide.
 
 \begin{theorem}[Büchi, 1960]
 \label{thm:buchi}
 An $\omega$-language $L \subseteq A^\omega$ is \emph{$\omega$-regular}
-(recognised by some non-deterministic Büchi automaton) if and only if it
-is \emph{S1S-definable} (equal to $L(\Phi)$ for some S1S$_A$ sentence
-$\Phi$).
+(recognised by some non-deterministic Büchi automaton) if and only if it is
+\emph{S1S-definable} (equal to $L(\Phi)$ for some S1S$_A$ sentence $\Phi$).
 \end{theorem}
 
-Both directions are constructive: the proofs give explicit algorithms for
-translating between automata and formulas.  Before the proof, note what
-this theorem means:
-
-\begin{itemize}
-  \item \textbf{Declarative $\leftrightarrow$ Operational.}  S1S is a
-        \emph{declarative} language (describe what you want); Büchi automata
-        are \emph{operational} (describe how to process a word step by step).
-        The theorem says they define exactly the same class of languages.
-  \item \textbf{Succintness.}  S1S can be exponentially more succinct
-        than Büchi automata: there exist S1S sentences of size $n$ whose
-        smallest equivalent Büchi automaton has exponentially many states.
-  \item \textbf{Decidability.}  The theorem implies that \emph{all} Büchi
-        automaton operations (emptiness, inclusion, etc.) have logical
-        counterparts, and vice versa.
-\end{itemize}
+Both directions are constructive: the proof gives explicit algorithms to
+translate NBAs into S1S sentences and S1S sentences into NBAs.  Conceptually,
+the theorem bridges \emph{declarative} specifications (say \emph{what} must
+hold) and \emph{operational} recognisers (say \emph{how} to process a word
+step by step).  The proof roadmap is summarised below.
 
 \begin{proofmap}{B\"uchi's Theorem: equivalence of S1S and NBAs}
 \resizebox{0.96\linewidth}{!}{%
@@ -972,7 +740,7 @@ this theorem means:
   \node[font=\footnotesize\sffamily\bfseries, text=vvteal!85!black]
         at (2.8, 0.75) {($\Rightarrow$) NBA $\to$ S1S (\cref{sec:buchi-proof-fwd})};
   \node[font=\footnotesize\sffamily\bfseries, text=vvlogic!85!black]
-        at (10.5, 0.75) {($\Leftarrow$) S1S $\to$ NBA (\cref{sec:closure-projection,sec:buchi-proof-bwd})};
+        at (10.5, 0.75) {($\Leftarrow$) S1S $\to$ NBA (\cref{sec:buchi-proof-bwd})};
 
   % Left branch: NBA -> S1S
   \node[aut] (nba_in) at (2.8, 0)
@@ -1001,7 +769,7 @@ this theorem means:
 
   \node[hard] (ind) at (10.5, -3.35)
     {Structural induction over $\{0,1\}^n$\\[-1pt]
-     {\scriptsize base NBAs; $\cup,\cap$ (product); $\neg$ (Ch.~4, \cref{thm:buchi-complementation})}\\[-1pt]
+     {\scriptsize base NBAs; $\cup,\cap$ (product); $\neg$ (\cref{thm:buchi-complementation})}\\[-1pt]
      {\scriptsize $\exists X_i$ (projection, \cref{lem:projection})}};
 
   \node[aut] (nba_out) at (10.5, -5.15)
@@ -1025,817 +793,695 @@ this theorem means:
 }
 \end{proofmap}
 
-% -----------------------------------------------------------------------
-\section{Proof: \texorpdfstring{$\omega$-regular $\Rightarrow$ S1S-definable}{omega-regular implies S1S-definable}}
+\subsection{Direction ($\Rightarrow$): From NBA to S1S}
 \label{sec:buchi-proof-fwd}
 
-This is the easier direction.  An accepting run is already an infinite
-object indexed by time; S1S only has to guess that run using sets of
-positions and then check that the guessed run starts correctly, follows the
-transition relation, and satisfies the Büchi condition.
+This is the easier direction.  Given an NBA
+$\mathcal{A} = (Q, A, \delta, q_0, F)$ with states $Q = \{0, 1, \ldots, m\}$
+(naming the initial state $q_0 = 0$), we want an S1S$_A$ sentence
+$\Phi_{\mathcal{A}}$ such that $L(\Phi_{\mathcal{A}}) = L(\mathcal{A})$.
 
-\textbf{Given:} NBA $\mathcal{A} = (Q, A, \delta, q_0, F)$ with states
-$Q = \{0, 1, \ldots, m\}$ (we name the initial state $0$).
-
-\textbf{Goal:} Write an S1S sentence $\Phi_{\mathcal{A}}$ such that
-$L(\Phi_{\mathcal{A}}) = L(\mathcal{A})$.
-
-\subsection{The main idea: encode a run as a family of sets}
-
-A run of $\mathcal{A}$ over a word $\alpha$ is an infinite sequence of
-states $\sigma = q_{i_0} q_{i_1} q_{i_2} \cdots$.  We encode this run
-using $m+1$ second-order variables $Y_0, \ldots, Y_m$, one per state:
+The idea is direct: an accepting run $\sigma = q_{i_0} q_{i_1} q_{i_2} \cdots$
+assigns one state to every position $j \in \mathbb{N}$.  We represent $\sigma$
+by $m+1$ second-order variables $Y_0, \ldots, Y_m$, one per state:
 \[
-  Y_i = \{j \in \mathbb{N} \mid \sigma(j) = i\}
-      = \text{``the set of positions where the run is in state } i\text{''}.
+  Y_i \;=\; \{j \in \mathbb{N} \mid \sigma(j) = i\}
+      \;=\; \text{``positions where the run visits state } i\text{''}.
 \]
-If the run visits state 3 at positions 0, 4, 17, $\ldots$, then
-$Y_3 = \{0, 4, 17, \ldots\}$.  The run is fully determined by the
-partition $Y_0, \ldots, Y_m$ of $\mathbb{N}$.
-
-Non-determinism is encoded by the \emph{choice} of these sets: different
-choices of $Y_0, \ldots, Y_m$ correspond to different runs of the
-(non-deterministic) automaton.
-
-\subsection{The three conditions}
-
-We write $\Phi_{\mathcal{A}} \equiv \exists Y_0 \cdots \exists Y_m.\;
-\varphi_1 \land \varphi_2 \land \varphi_3$ where:
-
-\paragraph{$\varphi_1$: Initiality.}
-The run starts in state $q_0 = 0$ and the sets are pairwise disjoint
-(the automaton is in exactly one state at each position):
+Non-determinism is handled automatically by existential quantification
+$\exists Y_0 \cdots \exists Y_m$: the formula simply \emph{guesses} a partition
+of $\mathbb{N}$ into state-sets (\cref{fig:s1s-run-encoding}) and checks three
+conditions:
 \[
-  \varphi_1 \;\equiv\;
-  (0 \in Y_0) \;\land\;
-  \bigwedge_{i \neq j}\; \neg\exists x.\;(x \in Y_i \land x \in Y_j).
+  \Phi_{\mathcal{A}} \;\equiv\;
+  \exists Y_0 \cdots \exists Y_m.\;(\varphi_1 \land \varphi_2 \land \varphi_3),
 \]
-
-\paragraph{$\varphi_2$: Consequentiality.}
-The run follows the transition relation: at each position $x$, if the
-automaton is in state $i$ and reads symbol $a$, it moves to state $j$:
-\[
-  \varphi_2 \;\equiv\;
-  \forall x.\;
-  \bigvee_{(i,a,j) \in \delta}
-    \bigl(x \in Y_i \;\land\; x \in Q_a \;\land\; (x+1) \in Y_j\bigr).
-\]
-Every position must be covered by exactly one transition.
-
-\paragraph{$\varphi_3$: Acceptance.}
-At least one final state is visited infinitely often (using the
-$\forall x\,\exists y$ pattern from Example~\ref{ex:s1s-infmany}):
-\[
-  \varphi_3 \;\equiv\;
-  \bigvee_{i \in F}\;
-    \forall x.\;\exists y.\; x < y \;\land\; y \in Y_i.
-\]
+where:
+\begin{enumerate}
+  \item \textbf{Initiality and disjointness ($\varphi_1$):} the run begins in
+        $q_0 = 0$ and never occupies two states at the same position:
+        \[
+          \varphi_1 \;\equiv\;
+          (0 \in Y_0) \;\land\;
+          \bigwedge_{i \neq j}\; \neg\exists x.\;(x \in Y_i \land x \in Y_j).
+        \]
+  \item \textbf{Consequentiality ($\varphi_2$):} every position $x$ executes a
+        legal transition $(i, a, j) \in \delta$:
+        \[
+          \varphi_2 \;\equiv\;
+          \forall x.\;
+          \bigvee_{(i,a,j) \in \delta}
+            \bigl(x \in Y_i \;\land\; x \in Q_a \;\land\; (x+1) \in Y_j\bigr).
+        \]
+        Notice that $\varphi_2$ also forces \emph{at least one} $Y_i$ to cover
+        each position $x$; combined with disjointness in $\varphi_1$, the sets
+        $Y_0, \ldots, Y_m$ form an exact partition of $\mathbb{N}$.
+  \item \textbf{Büchi acceptance ($\varphi_3$):} at least one accepting state
+        $i \in F$ is visited infinitely often (the $\forall x\,\exists y$
+        pattern of \cref{ex:s1s-infmany}):
+        \[
+          \varphi_3 \;\equiv\;
+          \bigvee_{i \in F}\;
+            \forall x.\;\exists y.\;(x < y \;\land\; y \in Y_i).
+        \]
+\end{enumerate}
 
 \begin{figure}[ht]
   \centering
-  \begin{tikzpicture}[x=0.9cm, y=0.75cm]
+  \begin{tikzpicture}[x=0.92cm, y=0.75cm]
     \node[left, font=\small] at (-0.35, 2.5) {$\alpha$:};
-    \foreach \i/\sym in {0/a, 1/b, 2/a, 3/b, 4/b, 5/a} {
-      \node[font=\small, draw, minimum width=0.7cm] at (\i, 2.5) {$\sym$};
-    }
-    \node at (6.2, 2.5) {$\cdots$};
+    \foreach \i/\sym in {0/a, 1/b, 2/a, 3/b, 4/b, 5/a}
+      \node[font=\small, draw=graphite!75, rounded corners=2pt,
+            minimum width=0.7cm, fill=gray!5] at (\i, 2.5) {$\sym$};
+    \node at (6.15, 2.5) {$\cdots$};
     \node[left, font=\small] at (-0.35, 1.5) {$\sigma$:};
-    \foreach \i/\st in {0/0, 1/1, 2/2, 3/1, 4/1, 5/0} {
-      \node[font=\small, draw, rounded corners, minimum width=0.7cm, fill=gray!10]
-            at (\i, 1.5) {$q_\st$};
-    }
-    \node at (6.2, 1.5) {$\cdots$};
+    \foreach \i/\st in {0/0, 1/1, 2/2, 3/1, 4/1, 5/0}
+      \node[font=\small, draw=graphite!75, rounded corners=2pt,
+            minimum width=0.7cm, fill=gray!12] at (\i, 1.5) {$q_\st$};
+    \node at (6.15, 1.5) {$\cdots$};
+
     \node[left, font=\small] at (-0.35, 0.5) {$Y_0$:};
-    \node[circle, inner sep=3pt, fill=vvteal!75]   at (0, 0.5) {};
-    \node[circle, inner sep=3pt, draw=vvgray]     at (1, 0.5) {};
-    \node[circle, inner sep=3pt, draw=vvgray]     at (2, 0.5) {};
-    \node[circle, inner sep=3pt, draw=vvgray]     at (3, 0.5) {};
-    \node[circle, inner sep=3pt, draw=vvgray]     at (4, 0.5) {};
-    \node[circle, inner sep=3pt, fill=vvteal!75]   at (5, 0.5) {};
-    \node at (6.2, 0.5) {$\cdots$};
+    \foreach \i in {0,5} \node[circle, inner sep=3pt, fill=vvteal!75] at (\i, 0.5) {};
+    \foreach \i in {1,2,3,4} \node[circle, inner sep=3pt, draw=vvgray] at (\i, 0.5) {};
+    \node at (6.15, 0.5) {$\cdots$};
 
     \node[left, font=\small] at (-0.35, -0.2) {$Y_1$:};
-    \node[circle, inner sep=3pt, draw=vvgray]     at (0, -0.2) {};
-    \node[circle, inner sep=3pt, fill=vvorange!80] at (1, -0.2) {};
-    \node[circle, inner sep=3pt, draw=vvgray]     at (2, -0.2) {};
-    \node[circle, inner sep=3pt, fill=vvorange!80] at (3, -0.2) {};
-    \node[circle, inner sep=3pt, fill=vvorange!80] at (4, -0.2) {};
-    \node[circle, inner sep=3pt, draw=vvgray]     at (5, -0.2) {};
-    \node at (6.2, -0.2) {$\cdots$};
+    \foreach \i in {1,3,4} \node[circle, inner sep=3pt, fill=vvorange!80] at (\i, -0.2) {};
+    \foreach \i in {0,2,5} \node[circle, inner sep=3pt, draw=vvgray] at (\i, -0.2) {};
+    \node at (6.15, -0.2) {$\cdots$};
 
     \node[left, font=\small] at (-0.35, -0.9) {$Y_2$:};
-    \node[circle, inner sep=3pt, draw=vvgray]     at (0, -0.9) {};
-    \node[circle, inner sep=3pt, draw=vvgray]     at (1, -0.9) {};
     \node[circle, inner sep=3pt, fill=vvviolet!70] at (2, -0.9) {};
-    \node[circle, inner sep=3pt, draw=vvgray]     at (3, -0.9) {};
-    \node[circle, inner sep=3pt, draw=vvgray]     at (4, -0.9) {};
-    \node[circle, inner sep=3pt, draw=vvgray]     at (5, -0.9) {};
-    \node at (6.2, -0.9) {$\cdots$};
+    \foreach \i in {0,1,3,4,5} \node[circle, inner sep=3pt, draw=vvgray] at (\i, -0.9) {};
+    \node at (6.15, -0.9) {$\cdots$};
   \end{tikzpicture}
-  \caption{Encoding a run $\sigma = q_0 q_1 q_2 q_1 q_1 q_0 \cdots$ of
-           a 3-state automaton as sets $Y_0$ (teal), $Y_1$ (orange),
-           $Y_2$ (violet).  At each position exactly one set contains a
-           filled dot.  This encoding converts the run into an
-           interpretation of the S1S second-order variables.}
+  \caption{Encoding a run $\sigma = q_0 q_1 q_2 q_1 q_1 q_0 \cdots$ of a
+           3-state NBA as state-indicator sets $Y_0$ (teal), $Y_1$ (orange),
+           $Y_2$ (violet).  Each column has exactly one filled dot.}
   \label{fig:s1s-run-encoding}
 \end{figure}
 
-\Cref{fig:s1s-run-encoding} shows how a concrete run $\sigma$ is sliced
-into the state-indicator sets $Y_0, \dots, Y_m$.  We now prove that
-$\Phi_{\mathcal{A}}$ captures $L(\mathcal{A})$ exactly.
+\begin{example}[Translating a 2-state NBA into S1S]
+\label{ex:nba-to-s1s-worked}
+Take the 2-state NBA for ``finitely many $a$'s'' (\cref{fig:nba-lfin} below):
+$Q = \{0, 1\}$, $q_0 = 0$, $F = \{1\}$, and transitions
+$\delta = \{(0,a,0),\, (0,b,0),\, (0,a,1),\, (1,b,1)\}$.
+Plugging this automaton into the recipe yields
+$\Phi_{\mathcal{A}} \equiv \exists Y_0\,\exists Y_1.\;(\varphi_1 \land \varphi_2 \land \varphi_3)$
+with:
+\begin{align*}
+  \varphi_1 &\;\equiv\; (0 \in Y_0) \;\land\; \neg\exists x.\;(x \in Y_0 \land x \in Y_1), \\
+  \varphi_2 &\;\equiv\; \forall x.\;\Bigl[
+      \bigl(x \in Y_0 \land x \in Q_a \land (x+1) \in Y_0\bigr) \\
+      &\qquad\quad \lor\; \bigl(x \in Y_0 \land x \in Q_b \land (x+1) \in Y_0\bigr) \\
+      &\qquad\quad \lor\; \bigl(x \in Y_0 \land x \in Q_a \land (x+1) \in Y_1\bigr) \\
+      &\qquad\quad \lor\; \bigl(x \in Y_1 \land x \in Q_b \land (x+1) \in Y_1\bigr)
+      \Bigr], \\
+  \varphi_3 &\;\equiv\; \forall x.\;\exists y.\;(x < y \land y \in Y_1).
+\end{align*}
+On the word $a b a b^\omega$, choosing $Y_0 = \{0, 1, 2\}$ and
+$Y_1 = \{3, 4, 5, \ldots\}$ satisfies $\varphi_1$ (starts at $0 \in Y_0$,
+disjoint), $\varphi_2$ (jumps from $Y_0$ to $Y_1$ on the last $a$ at position
+$2$, then stays in $Y_1$ on $b$'s), and $\varphi_3$ ($Y_1$ is infinite).
+\end{example}
 
-\begin{theorem}[Correctness]
+\begin{theorem}[Correctness of the NBA $\to$ S1S translation]
 \label{thm:buchi-fwd-correctness}
 $\underline{\alpha} \models \Phi_{\mathcal{A}}$ if and only if
 $\alpha \in L(\mathcal{A})$.
 \end{theorem}
 \begin{proof}
-We establish both directions by translating between an accepting run
-$\sigma$ of $\mathcal{A}$ on $\alpha$ and a family of witness sets
-$P_0, \ldots, P_m \subseteq \mathbb{N}$ interpreting $Y_0, \ldots, Y_m$.
+We translate directly between an accepting run $\sigma$ of $\mathcal{A}$ on
+$\alpha$ and a tuple of witness sets $P_0, \ldots, P_m \subseteq \mathbb{N}$
+interpreting $Y_0, \ldots, Y_m$.
 
 \medskip\noindent
 \textbf{($\Rightarrow$) From a model to an accepting run.}
-Suppose $\underline{\alpha} \models \Phi_{\mathcal{A}}$.  By the outer
-existential quantifiers $\exists Y_0 \cdots \exists Y_m$, there exist
-subsets $P_0, \ldots, P_m \subseteq \mathbb{N}$ that satisfy
-$\varphi_1 \land \varphi_2 \land \varphi_3$ in $\underline{\alpha}$.
-\begin{enumerate}
-  \item \emph{The sets $P_0, \ldots, P_m$ partition $\mathbb{N}$.}
-        At each position $j \in \mathbb{N}$, \emph{at most one} $P_i$
-        contains $j$, because $\varphi_1$ asserts pairwise disjointness
-        ($\neg\exists x.\;(x \in Y_i \land x \in Y_k)$ for all $i \neq k$).
-        Conversely, \emph{at least one} $P_i$ contains $j$, because
-        $\varphi_2$ quantifies over every $x \in \mathbb{N}$ and requires
-        some transition $(i,a,k) \in \delta$ with $j \in P_i$.  Hence
-        for every $j \in \mathbb{N}$ there is a \emph{unique} state
-        $i \in \{0,\ldots,m\}$ with $j \in P_i$, so we can define an
-        infinite sequence of states $\sigma = q_{i_0} q_{i_1} q_{i_2} \cdots$
-        by setting $\sigma(j) = i$ for the unique $i$ such that $j \in P_i$.
-  \item \emph{$\sigma$ is a valid run of $\mathcal{A}$ on $\alpha$.}
-        The first conjunct of $\varphi_1$ gives $0 \in P_0$, so
-        $\sigma(0) = 0 = q_0$, matching the initial state.  Moreover,
-        for each $j \in \mathbb{N}$, $\varphi_2$ provides a transition
-        $(i, a, k) \in \delta$ such that $j \in P_i$, $j \in Q_a$
-        (i.e., $\alpha(j) = a$), and $j+1 \in P_k$.  By definition of
-        $\sigma$, this means $(\sigma(j), \alpha(j), \sigma(j+1)) =
-        (i, a, k) \in \delta$.  Thus $\sigma$ is a legal run on $\alpha$.
-  \item \emph{$\sigma$ satisfies the B\"uchi acceptance condition.}
-        By $\varphi_3$, there exists some accepting state $i \in F$ such
-        that $\forall x.\;\exists y.\; x < y \land y \in P_i$.  Hence $P_i$
-        is infinite, which means $\sigma(j) = i \in F$ for infinitely many
-        positions $j \in \mathbb{N}$.  Therefore
-        $\mathrm{Inf}(\sigma) \cap F \neq \emptyset$, so $\sigma$ is an
-        accepting run and $\alpha \in L(\mathcal{A})$.
+Suppose $\underline{\alpha} \models \Phi_{\mathcal{A}}$, witnessed by sets
+$P_0, \ldots, P_m \subseteq \mathbb{N}$ satisfying $\varphi_1 \land \varphi_2
+\land \varphi_3$.
+\begin{enumerate}[nosep]
+  \item \emph{Partition:} For every $j \in \mathbb{N}$, at most one $P_i$
+        contains $j$ (by disjointness in $\varphi_1$) and at least one $P_i$
+        contains $j$ (by $\varphi_2$ instantiated at $x = j$).  Hence
+        $\sigma(j) := \text{the unique } i \text{ with } j \in P_i$ defines a
+        well-formed infinite state sequence $\sigma$.
+  \item \emph{Valid run:} $0 \in P_0$ gives $\sigma(0) = 0 = q_0$.  At every
+        $j \in \mathbb{N}$, $\varphi_2$ supplies a transition $(i, a, k) \in
+        \delta$ with $j \in P_i$, $j \in Q_a$ (so $\alpha(j) = a$), and
+        $j+1 \in P_k$; hence $(\sigma(j), \alpha(j), \sigma(j+1)) \in \delta$.
+  \item \emph{Acceptance:} $\varphi_3$ yields some $i \in F$ such that
+        $P_i$ is infinite, so $\mathrm{Inf}(\sigma) \cap F \neq \emptyset$ and
+        $\alpha \in L(\mathcal{A})$.
 \end{enumerate}
 
 \medskip\noindent
 \textbf{($\Leftarrow$) From an accepting run to a model.}
-Conversely, suppose $\alpha \in L(\mathcal{A})$.  Then $\mathcal{A}$ has
-at least one accepting run $\sigma = q_{i_0} q_{i_1} q_{i_2} \cdots$ on
-$\alpha$.  Define the witness sets by collecting the positions where
-$\sigma$ visits each state:
-\[
-  P_i = \{j \in \mathbb{N} \mid \sigma(j) = i\}
-  \qquad (0 \le i \le m),
-\]
-and interpret each $Y_i$ as $P_i$.
-\begin{enumerate}
-  \item \emph{$\varphi_1$ holds:} Since $\sigma$ starts in $q_0 = 0$, we
-        have $\sigma(0) = 0$ and thus $0 \in P_0$.  At every position $j$,
-        $\sigma(j)$ is a single state, so $j$ cannot belong to two
-        distinct sets $P_i$ and $P_k$ ($i \neq k$).
-  \item \emph{$\varphi_2$ holds:} Fix any position $j \in \mathbb{N}$ and
-        let $i = \sigma(j)$, $a = \alpha(j)$, and $k = \sigma(j+1)$.
-        Because $\sigma$ is a valid run of $\mathcal{A}$ on $\alpha$, we
-        have $(i, a, k) \in \delta$.  By definition of the sets $P_i$,
-        $j \in P_i$, $j \in Q_a$, and $j+1 \in P_k$, so the $(i,a,k)$-disjunct
-        of $\varphi_2$ is satisfied at $x = j$.
-  \item \emph{$\varphi_3$ holds:} Because $\sigma$ is accepting,
-        $\mathrm{Inf}(\sigma) \cap F \neq \emptyset$, so some state
-        $i \in F$ occurs infinitely often along $\sigma$.  Consequently,
-        for every $x \in \mathbb{N}$ there exists $y > x$ with
-        $\sigma(y) = i$, i.e., $y \in P_i$.  Thus the $i$-th disjunct
-        of $\varphi_3$ holds.
-\end{enumerate}
-Since $P_0, \ldots, P_m$ witness $\varphi_1 \land \varphi_2 \land \varphi_3$,
-we conclude that $\underline{\alpha} \models \Phi_{\mathcal{A}}$.
+Conversely, if $\sigma$ is an accepting run of $\mathcal{A}$ on $\alpha$, set
+$P_i = \{j \in \mathbb{N} \mid \sigma(j) = i\}$ for $0 \le i \le m$.
+Because $\sigma(0) = 0$ and $\sigma$ assigns a single state to each $j$,
+$\varphi_1$ holds.  Because every step $(\sigma(j), \alpha(j), \sigma(j+1))$
+belongs to $\delta$, $\varphi_2$ holds at every $x = j$.  Finally, because
+$\mathrm{Inf}(\sigma) \cap F \neq \emptyset$, some $i \in F$ has infinite
+$P_i$, satisfying $\varphi_3$.  Thus $\underline{\alpha} \models \Phi_{\mathcal{A}}$.
 \end{proof}
 
-% -----------------------------------------------------------------------
-\section{Closure under Projection}
+\subsection{Direction ($\Leftarrow$): From S1S to NBA}
 \label{sec:closure-projection}
+\label{sec:buchi-proof-bwd}
 
-Before proving the other direction of the Büchi theorem, we need one more
-closure property of Büchi automata: \emph{closure under projection}.  This
-corresponds, logically, to \emph{existential second-order quantification}.
-This is the central bridge from syntax to automata: forgetting one bit of
-the input word is the automata-theoretic version of saying ``there exists a
-set of positions with this property''.
+The converse direction compiles an arbitrary S1S formula into an equivalent
+NBA.  Rather than handling all of S1S's syntax at once, we factor the
+compilation into two clean stages:
+\begin{enumerate}[nosep]
+  \item \emph{Normalise} S1S into a tiny kernel language \textbf{S1S$_0$} that
+        has only second-order variables and two atomic predicates;
+  \item \emph{Compile} S1S$_0$ bottom-up into NBAs over $\{0,1\}^n$ using two
+        tiny base automata, Boolean closure properties, and \emph{projection}
+        for existential quantifiers.
+\end{enumerate}
+
+\paragraph{Stage 1: Syntactic normalisation ($\text{S1S} \to \text{S1S}_0$).}
+The kernel \textbf{S1S$_0$} allows \emph{only} second-order variables
+$X, Y, \ldots$, Boolean connectives ($\neg, \lor$), existential quantifiers
+($\exists X$, since $\forall X \equiv \neg\exists X\,\neg$), and just
+\textbf{two atomic predicates}: $X \subseteq Y$ (set inclusion) and
+$\mathrm{Succ}(X, Y)$ (``$X = \{x\}$ and $Y = \{x+1\}$ are consecutive
+singletons'').
+Every S1S formula reduces to an equivalent S1S$_0$ formula in four mechanical
+rewriting steps:
+\begin{enumerate}
+  \item \emph{Isolate $+1$:} pull every successor out into an equality $y = x+1$.
+        For example, $x+1 \in X$ becomes $\exists y.\;(y = x+1 \land y \in X)$,
+        and nested successors $x+1+1 \in X$ introduce one auxiliary variable
+        per step.
+  \item \emph{Eliminate $0$ and $<$:} replace $0$ by the unique position with
+        no predecessor ($\neg\exists z.\;x = z+1$), and replace $x < y$ by the
+        $\forall X$ formula from \cref{ex:s1s-order}.
+  \item \emph{Eliminate first-order variables:} replace each first-order
+        variable $x$ with a second-order \emph{singleton} variable $X$
+        (representing $\{x\}$):
+        \begin{align*}
+          \exists x.\;\varphi(x) &\;\mapsto\; \exists X.\;(\mathrm{Sing}(X) \land \varphi(X)), \\
+          \forall x.\;\varphi(x) &\;\mapsto\; \forall X.\;(\mathrm{Sing}(X) \to \varphi(X)).
+        \end{align*}
+        Here $\mathrm{Sing}(X)$ (``$X$ has exactly one element'') is definable
+        using $\subseteq$ alone: $X$ is non-empty, and every subset $Y \subseteq X$
+        is either $\emptyset$ or $X$ itself (where $\mathrm{Empty}(Y) \equiv
+        \forall W.\;Y \subseteq W$ and $X = Y \equiv X \subseteq Y \land Y \subseteq X$).
+  \item \emph{Rewrite remaining atomics:} $x \in Y$ becomes $X \subseteq Y$,
+        $x = y$ becomes $X = Y$, and $y = x+1$ becomes $\mathrm{Succ}(X, Y)$.
+\end{enumerate}
+
+For instance, the formula $\exists x.\;(x+1 \in Q_a)$ first isolates $+1$ as
+$\exists x\,\exists y.\;(y = x+1 \land y \in Q_a)$, then replaces $x, y$ by
+singletons $X, Y$ to obtain the S1S$_0$ formula
+\[
+  \exists X\,\exists Y.\;\bigl(\mathrm{Sing}(X) \land \mathrm{Sing}(Y)
+    \land \mathrm{Succ}(X, Y) \land Y \subseteq Q_a\bigr)
+\]
+(in fact, since $\mathrm{Succ}(X, Y)$ already forces $X$ and $Y$ to be
+singletons, the two $\mathrm{Sing}$ guards can even be dropped here!).
+
+\paragraph{Stage 2: Base automata for $X \subseteq Y$ and $\mathrm{Succ}(X, Y)$.}
+Over the two-bit alphabet $\{0,1\}^2$ (first bit $= X$, second bit $= Y$), both
+atomic predicates are recognised by tiny NBAs:
+\begin{itemize}[nosep]
+  \item $X \subseteq Y$ holds iff no position is in $X$ while outside $Y$, i.e.,
+        the symbol $10$ never appears (\cref{fig:nba-subset}).
+  \item $\mathrm{Succ}(X, Y)$ holds iff the word has the exact form
+        $(00)^*\, (10)\, (01)\, (00)^\omega$ (\cref{fig:nba-succ}).
+\end{itemize}
+
+\begin{figure}[ht]
+  \centering
+  \begin{minipage}[t]{0.44\textwidth}
+    \centering
+    \begin{tikzpicture}[arr/.style={-Stealth, thick}]
+      \node[vv accepting, double] (q0) at (0,0) {$q_0$};
+      \draw[-Stealth, vvgray, thick] (-1.2, 0) -- (q0);
+      \draw[arr] (q0) edge[loop above] node[above]
+            {\scriptsize$00, 01, 11$} (q0);
+      \draw[-Stealth, tomato!80!black, dashed, thick] (q0.east) -- (1.6, 0)
+            node[right, font=\scriptsize, tomato!80!black] {$10$ forbidden};
+    \end{tikzpicture}
+    \caption{NBA for $X \subseteq Y$ over $\{0,1\}^2$.  Any $10$ (in $X$, not
+             in $Y$) has no transition.}
+    \label{fig:nba-subset}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.52\textwidth}
+    \centering
+    \begin{tikzpicture}[arr/.style={-Stealth, thick}]
+      \node[vv state] (q0) at (0,0) {$q_0$};
+      \node[vv state] (q1) at (2.4,0) {$q_1$};
+      \node[vv accepting, double] (q2) at (4.8,0) {$q_2$};
+      \draw[-Stealth, vvgray, thick] (-1.1,0) -- (q0);
+      \draw[arr] (q0) edge[loop above] node[above]{\scriptsize$00$} (q0);
+      \draw[arr] (q0) -- node[above]{\scriptsize$10$} (q1);
+      \draw[arr] (q1) -- node[above]{\scriptsize$01$} (q2);
+      \draw[arr] (q2) edge[loop above] node[above]{\scriptsize$00$} (q2);
+    \end{tikzpicture}
+    \caption{NBA for $\mathrm{Succ}(X,Y)$ over $\{0,1\}^2$: wait on $00$, see
+             the unique $10$ then $01$, then loop on $00$ in $q_2 \in F$.}
+    \label{fig:nba-succ}
+  \end{minipage}
+\end{figure}
+
+\paragraph{Stage 3: Closure under Boolean connectives and projection ($\exists X_i$).}
+For $\lor$, $\land$, and $\neg$, we use the closure of NBAs under union,
+intersection (product construction from \cref{ch:omega-automata}), and
+complementation (\cref{thm:buchi-complementation} in
+\cref{ch:omega-complementation}).  (If two subformulas mention different
+subsets of the $n$ free variables, we first pad their alphabets with
+``don't-care'' bits so both automata read $\{0,1\}^n$.)  The only remaining
+operator is existential second-order quantification $\exists X_i$, which
+corresponds to \emph{projection}: erasing the $i$-th row of the bit-vector.
 
 \begin{lemma}[Closure under projection]
 \label{lem:projection}
-Let $\mathcal{A}$ be an NBA over $\{0,1\}^n$ recognising $L(\Phi)$,
-where $\Phi$ has $n$ free SO variables.  Let $\Psi \equiv \exists X_i.\;\Phi$
-(with $n-1$ free variables).  Then there exists an NBA $\mathcal{A}'$ over
-$\{0,1\}^{n-1}$ recognising $L(\Psi)$.
+Let $\mathcal{A}$ be an NBA over $\{0,1\}^n$ recognising $L(\Phi)$, where
+$\Phi$ has $n$ free second-order variables.  Then there exists an NBA
+$\mathcal{A}'$ over $\{0,1\}^{n-1}$ recognising $L(\exists X_i.\;\Phi)$.
 \end{lemma}
-
-\begin{proof}[Construction]
-$\mathcal{A}'$ is obtained from $\mathcal{A}$ by \emph{removing the
-$i$-th bit from every transition label}.  If $\mathcal{A}$ has a
-transition $q \tto{(b_1,\ldots,b_n)} q'$, then $\mathcal{A}'$
-has a transition $q \tto{(b_1,\ldots,b_{i-1},b_{i+1},\ldots,b_n)} q'$.
+\begin{proof}
+Keep the exact same states, initial state, and accepting set as $\mathcal{A}$,
+and simply \emph{delete the $i$-th bit} from every transition label: each edge
+$q \tto{(b_1,\ldots,b_n)} q'$ in $\mathcal{A}$ becomes
+$q \tto{(b_1,\ldots,b_{i-1},b_{i+1},\ldots,b_n)} q'$ in $\mathcal{A}'$.
+A word $\alpha' \in (\{0,1\}^{n-1})^\omega$ has an accepting run in
+$\mathcal{A}'$ iff we can restore a sequence of deleted $i$-th bits (i.e., a
+witness set $P_i \subseteq \mathbb{N}$ for $X_i$) that yields an accepting run
+in $\mathcal{A}$---which holds iff $\alpha' \models \exists X_i.\;\Phi$.
 \end{proof}
 
-\medskip\noindent
-\textbf{Intuition.}  Existential quantification over $X_i$ means: ``there
-\emph{exists} a value for the $i$-th row of the word such that $\Phi$
-holds.''  By removing the $i$-th bit from the alphabet, we allow the
-automaton to process words of length $n-1$ and non-deterministically
-``guess'' what the missing $i$-th bit could have been.
+Notice how projection turns determinism into \emph{non-determinism}
+(\cref{fig:projection-nondet}): erasing the second bit merges two distinct
+transitions $q_1 \tto{11} q_1$ and $q_1 \tto{10} q_2$ into two outgoing
+$1$-transitions from $q_1$, letting $\mathcal{A}'$ non-deterministically
+``guess'' the missing bit at every step.  This is why Büchi's proof relies on
+\emph{non-deterministic} Büchi automata.
 
-\begin{example}[Projection reduces the alphabet]
-An NBA $\mathcal{A}$ over $\{0,1\}^2 = \{00, 01, 10, 11\}$ with transitions:
-\[
-  q_0 \tto{00} q_1, \quad
-  q_1 \tto{11} q_1, \quad
-  q_1 \tto{10} q_2, \quad
-  q_2 \tto{11} q_2
-\]
-After projecting onto the first component (removing the second bit):
-\[
-  q_0 \tto{0} q_1, \quad
-  q_1 \tto{1} q_1, \quad
-  q_1 \tto{1} q_2, \quad
-  q_2 \tto{1} q_2.
-\]
-The resulting $\mathcal{A}'$ over $\{0,1\}$ is \emph{non-deterministic}
-(two transitions from $q_1$ on symbol $1$), because the second component
-is now ``free'' to take any value.
+\begin{figure}[ht]
+  \centering
+  \resizebox{0.96\linewidth}{!}{%
+  \begin{tikzpicture}[arr/.style={-Stealth, thick}, >=Stealth]
+    % Left: original NBA over {0,1}^2
+    \node[font=\footnotesize\sffamily\bfseries, text=graphite] at (2.1, 1.85)
+          {Before projection: $\mathcal{A}$ over $\{0,1\}^2$};
+    \node[vv state] (a0) at (0,0) {$q_0$};
+    \node[vv state] (a1) at (2.1,0) {$q_1$};
+    \node[vv accepting, double] (a2) at (4.2,0) {$q_2$};
+    \draw[-Stealth, vvgray, thick] (-1.0,0) -- (a0);
+    \draw[arr] (a0) -- node[above]{\scriptsize$0\textcolor{vvorange}{0}$} (a1);
+    \draw[arr] (a1) edge[loop above] node[above]{\scriptsize$1\textcolor{vvorange}{1}$} (a1);
+    \draw[arr] (a1) -- node[above]{\scriptsize$1\textcolor{vvorange}{0}$} (a2);
+    \draw[arr] (a2) edge[loop above] node[above]{\scriptsize$1\textcolor{vvorange}{1}$} (a2);
+
+    % Arrow between
+    \draw[-Stealth, very thick, vvorange!85!black] (5.1,0) -- (6.5,0)
+          node[midway, above, font=\scriptsize\sffamily, text=vvorange!85!black] {drop bit 2};
+
+    % Right: projected NBA over {0,1}
+    \node[font=\footnotesize\sffamily\bfseries, text=graphite] at (9.8, 1.85)
+          {After projection: $\mathcal{A}'$ over $\{0,1\}$};
+    \node[vv state] (b0) at (7.7,0) {$q_0$};
+    \node[vv state, draw=vvorange!90!black, fill=vvorange!12] (b1) at (9.8,0) {$q_1$};
+    \node[vv accepting, double] (b2) at (11.9,0) {$q_2$};
+    \draw[-Stealth, vvgray, thick] (6.8,0) -- (b0);
+    \draw[arr] (b0) -- node[above]{\scriptsize$0$} (b1);
+    \draw[arr, vvorange!85!black] (b1) edge[loop above] node[above]{\scriptsize$1$} (b1);
+    \draw[arr, vvorange!85!black] (b1) -- node[above]{\scriptsize$1$} (b2);
+    \draw[arr] (b2) edge[loop above] node[above]{\scriptsize$1$} (b2);
+  \end{tikzpicture}%
+  }
+  \caption{Projection removes the second bit (orange) from every transition
+           label.  State $q_1$ now has \emph{two} outgoing transitions on
+           symbol $1$: non-determinism guesses the existentially quantified
+           variable $X_2$.}
+  \label{fig:projection-nondet}
+\end{figure}
+
+\begin{example}[End-to-end compilation of an S1S$_0$ formula into an NBA]
+\label{ex:s1s-compile-e2e}
+Let us watch the compilation machine run on the formula
+$\Psi(X) \equiv \exists Y.\;\mathrm{Succ}(X, Y)$ (``$X$ is a singleton whose
+element has a successor''---true of every singleton $X \subseteq \mathbb{N}$!).
+\begin{enumerate}[nosep]
+  \item \textbf{Base automaton:} start with the 3-state NBA for
+        $\mathrm{Succ}(X, Y)$ over $\{0,1\}^2$ (\cref{fig:nba-succ}), whose
+        transitions are $q_0 \tto{00} q_0$, $q_0 \tto{10} q_1$,
+        $q_1 \tto{01} q_2$, $q_2 \tto{00} q_2$.
+  \item \textbf{Project away $Y$ (drop the second bit):} the transitions become
+        $q_0 \tto{0} q_0$, $q_0 \tto{1} q_1$, $q_1 \tto{0} q_2$,
+        $q_2 \tto{0} q_2$, with $F = \{q_2\}$.
+  \item \textbf{Read off the accepted language:} a word over $\{0,1\}$ is
+        accepted iff it matches $0^*\,1\,0\,0^\omega = 0^*\,1\,0^\omega$---that
+        is, iff $X$ contains \emph{exactly one}~$1$!
+\end{enumerate}
+In just two steps, the compiler turned $\exists Y.\;\mathrm{Succ}(X, Y)$ into
+the exact 3-state NBA recognising $\mathrm{Sing}(X)$.
 \end{example}
 
-% -----------------------------------------------------------------------
-\section{Proof: S1S-definable \texorpdfstring{$\Rightarrow$}{=>} \texorpdfstring{$\omega$-regular}{omega-regular}}
-\label{sec:buchi-proof-bwd}
-
-This is the more involved direction: given an S1S formula, construct an
-NBA.  The strategy is a two-step normalisation.
-First we reduce the logic to a tiny kernel with only set variables and two
-atomic predicates.  Then we show that this kernel has base automata and is
-closed under the operations used to build formulas.
-
-\subsection{Step 1: S1S $\to$ S1S$_0$ (syntactic simplification)}
-
-S1S$_0$ is an extremely restricted fragment:
-\begin{itemize}
-  \item \textbf{Only second-order variables} (no first-order variables).
-  \item \textbf{Only two atomic predicates}: $X \subseteq Y$ (subset
-        relation) and $\mathrm{Succ}(X, Y)$ (``$X = \{x\}$, $Y = \{x+1\}$
-        are consecutive singletons'').
-  \item Boolean connectives and second-order quantifiers as usual.
-\end{itemize}
-
-Despite its extreme simplicity, S1S$_0$ is expressively equivalent to S1S.
-The translation proceeds through four rewriting steps:
-
-\paragraph{Step 1a: Isolate uses of $+1$.}
-Rewrite every atomic formula so that $+1$ appears only in an equality:
-``$x+1 = y$''.  For example, $x+1 \in X$ becomes $\exists y.\;(y = x+1)
-\land (y \in X)$.  Nested successors introduce extra auxiliary variables:
-$x+1+1 \in X$ becomes $\exists y.\,\exists z.\;y = x+1 \land z = y+1
-\land z \in X$.
-
-\paragraph{Step 1b: Remove the constant $0$ and the relation $<$.}
-Using the definitions from Section~\ref{sec:s1s-ordering}:
-$0$ is the unique position $x$ with no predecessor; $x < y$ is defined
-by the $\forall X$ formula from Example~\ref{ex:s1s-order}.
-
-\paragraph{Step 1c: Eliminate first-order variables.}
-Replace every first-order variable $x$ with a second-order singleton
-variable $X$ (a set containing exactly one element):
-\begin{align*}
-  \exists x.\;\varphi(x) &\quad\mapsto\quad \exists X.\;\mathrm{Singleton}(X) \land \varphi(X), \\
-  \forall x.\;\varphi(x) &\quad\mapsto\quad \forall X.\;\mathrm{Singleton}(X) \to \varphi(X).
-\end{align*}
-Here $\mathrm{Singleton}(X)$ asserts $X$ has exactly one element. While we could define it using $\mathrm{Succ}(X,Y)$, we can construct it more cleanly using \emph{only} the subset relation $\subseteq$ by viewing sets as a lattice:
-\[
-  \mathrm{Singleton}(X) \;\equiv\;
-  \exists Y \subseteq X.\; \bigl(Y \neq X \;\land\; \neg\exists Z.\; (Y \subseteq Z \land Z \subseteq X \land Z \neq Y \land Z \neq X)\bigr).
-\]
-Because $Y$ is a strict subset of $X$ with no sets strictly between them, $X$ can only have exactly one more element than $Y$. Furthermore, by forcing $Y$ to be the empty set (which we can define as $Y \subseteq W$ for all $W$), this completely constrains $X$ to have exactly one element.
-
-\paragraph{Walkthrough: Reducing a formula to S1S$_0$}
-Let's see this process in action at the whiteboard. Suppose we start with the simple property: ``the successor of position $x$ is labelled $a$'', which is written as $x+1 \in Q_a$.
-\begin{enumerate}
-    \item \textbf{Isolate $+1$}: We extract the successor into an equality.
-          $\exists y.\; (y = x+1 \land y \in Q_a)$.
-    \item \textbf{Eliminate FO variables}: We replace the positions $x$ and $y$ with singleton sets $X$ and $Y$.
-          $\exists X.\; \mathrm{Singleton}(X) \land \exists Y.\; \mathrm{Singleton}(Y) \land \dots$
-    \item \textbf{Rewrite atomics}: The equality $y = x+1$ becomes $\mathrm{Succ}(X, Y)$. The membership $y \in Q_a$ means the set $Y$ is a subset of the set of positions labelled $a$, which is just $Y \subseteq Q_a$.
-\end{enumerate}
-The final S1S$_0$ formula is:
-\[
-  \exists X.\, \exists Y.\; \mathrm{Singleton}(X) \land \mathrm{Singleton}(Y) \land \mathrm{Succ}(X, Y) \land Y \subseteq Q_a.
-\]
-This uses only second-order variables and the base predicates.
-
-\paragraph{Step 1d: Rewrite remaining atomic formulas.}
-After the above steps, every atomic formula has one of these forms,
-which are directly expressible in S1S$_0$:
-\begin{itemize}
-  \item $X = Y$ $\;\equiv\;$ $X \subseteq Y \land Y \subseteq X$
-  \item $X \neq Y$ $\;\equiv\;$ $\neg(X = Y)$
-  \item $x+1 = y$ $\;\equiv\;$ $\mathrm{Succ}(\{x\}, \{y\})$
-        (using the singleton encoding)
-  \item $x \in X$ $\;\equiv\;$ $\{x\} \subseteq X$
-\end{itemize}
-
-\subsection{Step 2: S1S$_0$ $\to$ NBA (base cases and closure)}
-
-With S1S$_0$ in hand, we build NBAs recursively on the formula structure:
-\begin{itemize}
-  \item \textbf{Boolean operators}: closure under union ($\lor$),
-        intersection ($\land$), complementation ($\neg$).
-  \item \textbf{Existential quantifier} $\exists X_i$: closure under
-        projection (Lemma~\ref{lem:projection}).
-\end{itemize}
-It remains to give NBAs for the two atomic predicates of S1S$_0$.
-
-\paragraph{Automaton for $X \subseteq Y$.}
-This formula has two free SO variables, so the alphabet is $\{0,1\}^2$.
-An $\omega$-word over $\{0,1\}^2$ encodes $X$ (first bit) and $Y$ (second
-bit).  $X \subseteq Y$ holds iff every position where the first bit is 1
-also has the second bit equal to 1---i.e., the symbol $(1,0)$ never occurs
-(\cref{fig:nba-subset}).
-
-\begin{figure}[ht]
-  \centering
-  \begin{tikzpicture}[arr/.style={-Stealth, thick}]
-    \node[vv accepting] (q0) at (0,0) {$q_0$};
-    \draw[-Stealth, vvgray, thick] (-1.4, 0) -- (q0);
-    \draw[arr] (q0) edge[loop above] node[above]
-          {\scriptsize$00, 01, 11$} (q0);
-    \draw[-Stealth, tomato!80!black, dashed, thick] (q0.east) -- (2.1, 0)
-          node[right, font=\small, tomato!80!black] {$10$ forbidden};
-  \end{tikzpicture}
-  \caption{NBA for $X \subseteq Y$ over $\{0,1\}^2$.  A single accepting
-           state loops on all symbols except $(1,0)$ (which would mean
-           ``position in $X$ but not in $Y$'', violating $X \subseteq Y$).
-           Words containing $(1,0)$ have no accepting run.}
-  \label{fig:nba-subset}
-\end{figure}
-
-\paragraph{Automaton for $\mathrm{Succ}(X, Y)$.}
-This asserts: $X = \{x\}$, $Y = \{x+1\}$ for some $x$.  Three states suffice
-(\cref{fig:nba-succ}):
-
-\begin{figure}[ht]
-  \centering
-  \begin{tikzpicture}[arr/.style={-Stealth, thick}]
-    \node[vv state] (q0) at (0,0) {$q_0$};
-    \node[vv state] (q1) at (3,0) {$q_1$};
-    \node[vv accepting, double] (q2) at (6,0) {$q_2$};
-    \draw[-Stealth, vvgray, thick] (-1.3,0) -- (q0);
-    \draw[arr] (q0) edge[loop above] node[above]{\scriptsize$00$} (q0);
-    \draw[arr] (q0) -- node[above]{\scriptsize$10$} (q1);
-    \draw[arr] (q1) -- node[above]{\scriptsize$01$} (q2);
-    \draw[arr] (q2) edge[loop above] node[above]{\scriptsize$00$} (q2);
-  \end{tikzpicture}
-  \caption{NBA for $\mathrm{Succ}(X,Y)$ over $\{0,1\}^2$.  State $q_0$
-           waits for the single $1$ in $X$ (symbol $10$: position in $X$,
-           not yet in $Y$).  State $q_1$ sees the single $1$ in $Y$ (symbol
-           $01$: position in $Y$, immediately after $X$'s element).  State
-           $q_2$ (accepting) loops on $00$ forever.  Any other symbol causes
-           a stuck run (no transition), rejecting the word.}
-  \label{fig:nba-succ}
-\end{figure}
-
-With these two base automata and the closure properties, the recursive
-construction of an NBA for any S1S$_0$ formula---and hence any S1S
-formula---is complete.  This finishes the proof of Theorem~\ref{thm:buchi}.
+With the two base automata, Boolean closure, and projection in place,
+structural induction builds an equivalent NBA for every S1S$_0$ formula---and
+hence every S1S formula.  This completes the proof of \cref{thm:buchi}.
 
 % -----------------------------------------------------------------------
-\section{Decidability of S1S}
+\section{Decidability, Non-Elementary Complexity, and Extensions}
 \label{sec:s1s-decidability}
+\label{sec:s1s-extensions}
+
+Büchi's theorem turns logical truth into a graph search on finite automata.
 
 \begin{theorem}[Decidability of S1S]
 \label{thm:s1s-decidable}
 Satisfiability and validity of S1S sentences are decidable.  Equivalently,
 given an S1S$_A$ sentence $\Phi$, there are algorithms to decide whether
-$L(\Phi)$ is empty and whether $L(\Phi)=A^\omega$.
+$L(\Phi) = \emptyset$ and whether $L(\Phi) = A^\omega$.
 \end{theorem}
-
-\begin{proof}[Algorithm]
-Given an S1S$_A$ sentence $\Phi$:
-\begin{enumerate}
-  \item Translate $\Phi$ to an NBA $\mathcal{A}$ using the construction
-        of Section~\ref{sec:buchi-proof-bwd}, so that
-        $L(\mathcal{A}) = L(\Phi)$.
-  \item Decide \emph{emptiness} of $\mathcal{A}$: check whether $L(\mathcal{A})$
-        is empty.  Emptiness of an NBA is solvable in NLogSpace (polynomial
-        time) by looking for a reachable accepting lasso.
-        This decides satisfiability of $\Phi$.
-  \item To decide validity, apply the same construction to $\neg\Phi$ and
-        check emptiness.  The sentence $\Phi$ is valid over all
-        $\omega$-words iff $L(\neg\Phi)=\emptyset$.
-\end{enumerate}
+\begin{proof}
+Compile $\Phi$ into an equivalent NBA $\mathcal{A}$ via
+\cref{sec:buchi-proof-bwd}.  Then $\Phi$ is satisfiable iff
+$L(\mathcal{A}) \neq \emptyset$, which is decidable in NLogSpace (polynomial
+time) by searching for a reachable accepting lasso
+(\cref{thm:buchi-emptiness}).  For validity, run the same test on $\neg\Phi$:
+$\Phi$ is valid iff $L(\neg\Phi) = \emptyset$.  (In pure S1S with no alphabet
+predicates $Q_a$, there is only a single vacuous input word over
+$\{0,1\}^0 = \{\varepsilon\}$, so truth in $(\mathbb{N}, 0, {+1}, {<})$ and
+non-emptiness of $\mathcal{A}$ coincide.)
 \end{proof}
-
-\medskip\noindent
-\textbf{Pure S1S as a special case.}  If there are no alphabet predicates
-$Q_a$, the structure is just $(\mathbb{N},0,+1,<)$.  There is then only one
-vacuous input word over $\{0,1\}^0=\{\varepsilon\}$, so satisfiability,
-truth in the pure structure, and non-emptiness of the translated automaton
-collapse to the same check.
 
 \subsection{Complexity: the non-elementary lower bound}
 
-The algorithm described above is correct but has enormous complexity.
+Although S1S is decidable, its worst-case complexity is astronomical.
 
 \begin{definition}[Tower function]
-The \emph{tower function} $\exp(h, n)$ is defined by:
-\[
-  \exp(0, n) = n, \qquad \exp(h, n) = 2^{\exp(h-1, n)}.
-\]
-So $\exp(1,n) = 2^n$, $\exp(2,n) = 2^{2^n}$, $\exp(3,n) = 2^{2^{2^n}}$,
-etc.
+The \emph{tower function} $\exp(h, n)$ is defined inductively by
+$\exp(0, n) = n$ and $\exp(h, n) = 2^{\exp(h-1, n)}$; thus
+$\exp(1, n) = 2^n$, $\exp(2, n) = 2^{2^n}$, $\exp(3, n) = 2^{2^{2^n}}$, and
+so on.
 \end{definition}
 
 \begin{theorem}[Stockmeyer]
-The S1S decision problem requires time $\Omega(\exp(h, n))$
-where $n$ is the size of the formula and $h$ is the number of
-\emph{alternations} between $\exists$ and $\forall$ quantifiers.
-In general, $h$ is unbounded, so no fixed-height tower suffices:
-the complexity is \emph{non-elementary}.
+Deciding S1S requires time $\Omega(\exp(h, n))$, where $n$ is the size of the
+formula and $h$ is the number of quantifier alternations between $\exists$ and
+$\forall$.  Since $h$ is unbounded, no fixed-height tower suffices: S1S is
+\emph{non-elementary}.
 \end{theorem}
 
-\medskip\noindent
-\textbf{Why?}  Each universal second-order quantifier $\forall X$ requires
-a complementation of the current NBA.  Büchi complementation introduces an
-exponential blow-up (from the Safra construction or similar).  With $k$
-alternations, we apply complementation $k$ times, giving a tower of height
-$k$.  Since $k$ can be arbitrarily large (there is no bound on how many
-alternations an S1S formula can have), the tower is arbitrarily high
-(\cref{fig:complexity-hierarchy}).
+The culprit is visible directly in our proof: every universal quantifier
+$\forall X \equiv \neg\exists X\,\neg$ forces a \emph{Büchi complementation}
+(\cref{thm:buchi-complementation}), which incurs an exponential blow-up in the
+number of states.  With $h$ alternations, we stack $h$ exponential blow-ups on
+top of each other (\cref{fig:complexity-hierarchy}).  This is why practical
+model checkers restrict to first-order/temporal fragments (LTL, CTL) rather
+than running full S1S.
 
 \begin{figure}[ht]
   \centering
-  \begin{tikzpicture}[x=2.5cm, y=0.85cm]
+  \begin{tikzpicture}[x=2.6cm, y=0.92cm]
     \node[draw=vvteal!80!black, rounded corners, fill=vvteal!10, font=\small,
-          minimum width=4.0cm, minimum height=0.7cm]
-          at (0,4) {$\exists\ldots\forall\ldots\exists\ldots$ (S1S)};
-    \node[draw=vvorange!80!black, rounded corners, fill=vvorange!10, font=\small,
-          minimum width=4.0cm, minimum height=0.7cm]
-          at (0,3) {non-elementary complexity};
+          minimum width=6.4cm, minimum height=0.72cm]
+          at (0,3) {S1S ($\exists\cdots\forall\cdots\exists$): non-elementary};
     \node[draw=brightsky!80!black, rounded corners, fill=brightsky!10, font=\small,
-          minimum width=4.0cm, minimum height=0.7cm]
-          at (0,2) {EXPSPACE ($\exists\forall$ CTL$^*$)};
+          minimum width=6.4cm, minimum height=0.72cm]
+          at (0,2) {CTL$^*$ ($\exists\forall$ path quantifiers): EXPSPACE};
     \node[draw=vvaccept!80!black, rounded corners, fill=vvaccept!10, font=\small,
-          minimum width=4.0cm, minimum height=0.7cm]
-          at (0,1) {PSPACE (LTL, FO fragment)};
+          minimum width=6.4cm, minimum height=0.72cm]
+          at (0,1) {LTL $\equiv \text{FO}[<]$: PSPACE-complete};
     \node[draw=vvlogic!80!black, rounded corners, fill=vvlogic!10, font=\small,
-          minimum width=4.0cm, minimum height=0.7cm]
-          at (0,0) {P (CTL model checking)};
-    \draw[-Stealth, thick, vvgray] (1.15, 0.15) -- (1.15, 3.85);
-    \node[right=4pt, font=\scriptsize, graphite!80, align=left] at (1.15, 2)
-          {expressive\\power};
+          minimum width=6.4cm, minimum height=0.72cm]
+          at (0,0) {CTL model checking: P (polynomial)};
+    \draw[-Stealth, thick, vvgray] (1.42, 0.1) -- (1.42, 2.9);
+    \node[right=6pt, font=\scriptsize\sffamily, text=graphite!85, align=left]
+          at (1.42, 1.5) {expressive power\\[-1pt]\& complexity};
   \end{tikzpicture}
-  \caption{Complexity vs.\ expressive power in the logic hierarchy.
-           Full S1S is non-elementary.  Dropping second-order quantifiers
-           gives the FO fragment $\equiv$ LTL $\equiv$ PSPACE.  Dropping
-           to CTL (a branching-time restriction) gives polynomial complexity.
-           Every step up the ladder gains expressivity at an exponential
-           cost.}
+  \caption{The expressivity--complexity ladder.  Dropping second-order
+           quantifiers moves from non-elementary S1S down to PSPACE (LTL);
+           restricting further to CTL reaches polynomial time.}
   \label{fig:complexity-hierarchy}
 \end{figure}
 
-% -----------------------------------------------------------------------
-\section{Extensions of S1S}
-\label{sec:s1s-extensions}
+\subsection{Finite words, WS1S, and the decidability boundary}
 
-Over the decades, many extensions of S1S have been studied, some
-remaining decidable and some falling into undecidability.
-This boundary is pedagogically important: S1S is powerful because it can
-quantify over sets of time positions, but its decidability depends on very
-specific arithmetic restrictions.
-
-\subsection{S1S over finite words}
-
-\begin{theorem}[Büchi, finite-word version]
-A language $L \subseteq A^*$ is \emph{regular} (recognised by some NFA)
-if and only if it is \emph{definable in S1S over finite domains}.
-\end{theorem}
-
-S1S over finite domains is defined like S1S, but:
+Three variations of S1S illuminate how delicate its decidability is:
 \begin{itemize}
-  \item The domain is $\{0, 1, \ldots, k\}$ for some $k$ (the length
-        of the word minus one), not $\mathbb{N}$.
-  \item Second-order variables are interpreted as \emph{finite} sets.
-  \item The successor of the last element $k$ is $k$ itself (a self-loop).
+  \item \textbf{S1S over finite words:} restricting the domain to
+        $\{0, 1, \ldots, k\}$ (with $k+1 = k$ as a self-loop) and finite sets
+        yields Büchi's finite-word theorem: a language $L \subseteq A^*$ is
+        \emph{regular} (NFA-recognisable) iff it is definable in S1S over
+        finite domains.
+  \item \textbf{WS1S (Weak S1S):} obtained from S1S by requiring every
+        second-order variable to range only over \emph{finite} subsets of
+        $\mathbb{N}$.  Surprisingly, \textbf{WS1S and S1S are expressively
+        equivalent} over $\omega$-words!  Although infinite sets like ``all
+        even numbers'' cannot be named directly, a sequence of arbitrarily
+        large finite sets simulates them (proved via deterministic Muller
+        automata, where the fundamental operation is \emph{vectorial closure}
+        rather than the $\omega$-power $uv^\omega$).
+  \item \textbf{Arithmetic extensions (a razor-thin boundary):} adding sparse
+        unary predicates stays decidable, whereas adding even the simplest
+        scaling function collapses immediately into undecidability:
 \end{itemize}
-This gives yet another characterisation of regular languages, alongside
-DFA, NFA, and regular expressions.
-
-\subsection{WS1S: Weak Monadic Second-Order Theory}
-
-\begin{definition}[WS1S]
-\emph{WS1S} (Weak S1S) is obtained from S1S by requiring that every
-second-order variable is interpreted as a \emph{finite} set.
-\end{definition}
-
-At first glance this seems much weaker: many of the sets we defined
-(all even numbers, all successors of a position, etc.) are infinite
-and thus unavailable.  The surprising result is:
-
-\begin{theorem}
-WS1S and S1S are \emph{expressively equivalent}: every $\omega$-language
-definable in WS1S is also definable in S1S, and vice versa.
-\end{theorem}
-
-The non-obvious direction (S1S $\subseteq$ WS1S) is proved via a detour
-through \emph{deterministic Muller automata}.  The intuition: although
-each set in WS1S is strictly finite, we can simulate infinity by considering a sequence of finite sets of \emph{always increasing size}. The "limit" of these growing finite sets mathematically captures the infinite behavior without ever needing a single infinite set as an object.
-
-\medskip\noindent
-\textbf{The fundamental operation.}  The reference operation for Büchi
-automata is the \emph{$\omega$-power}: a finite word $u$ followed by
-infinitely many copies of some suffix $v$ ($uv^\omega$).  For Muller
-automata (which correspond to WS1S), the reference operation is the
-\emph{vectorial closure}: infinitely many finite prefixes $v_1 v_2 v_3
-\cdots$, each belonging to some set $V$.  This structural difference
-reflects the finite-set restriction.
-
-\subsection{Decidable and undecidable extensions}
-
-Both of the following extensions add a new predicate to S1S, and both
-stay decidable:
-
-\begin{description}
-  \item[$\mathbf{S1S + P_k}$ (powers of $k$):]
-        Add a unary predicate $P_k$ where $P_k(i)$ holds iff $i = k^j$
-        for some $j \geq 0$.  For example, $P_2 = \{1, 2, 4, 8, 16,
-        \ldots\}$.  The resulting theory is decidable.
-  \item[$\mathbf{S1S + \mathrm{Factorial}}$:]
-        Add a predicate that holds at positions $1, 2, 6, 24, 120, \ldots$
-        ($n!$ for $n \geq 0$).  Still decidable.
-\end{description}
-
-By contrast, the following extensions destroy decidability:
-
-\begin{description}
-  \item[$\mathbf{S1S + \times 2}$ (doubling function):]
-        Add the function $i \mapsto 2i$ (multiply by two).  Decidability
-        is lost immediately.  Multiplying by 2 gives enough power to
-        simulate arbitrary multiplication, which leads to Peano arithmetic.
-  \item[$\mathbf{Peano arithmetic}$ ($\mathbb{N}$ with $+$ and $\times$):]
-        Highly undecidable (Gödel incompleteness theorems).
-\end{description}
-
-The boundary is surprisingly delicate: adding ``multiply by 2'' destroys
-decidability, yet ``powers of $k$'' and ``factorial'' do not.
-
-We now turn from logical expressiveness to a closely related operational
-question.  The Büchi theorem says that non-deterministic Büchi automata
-capture exactly the S1S-definable languages, but model checking and
-synthesis often prefer deterministic monitors, because deterministic
-automata are easier to complement and to run inside games.  The next
-section is therefore not a second full theory of deterministic
-$\omega$-automata.  It is the motivating obstruction that
-Chapter~\ref{ch:deterministic-automata-star-free} will resolve with
-Muller, Rabin, and parity acceptance.
-
-% -----------------------------------------------------------------------
-\section{Deterministic Büchi Automata: Limitations}
-\label{sec:dba}
-
-The goal here is intentionally narrow.  We keep the Büchi acceptance
-condition and ask whether determinism alone is harmless.  Over finite
-words the answer would be yes: every NFA can be determinised.  Over
-infinite words the answer is no, and the failure already appears in the
-small language of words with finitely many $a$'s.  This witness prepares
-the more systematic deterministic theory of
-Chapter~\ref{ch:deterministic-automata-star-free}.
-
-\subsection{Definition and basic closure properties}
-
-\begin{definition}[Deterministic Büchi Automaton (DBA)]
-A \emph{DBA} is a tuple $\mathcal{A} = (Q, A, \delta, q_0, F)$ where
-all components are as in an NBA except that $\delta : Q \times A \to Q$
-is a \emph{function} (not a relation).  Every state-symbol pair has
-exactly one successor.
-\end{definition}
-
-\medskip\noindent
-\textbf{Operational meaning.}  At runtime, a DBA has no choices to make. Upon reading a symbol, the transition function deterministically forces the automaton into exactly one next state. It completely loses the ability to "guess" future inputs. For a finite word, this isn't a problem, because we can always traverse the whole word and check the end. But for an infinite word, the inability to branch into multiple potential futures and "wait and see" which one becomes successful fundamentally cripples its expressive power.
-
-A DBA has a \emph{unique run} on every $\omega$-word: given $\alpha$,
-the run $\sigma = q_0, q_1, q_2, \ldots$ is fully determined by
-$q_{i+1} = \delta(q_i, \alpha(i))$.  Acceptance: the unique run is
-successful iff $\mathrm{Inf}(\sigma) \cap F \neq \emptyset$.
-This uniqueness removes the automaton's ability to ``guess'' a future
-event.  That is exactly what will fail in the witness language below.
-
-\begin{proposition}
-DBAs are closed under \emph{union} and \emph{intersection}.
-\end{proposition}
-(Exercise: construct the product automaton and adjust the acceptance condition.)
-
-\begin{theorem}[DBAs are not closed under complementation]
-\label{thm:dba-not-complement}
-There exists a language $L$ recognised by a DBA such that
-$A^\omega \setminus L$ is not recognised by any DBA.  In particular, DBA
-languages are not closed under complement and form a \emph{strict subset}
-of the $\omega$-regular languages.
-\end{theorem}
-
-\subsection{The witness pair: infinitely many vs.\ finitely many \texorpdfstring{$a$}{a}'s}
-
-\begin{definition}
-\label{def:Lfin}
-Let $A = \{a, b\}$ and:
-\[
-  L_{\mathrm{fin}} = \{\alpha \in A^\omega \mid
-    \alpha \text{ contains finitely many } a\text{'s}\}.
-\]
-\end{definition}
-
-\begin{proposition}
-$L_{\mathrm{fin}}$ is $\omega$-regular.
-\end{proposition}
-\begin{proof}
-A key observation: $\alpha$ contains finitely many $a$'s if and only if
-$\alpha$ has a \emph{last $a$}---some final position after which only
-$b$'s appear.  The following NBA captures this:
-
-\begin{figure}[ht]
-  \centering
-  \begin{tikzpicture}[arr/.style={-Stealth, thick}]
-    \node[vv state] (q0) at (0,0) {$q_0$};
-    \node[vv accepting, double] (q1) at (3.5,0) {$q_1$};
-    \draw[-Stealth, vvgray, thick] (-1.3,0) -- (q0);
-    \draw[arr] (q0) edge[loop above] node[above]{$a, b$} (q0);
-    \draw[arr] (q0) -- node[above]{$a$} (q1);
-    \draw[arr] (q1) edge[loop above] node[above]{$b$} (q1);
-  \end{tikzpicture}
-  \caption{NBA for $L_{\mathrm{fin}}$ (finitely many $a$'s).  The
-           automaton non-deterministically \emph{guesses} the last
-           occurrence of $a$ by taking the transition $q_0 \to q_1$
-           and then never seeing $a$ again.}
-  \label{fig:nba-lfin}
-\end{figure}
-
-\textbf{Why is this correct?}  The automaton ``guesses'' which $a$ is the
-last one.  If it guesses correctly (transitions to $q_1$ on the last $a$
-and only sees $b$'s thereafter), the run visits $q_1$ infinitely often.
-If it guesses wrong (transitions to $q_1$ too early, before the last $a$),
-the run gets stuck (no outgoing transition from $q_1$ on $a$).  Since
-it is an NBA, the word is accepted iff at least one run is successful.
-\end{proof}
-
-\medskip\noindent
-\textbf{The complement} $\overline{L_{\mathrm{fin}}}$ = ``infinitely many
-$a$'s'' is accepted by the following DBA (\cref{fig:dba-infmany}):
-
-\begin{figure}[ht]
-  \centering
-  \begin{tikzpicture}[arr/.style={-Stealth, thick}]
-    \node[vv accepting, double] (q0) at (0,0) {$q_0$};
-    \node[vv state] (q1) at (3.6,0) {$q_1$};
-    \draw[-Stealth, vvgray, thick] (-1.3,0) -- (q0);
-    \draw[arr] (q0) edge[loop above] node[above]{$a$} (q0);
-    \draw[arr] (q0) edge[bend left=22] node[above]{$b$} (q1);
-    \draw[arr] (q1) edge[loop above] node[above]{$b$} (q1);
-    \draw[arr] (q1) edge[bend left=22] node[below]{$a$} (q0);
-  \end{tikzpicture}
-  \caption{DBA for $\overline{L_{\mathrm{fin}}}$ (infinitely many $a$'s).
-           The accepting state $q_0$ is revisited every time an $a$ is read.
-           The word is accepted iff $q_0$ is visited infinitely often,
-           i.e., iff there are infinitely many $a$'s.}
-  \label{fig:dba-infmany}
-\end{figure}
-
-\subsection{Why \texorpdfstring{$L_{\mathrm{fin}}$}{Lfin} has no DBA}
-
-Suppose for contradiction that some DBA $\mathcal{B}$ accepts $L_{\mathrm{fin}}$.
-We will construct an infinite word with infinitely many $a$'s that
-$\mathcal{B}$ is forced to accept.
-
-Start with a finite prefix $u_0=\varepsilon$.  For any finite prefix $u$,
-the word $u b^\omega$ has only finitely many $a$'s, hence belongs to
-$L_{\mathrm{fin}}$.  Since $\mathcal{B}$ is assumed to recognise
-$L_{\mathrm{fin}}$, the unique run on $u b^\omega$ must visit accepting
-states infinitely often.  Therefore, after the prefix $u$, there exists
-some number $n$ such that the run reaches an accepting state after reading
-$b^n$.
-
-Use this observation inductively.  Having built $u_r$, choose $n_r$ so that
-the run reaches an accepting state after $u_r b^{n_r}$, and set
-\[
-  u_{r+1} = u_r b^{n_r} a.
-\]
-The limiting word
-\[
-  \beta = b^{n_0} a\, b^{n_1} a\, b^{n_2} a \cdots
-\]
-contains infinitely many $a$'s, so $\beta \notin L_{\mathrm{fin}}$.  But the
-unique run of $\mathcal{B}$ on $\beta$ visits an accepting state after each
-block $b^{n_r}$, hence infinitely often.  Thus $\mathcal{B}$ accepts
-$\beta$, a contradiction.
-
-This proves that no DBA recognises $L_{\mathrm{fin}}$.\footnote{A standard
-reference for deterministic automata on infinite words is W.~Thomas,
-\textit{Automata on Infinite Objects}, in \textit{Handbook of Theoretical
-Computer Science}, vol.~B, Elsevier, 1990.}
-
-Theorem~\ref{thm:dba-not-complement} now follows by taking
-$L=\overline{L_{\mathrm{fin}}}$, the language ``infinitely many $a$'s'':
-Figure~\ref{fig:dba-infmany} gives a DBA for $L$, while the argument above
-shows that its complement $L_{\mathrm{fin}}$ has no DBA.
-
-\subsection{Tracing the NBA for \texorpdfstring{$L_{\mathrm{fin}}$}{Lfin} on \texorpdfstring{$abab\cdots$}{ababw}}
-
-\begin{example}[Non-acceptance of $ab^\omega$]
-The NBA of Figure~\ref{fig:nba-lfin} should \emph{reject} $abab\cdots =
-(ab)^\omega$ (infinitely many $a$'s).  Let us verify:
 
 \begin{center}
-\renewcommand{\arraystretch}{1.2}
-\begin{tabular}{c|cccccccc}
-  Position & 0 & 1 & 2 & 3 & 4 & 5 & 6 & $\cdots$ \\
-  \hline
-  Symbol   & $a$ & $b$ & $a$ & $b$ & $a$ & $b$ & $a$ & $\cdots$ \\
-  \hline
-  Run (A): & $q_0$ & $q_0$ & $q_0$ & $q_0$ & $q_0$ & $\cdots$ &  & (not accepting) \\
-  Run (B): & $q_0$ & $q_1$ & \textit{stuck} & & & & & (not accepting) \\
+\small
+\begin{tabular}{@{}p{4.1cm}p{2.3cm}p{6.0cm}@{}}
+\toprule
+\textbf{Theory} & \textbf{Status} & \textbf{Why} \\
+\midrule
+$\text{S1S} + P_k$ (powers $k^j$) & \textcolor{vvteal}{\textbf{Decidable}} & Unary predicate with sufficiently sparse gaps \\
+$\text{S1S} + \mathrm{Factorial}$ ($n!$) & \textcolor{vvteal}{\textbf{Decidable}} & Unary predicate; distances grow rapidly \\
+$\text{S1S} + {\times 2}$ ($i \mapsto 2i$) & \textcolor{tomato!80!black}{\textbf{Undecidable}} & Doubling suffices to encode arbitrary multiplication \\
+Peano arithmetic ($+, \times$) & \textcolor{tomato!80!black}{\textbf{Undecidable}} & Gödel's incompleteness theorem \\
+\bottomrule
 \end{tabular}
 \end{center}
 
-Run (A) stays in $q_0$ forever (never entering $q_1$): not accepting since
-$q_1 \in F$ is never visited.  Run (B) enters $q_1$ after the first $a$
-then gets stuck (no transition from $q_1$ on $a$).  Every possible run
-either stays in $q_0$ forever or gets stuck---none is accepting.  So
-$(ab)^\omega \notin L(\text{NBA})$, as expected.
-\end{example}
-
 % -----------------------------------------------------------------------
-\section{Towards More Expressive Deterministic Automata}
+\section{Deterministic Büchi Automata and Their Limits}
+\label{sec:dba}
 \label{sec:towards-muller}
 
-The failure of DBAs to accept $L_{\mathrm{fin}}$ shows that determinism
-with the Büchi acceptance condition is too weak.  For model checking and
-reactive synthesis, however, determinism is indispensable: deterministic
-automata make complementation trivial and allow a controller to react to
-inputs in real time without guessing future events.  This is the precise
-point at which the chapter hands off to deterministic $\omega$-automata
-proper: the pumping argument above is a warning sign, and the repair is to
-keep determinism while replacing the B\"uchi acceptance condition.
+Büchi's theorem shows that \emph{non-deterministic} Büchi automata capture
+every S1S-definable language.  Yet in model checking and reactive synthesis we
+often want \emph{deterministic} automata: deterministic monitors are trivial to
+complement (when acceptance is symmetric) and can react to inputs online
+without guessing the future.  Over finite words, every NFA can be determinised
+via the subset construction.  Does the same hold for Büchi automata?
 
-Two classical acceptance conditions restore full $\omega$-regular
-expressiveness under determinism:
+\begin{definition}[Deterministic Büchi Automaton (DBA)]
+A \emph{DBA} is a Büchi automaton $\mathcal{A} = (Q, A, \delta, q_0, F)$ whose
+transition relation $\delta : Q \times A \to Q$ is a \emph{total function}.
+Every $\omega$-word $\alpha \in A^\omega$ therefore induces a \emph{unique}
+run $\sigma = q_0, q_1, q_2, \ldots$ with $q_{i+1} = \delta(q_i, \alpha(i))$,
+which is accepting iff $\mathrm{Inf}(\sigma) \cap F \neq \emptyset$.
+\end{definition}
 
-\begin{description}
-  \item[Muller automata:] Accept iff the set of states visited infinitely
-        often is \emph{equal} to one of a specified collection $\mathcal{F}
-        \subseteq 2^Q$.  This condition is more refined than Büchi's
-        ``at least one state in $F$ infinitely often''.
+DBAs are easily closed under union and intersection (via standard product
+constructions), but removing non-determinism strips away the automaton's
+ability to ``guess'' a future event---and breaks closure under complementation.
 
-  \item[Rabin automata:] Accept iff there exists a pair $(L_i, U_i)$ in a
-        specified list such that $U_i$ is visited infinitely often
-        \emph{and} $L_i$ is visited only finitely often.
-\end{description}
+\begin{theorem}[DBAs are not closed under complementation]
+\label{thm:dba-not-complement}
+There exists a language $L$ recognised by a DBA whose complement
+$A^\omega \setminus L$ is not recognised by any DBA.  In particular,
+DBA-recognisable languages form a \emph{strict subset} of the $\omega$-regular
+languages.
+\end{theorem}
 
-Both conditions---together with the closely related \emph{parity}
-condition---yield deterministic automata with the exact expressive power
-of NBAs.  In \cref{ch:deterministic-automata-star-free}, we will first
-diagnose the DBA limitation algebraically (via vectorial closures), then
-prove this restoration of $\omega$-regularity through McNaughton's
-theorem (for Muller automata) and Safra's construction (for Rabin
-automata), and finally return to logic by identifying the first-order
-fragment $\text{FO}[<]$ with star-free languages.
+\paragraph{The witness pair: infinitely many vs.\ finitely many $a$'s.}
+\begin{definition}
+\label{def:Lfin}
+Over $A = \{a, b\}$, define
+\[
+  L_{\mathrm{fin}} \;=\; \{\alpha \in A^\omega \mid \alpha \text{ contains
+  finitely many } a\text{'s}\}.
+\]
+\end{definition}
+
+Its complement $\overline{L_{\mathrm{fin}}}$ (``infinitely many $a$'s'') is
+recognised by a trivial 2-state \textbf{DBA} (\cref{fig:dba-infmany}): revisit
+the accepting state $q_0$ every time an $a$ arrives.  Meanwhile,
+$L_{\mathrm{fin}}$ itself is $\omega$-regular because a 2-state \textbf{NBA}
+(\cref{fig:nba-lfin}) can \emph{non-deterministically guess the last $a$}: stay
+in $q_0$ until the final $a$, jump to $q_1 \in F$, and loop on $b$'s forever.
+On $(ab)^\omega$, any run either stays in $q_0$ forever (never hitting $q_1$)
+or jumps to $q_1$ and gets stuck on the next $a$---so $(ab)^\omega$ is properly
+rejected.
+
+\begin{figure}[ht]
+  \centering
+  \begin{minipage}[t]{0.47\textwidth}
+    \centering
+    \begin{tikzpicture}[arr/.style={-Stealth, thick}]
+      \node[vv state] (q0) at (0,0) {$q_0$};
+      \node[vv accepting, double] (q1) at (3.0,0) {$q_1$};
+      \draw[-Stealth, vvgray, thick] (-1.1,0) -- (q0);
+      \draw[arr] (q0) edge[loop above] node[above]{$a, b$} (q0);
+      \draw[arr] (q0) -- node[above]{$a$} (q1);
+      \draw[arr] (q1) edge[loop above] node[above]{$b$} (q1);
+    \end{tikzpicture}
+    \caption{NBA for $L_{\mathrm{fin}}$ (finitely many $a$'s): guesses the
+             last $a$ by moving $q_0 \to q_1$, then reads only $b$'s.}
+    \label{fig:nba-lfin}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.47\textwidth}
+    \centering
+    \begin{tikzpicture}[arr/.style={-Stealth, thick}]
+      \node[vv accepting, double] (q0) at (0,0) {$q_0$};
+      \node[vv state] (q1) at (3.0,0) {$q_1$};
+      \draw[-Stealth, vvgray, thick] (-1.1,0) -- (q0);
+      \draw[arr] (q0) edge[loop above] node[above]{$a$} (q0);
+      \draw[arr] (q0) edge[bend left=22] node[above]{$b$} (q1);
+      \draw[arr] (q1) edge[loop above] node[above]{$b$} (q1);
+      \draw[arr] (q1) edge[bend left=22] node[below]{$a$} (q0);
+    \end{tikzpicture}
+    \caption{DBA for $\overline{L_{\mathrm{fin}}}$ (infinitely many $a$'s):
+             $q_0 \in F$ is visited on every $a$.}
+    \label{fig:dba-infmany}
+  \end{minipage}
+\end{figure}
+
+\begin{proof}[Proof of \cref{thm:dba-not-complement}: why $L_{\mathrm{fin}}$ has no DBA]
+Suppose for contradiction that some DBA $\mathcal{B}$ recognises
+$L_{\mathrm{fin}}$.  Because $\mathcal{B}$ is deterministic, an adversary can
+watch its unique run online and \emph{force} $\mathcal{B}$ to accept a word
+with infinitely many $a$'s (\cref{fig:dba-adversary}).
+
+Start with the empty prefix $u_0 = \varepsilon$.  For \emph{any} finite prefix
+$u \in \{a,b\}^*$, the word $u\,b^\omega$ has only finitely many $a$'s and
+therefore belongs to $L_{\mathrm{fin}}$.  Since $\mathcal{B}$ must accept
+$u\,b^\omega$, its unique run after reading $u$ must visit an accepting state
+in $F$ after some finite number $n \ge 0$ of $b$'s.
+
+Now play the adversary's game inductively: given $u_r$, feed $b$'s until
+$\mathcal{B}$ hits an accepting state $f_r \in F$ after $b^{n_r}$, then
+immediately inject an $a$ and set
+\[
+  u_{r+1} \;=\; u_r\, b^{n_r}\, a.
+\]
+In the limit, this builds the infinite word
+\[
+  \beta \;=\; b^{n_0}\, a\; b^{n_1}\, a\; b^{n_2}\, a \cdots
+\]
+By construction, $\beta$ contains infinitely many $a$'s, so
+$\beta \notin L_{\mathrm{fin}}$.  Yet because $\mathcal{B}$ is deterministic,
+its unique run on $\beta$ agrees with its run on $u_r\,b^{n_r}$ along every
+prefix, and therefore visits accepting states $f_0, f_1, f_2, \ldots \in F$
+infinitely often.  Hence $\mathcal{B}$ accepts $\beta$---a contradiction.
+\end{proof}
+
+\begin{figure}[ht]
+  \centering
+  \resizebox{0.96\linewidth}{!}{%
+  \begin{tikzpicture}[
+    st/.style={circle, draw=graphite!80, fill=gray!6, minimum size=0.72cm,
+               font=\scriptsize},
+    acc/.style={circle, draw=vvteal!85!black, fill=vvteal!15, double,
+                minimum size=0.72cm, font=\scriptsize\bfseries},
+    arr/.style={-Stealth, thick, draw=graphite!80},
+    adv/.style={-Stealth, thick, draw=tomato!85!black},
+  ]
+    \node[st] (s0) at (0,0) {$q_0$};
+    \node[acc] (f0) at (2.4,0) {$f_0$};
+    \node[st] (s1) at (4.4,0) {$p_1$};
+    \node[acc] (f1) at (6.8,0) {$f_1$};
+    \node[st] (s2) at (8.8,0) {$p_2$};
+    \node[acc] (f2) at (11.2,0) {$f_2$};
+    \node[font=\small] (dots) at (12.8,0) {$\cdots$};
+
+    \draw[-Stealth, vvgray, thick] (-0.95,0) -- (s0);
+    \draw[arr, dashed] (s0) -- node[above, font=\scriptsize]{$b^{n_0}$} (f0);
+    \draw[adv] (f0) -- node[above, font=\scriptsize, text=tomato!85!black]{$a$} (s1);
+    \draw[arr, dashed] (s1) -- node[above, font=\scriptsize]{$b^{n_1}$} (f1);
+    \draw[adv] (f1) -- node[above, font=\scriptsize, text=tomato!85!black]{$a$} (s2);
+    \draw[arr, dashed] (s2) -- node[above, font=\scriptsize]{$b^{n_2}$} (f2);
+    \draw[adv] (f2) -- node[above, font=\scriptsize, text=tomato!85!black]{$a$} (dots);
+
+    \node[below=10pt of f0, font=\scriptsize, text=vvteal!80!black, align=center]
+         {forced into $F$\\[-1pt]($b^\omega \in L_{\mathrm{fin}}$)};
+    \node[below=10pt of f1, font=\scriptsize, text=vvteal!80!black, align=center]
+         {forced into $F$\\[-1pt]($u_1 b^\omega \in L_{\mathrm{fin}}$)};
+    \node[below=10pt of f2, font=\scriptsize, text=vvteal!80!black, align=center]
+         {forced into $F$\\[-1pt]($u_2 b^\omega \in L_{\mathrm{fin}}$)};
+  \end{tikzpicture}%
+  }
+  \caption{The adversary's construction fooling any supposed DBA $\mathcal{B}$
+           for $L_{\mathrm{fin}}$.  After every injected $a$ (red), feeding
+           enough $b$'s forces $\mathcal{B}$ into an accepting state $f_r \in F$
+           (teal), producing a word $\beta = b^{n_0} a\, b^{n_1} a \cdots
+           \notin L_{\mathrm{fin}}$ that $\mathcal{B}$ still accepts.}
+  \label{fig:dba-adversary}
+\end{figure}
+
+\paragraph{Bridge to richer deterministic acceptance conditions.}
+The adversarial proof above is not a dead end; it pinpoints the exact defect.
+Büchi acceptance can only ask ``is some state in $F$ visited infinitely
+often?'', so once $\mathcal{B}$ commits to visiting $F$ on $b$'s, it cannot
+also penalise infinitely many $a$'s.  Two classical deterministic acceptance
+conditions repair this gap without sacrificing determinism:
+\begin{itemize}[nosep]
+  \item \textbf{Muller automata:} accept iff $\mathrm{Inf}(\sigma)$ is
+        \emph{equal} to one of a specified family $\mathcal{F} \subseteq 2^Q$.
+  \item \textbf{Rabin automata:} accept iff for some pair $(L_i, U_i)$,
+        $\mathrm{Inf}(\sigma) \cap U_i \neq \emptyset$ \emph{and}
+        $\mathrm{Inf}(\sigma) \cap L_i = \emptyset$.
+\end{itemize}
+Both conditions (along with \emph{parity} acceptance) restore full
+$\omega$-regular expressiveness under determinism.  In
+\cref{ch:deterministic-automata-star-free}, we first diagnose the DBA
+limitation algebraically via vectorial closures, then prove McNaughton's
+theorem (Muller) and Safra's construction (Rabin), and finally connect
+$\mathrm{FO}[<]$ to star-free languages.\footnote{A classic reference for
+deterministic $\omega$-automata is W.~Thomas, \textit{Automata on Infinite
+Objects}, in \textit{Handbook of Theoretical Computer Science}, vol.~B,
+Elsevier, 1990.}
 
 \begin{summarybox}
 \begin{itemize}[nosep]
-  \item \emph{S1S} is the monadic second-order logic of
-    $(\mathbb{N},0,{+1},{<})$; it reasons about positions of an
-    infinite execution using first-order variables (positions) and
-    second-order variables (sets of positions).
-  \item The \textbf{B\"uchi theorem} (1960): an $\omega$-language is
-    S1S-definable iff it is $\omega$-regular (recognised by an NBA).
-    Both directions are constructive.
-  \item The key encoding: free second-order variables become rows of a
-    bit-vector word over $\{0,1\}^n$; logical operations become automata
-    closure operations; existential quantification becomes projection.
-  \item S1S decidability follows from the B\"uchi theorem and NBA
-    emptiness, but the complexity is \emph{non-elementary} (a tower of
-    exponentials whose height equals the number of quantifier
-    alternations).
-  \item \emph{Deterministic} B\"uchi automata are strictly weaker: they
-    cannot recognise ``finitely many $a$'s''.  Richer acceptance
-    conditions (Muller, Rabin) are needed for deterministic
-    $\omega$-regular recognition.
+  \item \textbf{S1S} is the monadic second-order logic of
+    $(\mathbb{N},0,{+1},{<})$, quantifying over positions ($x, y$) and sets of
+    positions ($X, Y$).  On $\omega$-words, letter predicates $Q_a$ read the
+    symbol at each position.
+  \item \textbf{Expressive landmarks:} $<$ is definable from $+1$ using
+    second-order closure ($\mathrm{FO}[+1] \subsetneq \mathrm{FO}[<]$); parity
+    requires second-order sets ($\mathrm{FO}[<] \subsetneq \mathrm{S1S}$);
+    $\forall x\,\exists y.\,(x < y \land y \in Q_a)$ captures ``infinitely many
+    $a$'s'' ($\mathbf{GF}\,a$).
+  \item \textbf{B\"uchi's theorem (1960):} an $\omega$-language is
+    S1S-definable iff it is $\omega$-regular (NBA-recognisable).  Free set
+    variables become rows of a bit-vector word over $\{0,1\}^n$, Boolean
+    connectives become closure operations, and $\exists X$ becomes projection.
+  \item \textbf{Decidability \& complexity:} S1S is decidable via NBA
+    emptiness, but non-elementary (Stockmeyer's tower lower bound: one
+    exponential per quantifier alternation).  WS1S $\equiv$ S1S on
+    $\omega$-words, while adding $\times 2$ breaks decidability.
+  \item \textbf{DBA limit:} deterministic B\"uchi automata cannot recognise
+    $L_{\mathrm{fin}}$ (``finitely many $a$'s''), motivating Muller, Rabin,
+    and parity automata in \cref{ch:deterministic-automata-star-free}.
 \end{itemize}
 \end{summarybox}
+
+\section*{Notation Recap}
+\addcontentsline{toc}{section}{Notation Recap}
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.22}
+\begin{tabular}{@{}p{3.4cm}p{9.2cm}@{}}
+\toprule
+\textbf{Symbol} & \textbf{Meaning} \\
+\midrule
+$\underline{\alpha} = (\mathbb{N}, 0, {+1}, {<}, \{Q_a\})$ & Word structure of $\alpha \in A^\omega$, with $Q_a = \{i \mid \alpha(i) = a\}$ \\
+$x, y, z$ vs.\ $X, Y, Z$ & First-order (positions in $\mathbb{N}$) vs.\ second-order (subsets of $\mathbb{N}$) variables \\
+$\mathrm{S1S}_0$ & Normalised kernel with only SO variables and predicates $X \subseteq Y$, $\mathrm{Succ}(X,Y)$ \\
+$\alpha \in (\{0,1\}^n)^\omega$ & Bit-vector word encoding an interpretation $(P_1, \ldots, P_n)$ of free SO variables \\
+$\exp(h, n)$ & Tower function of height $h$: $\exp(0,n) = n$, $\exp(h,n) = 2^{\exp(h-1,n)}$ \\
+$L_{\mathrm{fin}}$ & Language of $\omega$-words over $\{a,b\}$ with finitely many $a$'s (NBA, no DBA) \\
+\bottomrule
+\end{tabular}
+\end{center}
 
 \section*{Exercises}
 \addcontentsline{toc}{section}{Exercises}
@@ -1853,53 +1499,48 @@ $A = \{a, b\}$:
 \end{chapex}
 
 \begin{chapex}[Ordering definability]
-Show that the formula $\varphi(x,y)$ from
-\cref{ex:s1s-order} correctly defines $x < y$ by:
+Show that the formula $\varphi(x,y)$ from \cref{ex:s1s-order} correctly
+defines $x < y$ by:
 \begin{enumerate}[nosep,label=(\alph*)]
   \item Verifying that $\varphi(3, 7)$ is true over $\mathbb{N}$.
-  \item Constructing an explicit counterexample set $X$ that refutes
-        the \emph{existential} version of the formula when $y = 1$
-        and $x = 5$.
+  \item Constructing an explicit counterexample set $X$ that refutes the
+        naive \emph{existential} version when $y = 1$ and $x = 5$.
 \end{enumerate}
 \end{chapex}
 
 \begin{chapex}[B\"uchi theorem, easy direction]
-Given the NBA $\mathcal{A}$ with states $Q = \{q_0, q_1\}$,
-initial state $q_0$, $F = \{q_1\}$, and transitions
-$q_0 \tto{a} q_1$, $q_1 \tto{b} q_0$,
-write the S1S$_A$ sentence $\Phi_{\mathcal{A}}$ using the
-construction of \cref{sec:buchi-proof-fwd}.
-Identify $\varphi_1$, $\varphi_2$, $\varphi_3$ explicitly.
+Given the NBA $\mathcal{A}$ with states $Q = \{q_0, q_1\}$, initial state
+$q_0$, $F = \{q_1\}$, and transitions $q_0 \tto{a} q_1$, $q_1 \tto{b} q_0$,
+write the S1S$_A$ sentence $\Phi_{\mathcal{A}}$ using the construction of
+\cref{sec:buchi-proof-fwd}.  Identify $\varphi_1$, $\varphi_2$, $\varphi_3$
+explicitly.
 \end{chapex}
 
 \begin{chapex}[S1S$_0$ translation]
-Translate the formula $\exists x.\;x \in Q_a \land (x+1) \in Q_b$
-into S1S$_0$ following the four steps of
-\cref{sec:buchi-proof-bwd}.
-Which auxiliary SO variables do you introduce, and why?
+Translate the formula $\exists x.\;(x \in Q_a \land (x+1) \in Q_b)$ into
+S1S$_0$ following the four steps of \cref{sec:buchi-proof-bwd}.  Which
+auxiliary SO variables do you introduce, and why?
 \end{chapex}
 
 \begin{chapex}[Base automata]
-Draw the NBA for $X \subseteq Y$ (\cref{fig:nba-subset})
-and verify that it accepts the word $(01)^\omega$ but rejects
-$(10)^\omega$.  Verify the run on $00\,(10)\,11^\omega$ and
-determine whether it is accepted.
+Using the NBA for $X \subseteq Y$ (\cref{fig:nba-subset}), verify that it
+accepts $(01)^\omega$ and rejects $(10)^\omega$.  Trace its run on
+$00\,(10)\,11^\omega$ and determine whether it is accepted.
 \end{chapex}
 
 \begin{chapex}[DBA closure]
-Let $L_1$ and $L_2$ be recognised by DBAs $\mathcal{A}_1$ and
-$\mathcal{A}_2$ respectively.
+Let $L_1$ and $L_2$ be recognised by DBAs $\mathcal{A}_1$ and $\mathcal{A}_2$
+respectively.
 \begin{enumerate}[nosep,label=(\alph*)]
   \item Construct a DBA for $L_1 \cup L_2$.
   \item Construct a DBA for $L_1 \cap L_2$.
-  \item Explain why the same product construction does \emph{not}
-        work for complementation.
+  \item Explain why the same product construction does \emph{not} work for
+        complementation.
 \end{enumerate}
 \end{chapex}
 
 \begin{chapex}[NBA for finitely many $a$'s]
-Trace the run of the NBA in \cref{fig:nba-lfin} on the word
-$a b^3 a b^\omega$.
+Trace the NBA in \cref{fig:nba-lfin} on the word $a b^3 a b^\omega$:
 \begin{enumerate}[nosep,label=(\alph*)]
   \item List all possible runs.
   \item Identify which runs are accepting.
@@ -1908,9 +1549,7 @@ $a b^3 a b^\omega$.
 \end{chapex}
 
 \begin{chapex}[Non-elementary complexity]
-Suppose an S1S formula has exactly 3 quantifier alternations
-(e.g., $\exists\ldots\forall\ldots\exists$) and size $n = 10$.
-Estimate the size of the NBA produced by the B\"uchi construction
-in the worst case (assume each complementation doubles the number
-of states).  Compare this with $n$, $2^n$, and $\exp(3, n)$.
+Suppose an S1S formula has $3$ quantifier alternations and size $n = 10$.
+Estimate the worst-case size of the NBA produced by B\"uchi's construction and
+compare $n$, $2^n$, and $\exp(3, n)$.
 \end{chapex}
