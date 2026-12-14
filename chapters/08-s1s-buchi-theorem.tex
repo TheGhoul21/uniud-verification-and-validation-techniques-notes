@@ -328,9 +328,24 @@ power:
 \label{sec:s1s-ordering}
 \label{subsec:fo-plus1-vs-fo-order}
 
+Before we compare fragments, let us fix a piece of standard logic notation
+used throughout the literature.  Here $\mathrm{FO}$ stands for
+\emph{first-order logic} over words---that is, formulas that quantify only
+over individual positions ($\exists x, \forall x$ with $x \in \mathbb{N}$)
+and \emph{never} use second-order set variables ($\exists X, \forall X$).
+The symbol inside the brackets specifies which positional relation is
+included in the signature alongside equality~$=$ and the letter predicates
+$Q_a$: thus $\mathrm{FO}[+1]$ is first-order logic equipped only with the
+successor function~$+1$ (allowing only local, fixed-distance steps), whereas
+$\mathrm{FO}[<]$ is first-order logic equipped with the strict linear
+order~$<$ (allowing unbounded ``sometime in the future'' queries).
+
 Although $\underline{\alpha}$ includes $0$ and $<$, both are actually
 \emph{redundant} in full S1S: $0$ is already first-order definable from $+1$
-(or from $<$), and $<$ is second-order definable from $+1$.
+(or from $<$), and $<$ is second-order definable from $+1$.  In full S1S the
+choice between $+1$ and $<$ therefore makes no difference; it is only when we
+drop second-order quantification that $\mathrm{FO}[+1]$ and $\mathrm{FO}[<]$
+separate.
 
 \begin{example}[Defining the constant $0$ in two ways]
 \label{ex:s1s-zero}
@@ -369,10 +384,19 @@ whenever needed, e.g.\ $\exists x.\;(\varphi_0(x) \land x \in Q_a)$ for ``the
 word starts with~$a$''.
 \end{example}
 
+Defining the constant~$0$ required only a single local step ($+1$) or a
+direct comparison ($<$), so pure first-order quantification over positions
+sufficed.  Defining the global ordering $x < y$ from $+1$ alone is
+fundamentally harder: the position $y$ may lie arbitrarily far to the right
+of~$x$, so no fixed finite chain of $+1$ steps can bridge the gap.  To reach
+arbitrarily far ahead, we must step into full S1S and use a second-order set
+variable to simulate induction.
+
 \begin{example}[Defining the ordering from the successor]
 \label{ex:s1s-order}
-We want a formula $\varphi(x, y)$ that holds iff $x < y$, using only $+1$
-(no occurrence of $<$).
+Working now in \emph{full} S1S---where second-order set quantifiers
+$\exists X, \forall X$ are allowed---we want a formula $\varphi(x, y)$ that
+holds iff $x < y$, using only $+1$ (no occurrence of $<$).
 
 \medskip\noindent
 \textbf{Key idea.}  The set $\{x+1, x+2, x+3, \ldots\}$ is the
@@ -390,31 +414,6 @@ This fails whenever $y < x$: we can simply choose $X = \mathbb{N}$, which
 contains $x+1$, is closed under $+1$, and also contains $y$
 (\cref{fig:s1s-order-counterexample}).  An existential quantifier is too
 permissive---it lets us pick a set that is ``too big''.
-
-\begin{center}
-  \begin{tikzpicture}[x=0.76cm, y=0.75cm]
-    \draw[-Stealth, thick] (0,0) -- (11.8,0)
-          node[right=2pt, font=\small] {$\mathbb{N}$};
-    \foreach \i in {0,...,11}
-      \node[font=\tiny, below=3pt] at (\i, 0) {$\i$};
-    \fill[vvlogic] (7,0) circle (4pt) node[above=5pt, font=\small]{$x$};
-    \fill[vvcounter] (3,0) circle (4pt) node[above=5pt, font=\small]{$y < x$};
-    \draw[tomato!80!black, very thick] (0, -1.05) -- (11.3, -1.05);
-    \node[font=\tiny, tomato!80!black, below=3pt] at (5.65, -1.05)
-          {$X = \mathbb{N}$ (``too big'' witness for $\exists X$)};
-    \draw[vvteal, very thick] (8, -2.15) -- (11.3, -2.15);
-    \node[font=\tiny, vvteal, below=3pt] at (9.65, -2.15)
-          {minimal closed set $X_{\min} = \{x{+}1, x{+}2, \ldots\}$};
-    \node[font=\tiny, tomato!80!black] at (3, -3.1)
-          {$y \in \mathbb{N}$ even though $y < x$, while $y \notin X_{\min}$};
-  \end{tikzpicture}
-  \captionof{figure}{Why a naive $\exists X$ fails to define $x < y$: taking
-    $X = \mathbb{N}$ (red bar) satisfies closure under $+1$ and contains both
-    $x+1$ and $y$ even when $y < x$.  The minimal closed set $X_{\min} =
-    \{x+1, x+2, \ldots\}$ (teal bar) excludes $y$, which is exactly what
-    universal quantification $\forall X$ exploits.}
-  \label{fig:s1s-order-counterexample}
-\end{center}
 
 \medskip\noindent
 \textbf{Two ways to fix it.}
@@ -457,6 +456,38 @@ $3 \notin X$ (consequent false), so the implication fails and $\varphi(7, 3)$
 evaluates to false.
 \end{example}
 
+\begin{figure}[ht]
+  \centering
+  \begin{tikzpicture}[x=0.76cm, y=0.75cm]
+    \draw[-Stealth, thick] (0,0) -- (11.8,0)
+          node[right=2pt, font=\small] {$\mathbb{N}$};
+    \foreach \i in {0,...,11}
+      \node[font=\tiny, below=3pt] at (\i, 0) {$\i$};
+    \fill[vvlogic] (7,0) circle (4pt) node[above=5pt, font=\small]{$x$};
+    \fill[vvcounter] (3,0) circle (4pt) node[above=5pt, font=\small]{$y < x$};
+    \draw[tomato!80!black, very thick] (0, -1.05) -- (11.3, -1.05);
+    \node[font=\tiny, tomato!80!black, below=3pt] at (5.65, -1.05)
+          {$X = \mathbb{N}$ (``too big'' witness for $\exists X$)};
+    \draw[vvteal, very thick] (8, -2.15) -- (11.3, -2.15);
+    \node[font=\tiny, vvteal, below=3pt] at (9.65, -2.15)
+          {minimal closed set $X_{\min} = \{x{+}1, x{+}2, \ldots\}$};
+    \node[font=\tiny, tomato!80!black] at (3, -3.1)
+          {$y \in \mathbb{N}$ even though $y < x$, while $y \notin X_{\min}$};
+  \end{tikzpicture}
+  \caption{Why a naive $\exists X$ fails to define $x < y$: taking
+    $X = \mathbb{N}$ (red bar) satisfies closure under $+1$ and contains both
+    $x+1$ and $y$ even when $y < x$.  The minimal closed set $X_{\min} =
+    \{x+1, x+2, \ldots\}$ (teal bar) excludes $y$, which is exactly what
+    universal quantification $\forall X$ exploits.}
+  \label{fig:s1s-order-counterexample}
+\end{figure}
+
+Notice what made \cref{ex:s1s-order} work: we needed a \emph{second-order}
+quantifier over sets to bridge the unbounded gap between $x$ and $y$.  Once
+we forbid second-order quantification, $+1$ and $<$ are no longer
+inter-definable.
+
+\Needspace{12\baselineskip}
 \begin{intermezzo}{Why dropping second-order splits $\mathrm{FO}[+1]$ from $\mathrm{FO}[<]$}
 \Cref{ex:s1s-order} defined $<$ from $+1$ using a \emph{second-order}
 quantifier over sets.  Drop second-order quantification, and the two
@@ -477,21 +508,19 @@ again in \cref{ch:deterministic-automata-star-free} (star-free languages) and
 \cref{ch:ltl} (Kamp's theorem: $\mathrm{LTL} \equiv \mathrm{FO}[<]$).
 \end{intermezzo}
 
-\begin{example}[{What $\text{FO}[+1]$ can and cannot express}]
-\label{ex:fo-plus1-can}
-\label{ex:fo-plus1-cannot}
-Over $A = \{a, b, c\}$, the local property ``the word starts with $a$ and has
-$b$ two steps later'' is expressible in $\mathrm{FO}[+1]$:
+To make this separation concrete over $A = \{a, b, c\}$, observe that the
+local property ``the word starts with $a$ and has $b$ two steps later'' is
+effortlessly expressible in $\mathrm{FO}[+1]$ as
 \[
   \Phi_{\mathrm{loc}} \;\equiv\; 0 \in Q_a \;\land\; (0+1+1) \in Q_b.
 \]
 By contrast, the unbounded eventuality ``$a$ holds at some position strictly
-after $x$''---namely $\Phi_{\Diamond}(x) \equiv \exists y.\;(x < y \land y \in Q_a)$,
-which is the exact logical meaning of LTL's $\mathbf{F}\,a$ ($\Diamond a$)---is
-expressible in $\mathrm{FO}[<]$ but \emph{not} in $\mathrm{FO}[+1]$, because
-no fixed chain of $+1$ applications can reach an arbitrarily distant witness
-$y$.
-\end{example}
+after $x$''---namely $\Phi_{\Diamond}(x) \equiv \exists y.\;(x < y \land
+y \in Q_a)$, which is the exact logical meaning of LTL's $\mathbf{F}\,a$
+($\Diamond a$)---is expressible in $\mathrm{FO}[<]$ but \emph{not} in
+$\mathrm{FO}[+1]$, because no fixed chain of $+1$ applications can reach an
+arbitrarily distant witness~$y$.  The table below summarises the contrast
+between the two first-order fragments.
 
 \begin{center}
 \small
@@ -588,22 +617,111 @@ $\exists X$!  To make $\mathrm{Even}'(3)$ \emph{false}, we only need
 $3$, and $X_{\min} = \{0, 2, 4, \ldots\}$ does exactly that ($\top \to \bot =
 \bot$).  Conversely, if $y$ is even (say $y = 4$), \emph{every} set containing
 $0$ and closed under $+2$ must contain $4$, so no counterexample $X$ exists
-and $\mathrm{Even}'(4)$ holds.  Rule of thumb: with $\exists X$, ``too big''
-sets like $\mathbb{N}$ break the formula (so you need $\leftrightarrow$ or an
-exclusion guard); with $\forall X.\;(H(X) \to y \in X)$, ``too big'' sets are
-harmless and the \emph{minimal} closed set $X_{\min}$ acts as the exact filter.
+and $\mathrm{Even}'(4)$ holds.
 \end{example}
 
-\begin{remark}[Parity is not first-order]
-Parity is the canonical witness that $\mathrm{FO}[<] \subsetneq \mathrm{S1S}$:
-both formulas above rely essentially on a second-order set variable $X$ to
-simulate induction.  This is why LTL cannot express ``$a$ occurs at an even
-position''---a limitation we will prove algebraically in
-\cref{ch:deterministic-automata-star-free} via aperiodic monoids.
-\end{remark}
+Notice that the exact same tension between universal and existential
+second-order quantification has now appeared twice---first when defining
+$x < y$ (\cref{ex:s1s-order}), and again when defining parity
+(\cref{ex:s1s-parity}).  A simple set-theoretic picture unifies both cases.
 
-The same alternating-set trick works between any two \emph{arbitrary} positions
-$x < y$, letting S1S check modular distances anywhere in a word.
+\Needspace{12\baselineskip}
+\begin{intermezzo}{The intersection--union rule of thumb for $\forall X$ vs.\ $\exists X$}
+A clean set-theoretic way to remember the difference between universal and
+existential second-order definitions across both \cref{ex:s1s-order} and
+\cref{ex:s1s-parity} is to read the two quantifiers as \emph{intersection}
+versus \emph{union} over all sets satisfying the hypothesis
+(\cref{fig:s1s-intersection-union}):
+\[
+  \forall X.\;\bigl(H(X) \to y \in X\bigr)
+  \;\iff\;
+  y \in \bigcap \{X \subseteq \mathbb{N} \mid H(X)\},
+\]
+\[
+  \exists X.\;\bigl(U(X) \land y \in X\bigr)
+  \;\iff\;
+  y \in \bigcup \{X \subseteq \mathbb{N} \mid U(X)\}.
+\]
+Because the universal pattern takes the \emph{intersection} of all valid sets,
+it automatically carves out the \emph{minimal} closed set $X_{\min}$, so
+oversized sets like $\mathbb{N}$ are completely harmless.  Conversely, because
+the existential pattern takes the \emph{union} of all valid sets, a single
+oversized witness like $\mathbb{N}$ floods the union---which is why
+$\exists X$ works only when $U(X)$ pins down $X$ uniquely (for example via
+$\leftrightarrow$ or an explicit exclusion guard).
+\end{intermezzo}
+
+\begin{figure}[ht]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  panel/.style={rounded corners=6pt, thick},
+  lbl/.style={font=\small\sffamily\bfseries},
+  sublbl/.style={font=\scriptsize, text=graphite}
+]
+  % ===== Left panel: forall X = Intersection =====
+  \draw[panel, draw=vvteal!55, fill=vvteal!3] (-7.2,-2.35) rectangle (-0.25,2.15);
+  \node[lbl, text=vvteal!80!black] at (-3.725,1.74) {$\forall X.\;(H(X)\to y\in X)$ = Intersection};
+  \node[sublbl] at (-3.725,1.34) {Carves out the minimal closed set $X_{\min}$};
+
+  % Oversized set N
+  \draw[dashed, thick, graphite!60, fill=white, rounded corners=6pt] (-6.80,-1.35) rectangle (-0.65,1.02);
+  \node[font=\scriptsize, text=graphite!80, anchor=north east] at (-0.80,0.95) {$X_1 = \mathbb{N}$};
+
+  % Intermediate set X_2
+  \draw[thick, draw=brightsky!75!black, fill=brightsky!10, rounded corners=5pt] (-6.50,-1.12) rectangle (-1.65,0.56);
+  \node[font=\scriptsize, text=brightsky!75!black, anchor=north east] at (-1.80,0.48) {$X_2$};
+
+  % Minimal set X_min
+  \draw[thick, draw=vvteal!85!black, fill=vvteal!16, rounded corners=4pt] (-6.22,-0.88) rectangle (-3.35,0.34);
+  \node[font=\scriptsize\bfseries, text=vvteal!80!black] at (-4.785,0.06) {$X_{\min} = \{0,2,4,\dots\}$};
+
+  % Point y=4 inside X_min
+  \fill[vvteal!85!black] (-5.50,-0.42) circle (2.4pt);
+  \node[font=\scriptsize\bfseries, text=vvteal!85!black, anchor=west] at (-5.38,-0.42) {$4 \in \bigcap X$ \checkmark};
+
+  % Point y=3 inside X_2 \ X_min
+  \fill[tomato!85!black] (-3.02,-0.42) circle (2.4pt);
+  \node[font=\scriptsize\bfseries, text=tomato!85!black, anchor=west] at (-2.90,-0.42) {$3 \notin X_{\min}$};
+
+  \node[sublbl, text=vvteal!80!black] at (-3.725,-1.85) {Oversized sets like $\mathbb{N}$ cannot sneak $3$ into $\bigcap X$};
+
+  % ===== Right panel: exists X = Union =====
+  \draw[panel, draw=tomato!55, fill=tomato!3] (0.25,-2.35) rectangle (7.2,2.15);
+  \node[lbl, text=tomato!80!black] at (3.725,1.74) {$\exists X.\;(U(X)\land y\in X)$ = Union};
+  \node[sublbl] at (3.725,1.34) {Safe only if $U(X)$ pins down $X$ uniquely};
+
+  % Flooded union when U = H (weak)
+  \draw[thick, draw=tomato!80!black, fill=tomato!10, rounded corners=6pt] (0.65,-1.35) rectangle (6.80,0.95);
+  \node[font=\scriptsize\bfseries, text=tomato!80!black, anchor=north east] at (6.62,0.84) {$X = \mathbb{N}$ floods $\bigcup X$};
+
+  % Inner X_min
+  \draw[thick, draw=vvteal!85!black, fill=vvteal!16, rounded corners=4pt] (0.98,-0.88) rectangle (3.85,0.42);
+  \node[font=\scriptsize\bfseries, text=vvteal!80!black] at (2.415,0.12) {$X_{\min} = \{0,2,4,\dots\}$};
+
+  % Point y=4 inside X_min
+  \fill[vvteal!85!black] (2.10,-0.42) circle (2.4pt);
+  \node[font=\scriptsize\bfseries, text=vvteal!85!black, anchor=west] at (2.22,-0.42) {$4$};
+
+  % Point y=3 inside flooded union
+  \fill[tomato!85!black] (4.30,-0.42) circle (2.4pt);
+  \node[font=\scriptsize\bfseries, text=tomato!85!black, anchor=west] at (4.42,-0.42) {$3 \in \bigcup X$ (bug!)};
+
+  \node[sublbl, text=tomato!80!black] at (3.725,-1.85) {With $\leftrightarrow$, only $X_{\min}$ survives $\implies \bigcup X = X_{\min}$};
+\end{tikzpicture}%
+}
+\caption{Set-theoretic view of second-order quantification. Universal closure $\forall X.\,(H(X)\to y\in X)$ takes the \emph{intersection} of all closed sets, isolating $X_{\min}$ (left). Existential quantification $\exists X.\,(U(X)\land y\in X)$ takes their \emph{union}, which an oversized witness $X=\mathbb{N}$ floods unless $U(X)$ forces $X = X_{\min}$ uniquely (right).}
+\label{fig:s1s-intersection-union}
+\end{figure}
+
+Parity is the canonical witness that $\mathrm{FO}[<] \subsetneq \mathrm{S1S}$:
+both formulas in \cref{ex:s1s-parity} rely essentially on a second-order set
+variable~$X$ to simulate induction.  This is why LTL cannot express ``$a$
+occurs at an even position''---a limitation we will prove algebraically in
+\cref{ch:deterministic-automata-star-free} via aperiodic monoids.  Moreover,
+the alternating-set technique is not tied to the origin~$0$: it can be
+anchored at any position~$x$ to measure modular distances between arbitrary
+pairs $x < y$, as our next example illustrates.
 
 \begin{example}[Even number of symbols between consecutive $a$'s]
 \label{ex:s1s-consecutive}
@@ -683,7 +801,13 @@ $\forall x.\;\forall y.\;\mathrm{consec}(x, y) \to \mathrm{evenGap}(x, y)$.
 \subsection{Infinitely many occurrences and the vacuous-truth trap}
 \label{sec:s1s-infinitely}
 
-Our final pattern is the logical heartbeat of Büchi acceptance and fairness.
+Having seen how S1S expresses local constraints, global order, and modular
+counting, we turn to the third canonical pattern: \emph{unbounded recurrence}.
+In $\omega$-automata and reactive-system verification, recurrence is the
+logical heartbeat of both B\"uchi acceptance (``visit an accepting state
+infinitely often'') and fairness constraints (``every process is scheduled
+infinitely often'').  Writing it cleanly in S1S requires avoiding a subtle
+logical trap.
 
 \begin{example}[Infinitely many $a$'s]
 \label{ex:s1s-infmany}
@@ -744,12 +868,15 @@ rejected.
   \label{fig:s1s-infmany}
 \end{figure}
 
-\begin{remark}[$\forall x\,\exists y$ = $\mathbf{GF}$ in LTL]
 The quantifier alternation $\forall x.\;\exists y.\;(x < y \land P(y))$ is one
-of the most recurring idioms in verification: in LTL it is written
-$\mathbf{G}(\mathbf{F}\,P)$, and in Büchi automata it is literally the
-acceptance condition ``visit $F$ infinitely often''.
-\end{remark}
+of the most recurring idioms in formal verification: in LTL it is written
+$\mathbf{G}(\mathbf{F}\,P)$, in NuSMV it corresponds to \texttt{JUSTICE}
+clauses (\cref{ch:reactive-smv}), and in B\"uchi automata it is literally the
+acceptance condition ``visit $F$ infinitely often''.  Together, the three
+patterns of this section complete our expressive hierarchy---$\mathrm{FO}[+1]
+\subsetneq \mathrm{FO}[<] \subsetneq \mathrm{S1S}$---and give us all the
+logical machinery needed to bridge S1S and B\"uchi automata in the next two
+sections.
 
 % -----------------------------------------------------------------------
 \section{Encoding Free Variables as Bit-Vector Words}
@@ -1621,6 +1748,7 @@ Elsevier, 1990.}
 \midrule
 $\underline{\alpha} = (\mathbb{N}, 0, {+1}, {<}, \{Q_a\})$ & Word structure of $\alpha \in A^\omega$, with $Q_a = \{i \mid \alpha(i) = a\}$ \\
 $x, y, z$ vs.\ $X, Y, Z$ & First-order (positions in $\mathbb{N}$) vs.\ second-order (subsets of $\mathbb{N}$) variables \\
+$\mathrm{FO}[+1]$, $\mathrm{FO}[<]$ & First-order logic over words (no set quantifiers) with successor $+1$ alone vs.\ with strict order $<$ \\
 $\mathrm{S1S}_0$ & Normalised kernel with only SO variables and predicates $X \subseteq Y$, $\mathrm{Succ}(X,Y)$ \\
 $\alpha \in (\{0,1\}^n)^\omega$ & Bit-vector word encoding an interpretation $(P_1, \ldots, P_n)$ of free SO variables \\
 $\exp(h, n)$ & Tower function of height $h$: $\exp(0,n) = n$, $\exp(h,n) = 2^{\exp(h-1,n)}$ \\
