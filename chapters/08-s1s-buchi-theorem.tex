@@ -262,8 +262,19 @@ open parameters left, a sentence evaluates unambiguously to \emph{true} or
 \emph{false} on any given $\omega$-word.
 \end{definition}
 
-To evaluate sentences rigorously, we view each $\omega$-word $\alpha \in A^\omega$
-as a relational structure over $\mathbb{N}$.
+\paragraph{Why do we need a ``word structure''?}
+On its own, an $\omega$-word $\alpha = ababab\cdots$ is just a raw string of
+symbols, whereas a logical formula $\Phi$ can only be evaluated as true or
+false inside a mathematical \emph{structure} (a domain of objects plus
+interpretations for every constant, function, and predicate symbol).  The
+\emph{word structure} $\underline{\alpha}$ is the adapter that turns a raw
+word $\alpha \in A^\omega$ into a logical ``world'' that S1S can query:
+$\mathbb{N}$ supplies the time positions, $(0, +1, <)$ supplies the geometry
+of time, and the sets $\{Q_a\}_{a \in A}$ act as lookup tables telling the
+formula which symbol sits at each position (forming a partition of
+$\mathbb{N}$, since every position carries exactly one letter).  Without this
+bridge, we could not even write $\underline{\alpha} \models \Phi$ or collect
+the accepted words into $L(\Phi)$ to compare formulas against B\"uchi automata.
 
 \begin{definition}[Word structure and language of a sentence]
 \label{def:word-structure}
@@ -287,9 +298,11 @@ is the set of positions where $\alpha$ carries symbol $a$.  The
 
 For example, on $A = \{a, b\}$ and $\alpha = (ab)^\omega = ababab\cdots$, we
 have $Q_a = \{0, 2, 4, \ldots\}$ (the even positions) and
-$Q_b = \{1, 3, 5, \ldots\}$ (the odd positions).  Thus $L(\Phi)$ is the exact
-same mathematical object as $L(\mathcal{A})$ for a Büchi automaton---a subset
-of $A^\omega$---just specified declaratively instead of operationally.
+$Q_b = \{1, 3, 5, \ldots\}$ (the odd positions).  Notice the payoff of the
+adapter: $L(\Phi)$ is now the exact same mathematical object as
+$L(\mathcal{A})$ for a B\"uchi automaton---a subset of $A^\omega$---just
+specified declaratively (by logical satisfaction) instead of operationally
+(by accepting runs).
 
 % -----------------------------------------------------------------------
 \section{Expressive Power: From Local Order to Parity and Recurrence}
