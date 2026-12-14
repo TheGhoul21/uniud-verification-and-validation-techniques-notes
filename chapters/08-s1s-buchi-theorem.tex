@@ -538,8 +538,20 @@ the smallest set containing $0$ and closed under $+2$:
   \bigl[0 \in X \;\land\; \forall z.\;(z \in X \to (z+1+1) \in X)\bigr]
   \;\to\; y \in X.
 \]
-Every such $X$ contains all even numbers; conversely, if $y$ is odd, taking
-$X = \{0, 2, 4, \ldots\}$ itself falsifies the implication.
+\textbf{Why no ``$1 \notin X$'' guard is needed.}
+A common doubt is: ``what if we pick $X = \mathbb{N}$?  Then $0 \in \mathbb{N}$,
+$\mathbb{N}$ is closed under $+2$, and even an odd number like $y = 3$ belongs
+to $\mathbb{N}$!''  Indeed, for $X = \mathbb{N}$ the implication evaluates to
+$\top \to \top = \top$---but the outer quantifier is $\forall X$, not
+$\exists X$!  To make $\mathrm{Even}'(3)$ \emph{false}, we only need
+\emph{one} counterexample set $X$ that satisfies the hypothesis while omitting
+$3$, and $X_{\min} = \{0, 2, 4, \ldots\}$ does exactly that ($\top \to \bot =
+\bot$).  Conversely, if $y$ is even (say $y = 4$), \emph{every} set containing
+$0$ and closed under $+2$ must contain $4$, so no counterexample $X$ exists
+and $\mathrm{Even}'(4)$ holds.  Rule of thumb: with $\exists X$, ``too big''
+sets like $\mathbb{N}$ break the formula (so you need $\leftrightarrow$ or an
+exclusion guard); with $\forall X.\;(H(X) \to y \in X)$, ``too big'' sets are
+harmless and the \emph{minimal} closed set $X_{\min}$ acts as the exact filter.
 \end{example}
 
 \begin{remark}[Parity is not first-order]
