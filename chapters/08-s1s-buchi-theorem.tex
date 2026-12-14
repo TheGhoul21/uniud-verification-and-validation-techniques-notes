@@ -335,25 +335,38 @@ Although $\underline{\alpha}$ includes $0$ and $<$, both are actually
 \begin{example}[Defining the constant $0$ in two ways]
 \label{ex:s1s-zero}
 To characterise the position $0$ without using the constant symbol~$0$, we
-write an \emph{open formula} $\varphi_0(x)$ with one free variable $x$ that
-holds iff $x = 0$:
-\begin{itemize}[nosep]
-  \item \emph{Using $+1$ alone} (``$x$ has no predecessor''):
-        \[
-          \varphi_0(x) \;\equiv\; \neg\exists y.\;(x = y+1)
-          \qquad\text{(equivalently, }\forall y.\;\neg(x = y+1)\text{)}.
-        \]
-  \item \emph{Using $<$ alone} (``$x$ is the minimum element of $\mathbb{N}$''):
-        \[
-          \varphi_0'(x) \;\equiv\; \neg\exists y.\;(y < x)
-          \qquad\text{(equivalently, }\forall y.\;(x = y \lor x < y)\text{)}.
-        \]
-\end{itemize}
-Notice a useful convention we will use throughout this section: $\varphi_0(x)$
-is \emph{not} a sentence on its own (it has $x$ free); it is a reusable
-\emph{helper predicate} that we bind inside a closed sentence whenever needed,
-e.g.\ $\exists x.\;(\varphi_0(x) \land x \in Q_a)$ for ``the word starts with
-$a$''.
+seek an \emph{open formula} $\varphi_0(x)$ with one free variable $x$ that
+evaluates to true precisely when $x = 0$.  What structurally distinguishes $0$
+from every other natural number $1, 2, 3, \ldots$?  Every positive integer
+$n \ge 1$ is the successor of $n-1$, whereas $0$ sits at the very beginning of
+$\mathbb{N}$ and has no predecessor.
+
+Translating ``$x$ has no predecessor'' directly into $\mathrm{FO}[+1]$ yields
+\[
+  \varphi_0(x) \;\equiv\; \neg\exists y.\;(x = y+1)
+  \qquad\text{(equivalently, }\forall y.\;\neg(x = y+1)\text{)}.
+\]
+Let us test this derivation on two concrete values.  When $x = 0$, the inner
+existential asks whether there exists $y \in \mathbb{N}$ such that $y + 1 = 0$;
+since $y + 1 \ge 1$ for every $y \in \mathbb{N}$, the existential is false, so
+its negation $\varphi_0(0)$ is true.  By contrast, when $x = 3$, taking the
+witness $y = 2$ satisfies $3 = 2 + 1$, making the existential true and
+$\varphi_0(3)$ false.
+
+If instead only the strict order $<$ is available, we characterise $0$ as the
+minimum element of $\mathbb{N}$---``there is no position strictly before
+$x$''---which gives
+\[
+  \varphi_0'(x) \;\equiv\; \neg\exists y.\;(y < x)
+  \qquad\text{(equivalently, }\forall y.\;(x = y \lor x < y)\text{)}.
+\]
+Again, for $x = 0$ no $y \in \mathbb{N}$ satisfies $y < 0$ (so $\varphi_0'(0)$
+holds), whereas for $x = 3$ the witness $y = 0$ (or $y = 2$) falsifies
+$\varphi_0'(3)$.  Notice a convention we will use throughout this section:
+$\varphi_0(x)$ is \emph{not} a closed sentence on its own (since $x$ is free);
+it is a reusable \emph{helper predicate} that we bind inside a sentence
+whenever needed, e.g.\ $\exists x.\;(\varphi_0(x) \land x \in Q_a)$ for ``the
+word starts with~$a$''.
 \end{example}
 
 \begin{example}[Defining the ordering from the successor]
@@ -428,6 +441,20 @@ permissive---it lets us pick a set that is ``too big''.
         belong to $X$ either (otherwise iterating $+1$ would eventually hit
         $x \in X$), forcing $X = \{x+1, x+2, \ldots\}$ exactly.
 \end{enumerate}
+
+\medskip\noindent
+\textbf{Step-by-step verification on $(3, 7)$ vs.\ $(7, 3)$.}
+To see the universal formula in action, test it on $x = 3, y = 7$ (where
+$x < y$ holds).  Take \emph{any} set $X \subseteq \mathbb{N}$ satisfying the
+antecedent: then $4 = 3+1 \in X$, and applying the closure rule
+$z \in X \to z+1 \in X$ repeatedly forces $5 \in X$, $6 \in X$, and finally
+$7 \in X$.  Hence the implication holds for every $X$, and $\varphi(3, 7)$ is
+true.  Now reverse the inputs to $x = 7, y = 3$ (where $x < y$ fails).  Because
+the outer quantifier is $\forall X$, a single counterexample set suffices to
+refute $\varphi(7, 3)$: choose $X = X_{\min} = \{8, 9, 10, \ldots\}$.  This
+set satisfies $8 = 7+1 \in X$ and closure under $+1$ (antecedent true), yet
+$3 \notin X$ (consequent false), so the implication fails and $\varphi(7, 3)$
+evaluates to false.
 \end{example}
 
 \begin{intermezzo}{Why dropping second-order splits $\mathrm{FO}[+1]$ from $\mathrm{FO}[<]$}
@@ -496,17 +523,30 @@ Let $A = \{a, b\}$ and consider
   L_2 \;=\; \{\alpha \in A^\omega \mid \exists\text{ an even position } i
               \text{ with } \alpha(i) = a\}.
 \]
-The set of even numbers $\{0, 2, 4, 6, \ldots\}$ is the \emph{unique} subset
-$X \subseteq \mathbb{N}$ satisfying $0 \in X$ and strict alternation
-$\forall z.\;(z \in X \leftrightarrow (z+1) \notin X)$
-(\cref{fig:s1s-parity-alternation}).  Because $X$ is uniquely pinned down, we
-can write:
+How do we build the predicate $\mathrm{Even}(y)$ from scratch?  We cannot write
+``$y \bmod 2 = 0$'' directly, because S1S has no arithmetic beyond $+1$.
+Instead, we ask: \emph{which subset $X \subseteq \mathbb{N}$ coincides with
+the set of even numbers?}  Start by placing $0 \in X$, and then require that
+membership flips at every $+1$ step: $\forall z.\;(z \in X \leftrightarrow
+(z+1) \notin X)$ (\cref{fig:s1s-parity-alternation}).  Let us unwind this
+constraint step by step: from $0 \in X$, the biconditional at $z = 0$ forces
+$1 \notin X$; applying it at $z = 1$ forces $2 \in X$; at $z = 2$ it forces
+$3 \notin X$; and by induction $n \in X \iff n$ is even.  Unlike the
+one-way implication $z \in X \to (z+1) \in X$ in \cref{ex:s1s-order}, the
+biconditional $\leftrightarrow$ leaves \emph{zero} freedom: there is only one
+subset $X \subseteq \mathbb{N}$ satisfying both clauses, namely
+$\{0, 2, 4, 6, \ldots\}$.  Because $X$ is uniquely pinned down, an existential
+quantifier $\exists X$ is now completely safe:
 \[
   \mathrm{Even}(y) \;\equiv\;
   \exists X.\;\bigl[0 \in X \;\land\;
     \forall z.\;(z \in X \leftrightarrow (z+1) \notin X) \;\land\; y \in X\bigr],
 \]
-and then $L_2$ is simply $\exists y.\;(y \in Q_a \land \mathrm{Even}(y))$.
+and the sentence for $L_2$ is simply $\exists y.\;(y \in Q_a \land \mathrm{Even}(y))$.
+On the word $\alpha = b\,b\,a\,b^\omega$, for instance, position $y = 2$
+carries $a$ and belongs to the unique alternating set $X$, so $\alpha \in L_2$;
+on $\alpha' = b\,a\,b^\omega$, the only $a$ sits at $y = 1 \notin X$, so no
+witness $y$ exists and $\alpha' \notin L_2$.
 
 \begin{center}
   \begin{tikzpicture}[x=1cm, y=0.75cm]
@@ -569,30 +609,47 @@ $x < y$, letting S1S check modular distances anywhere in a word.
 \label{ex:s1s-consecutive}
 Over $A = \{a, b, c\}$, define $L_3 \subseteq A^\omega$ as the set of
 $\omega$-words such that between every pair of consecutive $a$'s there is an
-even number of symbols.
-We decompose the requirement into two clean predicates:
-\begin{enumerate}
-  \item \emph{$x$ and $y$ are consecutive $a$'s:}
-        \[
-          \mathrm{consec}(x, y) \;\equiv\;
-          x \in Q_a \;\land\; y \in Q_a \;\land\; x < y
-          \;\land\; \neg\exists z.\;(x < z \land z < y \land z \in Q_a).
-        \]
-  \item \emph{Evenly many symbols lie strictly between $x$ and $y$:}
-        start the alternation one step \emph{after} $x$ (base case $x+1 \in X$,
-        not $x \in X$!):
-        \[
-          \mathrm{evenGap}(x, y) \;\equiv\;
-          \exists X.\;\bigl[(x+1) \in X \;\land\;
-            \forall z.\;(z \in X \leftrightarrow (z+1) \notin X) \;\land\;
-            y \in X\bigr].
-        \]
-        Unwinding from $x+1 \in X$ gives $x+2 \notin X$, $x+3 \in X$, \dots,
-        so $y \in X$ iff $y - x$ is odd, i.e.\ $y = x + 2k + 1$, meaning there
-        are $(y - x - 1) = 2k$ (an \emph{even} number of) symbols strictly
-        between $x$ and $y$.  (Rooting at $x$ instead of $x+1$ is a classic
-        off-by-one error!)
-\end{enumerate}
+even number of symbols.  Rather than attempting a monolithic formula at once,
+we derive the sentence in three stages.
+
+First, read the top-level logical structure: ``for every pair of positions
+$x$ and $y$, \emph{if} $x$ and $y$ are consecutive occurrences of~$a$,
+\emph{then} an even number of symbols lie strictly between them.''  This gives
+the skeleton $\forall x.\;\forall y.\;\bigl(\mathrm{consec}(x, y) \to
+\mathrm{evenGap}(x, y)\bigr)$.
+
+Second, spell out $\mathrm{consec}(x, y)$: both $x$ and $y$ must carry $a$,
+$x$ must precede $y$, and no intermediate position $z$ strictly between $x$
+and $y$ may carry $a$:
+\[
+  \mathrm{consec}(x, y) \;\equiv\;
+  x \in Q_a \;\land\; y \in Q_a \;\land\; x < y
+  \;\land\; \neg\exists z.\;(x < z \land z < y \land z \in Q_a).
+\]
+
+Third, derive $\mathrm{evenGap}(x, y)$ by reusing the alternating-set pattern
+from \cref{ex:s1s-parity}, paying careful attention to the base case.  Suppose
+we naively anchored the alternation at $x \in X$.  Unwinding
+$\forall z.\;(z \in X \leftrightarrow (z+1) \notin X)$ would place
+$x+1 \notin X$ and $x+2 \in X$; then $y = x+2$ would belong to $X$, even
+though only \emph{one} symbol (at $x+1$) lies strictly between $x$ and $y$---an
+odd gap!  To fix this off-by-one error, we must shift the base case one step
+forward to $(x+1) \in X$:
+\[
+  \mathrm{evenGap}(x, y) \;\equiv\;
+  \exists X.\;\bigl[(x+1) \in X \;\land\;
+    \forall z.\;(z \in X \leftrightarrow (z+1) \notin X) \;\land\;
+    y \in X\bigr].
+\]
+Now let us check the unwinding on concrete gaps.  Starting from $x+1 \in X$,
+we get $x+2 \notin X$, $x+3 \in X$, $x+4 \notin X$, $x+5 \in X$, and in
+general $y \in X$ iff $y = x + 2k + 1$ for some $k \ge 0$, which means there
+are $(y - x - 1) = 2k$ symbols strictly between $x$ and $y$.  For example, on
+$a\,b\,c\,b\,c\,a\cdots$ ($x = 0, y = 5$, four symbols in between), we land on
+$5 \in X$ and accept; on $a\,b\,c\,b\,a\cdots$ ($x = 0, y = 4$, three symbols
+in between), we land on $4 \notin X$ and reject; and even for two adjacent
+$a$'s ($x = 0, y = 1$, zero symbols in between), $y = x+1 \in X$ holds
+immediately.
 
 \begin{center}
   \begin{tikzpicture}[x=0.95cm, y=0.7cm]
@@ -630,22 +687,37 @@ Our final pattern is the logical heartbeat of Büchi acceptance and fairness.
 
 \begin{example}[Infinitely many $a$'s]
 \label{ex:s1s-infmany}
-The language $L_\infty = \{\alpha \in A^\omega \mid \alpha \text{ contains
-infinitely many } a\text{'s}\}$ is expressed by
+Consider the language $L_\infty = \{\alpha \in A^\omega \mid \alpha \text{
+contains infinitely many } a\text{'s}\}$.  How should we derive an S1S
+sentence for $L_\infty$?  A very natural first attempt is to paraphrase
+``infinitely many $a$'s'' as ``after every $a$, there is another $a$'':
+\[
+  \Phi_{\mathrm{trap}} \;\equiv\;
+  \forall x.\;\bigl(x \in Q_a \to \exists y.\;(x < y \land y \in Q_a)\bigr).
+\]
+Testing $\Phi_{\mathrm{trap}}$ on $a\,b^\omega$ works as expected: at $x = 0$
+we have $0 \in Q_a$, yet no $y > 0$ carries $a$, so the implication fails and
+$a\,b^\omega$ is rejected.  Now test it on $b^\omega$: since \emph{no}
+position carries $a$, the antecedent $x \in Q_a$ is false for every
+$x \in \mathbb{N}$, making the implication $\bot \to \cdots$ \emph{vacuously
+true} everywhere!  Thus $\Phi_{\mathrm{trap}}$ wrongly accepts $b^\omega$.
+
+We can fix this trap in two ways.  The first is to conjoin an explicit
+existence clause $\exists x.\;x \in Q_a$ in front of $\Phi_{\mathrm{trap}}$,
+which rules out $b^\omega$ while keeping the inductive chain intact.  The
+second---and much cleaner---fix is to drop the guard $x \in Q_a$ altogether:
 \[
   \Phi_\infty \;\equiv\; \forall x.\;\exists y.\;(x < y \;\land\; y \in Q_a).
 \]
-Reading: ``for every position $x$, there is a strictly later position $y$ where
-$a$ holds'' (\cref{fig:s1s-infmany}).  Because $x$ can be arbitrarily large,
-$a$ must recur infinitely often.
-
-\medskip\noindent
-\textbf{The vacuous-truth trap.}  A very common mistake is to write
-$\forall x.\;(x \in Q_a \to \exists y.\;(x < y \land y \in Q_a))$.  That
-formula fails on $b^\omega$: when there are \emph{no} $a$'s at all, $x \in Q_a$
-is always false, so the implication holds vacuously for every $x$ and $b^\omega$
-is wrongly accepted!  The correct $\Phi_\infty$ has no conditional on $x$:
-\emph{every} position, whether or not it carries $a$, must have a future $a$.
+Read $\Phi_\infty$ as ``no matter how far along the word you stand (at any
+position $x$, whether or not it carries $a$), there is always a strictly later
+position $y > x$ carrying $a$'' (\cref{fig:s1s-infmany}).  Let us verify
+$\Phi_\infty$ on three test words: on $(ab)^\omega$, every position $x$ has a
+later even position $y > x$ with $y \in Q_a$, so $\Phi_\infty$ holds; on
+$b^\omega$, choosing $x = 0$ already finds no $y > 0$ with $y \in Q_a$, so it
+is rejected; and on $a\,a\,b^\omega$, choosing $x = 2$ (past the last~$a$)
+likewise finds no future~$a$, so any word with only finitely many $a$'s is
+rejected.
 \end{example}
 
 \begin{figure}[ht]
