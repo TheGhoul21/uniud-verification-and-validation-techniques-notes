@@ -1,0 +1,186 @@
+---
+title: "Checklist Esame Orale"
+pagetitle: "Checklist Esame Orale — Verification and Validation Techniques"
+description: "Checklist interattiva dei teoremi, dimostrazioni, costruzioni e controesempi da padroneggiare per l'esame orale."
+---
+
+```{=html}
+<div class="fc-shell">
+  <header class="fc-header">
+    <p class="fc-header__eyebrow">Oral Exam Syllabus · Dimostrazioni &amp; Topic Chiave</p>
+    <h1>Checklist Argomenti per l'Esame Orale</h1>
+    <p>
+      Spunta ogni argomento solo quando sai <strong>enunciarlo con precisione</strong> e <strong>ricostruirne la dimostrazione/costruzione alla lavagna</strong>. I progressi vengono salvati localmente nel browser.
+    </p>
+    <div class="fc-header__actions">
+      <a class="fc-btn fc-btn--primary" href="/flashcards/index.html">Allenati con le Flashcard (SM-2)</a>
+      <a class="fc-btn" href="/proofs/index.html">Vai ai Proof Labs</a>
+      <button class="fc-btn" id="cl-reset">Azzera spunte</button>
+    </div>
+  </header>
+
+  <div id="cl-summary"></div>
+  <div id="cl-root"></div>
+</div>
+
+<script>
+(function () {
+  const KEY = "vvt_oral_checklist_v1";
+  const SECTIONS = [
+    {
+      title: "Modulo 1 (già visto fino al 17.03) · Cap. 1–4: Automi su parole finite e ω-parole",
+      items: [
+        { id: "m1-1", text: "Cap. 1: Subset Construction (NFA → DFA) — costruzione, invariante induttivo e blow-up 2^n", lab: "/proofs/chapter-01/subset-construction.html" },
+        { id: "m1-2", text: "Cap. 2: ε-removal e Teorema di Kleene (Regex ↔ NFA via R_{i,j}^k)", lab: "/proofs/chapter-02/kleene-equivalence.html" },
+        { id: "m1-3", text: "Cap. 2: Teorema di Myhill–Nerode (~_L, indice finito ⟺ regolarità, minimalità e unicità del quoziente)", lab: "/proofs/chapter-02/myhill-nerode.html" },
+        { id: "m1-4", text: "Cap. 2: Riduzioni Vuoto / Universalità / Inclusione / Equivalenza (DFA in P vs NFA PSPACE-complete)", lab: "/proofs/chapter-02/small-model-property.html" },
+        { id: "m1-5", text: "Cap. 3: Intersezione asincrona di Büchi (NBA con flag {1,2}) e chiusura di ω-regolari", lab: "/proofs/chapter-03/omega-closure.html" },
+        { id: "m1-6", text: "Cap. 3: Equivalenza NBA ↔ espressioni ω-regolari (⋃ U_i · V_i^ω)", lab: "/proofs/chapter-03/buchi-expression-equivalence.html" },
+        { id: "m1-7", text: "Cap. 3: Decidibilità del vuoto per NBA e forma a lasso u·v^ω", lab: "/proofs/chapter-03/buchi-emptiness.html" },
+        { id: "m1-8", text: "Cap. 4: Congruenza ≈_A (matrici {0,1,2}), saturazione e Lemma di Ramsey infinito", lab: "/proofs/chapter-04/ramsey-decomposition.html" },
+        { id: "m1-9", text: "Cap. 4: Complementazione di Büchi via Ramsey + impronta ultimamente periodica", lab: "/proofs/chapter-04/buchi-complementation.html" }
+      ]
+    },
+    {
+      title: "Modulo 2 · Cap. 7: Sistemi reattivi, SMV e Fairness (L01–L03)",
+      items: [
+        { id: "m2-7-1", text: "Struttura di Kripke K = (S, S₀, R, L, AP) con R totale e modello computazionale reattivo" },
+        { id: "m2-7-2", text: "Semantica SMV: VAR, IVAR, INIT, ASSIGN (init/next), TRANS, DEFINE, flattening dei moduli" },
+        { id: "m2-7-3", text: "Processi asincroni (interleaving) e definizioni formali di Justice (□◇(¬en ∨ taken)) vs Compassion (□◇en → □◇taken)" }
+      ]
+    },
+    {
+      title: "Modulo 2 · Cap. 8: Logica S1S e Teorema di Büchi (L04–L06)",
+      items: [
+        { id: "m2-8-1", text: "Sintassi/semantica di S1S e codifica delle variabili libere su alfabeto esteso Σ × {0,1}^{m+k}" },
+        { id: "m2-8-2", text: "Teorema di Büchi (1960): S1S ⟺ NBA (induzione: atomi, ¬ via complemento, ∃ via proiezione; viceversa con X_q)", lab: "/proofs/chapter-08/s1s-buchi.html" },
+        { id: "m2-8-3", text: "Decidibilità di S1S / WS1S e complessità non-elementare (Teorema di Stockmeyer)" },
+        { id: "m2-8-4", text: "Controesempio DBA ⊊ NBA: L = (a+b)* b^ω e non-chiusura dei DBA per complemento" }
+      ]
+    },
+    {
+      title: "Modulo 2 · Cap. 9: Automi deterministici e Star-Free (L07–L10)",
+      items: [
+        { id: "m2-9-1", text: "Caratterizzazione DBA (limite superiore W^→) e gerarchia DBA ⊊ DMA ≡ DRA ≡ DPA ≡ NBA" },
+        { id: "m2-9-2", text: "Teorema di McNaughton (1966) e costruzione di Safra (alberi ordinati di sottoinsiemi + marcatori verdi)", lab: "/proofs/chapter-09/mcnaughton-determinization.html" },
+        { id: "m2-9-3", text: "Linguaggi Star-Free e Teorema di McNaughton–Papert (Star-Free ⟺ FO[<] via congruenza ≡_n)", lab: "/proofs/chapter-09/mcnaughton-papert.html" }
+      ]
+    },
+    {
+      title: "Modulo 2 · Cap. 10: Tree Automata e S2S (L10–L12)",
+      items: [
+        { id: "m2-10-1", text: "Alberi finiti: DTTA ⊊ NTTA ≡ NBTA ≡ DBTA (controesempio {f(a,b), f(b,a)} + determinizzazione bottom-up)", lab: "/proofs/chapter-10/tree-automata-determinization.html" },
+        { id: "m2-10-2", text: "Alberi infiniti: non-chiusura per complemento dei Büchi Tree Automata (BTA)" },
+        { id: "m2-10-3", text: "Teorema di Complementazione e Decidibilità di Rabin per RTA → decidibilità di S2S e WS2S" }
+      ]
+    },
+    {
+      title: "Modulo 2 · Cap. 11: Linear Temporal Logic (L13–L17)",
+      items: [
+        { id: "m2-11-1", text: "Sintassi e semantica di LTL (X, U, F, G, R) e LTL+P (Y, S)" },
+        { id: "m2-11-2", text: "Teorema di Kamp (LTL ⟺ FO[<]), linguaggio non esprimibile (aa)^ω, Separazione di Gabbay e succinctness di LTL+P", lab: "/proofs/chapter-11/kamp-theorem.html" },
+        { id: "m2-11-3", text: "Costruzione Tableau di Vardi–Wolper (CL(φ), φ-atomi, Fulfilling Path Theorem) → GNBA/NBA di taglia 2^{O(|φ|)}", lab: "/proofs/chapter-11/vardi-wolper-tableau.html" }
+      ]
+    },
+    {
+      title: "Modulo 2 · Cap. 12: LTL Model Checking e Fairness (L18–L19)",
+      items: [
+        { id: "m2-12-1", text: "Approccio automata-theoretic: K ⊨ φ ⟺ L(K) ∩ L(A_{¬φ}) = ∅ e prova di PSPACE-completeness", lab: "/proofs/chapter-12/ltl-model-checking.html" },
+        { id: "m2-12-2", text: "Algoritmo diretto Manna–Pnueli: Behavior Graph, SCC e potatura all'Adequate Subgraph (Fulfilling + Just + Compassionate)" }
+      ]
+    },
+    {
+      title: "Modulo 2 · Cap. 13: CTL e Symbolic Model Checking (L20–L24)",
+      items: [
+        { id: "m2-13-1", text: "CTL, CTL* e dimostrazione di incomparabilità tra LTL e CTL (AG EF p vs A FG p)" },
+        { id: "m2-13-2", text: "Caratterizzazione a punti fissi (Knaster–Tarski) di EF, AF, EG, AG, EU, AU e complessità O(|K|·|φ|)", lab: "/proofs/chapter-13/ctl-fixed-points.html" },
+        { id: "m2-13-3", text: "OBDD: regole di riduzione, canonicità (Bryant) e dipendenza dall'ordinamento delle variabili" },
+        { id: "m2-13-4", text: "Bounded Model Checking (BMC via SAT): unrolling a k passi e codifica dei (k,l)-loop" }
+      ]
+    },
+    {
+      title: "Modulo 2 · Cap. 14–15: Learning (L*) e Tamarin (L25–L28)",
+      items: [
+        { id: "m2-14-1", text: "Algoritmo L* di Angluin (MQ + EQ): T-minimalità, T-completezza, raffinamento T ← T ∪ suffixes(w) e terminazione polinomiale", lab: "/proofs/chapter-14/angluin-learning.html" },
+        { id: "m2-15-1", text: "Tamarin: teorie equazionali subterm-convergenti, fatti lineari vs persistenti (!F), Fr(~n), multiset rewriting e trace formulas" }
+      ]
+    },
+    {
+      title: "Modulo 1 (chiusura finale) · Cap. 5–6: Sintesi, Giochi e Planning (L09–L12)",
+      items: [
+        { id: "m1-5-1", text: "Problema di sintesi di Church, arene di gioco, strategie, trasduttori di Mealy e caso di studio ferroviario" },
+        { id: "m1-5-2", text: "Correttezza dell'Attrattore (Reachability/Safety games, determinatezza posizionale in tempo lineare)", lab: "/proofs/chapter-05/attractor-correctness.html" },
+        { id: "m1-5-3", text: "Giochi di Muller, necessità di memoria finita, Latest Appearance Record (LAR) e riduzione a Parity Games (Büchi–Landweber)", lab: "/proofs/chapter-05/parity-determinacy.html" },
+        { id: "m1-6-1", text: "Planning as Model Checking: domini non-deterministici, WPre vs SPre e piani Weak / Strong / Strong-Cyclic" }
+      ]
+    }
+  ];
+
+  function load() {
+    try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { return {}; }
+  }
+  function save(s) {
+    localStorage.setItem(KEY, JSON.stringify(s));
+  }
+
+  function render() {
+    const state = load();
+    const allItems = SECTIONS.flatMap((s) => s.items);
+    const done = allItems.filter((i) => state[i.id]).length;
+    const pct = Math.round((done / allItems.length) * 100);
+
+    document.getElementById("cl-summary").innerHTML = `
+      <div><strong>Avanzamento totale:</strong> ${done} / ${allItems.length} argomenti (${pct}%)</div>
+      <div class="cl-progress-bar"><div class="cl-progress-bar__fill" style="width:${pct}%"></div></div>
+    `;
+
+    const fmt = (s) => String(s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/`([^`]+)`/g, "<code>$1</code>")
+      .replace(/\^\{([^{}]+)\}/g, "<sup>$1</sup>")
+      .replace(/_\{([^{}]+)\}/g, "<sub>$1</sub>")
+      .replace(/\^([ωcknmr0-9+])/g, "<sup>$1</sup>")
+      .replace(/_([a-zA-Z0-9αβφ∃∀∪∩])/g, "<sub>$1</sub>");
+
+    const root = document.getElementById("cl-root");
+    root.innerHTML = SECTIONS.map((sec) => {
+      const secDone = sec.items.filter((i) => state[i.id]).length;
+      const itemsHtml = sec.items.map((it) => {
+        const checked = !!state[it.id];
+        const labHtml = it.lab ? ` <a href="${it.lab}" target="_blank" style="font-size:0.82rem;margin-left:0.35rem;">[Proof Lab ↗]</a>` : "";
+        return `
+          <div class="cl-item ${checked ? "is-done" : ""}">
+            <input type="checkbox" id="chk-${it.id}" data-id="${it.id}" ${checked ? "checked" : ""}>
+            <label for="chk-${it.id}">${fmt(it.text)}${labHtml}</label>
+          </div>
+        `;
+      }).join("");
+      return `
+        <section class="cl-section">
+          <h3><span>${sec.title}</span><small>${secDone}/${sec.items.length}</small></h3>
+          ${itemsHtml}
+        </section>
+      `;
+    }).join("");
+
+    root.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
+      cb.onchange = () => {
+        const s = load();
+        s[cb.getAttribute("data-id")] = cb.checked;
+        save(s);
+        render();
+      };
+    });
+  }
+
+  document.getElementById("cl-reset").onclick = () => {
+    if (confirm("Vuoi azzerare tutte le spunte della checklist?")) {
+      save({});
+      render();
+    }
+  };
+
+  render();
+})();
+</script>
+```
