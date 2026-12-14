@@ -328,9 +328,33 @@ power:
 \label{sec:s1s-ordering}
 \label{subsec:fo-plus1-vs-fo-order}
 
-Although $\underline{\alpha}$ includes $<$, the ordering is actually
-\emph{redundant} in full S1S: second-order quantification lets us define $<$
-purely from $+1$.
+Although $\underline{\alpha}$ includes $0$ and $<$, both are actually
+\emph{redundant} in full S1S: $0$ is already first-order definable from $+1$
+(or from $<$), and $<$ is second-order definable from $+1$.
+
+\begin{example}[Defining the constant $0$ in two ways]
+\label{ex:s1s-zero}
+To characterise the position $0$ without using the constant symbol~$0$, we
+write an \emph{open formula} $\varphi_0(x)$ with one free variable $x$ that
+holds iff $x = 0$:
+\begin{itemize}[nosep]
+  \item \emph{Using $+1$ alone} (``$x$ has no predecessor''):
+        \[
+          \varphi_0(x) \;\equiv\; \neg\exists y.\;(x = y+1)
+          \qquad\text{(equivalently, }\forall y.\;\neg(x = y+1)\text{)}.
+        \]
+  \item \emph{Using $<$ alone} (``$x$ is the minimum element of $\mathbb{N}$''):
+        \[
+          \varphi_0'(x) \;\equiv\; \neg\exists y.\;(y < x)
+          \qquad\text{(equivalently, }\forall y.\;(x = y \lor x < y)\text{)}.
+        \]
+\end{itemize}
+Notice a useful convention we will use throughout this section: $\varphi_0(x)$
+is \emph{not} a sentence on its own (it has $x$ free); it is a reusable
+\emph{helper predicate} that we bind inside a closed sentence whenever needed,
+e.g.\ $\exists x.\;(\varphi_0(x) \land x \in Q_a)$ for ``the word starts with
+$a$''.
+\end{example}
 
 \begin{example}[Defining the ordering from the successor]
 \label{ex:s1s-order}
