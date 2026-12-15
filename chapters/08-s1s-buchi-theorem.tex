@@ -915,8 +915,10 @@ $i$.  We write $\alpha \models \Phi$ iff $(\mathbb{N}, 0, {+1}, {<}) \models
 $L(\Phi) = \{\alpha \in (\{0,1\}^n)^\omega \mid \alpha \models \Phi\}$.
 \end{definition}
 
-\begin{example}[Visualising the encoding]
-For $n = 2$ (variables $X_1, X_2$), consider the word over $\{0,1\}^2$:
+\begin{example}[Visualising the encoding and evaluating open formulas]
+\label{ex:s1s-encoding-worked}
+Fix $n = 2$ free second-order variables $X_1, X_2$, and consider the $\omega$-word
+over $\{0,1\}^2$:
 \[
   \alpha \;=\; \underbrace{\binom{1}{1}}_{\alpha(0)}\;
                \underbrace{\binom{0}{1}}_{\alpha(1)}\;
@@ -924,9 +926,24 @@ For $n = 2$ (variables $X_1, X_2$), consider the word over $\{0,1\}^2$:
                \underbrace{\binom{0}{0}}_{\alpha(3)}\;
                \underbrace{\binom{1}{0}}_{\alpha(4)}\;\cdots
 \]
-Reading horizontally by rows (\cref{fig:s1s-encoding}), row~1 gives
-$X_1 = P_1 = \{0, 2, 4, \ldots\}$ (the even numbers) and row~2 gives
-$X_2 = P_2 = \{0, 1\}$.
+Reading horizontally by rows (\cref{fig:s1s-encoding}), row~1 assigns
+$X_1 \mapsto P_1 = \{0, 2, 4, \ldots\}$ (the even numbers) and row~2 assigns
+$X_2 \mapsto P_2 = \{0, 1\}$.  Now evaluate two concrete \emph{open formulas}
+(not sentences---both have $X_1, X_2$ free) on this exact word $\alpha$:
+\begin{itemize}[nosep]
+  \item $\Phi_1(X_1, X_2) \;\equiv\; \exists x.\;(x \in X_1 \land x \in X_2)$
+        (``$X_1$ and $X_2$ overlap''): at position $x = 0$, column $\alpha(0) =
+        \binom{1}{1}$ has both bits equal to~$1$ ($0 \in P_1 \cap P_2$).
+        Hence $\alpha \models \Phi_1$, i.e.\ $\alpha \in L(\Phi_1)$.
+  \item $\Phi_2(X_1, X_2) \;\equiv\; \forall x.\;(x \in X_2 \to x \in X_1)$
+        (``$X_2 \subseteq X_1$''): at position $x = 1$, column $\alpha(1) =
+        \binom{0}{1}$ has bit~$2$ equal to~$1$ ($1 \in P_2$) but bit~$1$ equal
+        to~$0$ ($1 \notin P_1$).  Hence $\alpha \not\models \Phi_2$, i.e.\
+        $\alpha \notin L(\Phi_2)$.
+\end{itemize}
+Notice how $L(\Phi_2) \subseteq (\{0,1\}^2)^\omega$ is simply the set of all
+bit-vector words that \emph{never} contain the column $\binom{0}{1}$---a
+property a 1-state B\"uchi automaton can check in one pass!
 \end{example}
 
 \begin{figure}[ht]
