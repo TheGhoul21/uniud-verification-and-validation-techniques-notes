@@ -1587,7 +1587,37 @@ hence every S1S formula.  This completes the proof of \cref{thm:buchi}.
 \label{sec:s1s-decidability}
 \label{sec:s1s-extensions}
 
-Büchi's theorem turns logical truth into a graph search on finite automata.
+So far we used S1S$_A$ to specify languages of $\omega$-words.  In pure S1S
+(without alphabet predicates $Q_a$), every sentence is evaluated directly over
+the single fixed arithmetic structure $(\mathbb{N}, 0, {+1}, {<})$.  In logic,
+the \emph{theory} of a structure $\mathcal{M}$ is the set of all sentences that
+are true in $\mathcal{M}$:
+\[
+  \mathrm{Th}(\mathcal{M}) \;=\; \{\Phi \text{ sentence} \mid \mathcal{M} \models \Phi\}.
+\]
+A sentence $\Phi$ is called a \emph{theorem} of the theory when
+$\Phi \in \mathrm{Th}(\mathcal{M})$, and the theory is \emph{decidable} if an
+algorithm can always decide, given any sentence $\Phi$, whether
+$\Phi \in \mathrm{Th}(\mathcal{M})$.
+
+\begin{example}[Sentences inside and outside the S1S theory]
+\label{ex:s1s-theory-examples}
+Over $(\mathbb{N}, 0, {+1}, {<})$, compare two pure S1S sentences:
+\begin{itemize}[nosep]
+  \item \textbf{In the theory (true):}
+        $\forall X.\;\exists Y.\;\forall x.\;(x \in X \to x \in Y)$
+        (``every set has a superset'').  Choosing $Y = X$ (or $Y = \mathbb{N}$)
+        always works, so this sentence is a \emph{theorem} of S1S.
+  \item \textbf{Not in the theory (false):}
+        $\forall X.\;\exists y.\;\forall x.\;(x \in X \to x \le y)$
+        (``every set has an upper bound / maximal element'').  Taking any
+        infinite set such as $X = \mathbb{N}$ refutes it, so this sentence does
+        \emph{not} belong to the theory of S1S.
+\end{itemize}
+\end{example}
+
+Büchi's theorem turns this logical truth problem into a graph search on finite
+automata.
 
 \begin{theorem}[Decidability of S1S]
 \label{thm:s1s-decidable}
