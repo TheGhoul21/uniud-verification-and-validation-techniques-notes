@@ -1203,7 +1203,23 @@ $\alpha \in L(\mathcal{A})$.
 \begin{proof}
 We translate directly between an accepting run $\sigma$ of $\mathcal{A}$ on
 $\alpha$ and a tuple of witness sets $P_0, \ldots, P_m \subseteq \mathbb{N}$
-interpreting $Y_0, \ldots, Y_m$.
+interpreting $Y_0, \ldots, Y_m$.  The three clauses align one-to-one with the
+three requirements of an accepting run (note how $\varphi_1$ and $\varphi_2$
+work together to force a partition of $\mathbb{N}$):
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.22}
+\begin{tabular}{@{}p{1.2cm}p{5.2cm}p{5.8cm}@{}}
+\toprule
+\textbf{Clause} & \textbf{On witness sets $P_0, \ldots, P_m$} & \textbf{On the run $\sigma$} \\
+\midrule
+$\varphi_1$ & $0 \in P_0$; pairwise disjoint ($P_i \cap P_k = \emptyset$) & Starts at $\sigma(0) = q_0$; \emph{at most} one state per position \\
+$\varphi_2$ & Every $j \in \mathbb{N}$ covered by some $(i, a, k) \in \delta$ & \emph{At least} one state per position ($\Rightarrow$ partition!) and legal transitions $(\sigma(j), \alpha(j), \sigma(j+1)) \in \delta$ \\
+$\varphi_3$ & Some $P_i$ with $i \in F$ is infinite & $\mathrm{Inf}(\sigma) \cap F \neq \emptyset$ (B\"uchi acceptance) \\
+\bottomrule
+\end{tabular}
+\end{center}
 
 \medskip\noindent
 \textbf{($\Rightarrow$) From a model to an accepting run.}
