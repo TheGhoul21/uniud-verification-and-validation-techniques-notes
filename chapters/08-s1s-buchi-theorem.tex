@@ -1310,13 +1310,57 @@ singletons $X, Y$ to obtain the S1S$_0$ formula
 singletons, the two $\mathrm{Sing}$ guards can even be dropped here!).
 
 \paragraph{Stage 2: Base automata for $X \subseteq Y$ and $\mathrm{Succ}(X, Y)$.}
-Over the two-bit alphabet $\{0,1\}^2$ (first bit $= X$, second bit $= Y$), both
-atomic predicates are recognised by tiny NBAs:
+Before drawing the two base automata, keep the time-track reading of
+\cref{sec:s1s-encoding} firmly in mind: the automaton does \emph{not} read
+the set $X$ first and then the set $Y$.  Instead, time advances step by step
+($t = 0, 1, 2, \ldots$) and at each instant $t$ the automaton reads a
+\emph{two-bit column} $(b_X, b_Y) \in \{0,1\}^2$ recording whether $t$ belongs
+to $X$ (first bit) and whether $t$ belongs to $Y$ (second bit).  Thus $00$
+means ``in neither'', $01$ means ``only in $Y$'', $10$ means ``only in $X$'',
+and $11$ means ``in both''.
+
+Under this column-by-column reading, both atomic predicates become transparent:
 \begin{itemize}[nosep]
-  \item $X \subseteq Y$ holds iff no position is in $X$ while outside $Y$, i.e.,
-        the symbol $10$ never appears (\cref{fig:nba-subset}).
-  \item $\mathrm{Succ}(X, Y)$ holds iff the word has the exact form
-        $(00)^*\, (10)\, (01)\, (00)^\omega$ (\cref{fig:nba-succ}).
+  \item \textbf{Inclusion ($X \subseteq Y$):} $X \subseteq Y$ holds iff at no
+        time instant $t$ is $t$ in $X$ while outside $Y$---that is, the column
+        $10$ \emph{never appears}.  For instance, $X = \{1, 3\} \subseteq
+        \{1, 2, 3\} = Y$ encodes as the parallel tracks
+        \begin{center}
+        \small\ttfamily
+        \begin{tabular}{@{}rccccccc@{}}
+          t: & 0 & 1 & 2 & 3 & 4 & 5 & \dots \\
+          X: & 0 & 1 & 0 & 1 & 0 & 0 & \dots \\
+          Y: & 0 & 1 & 1 & 1 & 0 & 0 & \dots \\
+          \midrule
+          column: & 00 & 11 & 01 & 11 & 00 & 00 & \dots
+        \end{tabular}
+        \end{center}
+        Only $00, 01, 11$ occur, so the single-state accepting NBA in
+        \cref{fig:nba-subset} loops in $q_0 \in F$ forever and accepts; any
+        $10$ column (e.g.\ $4 \in X \setminus Y$) has no outgoing transition
+        and immediately rejects.
+  \item \textbf{Successor ($\mathrm{Succ}(X, Y)$):} here $X = \{k\}$ and
+        $Y = \{k+1\}$ must be two \emph{consecutive singletons}.  For example,
+        $X = \{2\}$ and $Y = \{3\}$ produce the tracks
+        \begin{center}
+        \small\ttfamily
+        \begin{tabular}{@{}rccccccc@{}}
+          t: & 0 & 1 & 2 & 3 & 4 & 5 & \dots \\
+          X: & 0 & 0 & 1 & 0 & 0 & 0 & \dots \\
+          Y: & 0 & 0 & 0 & 1 & 0 & 0 & \dots \\
+          \midrule
+          column: & 00 & 00 & \textbf{10} & \textbf{01} & 00 & 00 & \dots
+        \end{tabular}
+        \end{center}
+        Every valid pair of consecutive singletons has this exact column
+        signature $(00)^*\,(10)\,(01)\,(00)^\omega$: the 3-state NBA in
+        \cref{fig:nba-succ} waits in $q_0$ on $00$, jumps to $q_1$ on the
+        unique $10$ (``just saw $X$, so $Y$ must arrive at the very next
+        step''), moves to $q_2 \in F$ on $01$, and loops in $q_2$ on $00$
+        forever (forbidding any second $1$ in either track).  If $Y$ arrives
+        too late (e.g.\ $X=\{2\}, Y=\{4\}$, giving $00$ right after $10$) or at
+        the same instant ($11$), no transition exists and the automaton
+        rejects.
 \end{itemize}
 
 \begin{figure}[ht]
@@ -1353,15 +1397,101 @@ atomic predicates are recognised by tiny NBAs:
   \end{minipage}
 \end{figure}
 
-\paragraph{Stage 3: Closure under Boolean connectives and projection ($\exists X_i$).}
-For $\lor$, $\land$, and $\neg$, we use the closure of NBAs under union,
-intersection (product construction from \cref{ch:omega-automata}), and
-complementation (\cref{thm:buchi-complementation} in
-\cref{ch:omega-complementation}).  (If two subformulas mention different
-subsets of the $n$ free variables, we first pad their alphabets with
-``don't-care'' bits so both automata read $\{0,1\}^n$.)  The only remaining
-operator is existential second-order quantification $\exists X_i$, which
-corresponds to \emph{projection}: erasing the $i$-th row of the bit-vector.
+\paragraph{Stage 3: Structural recursion via NBA closure properties.}
+With the two base automata in hand, why can we compile an \emph{arbitrary}
+S1S$_0$ formula into an NBA?  The key is \textbf{structural recursion}
+(induction on the syntax tree of the formula).  Every S1S$_0$ formula is built
+from the atomic leaves $X_i \subseteq X_j$ and $\mathrm{Succ}(X_i, X_j)$ by
+repeatedly applying Boolean connectives and second-order quantifiers.  Suppose
+by inductive hypothesis that we have already constructed NBAs
+$\mathcal{A}_\varphi$ and $\mathcal{A}_\psi$ recognising $L(\varphi)$ and
+$L(\psi)$ over the common bit-vector alphabet $\{0,1\}^n$ (if two subformulas
+mention different subsets of the $n$ free variables, we first pad each
+automaton's alphabet with ``don't-care'' bits---allowing both $0$ and $1$ on
+every unmentioned track---so both machines read $\{0,1\}^n$).
+
+The recursion closes precisely because every logical operator on formulas
+translates directly into a language-level \textbf{closure operation} on NBAs
+that we already established in \cref{ch:omega-automata,ch:omega-complementation}
+(\cref{fig:s1s-structural-recursion}):
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.22}
+\begin{tabular}{@{}p{2.4cm}p{3.9cm}p{5.9cm}@{}}
+\toprule
+\textbf{Logic operator} & \textbf{Language operation} & \textbf{NBA construction} \\
+\midrule
+$\varphi \lor \psi$ & $L(\varphi) \cup L(\psi)$ & Union of NBAs (\cref{ch:omega-automata}) \\
+$\varphi \land \psi$ & $L(\varphi) \cap L(\psi)$ & Intersection / product NBA (\cref{ch:omega-automata}) \\
+$\neg \varphi$ & $(\{0,1\}^n)^\omega \setminus L(\varphi)$ & B\"uchi complementation (\cref{thm:buchi-complementation}) \\
+$\exists X_i.\;\varphi$ & $\pi_i\bigl(L(\varphi)\bigr)$ & Projection: erase bit $i$ (\cref{lem:projection}) \\
+$\forall X_i.\;\varphi$ & $\overline{\pi_i\bigl(\overline{L(\varphi)}\bigr)}$ & Rewrite as $\neg\exists X_i.\;\neg\varphi$ (complement--project--complement) \\
+\bottomrule
+\end{tabular}
+\end{center}
+In this way, compilation walks \emph{bottom-up} along the syntax tree: the
+leaves supply the base NBAs for $\subseteq$ and $\mathrm{Succ}$, each
+internal Boolean node combines its child automata via union, intersection, or
+complementation, and each quantifier node eliminates a bit-vector track via
+projection.  Notice already why negation is the computational bottleneck:
+union, intersection, and projection are polynomial, whereas every $\neg$
+(and every $\forall X \equiv \neg\exists X\,\neg$) invokes B\"uchi
+complementation, which incurs an exponential blowup.
+
+\begin{figure}[ht]
+\centering
+\resizebox{0.96\linewidth}{!}{%
+\begin{tikzpicture}[
+  leaf/.style={rounded corners=4pt, draw=vvteal!85!black, fill=vvteal!10, thick,
+               font=\scriptsize\sffamily, align=center, inner xsep=7pt, inner ysep=4pt},
+  op/.style={rounded corners=4pt, draw=vvlogic!85!black, fill=vvlogic!8, thick,
+             font=\scriptsize\sffamily, align=center, inner xsep=7pt, inner ysep=4pt},
+  hard/.style={rounded corners=4pt, draw=vvorange!85!black, fill=vvorange!10, thick,
+               font=\scriptsize\sffamily, align=center, inner xsep=7pt, inner ysep=4pt},
+  arr/.style={-Stealth, thick, draw=graphite!75}
+]
+  % Leaves (bottom)
+  \node[leaf] (l1) at (-3.6, 0) {$\mathrm{Succ}(X,Y)$\\[-1pt]{\tiny Base NBA (\cref{fig:nba-succ})}};
+  \node[leaf] (l2) at (0.0, 0)  {$Y \subseteq Q_a$\\[-1pt]{\tiny Base NBA (\cref{fig:nba-subset})}};
+  \node[leaf] (l3) at (3.6, 0)  {$X \subseteq Z$\\[-1pt]{\tiny Base NBA (\cref{fig:nba-subset})}};
+
+  % Level 1: AND and NOT
+  \node[op]   (n1) at (-1.8, 1.55) {$\land \;\longmapsto\; \cap$ (product NBA)};
+  \node[hard] (n2) at (3.6, 1.55)  {$\neg \;\longmapsto\; \overline{(\cdot)}$ (complement NBA)};
+
+  % Level 2: OR
+  \node[op]   (n3) at (0.9, 3.05)  {$\lor \;\longmapsto\; \cup$ (union NBA)};
+
+  % Level 3: EXISTS
+  \node[op, draw=vvteal!85!black, fill=vvteal!12] (n4) at (0.9, 4.55)
+        {$\exists Y \;\longmapsto\; \text{projection}$ (drop $Y$-bit)};
+
+  % Arrows bottom-up
+  \draw[arr] (l1.north) -- (n1.south west);
+  \draw[arr] (l2.north) -- (n1.south east);
+  \draw[arr] (l3.north) -- (n2.south);
+  \draw[arr] (n1.north) -- (n3.south west);
+  \draw[arr] (n2.north) -- (n3.south east);
+  \draw[arr] (n3.north) -- (n4.south);
+
+  % Side annotation
+  \draw[-Stealth, thick, dashed, graphite!60] (-5.6, 0.2) -- (-5.6, 4.4)
+        node[midway, left, font=\scriptsize\sffamily, text=graphite!80, align=center]
+        {bottom-up\\recursion};
+\end{tikzpicture}%
+}
+\caption{Bottom-up structural recursion from an S1S$_0$ syntax tree to an NBA.
+Leaves are compiled into base automata; every internal connective invokes the
+corresponding NBA closure construction ($\land \mapsto \cap$, $\lor \mapsto \cup$,
+$\neg \mapsto \overline{(\cdot)}$, $\exists \mapsto \text{projection}$).}
+\label{fig:s1s-structural-recursion}
+\end{figure}
+
+Of the five operations in the table, union, intersection, and complementation
+are already proved in \cref{ch:omega-automata,ch:omega-complementation}.
+The only new automaton construction needed for S1S is \emph{projection} for
+existential second-order quantification $\exists X_i$: erasing the $i$-th row
+of the bit-vector.
 
 \begin{lemma}[Closure under projection]
 \label{lem:projection}
