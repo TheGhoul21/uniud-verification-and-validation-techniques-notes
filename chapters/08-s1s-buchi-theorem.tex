@@ -1766,30 +1766,52 @@ and only if it is definable in S1S over finite domains---giving yet another
 characterisation of regular languages alongside DFAs, NFAs, regular
 expressions, and finite monoids.
 
-\paragraph{WS1S and arithmetic extensions.}
-Two further variations test the boundaries of decidability over infinite words:
-\begin{itemize}[nosep]
-  \item \textbf{WS1S (Weak S1S):} obtained from S1S by requiring every
-        second-order variable to range only over \emph{finite} subsets of
-        $\mathbb{N}$.  Surprisingly, \textbf{WS1S and S1S are expressively
-        equivalent} over $\omega$-words!  Although infinite sets like ``all
-        even numbers'' cannot be named directly, a sequence of arbitrarily
-        large finite sets simulates them (proved via deterministic Muller
-        automata, where the fundamental operation is \emph{vectorial closure}
-        rather than the $\omega$-power $uv^\omega$).
-  \item \textbf{Arithmetic extensions (a razor-thin boundary):} adding sparse
-        unary predicates stays decidable, whereas adding even the simplest
-        scaling function collapses immediately into undecidability:
-\end{itemize}
+\paragraph{WS1S: Weak S1S and the ``maximal element'' embedding.}
+\emph{WS1S} (Weak S1S) keeps the exact syntax of S1S, but restricts the
+semantics so that every second-order variable ranges only over \emph{finite}
+subsets of $\mathbb{N}$.  At first sight this looks strictly weaker: we can no
+longer name infinite sets such as ``all even numbers'' or ``all successors of
+$x$''.  Two facts make WS1S remarkable:
+\begin{enumerate}[nosep]
+  \item \textbf{WS1S embeds into S1S (hence WS1S is decidable):} a subset
+        $X \subseteq \mathbb{N}$ is finite if and only if it is either empty
+        or possesses a \emph{maximal element}---a property directly expressible
+        inside full S1S:
+        \[
+          \mathrm{Finite}(X) \;\equiv\;
+          (\forall y.\;y \notin X) \;\lor\;
+          \exists y.\;\bigl(y \in X \;\land\; \neg\exists z.\;(z \in X \land y < z)\bigr).
+        \]
+        Guarding every second-order quantifier in a WS1S formula with
+        $\mathrm{Finite}(X)$ (writing $\exists X.\;(\mathrm{Finite}(X) \land
+        \cdots)$ and $\forall X.\;(\mathrm{Finite}(X) \to \cdots)$) translates
+        any WS1S sentence into an equivalent S1S sentence.  By
+        \cref{thm:s1s-decidable}, WS1S is therefore decidable.
+  \item \textbf{S1S embeds back into WS1S ($\text{WS1S} \equiv \text{S1S}$):}
+        surprisingly, restricting to finite sets loses \emph{no} expressive
+        power over $\omega$-words!  Although WS1S cannot hold an infinite set as
+        a single object, it can simulate infinite behaviour as the limit of a
+        sequence of finite sets of arbitrarily increasing size.  The full proof
+        passes through deterministic Muller automata
+        (\cref{ch:deterministic-automata-star-free}), reflecting the duality
+        between B\"uchi's $\omega$-power ($uv^\omega$) and Muller's
+        \emph{vectorial closure} (infinitely many finite prefixes in~$V$).
+\end{enumerate}
+
+\paragraph{Arithmetic extensions: a razor-thin decidability boundary.}
+Adding sparse unary predicates to S1S preserves decidability, whereas adding
+even the simplest scaling function ($\times 2$) collapses immediately into
+undecidability:
 
 \begin{center}
 \small
-\begin{tabular}{@{}p{4.1cm}p{2.3cm}p{6.0cm}@{}}
+\begin{tabular}{@{}p{4.3cm}p{2.3cm}p{5.8cm}@{}}
 \toprule
 \textbf{Theory} & \textbf{Status} & \textbf{Why} \\
 \midrule
 $\text{S1S} + P_k$ (powers $k^j$) & \textcolor{vvteal}{\textbf{Decidable}} & Unary predicate with sufficiently sparse gaps \\
 $\text{S1S} + \mathrm{Factorial}$ ($n!$) & \textcolor{vvteal}{\textbf{Decidable}} & Unary predicate; distances grow rapidly \\
+Presburger arithmetic ($+, <$) & \textcolor{vvteal}{\textbf{Decidable}} & Arbitrary addition without multiplication \\
 $\text{S1S} + {\times 2}$ ($i \mapsto 2i$) & \textcolor{tomato!80!black}{\textbf{Undecidable}} & Doubling suffices to encode arbitrary multiplication \\
 Peano arithmetic ($+, \times$) & \textcolor{tomato!80!black}{\textbf{Undecidable}} & Gödel's incompleteness theorem \\
 \bottomrule
