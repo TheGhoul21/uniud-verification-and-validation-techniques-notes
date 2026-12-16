@@ -1677,9 +1677,14 @@ The culprit is visible directly in our proof: every universal quantifier
 $\forall X \equiv \neg\exists X\,\neg$ forces a \emph{Büchi complementation}
 (\cref{thm:buchi-complementation}), which incurs an exponential blow-up in the
 number of states.  With $h$ alternations, we stack $h$ exponential blow-ups on
-top of each other (\cref{fig:complexity-hierarchy}).  This is why practical
-model checkers restrict to first-order/temporal fragments (LTL, CTL) rather
-than running full S1S.
+top of each other (\cref{fig:complexity-hierarchy}).  Notice how severe this is:
+the entire \emph{polynomial hierarchy} ($\mathrm{PH}$) sits inside
+$\mathrm{PSPACE}$, whereas S1S towers above $\mathrm{PSPACE}$,
+$\mathrm{EXPSPACE}$, $2\text{-}\mathrm{EXPSPACE}$, and every fixed-height
+exponential class.  Stockmeyer's theorem is a \emph{lower bound}---no
+algorithm can avoid this blow-up in general---which is why practical model
+checkers restrict to first-order/temporal fragments ($\mathrm{LTL}$,
+$\mathrm{CTL}$) rather than running full S1S.
 
 \begin{figure}[ht]
   \centering
@@ -1708,13 +1713,62 @@ than running full S1S.
 
 \subsection{Finite words, WS1S, and the decidability boundary}
 
-Three variations of S1S illuminate how delicate its decidability is:
-\begin{itemize}
-  \item \textbf{S1S over finite words:} restricting the domain to
-        $\{0, 1, \ldots, k\}$ (with $k+1 = k$ as a self-loop) and finite sets
-        yields Büchi's finite-word theorem: a language $L \subseteq A^*$ is
-        \emph{regular} (NFA-recognisable) iff it is definable in S1S over
-        finite domains.
+Before leaving S1S, three variations illuminate how B\"uchi's correspondence
+adapts to finite words and where decidability breaks.
+
+\paragraph{S1S over finite words (B\"uchi's finite-word theorem).}
+Historically, B\"uchi first noticed his logic--automata correspondence in the
+classical setting of \emph{finite} words $\alpha \in A^*$.  To interpret S1S
+over a finite word $\alpha$ of length $k+1$ (so $\mathbb{N}$ shrinks to a
+bounded prefix), three small adjustments are needed:
+\begin{enumerate}[nosep]
+  \item \textbf{Finite domain:} the word structure $\underline{\alpha}$ has
+        domain $\{0, 1, \ldots, k\}$ instead of $\mathbb{N}$.
+  \item \textbf{Successor at the endpoint ($k+1 = k$):} on $\{0, \ldots, k\}$,
+        the last position $k$ has no natural successor; we close $+1$ by
+        adding a \emph{self-loop} $k+1 := k$ (\cref{fig:s1s-finite-time}).
+  \item \textbf{Empty word and finite sets:} the empty word $\varepsilon \in
+        A^*$ (which has no analogue in $A^\omega$) must be handled separately,
+        and second-order variables range over subsets of $\{0, \ldots, k\}$.
+\end{enumerate}
+
+\begin{figure}[ht]
+  \centering
+  \begin{tikzpicture}[
+    tpos/.style={circle, draw=graphite!80, fill=gray!6, minimum size=0.62cm,
+                font=\scriptsize},
+    arr/.style={-Stealth, thick, draw=graphite!75}
+  ]
+    \node[tpos] (p0) at (0,0) {$0$};
+    \node[tpos] (p1) at (1.5,0) {$1$};
+    \node[tpos] (p2) at (3.0,0) {$2$};
+    \node[font=\small] (dots) at (4.4,0) {$\cdots$};
+    \node[tpos] (pk1) at (5.8,0) {$k{-}1$};
+    \node[tpos, draw=vvteal!85!black, fill=vvteal!12] (pk) at (7.5,0) {$k$};
+
+    \draw[arr] (p0) -- node[above, font=\tiny]{$+1$} (p1);
+    \draw[arr] (p1) -- node[above, font=\tiny]{$+1$} (p2);
+    \draw[arr] (p2) -- (dots);
+    \draw[arr] (dots) -- (pk1);
+    \draw[arr] (pk1) -- node[above, font=\tiny]{$+1$} (pk);
+    \draw[arr, draw=vvteal!85!black] (pk) edge[loop right]
+          node[right, font=\scriptsize, text=vvteal!80!black]{$k{+}1 = k$} (pk);
+  \end{tikzpicture}
+  \caption{Finite-time structure for a word $\alpha \in A^*$ of length $k+1$:
+           the successor relation $+1$ steps along $\{0, 1, \ldots, k\}$ and
+           terminates in a self-loop at the final position $k$.}
+  \label{fig:s1s-finite-time}
+\end{figure}
+
+With these conventions, B\"uchi's theorem holds verbatim in the finite setting:
+a language $L \subseteq A^*$ is \emph{regular} (recognised by a DFA/NFA) if
+and only if it is definable in S1S over finite domains---giving yet another
+characterisation of regular languages alongside DFAs, NFAs, regular
+expressions, and finite monoids.
+
+\paragraph{WS1S and arithmetic extensions.}
+Two further variations test the boundaries of decidability over infinite words:
+\begin{itemize}[nosep]
   \item \textbf{WS1S (Weak S1S):} obtained from S1S by requiring every
         second-order variable to range only over \emph{finite} subsets of
         $\mathbb{N}$.  Surprisingly, \textbf{WS1S and S1S are expressively
