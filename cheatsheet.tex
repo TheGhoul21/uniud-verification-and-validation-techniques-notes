@@ -1,0 +1,420 @@
+% =======================================================================
+%  Verification and Validation Techniques — Complete Course Cheatsheet
+% =======================================================================
+\documentclass[8pt,a4paper]{extarticle}
+
+\usepackage[a4paper, top=14mm, bottom=12mm, left=10mm, right=10mm, headheight=12pt, headsep=4mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{newpxtext}
+\usepackage[scale=0.90]{cabin}
+\usepackage{amsmath, amssymb, mathtools}
+\usepackage{newpxmath}
+\usepackage{xcolor}
+\usepackage{multicol}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage[most]{tcolorbox}
+\usepackage{hyperref}
+
+% --- Book Palette ---
+\definecolor{brightsky}{RGB}{48,188,237}
+\definecolor{graphite}{RGB}{48,48,54}
+\definecolor{tomato}{RGB}{252,81,48}
+\definecolor{vvteal}{RGB}{0,137,123}
+\definecolor{vvorange}{RGB}{242,142,44}
+\definecolor{vvviolet}{RGB}{126,87,194}
+\definecolor{vvgray}{RGB}{128,134,139}
+\colorlet{vvlogic}{vvviolet}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=vvteal,
+  urlcolor=vvteal,
+  pdftitle={VVT Course Cheatsheet — UniUD},
+  pdfauthor={Luca Simonetti}
+}
+
+% --- Compact spacing ---
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{2pt}
+\setlength{\columnsep}{5mm}
+\setlength{\columnseprule}{0.3pt}
+\def\columnseprulecolor{\color{gray!25}}
+\setlist[itemize]{leftmargin=1.1em, itemsep=0.5pt, parsep=0pt, topsep=1pt}
+\setlist[enumerate]{leftmargin=1.3em, itemsep=0.5pt, parsep=0pt, topsep=1pt}
+
+% --- Header & Footer ---
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancyhead[L]{\sffamily\scriptsize\color{graphite}\textbf{Verification \& Validation Techniques} — Complete Exam Cheatsheet}
+\fancyhead[R]{\sffamily\scriptsize\color{vvgray}UniUD · A.A. 2025–2026}
+\fancyfoot[C]{\sffamily\scriptsize\color{vvgray}Page \thepage}
+
+% --- Helper boxes ---
+\newtcolorbox{chcard}[2]{
+  enhanced,
+  breakable,
+  colback=white,
+  colframe=#1!75!black,
+  colbacktitle=#1!10,
+  coltitle=#1!75!black,
+  fonttitle=\sffamily\bfseries\small,
+  title={#2},
+  boxrule=0.6pt,
+  arc=2.5pt,
+  left=4pt, right=4pt, top=3pt, bottom=3pt,
+  toptitle=2pt, bottomtitle=2pt,
+  before skip=3pt, after skip=4pt
+}
+
+\newtcolorbox{partbanner}[2]{
+  enhanced,
+  colback=#1!10,
+  colframe=#1!85!black,
+  boxrule=0.8pt,
+  arc=3pt,
+  left=6pt, right=6pt, top=3pt, bottom=3pt,
+  before skip=4pt, after skip=3pt,
+  fontupper=\sffamily\bfseries\normalsize\color{#1!80!black}
+}
+
+\newcommand{\trap}[1]{\textcolor{tomato!85!black}{\textbf{Trap:}} #1}
+\newcommand{\thm}[1]{\textcolor{vvteal!85!black}{\textbf{#1}}}
+\newcommand{\dfn}[1]{\textcolor{vvviolet!85!black}{\textbf{#1}}}
+\newcommand{\tto}[1]{\xrightarrow{#1}}
+
+\begin{document}
+
+% --- Title Strip ---
+\begin{tcolorbox}[
+  enhanced, colback=graphite, colframe=graphite, arc=3pt,
+  left=8pt, right=8pt, top=5pt, bottom=5pt, after skip=4pt
+]
+  {\sffamily\large\bfseries\color{white} Verification and Validation Techniques — Complete Course Cheatsheet}
+  \hfill {\sffamily\footnotesize\color{brightsky} Part I (Ch.\ 1–6) + Part II (Ch.\ 7–15)} \\[1pt]
+  {\sffamily\scriptsize\color{gray!30} Definitions, theorems, reductions, complexity bounds, algorithms, and classic exam traps — aligned with the full lecture notes.}
+\end{tcolorbox}
+
+% --- Master Complexity & Expressiveness Matrix ---
+\begin{chcard}{graphite}{Master Summary: Models, Expressiveness, Closure \& Complexity}
+\scriptsize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l l c c c l @{}}
+\toprule
+\textbf{Formalism} & \textbf{Language Class} & $\cup, \cap$ & $\neg$ & \textbf{Emptiness} & \textbf{MC / Sat Complexity} \\
+\midrule
+DFA / NFA / RE & Regular ($A^*$) & \checkmark & \checkmark & NLogSpace & Determinisation $2^n$; Inclusion PSPACE-c \\
+DBA & Strict $\subsetneq \omega$-reg ($W^\delta$) & \checkmark & $\times$ & NLogSpace & Cannot recognise $L_{\mathrm{fin}}$ (finitely many $a$'s) \\
+NBA / DMA / DRA / DPA & $\omega$-Regular ($A^\omega$) & \checkmark & \checkmark & NLogSpace & NBA $\neg$: $2^{O(n \log n)}$; Determinisation (Safra) $2^{O(n \log n)}$ \\
+$\mathrm{FO}[+1]$ & Local bounded windows & \checkmark & \checkmark & Decidable & Strictly weaker than $\mathrm{FO}[<]$ (no unbounded $\mathbf{F}$) \\
+$\mathrm{FO}[<] \equiv \text{Star-Free} \equiv \text{LTL}$ & Aperiodic $\omega$-regular & \checkmark & \checkmark & PSPACE-c & LTL MC: $O(|M|\cdot 2^{O(|\varphi|)})$ (PSPACE-c) \\
+$\mathrm{S1S} \equiv \mathrm{WS1S}$ & Full $\omega$-regular & \checkmark & \checkmark & Non-elem. & Lower bound $\Omega(\exp(h,n))$ (Stockmeyer) \\
+CTL & Branching-time (state) & \checkmark & \checkmark & EXPTIME-c & CTL MC: $O(|M|\cdot|\varphi|)$ (\textbf{P}); incomparable to LTL \\
+CTL$^*$ & Branching + linear paths & \checkmark & \checkmark & 2EXPTIME & CTL$^*$ MC: PSPACE-c \\
+BTA (trees) & Strict $\subsetneq$ regular trees & \checkmark & $\times$ & PTIME & Not closed under $\neg$ ($T_{\text{co-}\exists}$ counterexample) \\
+RTA $\equiv$ S2S & Regular $\omega$-trees & \checkmark & \checkmark & Decidable & Non-elementary (Rabin's theorem); $\mathrm{WS2S} \subsetneq \mathrm{S2S}$ \\
+\bottomrule
+\end{tabular*}
+\end{chcard}
+
+% =======================================================================
+\begin{partbanner}{vvteal}{}
+PART I — Automata, Infinite Words, and Games (Chapters 1–6)
+\end{partbanner}
+
+\begin{multicols}{2}
+
+% --- CHAPTER 1 ---
+\begin{chcard}{vvteal}{Ch.\ 1 — Finite-State Automata \& Regular Languages}
+\begin{itemize}
+  \item \dfn{Words \& Languages:} $\Sigma^*$ finite words ($\varepsilon$ empty), $L \subseteq \Sigma^*$, $L^* = \bigcup_{n \ge 0} L^n$ (Kleene star), $L^+ = \bigcup_{n \ge 1} L^n$.
+  \item \dfn{DFA} $\mathcal{D} = (Q, \Sigma, \delta, q_0, F)$: total transition function $\delta : Q \times \Sigma \to Q$. Extended $\widehat{\delta}(q,\varepsilon)=q$, $\widehat{\delta}(q,wa)=\delta(\widehat{\delta}(q,w),a)$. Accepts $w$ iff $\widehat{\delta}(q_0,w) \in F$.
+  \item \dfn{Sink completion:} add a non-accepting sink state $\bot$ to make a partial DFA total.
+  \item \dfn{NFA} $\mathcal{N} = (Q, \Sigma, \Delta, Q_0, F)$: $\Delta : Q \times \Sigma \to 2^Q$, set of initial states $Q_0 \subseteq Q$. Accepts $w$ iff $\exists$ run $q_0 \tto{w_1} q_1 \dots \tto{w_n} q_n$ with $q_0 \in Q_0$, $q_n \in F$.
+  \item \thm{Subset Construction (NFA $\to$ DFA):} $\mathcal{D} = (2^Q, \Sigma, \delta_D, Q_0, F_D)$ with $\delta_D(S, a) = \bigcup_{q \in S} \Delta(q, a)$ and $F_D = \{S \subseteq Q \mid S \cap F \neq \emptyset\}$.
+  \item \textbf{Invariant:} $\widehat{\delta}_D(Q_0, w) = \widehat{\Delta}(Q_0, w)$ $\implies L(\mathcal{D}) = L(\mathcal{N})$. Worst-case blow-up: $2^{|Q|}$ states.
+  \item \trap{A missing edge in an NFA kills that branch (no transition), whereas in a DFA $\delta$ must be total (add sink $\bot$ before complementing!).}
+\end{itemize}
+\end{chcard}
+
+% --- CHAPTER 2 ---
+\begin{chcard}{vvteal}{Ch.\ 2 — Regular Expressions, Decision Problems \& Myhill--Nerode}
+\begin{itemize}
+  \item \dfn{Regular Expressions:} $\emptyset, \varepsilon, a \in \Sigma$, $r_1 + r_2$, $r_1 \cdot r_2$, $r^*$. \textbf{Star-free REs:} replace $r^*$ with complement $\overline{r}$ (still regular!).
+  \item \dfn{$\varepsilon$-NFA \& $\varepsilon$-closure:} $\varepsilon\text{-cl}(S)$ = states reachable from $S$ via $\varepsilon$-edges only. $\varepsilon$-removal keeps $Q$, replaces transitions by $\Delta'(q,a) = \varepsilon\text{-cl}(\Delta(\varepsilon\text{-cl}(q),a))$, and adds $q \in F'$ if $\varepsilon\text{-cl}(q)\cap F\neq\emptyset$.
+  \item \thm{Kleene's Theorem:} $\text{DFA} \equiv \text{NFA} \equiv \varepsilon\text{-NFA} \equiv \text{RE}$. Conversion $\text{DFA} \to \text{RE}$ via state elimination $R_{i,j}^k = R_{i,j}^{k-1} + R_{i,k}^{k-1}(R_{k,k}^{k-1})^* R_{k,j}^{k-1}$.
+  \item \textbf{Closure \& Product:} closed under $\cup, \cap, \overline{(\cdot)}, \cdot, ^*$, reversal, homomorphisms. Product DFA $\mathcal{D}_1 \times \mathcal{D}_2$ uses $F_\cap = F_1 \times F_2$ and $F_\cup = (F_1 \times Q_2) \cup (Q_1 \times F_2)$.
+  \item \textbf{Decision Problems (all decidable):}
+        Emptiness $L(\mathcal{A})=\emptyset$ (graph reachability of $F$, NLogSpace); Small model: $L\neq\emptyset \implies \exists w \in L$ with $|w| < |Q|$.
+        Inclusion $L_1 \subseteq L_2 \iff L_1 \cap \overline{L_2} = \emptyset$. Equivalence $L_1 = L_2 \iff L_1 \subseteq L_2 \land L_2 \subseteq L_1$.
+  \item \dfn{Myhill--Nerode Congruence $\sim_L$:} $u \sim_L v \iff (\forall z \in \Sigma^*.\; uz \in L \leftrightarrow vz \in L)$. Right-invariant ($u \sim v \implies ua \sim va$) and saturates $L$.
+  \item \thm{Myhill--Nerode Theorem:} $L$ is regular iff $\sim_L$ has \emph{finite index} $|\Sigma^*/{\sim_L}| < \infty$. The quotient DFA $\mathcal{D}_L$ on classes $[u]_{\sim_L}$ is the \textbf{unique minimal DFA} for $L$.
+  \item \trap{To complement an NFA, you MUST determinise first (swapping $F$ and $Q\setminus F$ on an NFA is WRONG).}
+\end{itemize}
+\end{chcard}
+
+% --- CHAPTER 3 ---
+\begin{chcard}{vvteal}{Ch.\ 3 — Automata over Infinite Words (B\"uchi)}
+\begin{itemize}
+  \item \dfn{$\omega$-words:} $\alpha : \mathbb{N} \to A$, $\alpha \in A^\omega$. For $W \subseteq A^*$, \textbf{$\omega$-power} $W^\omega = \{w_0 w_1 w_2 \cdots \mid w_i \in W\setminus\{\varepsilon\}\}$; \textbf{vectorial closure} $\vec{W} = \{\alpha \in A^\omega \mid \text{infinitely many prefixes of }\alpha \text{ lie in } W\}$.
+  \item \dfn{NBA} $\mathcal{A} = (Q, A, \delta, Q_0, F)$: run $\sigma = q_0 q_1 \cdots$ is accepting iff $\mathrm{Inf}(\sigma) \cap F \neq \emptyset$ (visits $F$ infinitely often).
+  \item \thm{Closure of NBAs:} closed under $\cup$ (disjoint union), $\cap$ (3-component product $(q_1, q_2, \text{flag} \in \{0,1\})$ to ensure both $F_1$ and $F_2$ are visited i.o.), projection, and $\neg$ (Ch.\ 4).
+  \item \thm{B\"uchi--Expression Equivalence:} $L \subseteq A^\omega$ is NBA-recognisable iff it is an $\omega$-regular expression $\bigcup_{i=1}^m U_i V_i^\omega$ with $U_i, V_i \subseteq A^*$ regular ($V_i \neq \{\varepsilon\}$).
+  \item \thm{Decidability of NBA Emptiness:} $L(\mathcal{A}) \neq \emptyset \iff \exists$ accepting \textbf{lasso} $q_0 \tto{u} f \tto{v} f$ with $f \in F$, $v \neq \varepsilon$. Solvable in \textbf{NLogSpace} (nested DFS / SCCs).
+  \item \thm{Ultimately Periodic Witnesses:} Every non-empty $\omega$-regular language contains an ultimately periodic word $uv^\omega$ ($u \in A^*, v \in A^+$). Two $\omega$-regular languages coincide iff they agree on all ultimately periodic words.
+  \item \trap{Naive product $F_1 \times F_2$ fails for NBA intersection! One automaton may visit $F_1$ i.o.\ while the other visits $F_2$ i.o.\ at \emph{different} times — hence the 1-bit turn flag.}
+\end{itemize}
+\end{chcard}
+
+% --- CHAPTER 4 ---
+\begin{chcard}{vvteal}{Ch.\ 4 — Complementation of $\omega$-Regular Languages}
+\begin{itemize}
+  \item \textbf{Goal:} Prove $\omega$-regular languages are closed under complementation ($\overline{L(\mathcal{A})}$ is an NBA) without determinisation.
+  \item \dfn{Congruence \& Saturation:} An equivalence $\sim$ on $A^*$ is a (two-sided) congruence if $u \sim v \implies xuy \sim xvy$. It \textbf{saturates} $L \subseteq A^\omega$ if for every pair of classes $U, V$, either $UV^\omega \subseteq L$ or $UV^\omega \cap L = \emptyset$.
+  \item \thm{Complement from Saturation:} If a finite-index congruence $\sim$ saturates $L$, then:
+        \[
+          L = \bigcup_{UV^\omega \cap L \neq \emptyset} UV^\omega, \qquad
+          \overline{L} = \bigcup_{UV^\omega \cap L = \emptyset} UV^\omega.
+        \]
+        Since $U, V$ are regular, each $UV^\omega$ is $\omega$-regular, so $\overline{L}$ is NBA-recognisable!
+  \item \dfn{The B\"uchi Congruence $\approx_{\mathcal{A}}$:} For NBA $\mathcal{A}$ with $n = |Q|$ states, represent each finite word $w \in A^+$ by a $n \times n$ matrix $M_w \in \{0, 1, 2\}^{Q \times Q}$:
+        $M_w[p,q] = 2$ (path $p \tto{w} q$ visiting $F$), $1$ (path $p \tto{w} q$ not visiting $F$), $0$ (no path).
+        Define $u \approx_{\mathcal{A}} v \iff M_u = M_v$. Index $\le 3^{n^2}$ (finite!).
+  \item \thm{Ramsey's Theorem (Infinite):} Any finite colouring of pairs $\{i < j\} \subseteq \mathbb{N}$ admits an infinite monochromatic subset $I = \{i_0 < i_1 < \dots\}$. Applying Ramsey to intervals $(i_r, i_{r+1})$ decomposes any $\alpha \in A^\omega$ into $u \cdot v_1 v_2 \cdots$ with all $v_k$ in the \emph{same} $\approx_{\mathcal{A}}$-class $V$, proving $\approx_{\mathcal{A}}$ saturates $L(\mathcal{A})$.
+  \item \textbf{Payoff:} Inclusion $L(\mathcal{A}_1) \subseteq L(\mathcal{A}_2)$ and equivalence $L(\mathcal{A}_1) = L(\mathcal{A}_2)$ are decidable for NBAs!
+  \item \trap{Two-sided congruence is needed (not just right-invariant like Myhill--Nerode), because $UV^\omega$ concatenates words on both sides.}
+\end{itemize}
+\end{chcard}
+
+% --- CHAPTER 5 ---
+\begin{chcard}{vvteal}{Ch.\ 5 — Synthesis \& Infinite Games}
+\begin{itemize}
+  \item \dfn{Church's Synthesis:} Given $\omega$-regular spec $S \subseteq (I \times O)^\omega$, construct a finite-state \textbf{Mealy transducer} $M$ whose output at step $t$ depends only on $i_0\dots i_t$ such that $(i_0,o_0)(i_1,o_1)\cdots \in S$ for all $i \in I^\omega$.
+  \item \dfn{Game Arena} $\mathcal{G} = (V, V_0, V_1, E)$: $V = V_0 \uplus V_1$ (Player~0 = System, Player~1 = Environment). Play $\pi \in V^\omega$. Strategy $\sigma_0 : V^* V_0 \to V$ is \textbf{positional} (memoryless) if it depends only on the current vertex $v \in V_0$.
+  \item \dfn{Attractor $\mathrm{Attr}_0(T)$:} $\mu X.\; T \cup \{v \in V_0 \mid \exists v' \in X.\,(v,v')\in E\} \cup \{v \in V_1 \mid \forall v'.\,(v,v')\in E \to v' \in X\}$. Computes winning region of reachability game in $O(|V|+|E|)$ with a positional strategy.
+  \item \textbf{Winning Conditions:}
+        \textbf{Muller:} $\mathrm{Inf}(\pi) \in \mathcal{F} \subseteq 2^V$ (needs finite memory via \textbf{LAR} — Latest Appearance Record, size $O(n!)$).
+        \textbf{Parity:} colouring $c : V \to \{0,\dots,d\}$, wins iff $\min_{v \in \mathrm{Inf}(\pi)} c(v)$ is even.
+  \item \thm{B\"uchi--Landweber / Positional Determinacy of Parity Games:} Every parity game is determined, and both players have \textbf{positional} winning strategies. Via LAR reduction (Muller $\to$ Parity), Muller games are finite-state determined.
+  \item \textbf{Pipeline:} Spec (LTL/S1S) $\to$ DRA/DPA $\to$ Parity Game $\to$ Winning Strategy $\to$ Mealy Transducer.
+  \item \trap{You CANNOT use an NBA directly as the game arena: determinism (DRA/DPA) is mandatory so Player~0 cannot cheat by guessing future environment inputs!}
+\end{itemize}
+\end{chcard}
+
+% --- CHAPTER 6 ---
+\begin{chcard}{vvteal}{Ch.\ 6 — Planning as Model Checking}
+\begin{itemize}
+  \item \dfn{Planning Domain} $\mathcal{D} = (\mathcal{S}, \mathcal{A}, \mathcal{R})$ over fluents $\mathcal{F}$ ($\mathcal{S} \subseteq 2^{\mathcal{F}}$): nondeterministic transition relation $\mathcal{R} \subseteq \mathcal{S} \times \mathcal{A} \times \mathcal{S}$ models uncertainty / environment.
+  \item \dfn{Plan} $\pi$ (state-action table $\mathcal{S} \to 2^{\mathcal{A}}$) induces an \textbf{execution structure} $K_\pi$ on reachable states from $I$ towards goal $G$:
+        \textbf{Weak solution:} \emph{some} execution reaches $G$.
+        \textbf{Strong solution:} \emph{every} execution reaches $G$ in finitely many steps (no cycles).
+        \textbf{Strong-cyclic solution:} every reachable state \emph{can} still reach $G$ (cycles allowed under fairness: $\mathbf{AG}\,\mathbf{EF}\,G$ in CTL).
+  \item \dfn{Preimages:}
+        \textbf{Weak} $\mathrm{Pre}_\exists(Y) = \{s \mid \exists a, s'.\,(s,a,s')\in\mathcal{R} \land s' \in Y\}$;
+        \textbf{Strong} $\mathrm{Pre}_\forall(Y) = \{s \mid \exists a.\,(\forall s'.\,(s,a,s')\in\mathcal{R} \to s'\in Y)\}$.
+  \item \textbf{Fixpoints:} Strong winning region $= \mu Y.\; G \cup \mathrm{Pre}_\forall(Y)$ (backward breadth-first with $\mathrm{Pre}_\forall$). Strong-cyclic eliminates states that cannot reach $G$ via $\mathrm{Pre}_\exists$ and ensures no bad action leaves the safe region.
+  \item \textbf{Symbolic encoding:} states, actions, and $\mathcal{R}(x, a, x')$ encoded as Boolean formulas / OBDDs (inertial fluents: unchanged unless action effect modifies them).
+  \item \trap{Strong $\implies$ Strong-cyclic $\implies$ Weak. A strong-cyclic plan may loop forever on an adversarial path, so it only guarantees goal reachability under fairness.}
+\end{itemize}
+\end{chcard}
+
+\end{multicols}
+
+\begin{chcard}{vvteal}{Part I Exam Checklist: Core Constructions \& Must-Know Proofs}
+\scriptsize
+\begin{multicols}{2}
+\begin{enumerate}[leftmargin=1.4em]
+  \item \textbf{Subset construction invariant:} prove $\widehat{\delta}_D(Q_0,w)=\widehat{\Delta}(Q_0,w)$ by induction on $|w|$.
+  \item \textbf{$\varepsilon$-removal \& Kleene:} compute $\varepsilon\text{-cl}(q)$ and eliminate states via $R_{i,j}^k$.
+  \item \textbf{Myhill--Nerode:} prove $\sim_L$ is right-invariant, saturates $L$, and $\mathcal{D}_L$ is minimal.
+  \item \textbf{NBA intersection:} explain why naive $F_1 \times F_2$ fails and build the 1-bit turn-flag product.
+  \item \textbf{NBA emptiness:} prove $L(\mathcal{A})\neq\emptyset \iff \exists$ accepting lasso $uv^\omega$.
+  \item \textbf{B\"uchi complementation:} define $\approx_{\mathcal{A}}$ ($3^{n^2}$ matrices), prove saturation via Ramsey's theorem, write $\overline{L} = \bigcup_{UV^\omega \cap L = \emptyset} UV^\omega$.
+  \item \textbf{Games:} compute $\mathrm{Attr}_0(T)$, explain LAR (Muller $\to$ Parity), and why arenas must be deterministic.
+  \item \textbf{Planning:} contrast $\mathrm{Pre}_\exists$ vs.\ $\mathrm{Pre}_\forall$ and weak / strong / strong-cyclic solutions.
+\end{enumerate}
+\end{multicols}
+\end{chcard}
+
+% =======================================================================
+\clearpage
+\begin{partbanner}{vvlogic}{}
+PART II — Model Checking, Temporal Logic, and Verification Tools (Chapters 7–15)
+\end{partbanner}
+
+\begin{multicols}{2}
+
+% --- CHAPTER 7 ---
+\begin{chcard}{vvlogic}{Ch.\ 7 — Reactive Systems, SMV \& Explicit Model Checking}
+\begin{itemize}
+  \item \dfn{Kripke Structure} $M = (S, I, R, L)$ over $AP$: finite states $S$, initial $I \subseteq S$, total transition relation $R \subseteq S \times S$ ($\forall s\,\exists s'.\,(s,s')\in R$), labelling $L : S \to 2^{AP}$.
+  \item \textbf{SMV / NuXMV Model:}
+        \texttt{VAR} (state vars), \texttt{IVAR} (input vars: label transitions, allowed in LTL/INVAR, \textbf{forbidden} in \texttt{init}/\texttt{next} LHS and CTL), \texttt{DEFINE} (macros), \texttt{INIT}, \texttt{TRANS} (Boolean $\Phi_{\text{trans}}(V, V')$), \texttt{ASSIGN} (\texttt{init(x):=}, \texttt{next(x):=}, no circularity, exhaustive \texttt{case}).
+  \item \textbf{Flattening \& Composition:} Hierarchical \texttt{MODULE} instances flatten by prefixing names (\texttt{m.x}). Synchronous (all modules step together: $R = \bigwedge_i R_i$) vs.\ Asynchronous (\texttt{process}: interleaving, exactly one module steps + \texttt{running} variable).
+  \item \dfn{Fairness:}
+        \textbf{Justice (weak):} \texttt{JUSTICE p} $\equiv \mathbf{GF}\,p$ (infinitely often $p$);
+        \textbf{Compassion (strong):} \texttt{COMPASSION(p, q)} $\equiv \mathbf{GF}\,p \to \mathbf{GF}\,q$.
+  \item \textbf{Counterexamples:} Safety (``nothing bad'') $\to$ \textbf{finite prefix} to bad state; Liveness (``something good eventually'') $\to$ \textbf{infinite lasso} (stem + cycle).
+  \item \trap{1) In \texttt{TRANS}, \texttt{p -> next(q)} is \textbf{vacuously true} when \texttt{p=0}, leaving \texttt{next(q)} unconstrained (nondeterministic)! 2) NuXMV \texttt{COMPASSION} has a known bug --- encode \texttt{(G F p -> G F q) -> phi} in \texttt{LTLSPEC} instead.}
+\end{itemize}
+\end{chcard}
+
+% --- CHAPTER 8 ---
+\begin{chcard}{vvlogic}{Ch.\ 8 — S1S, B\"uchi's Theorem \& DBA Limits}
+\begin{itemize}
+  \item \dfn{$\mathrm{S1S}_A$:} Terms from $0$, $x,y,z$, $+1$. Atomics: $t_1=t_2$, $t_1<t_2$, $t \in X$ (monadic = unary set), $t \in Q_a$. Evaluated on word structure $\underline{\alpha} = (\mathbb{N}, 0, {+1}, {<}, \{Q_a\}_{a\in A})$. Sentences (no free vars) have a truth value; open formulas have satisfiability.
+  \item \textbf{Key Patterns:}
+        $0$ definable ($\neg\exists y.\,x=y+1$);
+        $x < y$ definable via $\forall X.\,[((x+1)\in X \land \forall z.(z\in X \to z+1\in X)) \to y\in X]$;
+        Parity $\mathrm{Even}(y)$ via $\exists X.\,[0\in X \land \forall z.(z\in X \leftrightarrow z+1\notin X) \land y\in X]$;
+        $\mathbf{GF}\,a \equiv \forall x.\,\exists y.\,(x<y \land y\in Q_a)$.
+  \item \textbf{Hierarchy:} $\mathrm{FO}[+1]$ (bounded windows) $\subsetneq \mathrm{FO}[<]$ (unbounded $\mathbf{F}$) $\subsetneq \mathrm{S1S}$ (parity).
+  \item \thm{B\"uchi's Theorem (1960):} $L \subseteq A^\omega$ is $\omega$-regular (NBA) iff S1S-definable.
+        ($\Rightarrow$) Encode run as partition $Y_0,\dots,Y_m$ with $\varphi_1$ (init+disjoint), $\varphi_2$ (transitions), $\varphi_3$ ($\bigvee_{i\in F}\forall x\,\exists y.\,x<y \land y\in Y_i$).
+        ($\Leftarrow$) Normalise $\mathrm{S1S} \to \mathrm{S1S}_0$ (only SO vars, $X\subseteq Y$, $\mathrm{Succ}(X,Y)$), compile over $\{0,1\}^n$ using $\cup, \cap, \neg$, and \textbf{projection} for $\exists X_i$ (delete $i$-th bit $\to$ nondeterminism).
+  \item \thm{Decidability \& Stockmeyer:} Pure S1S compiles to an \emph{input-free} automaton over $\{0,1\}^0=\{\varepsilon\}$; truth = non-emptiness. Lower bound: $\Omega(\exp(h,n))$ (\textbf{non-elementary}, one exponential per $\forall/\exists$ alternation).
+  \item \textbf{Variants:} Finite-word S1S (domain $\{0,\dots,k\}$, $k+1=k$ self-loop, handle $\varepsilon$) $\equiv$ Regular ($A^*$). \textbf{WS1S} (finite sets only): embeds into S1S via $\mathrm{Finite}(X)$ (empty or has maximal element) and $\mathrm{WS1S} \equiv \mathrm{S1S}$. $\mathrm{S1S}+P_k$, $\mathrm{S1S}+\mathrm{Fact}$, Presburger $(+,<)$ decidable; $\mathrm{S1S}+\times 2$ undecidable.
+  \item \thm{DBA Limit:} DBAs are closed under $\cup, \cap$ but \textbf{NOT $\neg$}: $\overline{L_{\mathrm{fin}}}$ (infinitely many $a$'s) has a 2-state DBA, while $L_{\mathrm{fin}}$ (finitely many $a$'s) has an NBA ($q_0 \tto{b} q_1$) but \textbf{no DBA} (adversary forces $b^{n_r}a$ forever).
+  \item \trap{1) Never write $\forall x.\,(x\in Q_a \to \exists y>x.\,y\in Q_a)$ for $\mathbf{GF}\,a$: $b^\omega$ satisfies it vacuously! 2) In $L_{\mathrm{fin}}$ NBA, $q_0 \to q_1$ MUST be labelled $b$, otherwise $b^\omega$ is rejected.}
+\end{itemize}
+\end{chcard}
+
+% --- CHAPTER 9 ---
+\begin{chcard}{vvlogic}{Ch.\ 9 — Deterministic $\omega$-Automata \& Star-Free Languages}
+\begin{itemize}
+  \item \thm{DBA Characterization:} $L \subseteq \Sigma^\omega$ is DBA-recognisable iff $L = \vec{W}$ (vectorial closure) for some regular $W \subseteq \Sigma^*$. Explains algebraically why $L_{\mathrm{fin}} \neq \vec{W}$ (diagonalisation on prefixes).
+  \item \textbf{Richer Deterministic Conditions (all $\equiv$ NBA):}
+        \textbf{DMA (Muller):} $\mathrm{Inf}(\sigma) \in \mathcal{F} \subseteq 2^Q$;
+        \textbf{DRA (Rabin):} $\exists (L_i, U_i)$ with $\mathrm{Inf}(\sigma)\cap U_i \neq \emptyset$ and $\mathrm{Inf}(\sigma)\cap L_i = \emptyset$;
+        \textbf{DPA (Parity):} $\min_{q \in \mathrm{Inf}(\sigma)} c(q)$ is even.
+  \item \thm{McNaughton (1966) \& Safra (1988):} Every NBA has an equivalent DMA / DRA / DPA. Safra's tree construction determinises an $n$-state NBA into a DRA with $2^{O(n \log n)}$ states and $O(n)$ pairs. Corollary: $\mathrm{WS1S} = \mathrm{S1S}$.
+  \item \dfn{Star-Free Languages:} built from $\emptyset, \varepsilon, a$, $\cup$, $\cdot$, and $\overline{(\cdot)}$ (no Kleene star). Example: $\Sigma^* = \overline{\emptyset}$, $(ab)^*$ is star-free!
+  \item \thm{McNaughton--Papert (1971) \& Ladner (1977):} For $A^*$ and $A^\omega$: $\text{Star-Free} \equiv \mathrm{FO}[<] \equiv \text{Aperiodic monoids} \equiv \text{Counter-free automata} \equiv \mathrm{LTL}$. Quantifier depth hierarchy collapses/separates via Ehrenfeucht--Fraïssé games.
+  \item \trap{Even though $(ab)^*$ uses a star in standard notation, it IS star-free: $\overline{\emptyset} \setminus (\dots)$. What is NOT star-free is $(aa)^*$ (even length / parity).}
+\end{itemize}
+\end{chcard}
+
+% --- CHAPTER 10 ---
+\begin{chcard}{vvlogic}{Ch.\ 10 — Tree Languages, Tree Automata \& S2S}
+\begin{itemize}
+  \item \dfn{Finite Trees:} $K$-ary $\Sigma$-tree $t : \mathrm{dom}(t) \to \Sigma$. \textbf{NTTA (Top-down)} splits state $(q, a) \to (q_1, q_2)$ downward; \textbf{NBTA (Bottom-up)} combines children $(q_1, q_2, a) \to q$ upward.
+  \item \thm{Top-down vs Bottom-up:} NBTAs determinise (subset construction $\implies \mathrm{DBTA} \equiv \mathrm{NBTA} \equiv \mathrm{NTTA}$), whereas \textbf{DTTA $\subsetneq$ NTTA} (deterministic top-down cannot check $\{f(a,b), f(b,a)\}$!). Emptiness PTIME; closed under $\cup,\cap,\neg$; Kleene's theorem holds for trees.
+  \item \dfn{Infinite $\omega$-Trees:} \textbf{BTA (Büchi)} accepts iff \emph{every} infinite path $\pi$ satisfies $\mathrm{Inf}(\pi)\cap F \neq \emptyset$. \textbf{RTA (Rabin)} uses pairs $(L_i, U_i)$ on every path.
+  \item \thm{B\"uchi Tree Barrier:} BTAs are \textbf{NOT closed under complementation}! Witness: $T_{\exists,\infty,a}$ (some path has infinitely many $a$'s) is BTA-recognisable, while its complement $T_{\text{co-}\exists}$ (every path has finitely many $a$'s) is not (grafting argument on $t_b$).
+  \item \dfn{S2S} (MSO of 2 successors $0, 1$ over $\{0,1\}^*$): \thm{Rabin's Theorem (1969):} $\mathrm{S2S} \equiv \mathrm{RTA}$, decidable (non-elementary) and closed under $\neg$ (Rabin Complementation).
+  \item \textbf{Weak S2S:} Unlike words ($\mathrm{WS1S}=\mathrm{S1S}$), on trees $\mathrm{WS2S} \equiv \mathrm{BTA} \cap \mathrm{co\text{-}BTA} \subsetneq \mathrm{RTA} \equiv \mathrm{S2S}$!
+  \item \trap{Top-down determinism fails on finite trees; Büchi acceptance fails complementation on infinite trees — both asymmetries vanish only for bottom-up (finite) and Rabin (infinite).}
+\end{itemize}
+\end{chcard}
+
+% --- CHAPTER 11 ---
+\begin{chcard}{vvlogic}{Ch.\ 11 — Linear Temporal Logic (LTL)}
+\begin{itemize}
+  \item \dfn{Syntax \& Semantics ($\pi, i \models \varphi$):} $\mathbf{X}\varphi$ (next $i+1$), $\varphi_1 \mathbf{U} \varphi_2$ ($\exists j \ge i.\; \pi,j\models\varphi_2 \land \forall i\le k<j.\;\pi,k\models\varphi_1$). Derived: $\mathbf{F}\varphi \equiv \top \mathbf{U} \varphi$, $\mathbf{G}\varphi \equiv \neg\mathbf{F}\neg\varphi$, Release $\varphi_1 \mathbf{R} \varphi_2 \equiv \neg(\neg\varphi_1 \mathbf{U} \neg\varphi_2)$, Weak Until $\varphi_1 \mathbf{W} \varphi_2 \equiv (\varphi_1 \mathbf{U} \varphi_2) \lor \mathbf{G}\varphi_1$.
+  \item \textbf{Duality \& Expansion Laws:}
+        $\neg(\varphi_1 \mathbf{U} \varphi_2) \equiv (\neg\varphi_1)\mathbf{R}(\neg\varphi_2)$;
+        $\varphi_1 \mathbf{U} \varphi_2 \equiv \varphi_2 \lor (\varphi_1 \land \mathbf{X}(\varphi_1 \mathbf{U} \varphi_2))$;
+        $\mathbf{G}\varphi \equiv \varphi \land \mathbf{X}\mathbf{G}\varphi$; $\mathbf{F}\varphi \equiv \varphi \lor \mathbf{X}\mathbf{F}\varphi$.
+  \item \thm{Kamp's Theorem:} $\mathrm{LTL} \equiv \mathrm{FO}[<]$ over $\omega$-words (and finite words). Cannot express parity (``$p$ at even steps'').
+  \item \dfn{$\text{LTL+P}$ (Past operators $\mathbf{Y}, \mathbf{S}, \mathbf{O}, \mathbf{H}$):} \thm{Gabbay's Separation:} $\mathrm{LTL+P} \equiv \mathrm{LTL}$ (same expressiveness!), \thm{Markey (2003):} $\mathrm{LTL+P}$ can be \emph{exponentially more succinct} than pure-future LTL.
+  \item \textbf{LTL $\to$ GNBA $\to$ NBA (Tableau / Fulfilling Paths):}
+        Closure $\mathrm{cl}(\phi)$ (size $O(|\phi|)$); $\phi$-atoms = maximally consistent subsets of $\mathrm{cl}(\phi)$ (states $\le 2^{|\phi|}$). Tableau transitions follow $\mathbf{X}$-obligations. To avoid postponing $\psi_1 \mathbf{U} \psi_2$ forever, add one acceptance condition $F_{\psi_1\mathbf{U}\psi_2} = \{A \mid \psi_1\mathbf{U}\psi_2 \notin A \lor \psi_2 \in A\}$ per Until (Generalised NBA $\to$ NBA via counter). Single-exponential $2^{O(|\phi|)}$!
+  \item \trap{In $\mathbf{U}$, $\varphi_1 \mathbf{U} \varphi_2$ holds immediately if $\varphi_2$ holds at $i$ (even if $\varphi_1$ is false at $i$!). Weak Until $\mathbf{W}$ does NOT require $\varphi_2$ to ever occur.}
+\end{itemize}
+\end{chcard}
+
+% --- CHAPTER 12 ---
+\begin{chcard}{vvlogic}{Ch.\ 12 — LTL Model Checking \& Fairness}
+\begin{itemize}
+  \item \thm{Automata-Theoretic LTL MC:} Given Kripke structure $M$ and LTL spec $\varphi$,
+        $M \models \varphi \iff L(M) \subseteq L(\varphi) \iff L(M \times \mathcal{A}_{\neg\varphi}) = \emptyset$.
+        Check $\neg\varphi$ (build $\mathcal{A}_{\neg\varphi}$); any accepting run of the product is a \textbf{counterexample lasso} for $M \models \varphi$.
+  \item \dfn{Behavior Graph $B(P, \psi)$ \& SCC Criterion:} Combine system $P$ with pruned tableau $T_\psi$ (or $\mathcal{A}_{\neg\varphi}$). A counterexample exists iff $B(P,\neg\varphi)$ has a reachable \textbf{non-trivial Strongly Connected Component (SCC)} that is \emph{self-fulfilling} (contains at least one node from each acceptance set $F_j$, or hits all fairness constraints).
+  \item \thm{Complexity:} LTL MC is \textbf{PSPACE-complete} in $|\varphi|$ (exponential $2^{O(|\varphi|)}$ in formula size, linear $O(|M|)$ in model size — usually formulas are small!).
+  \item \dfn{Transition-based Justice \& Compassion:}
+        \textbf{Justice} $J_i$: visited infinitely often along the SCC;
+        \textbf{Compassion} $(p_i, q_i)$: if $p_i$ holds i.o.\ in the SCC, then $q_i$ must also hold i.o.
+        An SCC is an \textbf{adequate SCS} iff it satisfies all GNBA promises plus all justice/compassion pairs (handle compassion by deleting violating $p_i$-states and re-computing SCCs).
+  \item \trap{Always negate $\varphi$ first ($\mathcal{A}_{\neg\varphi}$), never $\mathcal{A}_\varphi$, because complementing an NBA is $2^{O(n\log n)}$ while negating an LTL formula is $O(1)$!}
+\end{itemize}
+\end{chcard}
+
+% --- CHAPTER 13 ---
+\begin{chcard}{vvlogic}{Ch.\ 13 — CTL \& Symbolic Model Checking}
+\begin{itemize}
+  \item \dfn{CTL Syntax:} Path quantifiers ($\mathbf{A}, \mathbf{E}$) must alternate strictly with temporal operators ($\mathbf{X}, \mathbf{F}, \mathbf{G}, \mathbf{U}$). \textbf{CTL$^*$} drops this restriction (subsumes both LTL and CTL).
+  \item \textbf{CTL Incomparability:} $\mathbf{AF}\,\mathbf{AG}\,p$ (in CTL, not in LTL); $\mathbf{FG}\,p$ and $\mathbf{G}(p \to \mathbf{XF}\,p)$ (in LTL, not in CTL).
+  \item \textbf{Adequate Base $\{\mathbf{EX}, \mathbf{EU}, \mathbf{EG}\}$:}
+        $\mathbf{AX}\varphi \equiv \neg\mathbf{EX}\neg\varphi$;
+        $\mathbf{EF}\varphi \equiv \mathbf{E}[\top \mathbf{U} \varphi]$;
+        $\mathbf{AG}\varphi \equiv \neg\mathbf{EF}\neg\varphi$;
+        $\mathbf{AF}\varphi \equiv \neg\mathbf{EG}\neg\varphi$;
+        $\mathbf{A}[\varphi \mathbf{U} \psi] \equiv \neg\mathbf{E}[\neg\psi \mathbf{U} (\neg\varphi \land \neg\psi)] \land \neg\mathbf{EG}\neg\psi$.
+  \item \thm{Explicit CTL MC Complexity:} Bottom-up state labelling runs in \textbf{polynomial time $O(|M| \cdot |\varphi|)$}! (CTL satisfiability is EXPTIME-complete.)
+  \item \dfn{ROBDDs (Bryant, 1986):} Ordered, reduced binary decision diagrams (no duplicate nodes, no redundant tests). For a fixed variable ordering, ROBDDs are \textbf{canonical} ($\varphi \equiv \psi \iff \text{identical ROBDDs}$; tautology/sat in $O(1)$). Variable ordering heavily impacts size.
+  \item \dfn{CTL as Fixpoints} (with $\mathrm{Pre}_\exists(Z) = \{s \mid \exists s'\in Z.\,(s,s')\in R\}$):
+        \[
+          \llbracket \mathbf{EF}\,p \rrbracket = \mu Z.\; \llbracket p \rrbracket \cup \mathrm{Pre}_\exists(Z), \quad
+          \llbracket \mathbf{EG}\,p \rrbracket = \nu Z.\; \llbracket p \rrbracket \cap \mathrm{Pre}_\exists(Z),
+        \]
+        $\llbracket \mathbf{E}[p \mathbf{U} q] \rrbracket = \mu Z.\;\llbracket q \rrbracket \cup (\llbracket p \rrbracket \cap \mathrm{Pre}_\exists(Z))$.
+  \item \dfn{SAT-based Bounded Model Checking (BMC):} Unroll transition relation $k$ steps: $\llbracket M \rrbracket_k = I(s_0) \land \bigwedge_{i=0}^{k-1} R(s_i, s_{i+1})$. Encode $\neg\varphi$ using $(k,l)$-loops ($R(s_k, s_l)$) for liveness, or loop-free truncation for safety. Incomplete unless $k$ reaches diameter, great for bug-hunting.
+  \item \trap{1) $\mathbf{AG}\,\mathbf{EF}\,p$ is NOT equivalent to $\mathbf{EF}\,p$ or $\mathbf{GF}\,p$; it means ``from every reachable state, $p$ remains reachable'' (resetability). 2) $\mu$ (least fixpoint, starts from $\emptyset$) = eventuality/reachability; $\nu$ (greatest fixpoint, starts from $S$) = invariance/safety.}
+\end{itemize}
+\end{chcard}
+
+% --- CHAPTER 14 ---
+\begin{chcard}{vvlogic}{Ch.\ 14 — Learning Regular Languages (Angluin's $L^*$)}
+\begin{itemize}
+  \item \dfn{MAT Model (Minimally Adequate Teacher):} Learner can ask \textbf{Membership Queries (MQ)} (``is $w \in L$?'') and \textbf{Equivalence Queries (EQ)} (``is $L(\mathcal{H}) = L$?'' --- returns YES or a counterexample $c \in L \triangle L(\mathcal{H})$).
+  \item \dfn{Observation Table} $(S, E, T)$: $S \subseteq \Sigma^*$ (prefix-closed row prefixes), $E \subseteq \Sigma^*$ (suffix-closed column experiments), $T(u \cdot e) \in \{0,1\}$ for $u \in S \cup S\Sigma$, $e \in E$. Row $\mathrm{row}(u) : E \to \{0,1\}$.
+  \item \textbf{Two Table Conditions:}
+        \textbf{Closed ($T$-complete):} $\forall t \in S\Sigma.\;\exists s \in S.\;\mathrm{row}(t) = \mathrm{row}(s)$ (every transition target has a representative in $S$).
+        \textbf{Consistent ($T$-minimal):} $\forall s_1, s_2 \in S.\;\mathrm{row}(s_1)=\mathrm{row}(s_2) \implies \forall a\in\Sigma.\;\mathrm{row}(s_1 a)=\mathrm{row}(s_2 a)$.
+  \item \textbf{$L^*$ Algorithm Loop:}
+        (1) If not closed: move offending $t \in S\Sigma$ into $S$;
+        (2) If not consistent: find $a\in\Sigma, e\in E$ with $\mathrm{row}(s_1 a)(e)\neq \mathrm{row}(s_2 a)(e)$, add $ae$ to $E$;
+        (3) When closed \& consistent, build hypothesis DFA $\mathcal{H}$ on distinct $\mathrm{row}(s)$ and call $\mathrm{EQ}(\mathcal{H})$;
+        (4) On counterexample $c$, add $c$ and all its prefixes (or suffixes via Rivest--Schapire) to $S$ and repeat.
+  \item \textbf{Guarantee:} Terminates in polynomial time in $|Q_{\min}|$ and $|c_{\max}|$, returning the \textbf{minimal DFA} for $L$.
+  \item \trap{Never build $\mathcal{H}$ until the table is BOTH closed AND consistent — otherwise $\delta$ is either undefined or non-deterministic!}
+\end{itemize}
+\end{chcard}
+
+% --- CHAPTER 15 ---
+\begin{chcard}{vvlogic}{Ch.\ 15 — Security Protocol Verification with Tamarin}
+\begin{itemize}
+  \item \dfn{Terms \& Equations:} Cryptographic messages built from public/fresh names ($\tilde n$), variables, and function symbols (\texttt{senc}, \texttt{sdec}, \texttt{h}, $\langle x,y\rangle$) modulo equational theories. \textbf{Subterm-convergent} equations ($L \to R$ terminating, confluent, $R$ strict subterm of $L$ or constant, e.g.\ $\mathrm{dec}(\mathrm{enc}(m,k),k) = m$) guarantee unique normal forms.
+  \item \dfn{Multiset Rewriting Rules:} $[L] \tto{[A]} [R]$: consumes facts $L$ from current multiset state, appends action facts $A$ to trace, adds facts $R$.
+  \item \textbf{Tamarin Syntactic Asymmetry:}
+        \texttt{In(x)} only on LHS (receive from attacker network);
+        \texttt{Out(x)} only on RHS (send to attacker);
+        \texttt{Fr(\textasciitilde{}n)} only on LHS (freshly generated nonce).
+  \item \dfn{Dolev--Yao Attacker:} Built-in rules let the attacker intercept, store (\texttt{K(m)}), decompose pairs, decrypt with known keys, and forge arbitrary messages from \texttt{K}.
+  \item \dfn{Trace Formulas \& Lemmas:} First-order temporal formulas over action facts at timepoints $i, j$ (\texttt{Secret(x) @ i}, \texttt{Commit(...) @ i ==> Running(...) @ j \& j < i}). Tamarin searches backward from goal violation using constraint solving (may need induction/reuse lemmas to terminate).
+  \item \trap{\texttt{Fr(\textasciitilde{}n)} on the RHS is a syntax error! Always bind fresh nonces on the LHS of a rule.}
+\end{itemize}
+\end{chcard}
+
+\end{multicols}
+
+\begin{chcard}{vvlogic}{Part II Exam Checklist: Core Constructions \& Must-Know Proofs}
+\scriptsize
+\begin{multicols}{2}
+\begin{enumerate}[leftmargin=1.4em]
+  \item \textbf{SMV:} explain \texttt{TRANS} vacuous truth, \texttt{IVAR} restrictions, sync vs.\ \texttt{process}, and \texttt{COMPASSION} workaround.
+  \item \textbf{S1S:} define $0$ and $<$ from $+1$; explain $\mathrm{FO}[+1] \subsetneq \mathrm{FO}[<] \subsetneq \mathrm{S1S}$ (parity); prove B\"uchi ($\mathrm{NBA}\leftrightarrow\mathrm{S1S}$) + projection + Stockmeyer tower + finite-word S1S ($k+1=k$) + WS1S $\mathrm{Finite}(X)$.
+  \item \textbf{DBA limit:} prove $L_{\mathrm{fin}}$ has no DBA (adversary $b^{n_r}a$) and explain $W^\delta$ vs.\ DMA/DRA/Safra.
+  \item \textbf{Trees:} contrast NTTA vs.\ NBTA determinisation, BTA non-closure ($T_{\text{co-}\exists}$), and $\mathrm{WS2S} \subsetneq \mathrm{S2S}$.
+  \item \textbf{LTL:} Kamp ($\mathrm{LTL}\equiv\mathrm{FO}[<]$), $\mathrm{LTL+P}$ succinctness, tableau $\phi$-atoms $\to$ GNBA $\to$ NBA, SCC fairness check.
+  \item \textbf{CTL \& Symbolic:} $\mathbf{EX},\mathbf{EU},\mathbf{EG}$ adequacy, explicit $O(|M|\cdot|\varphi|)$, ROBDD canonicity, $\mu/\nu$ fixpoints, SAT BMC $(k,l)$-loops.
+  \item \textbf{Learning \& Tamarin:} run $L^*$ (closed + consistent), write Dolev--Yao / subterm-convergent rules with \texttt{Fr}/\texttt{In}/\texttt{Out}.
+\end{enumerate}
+\end{multicols}
+\end{chcard}
+
+\end{document}
