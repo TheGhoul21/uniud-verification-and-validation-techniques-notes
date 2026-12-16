@@ -1626,15 +1626,33 @@ given an S1S$_A$ sentence $\Phi$, there are algorithms to decide whether
 $L(\Phi) = \emptyset$ and whether $L(\Phi) = A^\omega$.
 \end{theorem}
 \begin{proof}
-Compile $\Phi$ into an equivalent NBA $\mathcal{A}$ via
-\cref{sec:buchi-proof-bwd}.  Then $\Phi$ is satisfiable iff
-$L(\mathcal{A}) \neq \emptyset$, which is decidable in NLogSpace (polynomial
-time) by searching for a reachable accepting lasso
-(\cref{thm:buchi-emptiness}).  For validity, run the same test on $\neg\Phi$:
-$\Phi$ is valid iff $L(\neg\Phi) = \emptyset$.  (In pure S1S with no alphabet
-predicates $Q_a$, there is only a single vacuous input word over
-$\{0,1\}^0 = \{\varepsilon\}$, so truth in $(\mathbb{N}, 0, {+1}, {<})$ and
-non-emptiness of $\mathcal{A}$ coincide.)
+Compile $\Phi$ into an equivalent NBA $\mathcal{A}_\Phi$ via
+\cref{sec:buchi-proof-bwd}.
+\begin{itemize}[nosep]
+  \item \textbf{Satisfiability ($L(\Phi) \neq \emptyset$):} $\Phi$ holds on at
+        least one $\omega$-word iff $L(\mathcal{A}_\Phi) \neq \emptyset$, which
+        is decidable in NLogSpace (polynomial time) by searching for a
+        reachable accepting lasso (\cref{thm:buchi-emptiness}).
+  \item \textbf{Validity ($L(\Phi) = A^\omega$):} $\Phi$ holds on \emph{every}
+        $\omega$-word iff no counterexample word falsifies it---i.e., iff
+        $L(\neg\Phi) = \emptyset$.  We therefore compile $\neg\Phi$ into
+        $\mathcal{A}_{\neg\Phi}$ and check that it has \emph{no} reachable
+        accepting lasso.
+  \item \textbf{Pure S1S (the input-free automaton):} when $\Phi$ is a pure
+        S1S sentence with no alphabet predicates $Q_a$ and no free variables,
+        the bottom-up compilation strips one bit per quantifier via projection:
+        \[
+          \{0,1\}^n \;\to\; \{0,1\}^{n-1} \;\to\; \cdots \;\to\;
+          \{0,1\}^1 \;\to\; \{0,1\}^0 = \{\varepsilon\}.
+        \]
+        Projecting away the final variable erases the last bit from every
+        transition, leaving an \emph{input-free} B\"uchi automaton---simply a
+        directed graph with initial state $q_0$ and accepting set $F$ (reading
+        the single vacuous word $\varepsilon^\omega$).  Truth of $\Phi$ in
+        $(\mathbb{N}, 0, {+1}, {<})$ then reduces directly to graph emptiness:
+        $\Phi \in \mathrm{Th}(\mathbb{N}, 0, {+1}, {<})$ iff this input-free
+        automaton contains a reachable accepting lasso.
+\end{itemize}
 \end{proof}
 
 \subsection{Complexity: the non-elementary lower bound}
