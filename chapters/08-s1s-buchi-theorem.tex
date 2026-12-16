@@ -1175,7 +1175,7 @@ where:
 \label{ex:nba-to-s1s-worked}
 Take the 2-state NBA for ``finitely many $a$'s'' (\cref{fig:nba-lfin} below):
 $Q = \{0, 1\}$, $q_0 = 0$, $F = \{1\}$, and transitions
-$\delta = \{(0,a,0),\, (0,b,0),\, (0,a,1),\, (1,b,1)\}$.
+$\delta = \{(0,a,0),\, (0,b,0),\, (0,b,1),\, (1,b,1)\}$.
 Plugging this automaton into the recipe yields
 $\Phi_{\mathcal{A}} \equiv \exists Y_0\,\exists Y_1.\;(\varphi_1 \land \varphi_2 \land \varphi_3)$
 with:
@@ -1184,15 +1184,16 @@ with:
   \varphi_2 &\;\equiv\; \forall x.\;\Bigl[
       \bigl(x \in Y_0 \land x \in Q_a \land (x+1) \in Y_0\bigr) \\
       &\qquad\quad \lor\; \bigl(x \in Y_0 \land x \in Q_b \land (x+1) \in Y_0\bigr) \\
-      &\qquad\quad \lor\; \bigl(x \in Y_0 \land x \in Q_a \land (x+1) \in Y_1\bigr) \\
+      &\qquad\quad \lor\; \bigl(x \in Y_0 \land x \in Q_b \land (x+1) \in Y_1\bigr) \\
       &\qquad\quad \lor\; \bigl(x \in Y_1 \land x \in Q_b \land (x+1) \in Y_1\bigr)
       \Bigr], \\
   \varphi_3 &\;\equiv\; \forall x.\;\exists y.\;(x < y \land y \in Y_1).
 \end{align*}
-On the word $a b a b^\omega$, choosing $Y_0 = \{0, 1, 2\}$ and
-$Y_1 = \{3, 4, 5, \ldots\}$ satisfies $\varphi_1$ (starts at $0 \in Y_0$,
-disjoint), $\varphi_2$ (jumps from $Y_0$ to $Y_1$ on the last $a$ at position
-$2$, then stays in $Y_1$ on $b$'s), and $\varphi_3$ ($Y_1$ is infinite).
+On the word $a b a b^\omega$, choosing $Y_0 = \{0, 1, 2, 3\}$ and
+$Y_1 = \{4, 5, 6, \ldots\}$ satisfies $\varphi_1$ (starts at $0 \in Y_0$,
+disjoint), $\varphi_2$ (jumps from $Y_0$ to $Y_1$ on the first trailing $b$
+at position~$3$, then stays in $Y_1$ on $b$'s), and $\varphi_3$ ($Y_1$ is
+infinite).
 \end{example}
 
 \begin{theorem}[Correctness of the NBA $\to$ S1S translation]
@@ -1824,11 +1825,21 @@ Peano arithmetic ($+, \times$) & \textcolor{tomato!80!black}{\textbf{Undecidable
 \label{sec:towards-muller}
 
 Büchi's theorem shows that \emph{non-deterministic} Büchi automata capture
-every S1S-definable language.  Yet in model checking and reactive synthesis we
-often want \emph{deterministic} automata: deterministic monitors are trivial to
-complement (when acceptance is symmetric) and can react to inputs online
-without guessing the future.  Over finite words, every NFA can be determinised
-via the subset construction.  Does the same hold for Büchi automata?
+every S1S-definable language (giving us three equivalent views of
+$\omega$-regularity so far: NBAs, $\omega$-regular expressions, and S1S,
+alongside finite monoids and extended temporal logics).  In model checking,
+however, verification is fundamentally a \emph{language-inclusion} check:
+\[
+  L(\mathcal{A}_M) \;\subseteq\; L(\mathcal{A}_\varphi)
+  \qquad\Longleftrightarrow\qquad
+  L(\mathcal{A}_M) \;\cap\; \overline{L(\mathcal{A}_\varphi)} \;=\; \emptyset,
+\]
+where the system $M$ is modelled operationally as an NBA and the specification
+$\varphi$ is written declaratively (e.g.\ in S1S or LTL) and compiled into an
+NBA.  Solving inclusion therefore hinges on \emph{complementation}.  Over
+finite words, complementation is effortless once we determinise an NFA via
+the subset construction and flip accepting states.  Can we do the same for
+Büchi automata?
 
 \begin{definition}[Deterministic Büchi Automaton (DBA)]
 A \emph{DBA} is a Büchi automaton $\mathcal{A} = (Q, A, \delta, q_0, F)$ whose
@@ -1850,6 +1861,15 @@ DBA-recognisable languages form a \emph{strict subset} of the $\omega$-regular
 languages.
 \end{theorem}
 
+\begin{remark}[Breaking a construction vs.\ proving impossibility]
+We already saw in \cref{fig:projection-nondet} that \emph{projection} can turn
+a deterministic automaton into a non-deterministic one; however, that alone only
+shows the projection construction fails to preserve determinism (some larger
+DBA might still exist).  \Cref{thm:dba-not-complement} is far stronger: no
+DBA of \emph{any} size---even with a billion states---can recognise the
+complement language $L_{\mathrm{fin}}$ below.
+\end{remark}
+
 \paragraph{The witness pair: infinitely many vs.\ finitely many $a$'s.}
 \begin{definition}
 \label{def:Lfin}
@@ -1861,14 +1881,24 @@ Over $A = \{a, b\}$, define
 \end{definition}
 
 Its complement $\overline{L_{\mathrm{fin}}}$ (``infinitely many $a$'s'') is
-recognised by a trivial 2-state \textbf{DBA} (\cref{fig:dba-infmany}): revisit
-the accepting state $q_0$ every time an $a$ arrives.  Meanwhile,
-$L_{\mathrm{fin}}$ itself is $\omega$-regular because a 2-state \textbf{NBA}
-(\cref{fig:nba-lfin}) can \emph{non-deterministically guess the last $a$}: stay
-in $q_0$ until the final $a$, jump to $q_1 \in F$, and loop on $b$'s forever.
-On $(ab)^\omega$, any run either stays in $q_0$ forever (never hitting $q_1$)
-or jumps to $q_1$ and gets stuck on the next $a$---so $(ab)^\omega$ is properly
-rejected.
+recognised by a trivial 2-state \textbf{DBA} (\cref{fig:dba-infmany}): think of
+$q_1$ as a ``pending request'' state entered whenever a~$b$ is read, while
+every~$a$ fulfills the request and returns to the accepting state $q_0 \in F$
+(so $b^\omega$ stays stuck in $q_1$ and rejects, whereas infinitely many~$a$'s
+visit $q_0$ infinitely often).
+
+Meanwhile, $L_{\mathrm{fin}}$ itself is $\omega$-regular because a 2-state
+\textbf{NBA} (\cref{fig:nba-lfin}) can \emph{non-deterministically guess when
+the last $a$ has passed}: stay in $q_0$ until no $a$'s remain, transition
+$q_0 \tto{b} q_1 \in F$ on the trailing $b$'s, and loop in $q_1$ on~$b$
+forever.  (Note why the transition $q_0 \to q_1$ must be labelled~$b$ rather
+than~$a$: if it were labelled~$a$, the word $b^\omega$---which has zero $a$'s,
+hence finitely many---would never reach $q_1$ and would be wrongly rejected!)
+On a word such as $a b a b a\, b^\omega$, any branch that jumps to $q_1$ too
+early gets stuck at the next~$a$, leaving only the run that stays in $q_0$
+until the last~$a$ and enters $q_1$ on the trailing~$b$'s; on $(ab)^\omega$,
+every branch into $q_1$ eventually gets stuck on an~$a$, while staying in
+$q_0$ forever never visits $F$, so $(ab)^\omega$ is properly rejected.
 
 \begin{figure}[ht]
   \centering
@@ -1879,11 +1909,12 @@ rejected.
       \node[vv accepting, double] (q1) at (3.0,0) {$q_1$};
       \draw[-Stealth, vvgray, thick] (-1.1,0) -- (q0);
       \draw[arr] (q0) edge[loop above] node[above]{$a, b$} (q0);
-      \draw[arr] (q0) -- node[above]{$a$} (q1);
+      \draw[arr] (q0) -- node[above]{$b$} (q1);
       \draw[arr] (q1) edge[loop above] node[above]{$b$} (q1);
     \end{tikzpicture}
-    \caption{NBA for $L_{\mathrm{fin}}$ (finitely many $a$'s): guesses the
-             last $a$ by moving $q_0 \to q_1$, then reads only $b$'s.}
+    \caption{NBA for $L_{\mathrm{fin}}$ (finitely many $a$'s): guesses that
+             no more $a$'s will appear by moving $q_0 \tto{b} q_1$, then reads
+             only $b$'s.}
     \label{fig:nba-lfin}
   \end{minipage}\hfill
   \begin{minipage}[t]{0.47\textwidth}
