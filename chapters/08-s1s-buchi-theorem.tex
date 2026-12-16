@@ -1936,31 +1936,46 @@ $q_0$ forever never visits $F$, so $(ab)^\omega$ is properly rejected.
 
 \begin{proof}[Proof of \cref{thm:dba-not-complement}: why $L_{\mathrm{fin}}$ has no DBA]
 Suppose for contradiction that some DBA $\mathcal{B}$ recognises
-$L_{\mathrm{fin}}$.  Because $\mathcal{B}$ is deterministic, an adversary can
-watch its unique run online and \emph{force} $\mathcal{B}$ to accept a word
-with infinitely many $a$'s (\cref{fig:dba-adversary}).
+$L_{\mathrm{fin}}$.  Think of this as a game between an \emph{adversary}
+(building a trap word $\beta$ letter by letter) and $\mathcal{B}$
+(\cref{fig:dba-adversary}).  Because $\mathcal{B}$ is deterministic, it cannot
+look ahead or branch: while reading $b$'s, it has no way to know whether
+another $a$ will arrive later.
 
-Start with the empty prefix $u_0 = \varepsilon$.  For \emph{any} finite prefix
-$u \in \{a,b\}^*$, the word $u\,b^\omega$ has only finitely many $a$'s and
-therefore belongs to $L_{\mathrm{fin}}$.  Since $\mathcal{B}$ must accept
-$u\,b^\omega$, its unique run after reading $u$ must visit an accepting state
-in $F$ after some finite number $n \ge 0$ of $b$'s.
+\begin{itemize}[nosep]
+  \item \textbf{Round~0 (from $u_0 = \varepsilon$):} Ask what $\mathcal{B}$
+        would do on the all-$b$ word $b^\omega$.  Since $b^\omega$ contains
+        zero $a$'s, $b^\omega \in L_{\mathrm{fin}}$, so $\mathcal{B}$ must
+        accept it.  Hence $\mathcal{B}$'s unique run on $b^\omega$ must hit an
+        accepting state $f_0 \in F$ after some finite number $n_0 \ge 0$ of
+        $b$'s.  \emph{Adversary's move:} feed those $b^{n_0}$ until
+        $\mathcal{B}$ enters $f_0 \in F$, and \emph{immediately inject an $a$},
+        setting $u_1 = b^{n_0} a$.
+  \item \textbf{Round~1 (from $u_1 = b^{n_0} a$):} Now $\mathcal{B}$ is in
+        some state $p_1$.  Consider the continuation $u_1 b^\omega$: it
+        contains only \emph{one} $a$ (still finitely many!), so
+        $u_1 b^\omega \in L_{\mathrm{fin}}$, and $\mathcal{B}$ must accept it
+        too.  Therefore, feeding enough $b$'s from $p_1$ must again force
+        $\mathcal{B}$ into an accepting state $f_1 \in F$ after $n_1 \ge 0$
+        steps.  \emph{Adversary's move:} feed $b^{n_1}$ to hit $f_1 \in F$,
+        then immediately inject another $a$ and set $u_2 = u_1 b^{n_1} a$.
+  \item \textbf{Round~$r$ (in general):} For \emph{any} finite prefix $u_r$,
+        the word $u_r b^\omega$ has only finitely many $a$'s and belongs to
+        $L_{\mathrm{fin}}$, so $\mathcal{B}$ must reach an accepting state
+        $f_r \in F$ after some finite block $b^{n_r}$.  The adversary feeds
+        $b^{n_r}$ and appends $a$, setting $u_{r+1} = u_r b^{n_r} a$.
+\end{itemize}
 
-Now play the adversary's game inductively: given $u_r$, feed $b$'s until
-$\mathcal{B}$ hits an accepting state $f_r \in F$ after $b^{n_r}$, then
-immediately inject an $a$ and set
-\[
-  u_{r+1} \;=\; u_r\, b^{n_r}\, a.
-\]
-In the limit, this builds the infinite word
+Repeating this forever produces the infinite trap word
 \[
   \beta \;=\; b^{n_0}\, a\; b^{n_1}\, a\; b^{n_2}\, a \cdots
 \]
-By construction, $\beta$ contains infinitely many $a$'s, so
-$\beta \notin L_{\mathrm{fin}}$.  Yet because $\mathcal{B}$ is deterministic,
-its unique run on $\beta$ agrees with its run on $u_r\,b^{n_r}$ along every
-prefix, and therefore visits accepting states $f_0, f_1, f_2, \ldots \in F$
-infinitely often.  Hence $\mathcal{B}$ accepts $\beta$---a contradiction.
+By construction, $\beta$ contains \emph{infinitely many} $a$'s (one at the end
+of every round), so $\beta \notin L_{\mathrm{fin}}$.  Yet because
+$\mathcal{B}$ is deterministic, its unique run on $\beta$ matches the prefix
+runs $u_r b^{n_r}$ at every round and therefore visits accepting states
+$f_0, f_1, f_2, \ldots \in F$ infinitely often.  Thus $\mathcal{B}$ accepts
+$\beta$---a contradiction.
 \end{proof}
 
 \begin{figure}[ht]
