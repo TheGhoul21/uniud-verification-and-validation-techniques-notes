@@ -612,7 +612,104 @@ The run on any word containing infinitely many $a$'s and $b$'s must visit both $
 To accept this language, we set the Muller acceptance family to:
 $$\mathcal{F} = \{ \{q_0, q_1\} \}$$
 If a word contains only finitely many $a$'s, the run eventually stays in $q_1$, yielding $In(\sigma) = \{q_1\} \notin \mathcal{F}$. If it contains only finitely many $b$'s, $In(\sigma) = \{q_0\} \notin \mathcal{F}$. Thus, the DMA correctly recognizes the language. Notice that a DBA cannot do this with a 2-state transition structure: insisting on \emph{both} $q_0$ and $q_1$ being visited infinitely often is exactly the kind of constraint the Büchi condition cannot express.
+
+In fact, beware of the visual trap on the \emph{exact same} 2-state transition graph (\cref{fig:dma-vs-dba-2state}): if we interpret it as a \textbf{DBA} with $F = \{q_0, q_1\}$ instead of a DMA with $\mathcal{F} = \{\{q_0, q_1\}\}$, the condition flips from \textsc{and} to \textsc{or}---requiring only that \emph{at least one} of $q_0$ or $q_1$ is visited infinitely often---which accepts $\Sigma^\omega$ (every infinite word has infinitely many $a$'s or infinitely many $b$'s).
 \end{example}
+
+\begin{figure}[ht]
+  \centering
+  \begin{tikzpicture}[arr/.style={-Stealth, thick}]
+    % Left: 2-state transition structure
+    \node[vv state] (q0) at (0,0) {$q_0$};
+    \node[vv state] (q1) at (3.2,0) {$q_1$};
+    \draw[-Stealth, vvgray, thick] (-1.0,0) -- (q0);
+    \draw[arr] (q0) edge[loop above] node[above]{$a$} (q0);
+    \draw[arr] (q0) edge[bend left=22] node[above]{$b$} (q1);
+    \draw[arr] (q1) edge[loop above] node[above]{$b$} (q1);
+    \draw[arr] (q1) edge[bend left=22] node[below]{$a$} (q0);
+
+    % Right: DMA vs DBA comparison cards
+    \node[draw=vvteal, thick, rounded corners=4pt, fill=vvteal!6,
+          anchor=west, align=left, font=\footnotesize, inner sep=6pt,
+          text width=6.6cm] (dma) at (4.8, 0.65)
+      {\textbf{\textcolor{vvteal!85!black}{Muller (DMA):}} $\mathcal{F} = \{\{q_0, q_1\}\}$\\
+       $L(A) = \{\alpha \in \Sigma^\omega \mid \exists^\infty i\;\alpha(i)=a \;\land\; \exists^\infty i\;\alpha(i)=b\}$};
+
+    \node[draw=vvorange!90!black, thick, rounded corners=4pt, fill=vvorange!6,
+          anchor=west, align=left, font=\footnotesize, inner sep=6pt,
+          text width=6.6cm] (dba) at (4.8, -0.65)
+      {\textbf{\textcolor{vvorange!85!black}{Büchi (DBA):}} $F = \{q_0, q_1\}$\\
+       $L(A) = \{\alpha \in \Sigma^\omega \mid \exists^\infty i\;\alpha(i)=a \;\lor\; \exists^\infty i\;\alpha(i)=b\} = \Sigma^\omega$};
+  \end{tikzpicture}
+  \caption{Same 2-state transition graph, different acceptance conditions: as a DMA with $\mathcal{F}=\{\{q_0,q_1\}\}$ it requires infinitely many $a$'s \emph{and} infinitely many $b$'s; as a DBA with $F=\{q_0,q_1\}$ it only requires one of them, accepting all of $\Sigma^\omega$.}
+  \label{fig:dma-vs-dba-2state}
+\end{figure}
+
+\begin{proposition}[Every DBA is equivalent to a DMA]
+\label{prop:dba-to-dma}
+Every Deterministic Büchi Automaton $A = (Q, \Sigma, \delta, q_0, F)$ can be converted into an equivalent Deterministic Muller Automaton $A' = (Q, \Sigma, \delta, q_0, \mathcal{F})$ on the exact same transition structure by setting
+\[
+  \mathcal{F} \;=\; \{\, P \subseteq Q \mid P \cap F \neq \emptyset \,\} \;=\; \mathcal{P}(Q) \setminus \mathcal{P}(Q \setminus F).
+\]
+\end{proposition}
+
+\begin{proof}
+Because $A$ and $A'$ share the same $(Q, \Sigma, \delta, q_0)$, every word $\alpha \in \Sigma^\omega$ induces the exact same unique run $\sigma$ in both automata. By definition of Büchi and Muller acceptance,
+\[
+  A \text{ accepts } \alpha
+  \;\iff\; In(\sigma) \cap F \neq \emptyset
+  \;\iff\; In(\sigma) \in \mathcal{F}
+  \;\iff\; A' \text{ accepts } \alpha. \qedhere
+\]
+\end{proof}
+
+\begin{remark}[Why singletons or $\mathcal{P}(F)$ fail in the DBA-to-DMA translation]
+It is a common mistake to set $\mathcal{F} = \{\{f\} \mid f \in F\}$ or $\mathcal{F} = \mathcal{P}(F) \setminus \{\emptyset\}$. Suppose $F = \{q_2\}$ and the run cycles forever through $q_1 q_2 q_1 q_2 \cdots$. The DBA accepts because $q_2 \in F$ occurs infinitely often---it places no restriction on $q_1$. In a DMA, however, $In(\sigma) = \{q_1, q_2\}$ includes the non-accepting state $q_1$, so neither $\{q_2\}$ nor any subset of $F$ matches $In(\sigma)$. Taking \emph{all} supersets of accepting states ($P \cap F \neq \emptyset$) ensures that non-accepting states are free to appear infinitely often alongside $F$.
+\end{remark}
+
+\begin{proposition}[Non-deterministic Muller and Büchi automata coincide]
+\label{prop:nma-nba-equiv}
+Non-deterministic Muller Automata (NMA) recognize the exact same class of languages as Non-deterministic Büchi Automata: $\mathrm{NMA} = \mathrm{NBA}$.
+\end{proposition}
+
+\begin{proof}
+For $\mathrm{NBA} \subseteq \mathrm{NMA}$, the exact same construction as \cref{prop:dba-to-dma} applies to non-deterministic automata by setting $\mathcal{F} = \{P \subseteq Q \mid P \cap F \neq \emptyset\}$. Conversely, for $\mathrm{NMA} \subseteq \mathrm{NBA}$, we adapt the automaton-to-S1S translation from Chapter~\ref{ch:s1s-buchi}: we keep the same state-position sets $Y_q$ and transition constraints, and replace only the Büchi acceptance formula with the S1S formula expressing $In(\sigma) \in \mathcal{F}$:
+\[
+  \bigvee_{S \in \mathcal{F}} \left(
+    \bigwedge_{q \in S} \forall x\,\exists y > x\; (y \in Y_q)
+    \;\land\;
+    \bigwedge_{q \notin S} \exists x\,\forall y > x\; (y \notin Y_q)
+  \right).
+\]
+By Büchi's Theorem, every S1S-definable language is recognized by an NBA.
+\end{proof}
+
+\begin{figure}[ht]
+  \centering
+  \begin{tikzpicture}[
+      cls/.style={draw=graphite!45, rounded corners=4pt, fill=white, font=\small\sffamily\bfseries, minimum width=1.6cm, minimum height=0.7cm},
+      rel/.style={font=\small\sffamily, text=graphite!85}
+    ]
+    \node[cls, draw=vvteal, fill=vvteal!8] (nba) at (0, 2.0) {NBA};
+    \node[cls, draw=vvteal, fill=vvteal!8] (nma) at (3.8, 2.0) {NMA};
+    \node[cls, draw=vvorange!85!black, fill=vvorange!8] (dba) at (0, 0) {DBA};
+    \node[cls, draw=vvteal, fill=vvteal!8] (dma) at (3.8, 0) {DMA};
+
+    \node[rel] at (1.9, 2.0) {$=$};
+    \node[rel] at (1.9, 0) {$\subseteq$};
+    \node[rel, rotate=90] at (0, 1.0) {$\subsetneq$};
+    \node[rel, rotate=90] at (3.8, 1.0) {$\subseteq$};
+
+    \node[font=\scriptsize\sffamily, text=vvorange!85!black, left=2pt] at (-0.15, 1.0) {$L_{fin\_a}$};
+    \node[font=\scriptsize\sffamily, text=graphite!75, below=2pt] at (1.9, -0.15) {\cref{prop:dba-to-dma}};
+    \node[font=\scriptsize\sffamily, text=graphite!75, above=2pt] at (1.9, 2.15) {\cref{prop:nma-nba-equiv} (via S1S)};
+
+    \draw[-Stealth, dashed, thick, vvteal!85!black] (nba.south east) -- (dma.north west)
+      node[midway, sloped, above=2pt, font=\scriptsize\sffamily\bfseries, text=vvteal!85!black] {McNaughton};
+  \end{tikzpicture}
+  \caption{The expressiveness square before McNaughton's Theorem: $\mathrm{DBA} \subsetneq \mathrm{NBA} = \mathrm{NMA}$ and $\mathrm{DBA} \subseteq \mathrm{DMA} \subseteq \mathrm{NMA}$. Proving $\mathrm{NBA} \subseteq \mathrm{DMA}$ (dashed arrow) collapses $\mathrm{DMA} = \mathrm{NMA} = \mathrm{NBA}$.}
+  \label{fig:expressiveness-square}
+\end{figure}
 
 \subsection{Closure Properties of DMAs}
 \label{subsec:dma-closure}
@@ -662,7 +759,7 @@ We prove both directions of the lemma.
     $$L_F = \bigcap_{q \in F} \overrightarrow{W_q} \cap \bigcap_{q \notin F} (\overrightarrow{W_q})^C$$
     Thus, $L(A) = \bigcup_{F \in \mathcal{F}} L_F$, which is a Boolean combination of vectorial closures of regular languages.
     
-    \item[($\Longleftarrow$)] Let $L$ be a Boolean combination of $\overrightarrow{W}$ for regular languages $W$. For each $W$, $\overrightarrow{W}$ is DBA-recognizable by the DBA Characterization Theorem. Since every DBA is a DMA (by setting $\mathcal{F} = \{ S \subseteq Q \mid S \cap F \neq \emptyset \}$), each building block $\overrightarrow{W}$ is DMA-recognizable. Since DMAs are closed under Boolean operations, the entire Boolean combination is DMA-recognizable.
+    \item[($\Longleftarrow$)] Let $L$ be a Boolean combination of $\overrightarrow{W}$ for regular languages $W$. For each $W$, $\overrightarrow{W}$ is DBA-recognizable by the DBA Characterization Theorem. Since every DBA is a DMA (\cref{prop:dba-to-dma}), each building block $\overrightarrow{W}$ is DMA-recognizable. Since DMAs are closed under Boolean operations, the entire Boolean combination is DMA-recognizable.
 \end{description}
 \end{proof}
 
