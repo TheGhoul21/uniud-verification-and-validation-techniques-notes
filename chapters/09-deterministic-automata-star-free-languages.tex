@@ -746,9 +746,12 @@ An $\omega$-language $L \subseteq \Sigma^\omega$ is recognized by a DMA if and o
 \end{lemma}
 
 \begin{proof}
-We prove both directions of the lemma step by step.
+We prove both directions separately.
+
+\paragraph{($\Longrightarrow$) From a DMA to a Boolean combination of $\overrightarrow{W}$.}
+Let $A = (Q, \Sigma, \delta, q_0, \mathcal{F})$ be a DMA.
 \begin{description}
-    \item[($\Longrightarrow$) Step 1: Partition by the exact limit set $F \in \mathcal{F}$.] Let $A = (Q, \Sigma, \delta, q_0, \mathcal{F})$ be a DMA. Every accepting run $\sigma$ stabilizes on a single subset $F = In(\sigma) \in \mathcal{F}$, so we can partition $L(A)$ into disjoint slices:
+    \item[Step 1 (Partition by limit set $F \in \mathcal{F}$).] Every accepting run $\sigma$ stabilizes on a single subset $F = In(\sigma) \in \mathcal{F}$, so we can partition $L(A)$ into disjoint slices:
     $$L(A) = \bigcup_{F \in \mathcal{F}} \{ \alpha \in \Sigma^\omega \mid In(\sigma) = F \}$$
     \begin{center}
     \begin{tikzpicture}[
@@ -770,7 +773,7 @@ We prove both directions of the lemma step by step.
     \end{tikzpicture}
     \end{center}
 
-    \item[($\Longrightarrow$) Step 2: Split $In(\sigma) = F$ into ``inside $F$'' vs.\ ``outside $F$''.] The condition $In(\sigma) = F$ is equivalent to asserting that every state in $F$ is visited infinitely often, and every state outside $F$ is visited only finitely often:
+    \item[Step 2 (Split $In(\sigma) = F$ into ``inside $F$'' vs.\ ``outside $F$'').] The condition $In(\sigma) = F$ is equivalent to asserting that every state in $F$ is visited infinitely often, and every state outside $F$ is visited only finitely often:
     $$In(\sigma) = F \iff \left( \bigwedge_{q \in F} q \text{ is visited infinitely often} \right) \land \left( \bigwedge_{q \notin F} q \text{ is visited finitely often} \right)$$
     \begin{center}
     \begin{tikzpicture}[
@@ -800,7 +803,7 @@ We prove both directions of the lemma step by step.
     \end{tikzpicture}
     \end{center}
 
-    \item[($\Longrightarrow$) Step 3: Encode visits to $q$ via finite prefixes $W_q$.] For each state $q \in Q$, define the regular language of finite words that steer $A$ from $q_0$ to $q$:
+    \item[Step 3 (Encode visits to $q$ via finite prefixes $W_q$).] For each state $q \in Q$, define the regular language of finite words that steer $A$ from $q_0$ to $q$:
     $$W_q = \{ u \in \Sigma^* \mid \delta^*(q_0, u) = q \}$$
     A state $q$ is visited infinitely often by the run $\sigma$ if and only if $\alpha$ has infinitely many prefixes in $W_q$---that is, $\alpha \in \overrightarrow{W_q}$.
     \begin{center}
@@ -832,7 +835,7 @@ We prove both directions of the lemma step by step.
     \end{tikzpicture}
     \end{center}
 
-    \item[($\Longrightarrow$) Step 4: Assemble $L_F$ and $L(A)$.] Consequently, the language of words whose run cycles on $F$ is
+    \item[Step 4 (Assemble $L_F$ and $L(A)$).] Consequently, the language of words whose run cycles on $F$ is
     $$L_F = \bigcap_{q \in F} \overrightarrow{W_q} \cap \bigcap_{q \notin F} (\overrightarrow{W_q})^C, \qquad L(A) = \bigcup_{F \in \mathcal{F}} L_F$$
     which is a Boolean combination of vectorial closures of regular languages.
     \begin{center}
@@ -856,28 +859,30 @@ We prove both directions of the lemma step by step.
     \end{tikzpicture}
     \end{center}
 
-    \item[($\Longleftarrow$) Step 5: Build a DMA from a Boolean combination of $\overrightarrow{W}$.] Let $L$ be a Boolean combination of $\overrightarrow{W}$ for regular languages $W$. For each $W$, $\overrightarrow{W}$ is DBA-recognizable by the DBA Characterization Theorem, hence DMA-recognizable by \cref{prop:dba-to-dma}. Since DMAs are closed under Boolean operations, the entire Boolean combination $L$ is DMA-recognizable.
-    \begin{center}
-    \begin{tikzpicture}[
-      x=1cm, y=1cm,
-      box/.style={draw=graphite!55, rounded corners=3pt, fill=gray!5,
-                  font=\scriptsize\sffamily, align=center, inner xsep=6pt, inner ysep=4pt},
-      arr/.style={-Stealth, thick, draw=graphite!70},
-    ]
-      \node[box, draw=vvlogic!80!black, fill=vvlogic!8] (w) at (0, 0)
-        {Regular $W$};
-      \node[box, draw=vvteal!80!black, fill=vvteal!10] (dba) at (3.0, 0)
-        {DBA for $\overrightarrow{W}$};
-      \node[box, draw=vvteal!80!black, fill=vvteal!14] (dma) at (6.6, 0)
-        {DMA for $\overrightarrow{W}$};
-      \node[box, draw=vvteal!85!black, fill=vvteal!18, font=\scriptsize\sffamily\bfseries] (res) at (10.0, 0)
-        {DMA for $L$};
-      \draw[arr] (w) -- node[above=1pt, font=\tiny\sffamily, text=graphite!80] {DBA Char.} (dba);
-      \draw[arr] (dba) -- node[above=1pt, font=\tiny\sffamily, text=graphite!80] {\cref{prop:dba-to-dma}} (dma);
-      \draw[arr] (dma) -- node[above=1pt, font=\tiny\sffamily, text=graphite!80] {Boolean ops} (res);
-    \end{tikzpicture}
-    \end{center}
 \end{description}
+
+\paragraph{($\Longleftarrow$) From a Boolean combination of $\overrightarrow{W}$ to a DMA.}
+Let $L$ be a Boolean combination of $\overrightarrow{W}$ for regular languages $W$. For each $W$, $\overrightarrow{W}$ is DBA-recognizable by the DBA Characterization Theorem, hence DMA-recognizable by \cref{prop:dba-to-dma}. Since DMAs are closed under Boolean operations, the entire Boolean combination $L$ is DMA-recognizable.
+\begin{center}
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  box/.style={draw=graphite!55, rounded corners=3pt, fill=gray!5,
+              font=\scriptsize\sffamily, align=center, inner xsep=6pt, inner ysep=4pt},
+  arr/.style={-Stealth, thick, draw=graphite!70},
+]
+  \node[box, draw=vvlogic!80!black, fill=vvlogic!8] (w) at (0, 0)
+    {Regular $W$};
+  \node[box, draw=vvteal!80!black, fill=vvteal!10] (dba) at (3.0, 0)
+    {DBA for $\overrightarrow{W}$};
+  \node[box, draw=vvteal!80!black, fill=vvteal!14] (dma) at (6.6, 0)
+    {DMA for $\overrightarrow{W}$};
+  \node[box, draw=vvteal!85!black, fill=vvteal!18, font=\scriptsize\sffamily\bfseries] (res) at (10.0, 0)
+    {DMA for $L$};
+  \draw[arr] (w) -- node[above=1pt, font=\tiny\sffamily, text=graphite!80] {DBA Char.} (dba);
+  \draw[arr] (dba) -- node[above=1pt, font=\tiny\sffamily, text=graphite!80] {\cref{prop:dba-to-dma}} (dma);
+  \draw[arr] (dma) -- node[above=1pt, font=\tiny\sffamily, text=graphite!80] {Boolean ops} (res);
+\end{tikzpicture}
+\end{center}
 \end{proof}
 
 \subsection{McNaughton's Theorem and the Closure Bottleneck}
