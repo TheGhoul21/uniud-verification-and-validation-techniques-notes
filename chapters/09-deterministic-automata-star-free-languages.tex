@@ -805,7 +805,7 @@ Let $A = (Q, \Sigma, \delta, q_0, \mathcal{F})$ be a DMA.
 
     \item[Step 3 (Encode visits to $q$ via finite prefixes $W_q$).] For each state $q \in Q$, define the regular language of finite words that steer $A$ from $q_0$ to $q$:
     $$W_q = \{ u \in \Sigma^* \mid \delta^*(q_0, u) = q \}$$
-    A state $q$ is visited infinitely often by the run $\sigma$ if and only if $\alpha$ has infinitely many prefixes in $W_q$---that is, $\alpha \in \overrightarrow{W_q}$.
+    A state $q$ is visited infinitely often by the run $\sigma$ if and only if $\alpha$ has infinitely many prefixes in $W_q$---that is, $\alpha \in \overrightarrow{W_q}$. Equivalently, $q$ is visited only finitely often if and only if $\alpha$ has only finitely many prefixes in $W_q$, i.e., $\alpha \in (\overrightarrow{W_q})^C$.
     \begin{center}
     \begin{tikzpicture}[
       x=1cm, y=1cm,
