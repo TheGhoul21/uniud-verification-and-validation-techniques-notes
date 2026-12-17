@@ -458,7 +458,69 @@ Let's preview the idea on the recurring request/acknowledgement example. Suppose
 \label{subsec:muller-def}
 
 \begin{definition}[Deterministic Muller Automaton]
-A \emph{Deterministic Muller Automaton} (DMA) is a tuple $A = (Q, \Sigma, \delta, q_0, \mathcal{F})$ where $Q, \Sigma, \delta, q_0$ are defined as in a standard DFA (complete and deterministic), and $\mathcal{F} \subseteq \mathcal{P}(Q)$ is a family of subsets of states.
+A \emph{Deterministic Muller Automaton} (DMA) is a tuple $A = (Q, \Sigma, \delta, q_0, \mathcal{F})$ where $Q, \Sigma, \delta, q_0$ are defined as in a standard DFA (complete and deterministic), and $\mathcal{F} \subseteq \mathcal{P}(Q)$ is a family of subsets of states, as summarized below:
+\begin{center}
+\vspace{8pt}
+\begin{tikzpicture}[
+    >={Stealth[round, scale=0.8]},
+    math node/.style={font=\Large, inner sep=2pt},
+    lbl/.style={font=\footnotesize\sffamily\color{graphite!80}, align=center, text width=2.4cm},
+    ptr/.style={->, thick, color=accent},
+    sublbl/.style={font=\scriptsize\itshape\color{graphite!70}, align=center}
+  ]
+
+  % The tuple
+  \node[math node] (A) {$A \ =\ \big($};
+  \node[math node, right=0cm of A] (Q) {$Q$};
+  \node[math node, right=0cm of Q] (comma1) {$,$};
+  \node[math node, right=0.1cm of comma1] (Sigma) {$\Sigma$};
+  \node[math node, right=0cm of Sigma] (comma2) {$,$};
+  \node[math node, right=0.1cm of comma2] (Delta) {$\delta$};
+  \node[math node, right=0cm of Delta] (comma3) {$,$};
+  \node[math node, right=0.1cm of comma3] (q0) {$q_0$};
+  \node[math node, right=0cm of q0] (comma4) {$,$};
+  \node[math node, right=0.1cm of comma4] (F) {$\mathcal{F}$};
+  \node[math node, right=0.1cm of F] (close) {$\big)$};
+
+  % Labels for Tuple
+  \node[lbl, below left=0.75cm and -0.8cm of Q.south] (lQ) {Finite set\\of states};
+  \node[lbl, below=0.75cm of Sigma.south] (lSigma) {Alphabet};
+  \node[lbl, below=0.75cm of q0.south] (lq0) {Initial state};
+  \node[lbl, below right=0.75cm and -0.35cm of F.south, text width=2.6cm] (lF) {Family of accepting\\state sets\\($\mathcal{F} \subseteq \mathcal{P}(Q)$)};
+
+  % Arrows
+  \draw[ptr] (lQ) to[out=90, in=250] (Q.south);
+  \draw[ptr] (lSigma) to[out=90, in=270] (Sigma.south);
+  \draw[ptr] (lq0) to[out=90, in=270] (q0.south);
+  \draw[ptr] (lF) to[out=90, in=285] (F.south);
+
+  % Delta breakdown to the right
+  \begin{scope}[shift={(7.4, 0.2)}]
+    \node[math node] (Drel) {$\delta\ :\ $};
+    \node[math node, right=0cm of Drel] (Dq1) {$Q$};
+    \node[math node, right=0cm of Dq1] (times1) {$\times$};
+    \node[math node, right=0cm of times1] (Dsig) {$\Sigma$};
+    \node[math node, right=0.1cm of Dsig] (to) {$\to$};
+    \node[math node, right=0.1cm of to] (Dq2) {$Q$};
+
+    \node[lbl, above=0.3cm of Drel.north, anchor=south, text width=3.1cm] (lDelta) {Deterministic\\transition function};
+    \draw[ptr] (lDelta) to[out=270, in=90] (Drel.north);
+
+    \node[sublbl, below=0.4cm of Dq1.south, text width=1.4cm] (slq1) {I'm in\\state $q$};
+    \node[sublbl, below=0.4cm of Dsig.south, text width=1.4cm] (slsig) {reading\\symbol $a$};
+    \node[sublbl, below=0.4cm of Dq2.south, text width=1.4cm] (slq2) {I go to\\state $q'$};
+
+    \draw[ptr, color=graphite!50] (slq1) to[out=90, in=270] (Dq1.south);
+    \draw[ptr, color=graphite!50] (slsig) to[out=90, in=270] (Dsig.south);
+    \draw[ptr, color=graphite!50] (slq2) to[out=90, in=270] (Dq2.south);
+  \end{scope}
+
+  % Connect tuple Delta to breakdown
+  \draw[ptr, dashed] (Delta.north) to[out=70, in=180] (lDelta.west);
+
+\end{tikzpicture}
+\vspace{8pt}
+\end{center}
 \end{definition}
 
 An infinite run $\sigma$ of $A$ on a word $\alpha \in \Sigma^\omega$ is successful if the set of states visited infinitely often is \emph{exactly} one of the sets in the family $\mathcal{F}$:
