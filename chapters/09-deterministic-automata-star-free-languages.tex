@@ -757,11 +757,80 @@ We prove both directions of the lemma.
     A state $q$ is visited infinitely often by the run $\sigma$ if and only if the word has infinitely many prefixes in $W_q$. Thus, $q$ is visited infinitely often iff $\alpha \in \overrightarrow{W_q}$.
     Consequently, the language of words whose run cycles exactly on $F$ is:
     $$L_F = \bigcap_{q \in F} \overrightarrow{W_q} \cap \bigcap_{q \notin F} (\overrightarrow{W_q})^C$$
-    Thus, $L(A) = \bigcup_{F \in \mathcal{F}} L_F$, which is a Boolean combination of vectorial closures of regular languages.
+    Thus, $L(A) = \bigcup_{F \in \mathcal{F}} L_F$, which is a Boolean combination of vectorial closures of regular languages (\cref{fig:dma-characterization}).
     
     \item[($\Longleftarrow$)] Let $L$ be a Boolean combination of $\overrightarrow{W}$ for regular languages $W$. For each $W$, $\overrightarrow{W}$ is DBA-recognizable by the DBA Characterization Theorem. Since every DBA is a DMA (\cref{prop:dba-to-dma}), each building block $\overrightarrow{W}$ is DMA-recognizable. Since DMAs are closed under Boolean operations, the entire Boolean combination is DMA-recognizable.
 \end{description}
 \end{proof}
+
+\begin{figure}[ht]
+\centering
+\resizebox{0.96\linewidth}{!}{%
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  state/.style={circle, draw=graphite!70, fill=white, minimum size=0.62cm,
+                font=\scriptsize\sffamily, inner sep=1pt},
+  instate/.style={state, draw=vvteal!85!black, fill=vvteal!15, line width=1pt},
+  outstate/.style={state, draw=vvorange!85!black, fill=vvorange!12, dashed},
+  box/.style={draw=graphite!50, rounded corners=4pt, fill=gray!4,
+              font=\scriptsize\sffamily, align=center, inner sep=6pt},
+  arr/.style={-Stealth, thick, draw=graphite!75},
+]
+  % Left panel: (=>) Partitioning Q into F and Q \ F
+  \node[font=\footnotesize\sffamily\bfseries, text=graphite] at (2.4, 2.2)
+    {$(\Longrightarrow)$ Exact limit set $In(\sigma) = F$};
+
+  % F region
+  \draw[rounded corners=6pt, draw=vvteal!75!black, fill=vvteal!6, line width=0.8pt]
+    (-0.2, -0.3) rectangle (2.5, 1.7);
+  \node[font=\scriptsize\sffamily\bfseries, text=vvteal!85!black] at (1.15, 1.42)
+    {$F$ (visited $\infty$ often)};
+  \node[instate] (q1) at (0.55, 0.45) {$q_1$};
+  \node[instate] (q2) at (1.75, 0.45) {$q_2$};
+  \draw[arr, draw=vvteal!85!black] (q1) to[bend left=25] (q2);
+  \draw[arr, draw=vvteal!85!black] (q2) to[bend left=25] (q1);
+
+  % Q \ F region
+  \draw[rounded corners=6pt, draw=vvorange!75!black, fill=vvorange!6, line width=0.8pt, dashed]
+    (2.9, -0.3) rectangle (5.2, 1.7);
+  \node[font=\scriptsize\sffamily\bfseries, text=vvorange!85!black] at (4.05, 1.42)
+    {$Q \setminus F$ (finite)};
+  \node[outstate] (q3) at (3.55, 0.45) {$q_3$};
+  \node[outstate] (q4) at (4.55, 0.45) {$q_4$};
+  \draw[arr, draw=vvorange!80!black, dashed] (q3) -- (q2);
+
+  % Formula below left panel
+  \node[box, minimum width=5.4cm] at (2.5, -1.25)
+    {$L_F = \underbrace{\bigcap_{q \in F} \overrightarrow{W_q}}_{\text{infinitely many prefixes}}
+     \;\cap\; \underbrace{\bigcap_{q \notin F} (\overrightarrow{W_q})^C}_{\text{finitely many prefixes}}$};
+
+  % Divider
+  \draw[draw=graphite!25, thick] (5.8, -1.9) -- (5.8, 2.3);
+
+  % Right panel: (<=) Building blocks -> DMA
+  \node[font=\footnotesize\sffamily\bfseries, text=graphite] at (9.2, 2.2)
+    {$(\Longleftarrow)$ Boolean combination $\to$ DMA};
+
+  \node[box, draw=vvlogic!80!black, fill=vvlogic!8] (w) at (7.3, 1.0)
+    {Regular $W \subseteq \Sigma^*$};
+  \node[box, draw=vvteal!80!black, fill=vvteal!10] (dba) at (11.1, 1.0)
+    {DBA for $\overrightarrow{W}$\\[-1pt]{\scriptsize (DBA Char.\ Thm.)}};
+  \node[box, draw=vvteal!80!black, fill=vvteal!15] (dma) at (11.1, -0.3)
+    {DMA for $\overrightarrow{W}$\\[-1pt]{\scriptsize (\cref{prop:dba-to-dma})}};
+  \node[box, draw=graphite!75, fill=gray!8] (bool) at (7.3, -0.3)
+    {Boolean ops ($\cup, \cap, {}^C$)\\[-1pt]{\scriptsize DMA closed}};
+  \node[box, draw=vvteal!85!black, fill=vvteal!12, minimum width=4.8cm] (res) at (9.2, -1.45)
+    {DMA recognizing $L$};
+
+  \draw[arr] (w) -- (dba);
+  \draw[arr] (dba) -- (dma);
+  \draw[arr] (dma) -- (bool);
+  \draw[arr] (bool) -- (res);
+\end{tikzpicture}%
+}
+\caption{Visualizing \cref{lem:dma-char} (DMA Characterization). \textbf{Left:} For each accepting set $F \in \mathcal{F}$, visiting $F$ infinitely often and $Q \setminus F$ finitely often translates into intersecting $\overrightarrow{W_q}$ for $q \in F$ with $(\overrightarrow{W_q})^C$ for $q \notin F$. \textbf{Right:} Conversely, each $\overrightarrow{W}$ is DBA- and hence DMA-recognizable, and DMA closure under Boolean operations builds any Boolean combination.}
+\label{fig:dma-characterization}
+\end{figure}
 
 \subsection{McNaughton's Theorem and the Closure Bottleneck}
 \label{subsec:mcnaughton-theorem}
@@ -779,7 +848,7 @@ To understand why the proof of McNaughton's theorem is highly non-trivial, we mu
 $$L = \bigcup_{i=1}^k U_i \cdot V_i^\omega$$
 In contrast, DMAs naturally characterize Boolean combinations of the \emph{vectorial closure}:
 $$L = \text{Boolean combination of } \overrightarrow{W_j}$$
-The bottleneck of the proof lies in converting the infinite iteration $V_i^\omega$ into combinations of prefix limits $\overrightarrow{W_j}$. Naive attempts to equate the two operators fail, as shown by the following counterexamples.
+The bottleneck of the proof lies in converting the infinite iteration $V_i^\omega$ into combinations of prefix limits $\overrightarrow{W_j}$. Naive attempts to equate the two operators fail, as shown by the counterexamples below and illustrated in \cref{fig:mcnaughton-bridge}.
 
 \begin{formaldetails}[Proof roadmap for McNaughton's theorem]
 The full proof is beyond this chapter (see W.~Thomas, \textit{Automata on Infinite Objects}, Handbook of Theoretical Computer Science vol.~B, 1990), but the strategy can be summarised in three steps.
@@ -813,6 +882,51 @@ However, the language $\overrightarrow{V} = \overrightarrow{\{b\}} = \emptyset$,
 Hence, $\overrightarrow{U \cdot V} \not\subseteq U \cdot \overrightarrow{V}$.
 \end{formaldetails}
 
+\begin{figure}[ht]
+\centering
+\resizebox{0.96\linewidth}{!}{%
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  cell/.style={draw=graphite!55, minimum width=0.52cm, minimum height=0.52cm,
+               font=\footnotesize\sffamily, fill=white},
+  acell/.style={cell, fill=vvteal!15, draw=vvteal!85!black, font=\footnotesize\sffamily\bfseries},
+  bcell/.style={cell, fill=gray!6},
+  lbl/.style={font=\scriptsize\sffamily, text=graphite!85},
+]
+  % Title
+  \node[font=\footnotesize\sffamily\bfseries, text=graphite] at (5.2, 1.9)
+    {Why $V^\omega \neq \overrightarrow{V}$ for $V = (ab^*)^*$ on $\alpha = a\,b^\omega$};
+
+  % Word tape: a b b b b b ...
+  \node[acell] (c0) at (1.0, 0.35) {$a$};
+  \node[bcell] (c1) at (1.52, 0.35) {$b$};
+  \node[bcell] (c2) at (2.04, 0.35) {$b$};
+  \node[bcell] (c3) at (2.56, 0.35) {$b$};
+  \node[bcell] (c4) at (3.08, 0.35) {$b$};
+  \node[bcell] (c5) at (3.60, 0.35) {$b$};
+  \node[lbl]   (dots) at (4.25, 0.35) {$\cdots$};
+
+  % Top braces: prefixes in V = (ab^*)^* -> alpha in vec(V)
+  \draw[decorate, decoration={brace, amplitude=3pt}, thick, vvteal!85!black]
+    (0.74, 0.72) -- (1.78, 0.72) node[midway, above=3pt, font=\tiny\sffamily, text=vvteal!85!black] {$ab \in V$};
+  \draw[decorate, decoration={brace, amplitude=3pt}, thick, vvteal!85!black]
+    (0.74, 1.05) -- (2.82, 1.05) node[midway, above=3pt, font=\tiny\sffamily, text=vvteal!85!black] {$ab^3 \in V$};
+  \node[lbl, text=vvteal!85!black, anchor=west] at (4.9, 0.78)
+    {$\alpha \in \overrightarrow{V}$ (infinitely many prefixes in $V$)};
+
+  % Bottom: V^omega needs infinitely many chunks, each containing an 'a'
+  \draw[decorate, decoration={brace, amplitude=3pt, mirror}, thick, vvorange!85!black]
+    (0.74, -0.05) -- (1.78, -0.05) node[midway, below=4pt, font=\tiny\sffamily, text=vvorange!85!black] {$v_1 \in V$};
+  \draw[decorate, decoration={brace, amplitude=3pt, mirror}, thick, vvorange!85!black]
+    (1.82, -0.05) -- (3.86, -0.05) node[midway, below=4pt, font=\tiny\sffamily, text=vvorange!85!black] {$v_2 = bbb\cdots \notin V$ (no $a$!)};
+  \node[lbl, text=vvorange!85!black, anchor=west] at (4.9, -0.15)
+    {$\alpha \notin V^\omega$ (no $a$ left for $v_2, v_3, \dots$)};
+\end{tikzpicture}%
+}
+\caption{Visualizing Counterexample~1 in McNaughton's theorem (\cref{thm:mcnaughton}). Every prefix $a b^k$ of $\alpha = a b^\omega$ belongs to $V = (ab^*)^*$, so $\alpha \in \overrightarrow{V}$; yet $\alpha$ cannot be factored into infinitely many non-empty blocks $v_1 v_2 \cdots \in V^\omega$ because each non-empty word in $V$ requires at least one $a$.}
+\label{fig:mcnaughton-bridge}
+\end{figure}
+
 \subsection{Corollary: Weak S1S (WS1S) = S1S}
 \label{subsec:ws1s-s1s}
 
@@ -838,8 +952,54 @@ We introduce a new first-order variable $y$ (representing a boundary). We relati
 Let this relativized formula be $\psi(X_1, \dots, X_k, y)$. It asserts that the prefix of the word up to position $y$ belongs to $W$.
 We can now assert that there are infinitely many such positions $y$:
 $$\Phi(X_1, \dots, X_k) = \forall x \exists y \left( y > x \land \psi(X_1, \dots, X_k, y) \right)$$
-Since $x$ and $y$ are first-order variables, they represent single positions (which are finite sets). Thus, $\Phi$ is a valid WS1S formula.
+Since $x$ and $y$ are first-order variables, they represent single positions (which are finite sets). Thus, $\Phi$ is a valid WS1S formula (\cref{fig:ws1s-relativization}).
 \end{proof}
+
+\begin{figure}[ht]
+\centering
+\resizebox{0.92\linewidth}{!}{%
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  cell/.style={draw=graphite!55, minimum width=0.58cm, minimum height=0.52cm,
+               font=\scriptsize\sffamily, fill=white},
+  pref/.style={cell, fill=vvteal!12, draw=vvteal!80!black},
+  lbl/.style={font=\scriptsize\sffamily, text=graphite!85},
+]
+  % Infinite word tape
+  \node[pref] (p0) at (0, 0) {$0$};
+  \node[pref] (p1) at (0.58, 0) {$1$};
+  \node[pref] (p2) at (1.16, 0) {$\cdots$};
+  \node[pref] (px) at (1.74, 0) {$x$};
+  \node[pref] (p4) at (2.32, 0) {$\cdots$};
+  \node[pref, fill=vvteal!24, font=\scriptsize\sffamily\bfseries] (py) at (2.90, 0) {$y$};
+  \node[cell] (p6) at (3.48, 0) {$\cdots$};
+  \node[cell] (p7) at (4.06, 0) {$\cdots$};
+  \node[lbl]  (inf) at (4.7, 0) {$\cdots$};
+
+  % Bracket for [0, y]
+  \draw[decorate, decoration={brace, amplitude=4pt}, thick, vvteal!85!black]
+    (-0.29, 0.42) -- (3.19, 0.42)
+    node[midway, above=5pt, font=\scriptsize\sffamily, text=vvteal!85!black]
+    {relativized prefix $[0, y] \models \psi(X_1,\dots,X_k,y) \iff \alpha[0..y] \in W$};
+
+  % Quantifier arrows
+  \draw[-Stealth, thick, vvlogic!85!black] (1.74, -0.75) -- (px.south)
+    node[pos=0, below=1pt, anchor=north east, xshift=6pt, font=\scriptsize\sffamily, text=vvlogic!85!black] {$\forall x$ (arbitrary)};
+  \draw[-Stealth, thick, vvteal!85!black] (2.90, -0.75) -- (py.south)
+    node[pos=0, below=1pt, anchor=north west, xshift=-6pt, font=\scriptsize\sffamily, text=vvteal!85!black] {$\exists y > x$};
+
+  % Summary box
+  \node[draw=graphite!45, rounded corners=4pt, fill=gray!4, align=left,
+        font=\scriptsize\sffamily, inner sep=6pt] at (8.1, -0.05)
+    {$\forall x\,\exists y\,(y > x \land \psi)$:\\[2pt]
+     $\bullet$ $x, y$ are first-order (finite)\\
+     $\bullet$ $[0, y]$ tested by bounded $\psi$\\
+     $\bullet$ holds for $\infty$ many $y \iff \alpha \in \overrightarrow{W}$};
+\end{tikzpicture}%
+}
+\caption{Proof of \cref{thm:ws1s-s1s} ($\text{WS1S} = \text{S1S}$). Expressing $\overrightarrow{W}$ in WS1S only requires first-order position variables $x$ and $y$: for every position $x$, there exists a later boundary $y > x$ such that the finite prefix $[0, y]$ satisfies the relativized formula $\psi$.}
+\label{fig:ws1s-relativization}
+\end{figure}
 
 Muller automata restore expressiveness, but they still leave open how to store and compute the acceptance condition efficiently. Rabin and parity acceptance address that implementation-facing side of determinisation.
 
@@ -923,7 +1083,7 @@ By \cref{thm:mcnaughton} it suffices to prove the cycle of inclusions $\text{DMA
 
     \item[DPA $\to$ DRA] Given a DPA $(Q, \Sigma, \delta, q_0, \pi)$ with $\pi : Q \to \{0, \dots, 2k\}$, we introduce one Rabin pair for each even priority $2i$ ($0 \le i \le k$):
     $$L_{2i} = \{q \in Q \mid \pi(q) > 2i\}, \qquad U_{2i} = \{q \in Q \mid \pi(q) = 2i\}.$$
-    If a run $\sigma$ is accepted by the DPA, then $m = \max\{\pi(q) \mid q \in In(\sigma)\}$ is even, say $m = 2i$. Then no state with priority $> 2i$ is visited infinitely often ($In(\sigma) \cap L_{2i} = \emptyset$) and some state with priority $2i$ is visited infinitely often ($In(\sigma) \cap U_{2i} \neq \emptyset$), so pair $(L_{2i}, U_{2i})$ accepts. Conversely, if some pair $(L_{2i}, U_{2i})$ accepts, then $In(\sigma)$ contains a state of priority $2i$ and no state of priority $> 2i$, so the maximum priority in $In(\sigma)$ is $2i$, which is even.
+    If a run $\sigma$ is accepted by the DPA, then $m = \max\{\pi(q) \mid q \in In(\sigma)\}$ is even, say $m = 2i$. Then no state with priority $> 2i$ is visited infinitely often ($In(\sigma) \cap L_{2i} = \emptyset$) and some state with priority $2i$ is visited infinitely often ($In(\sigma) \cap U_{2i} \neq \emptyset$), so pair $(L_{2i}, U_{2i})$ accepts (\cref{fig:dpa-to-dra}). Conversely, if some pair $(L_{2i}, U_{2i})$ accepts, then $In(\sigma)$ contains a state of priority $2i$ and no state of priority $> 2i$, so the maximum priority in $In(\sigma)$ is $2i$, which is even.
 
     \item[DRA $\to$ DMA] Given a DRA $(Q, \Sigma, \delta, q_0, \Omega)$ with $\Omega = \{(L_i, U_i)\}_{i=1}^n$, we keep the exact same transition structure and define the Muller family
     $$\mathcal{F} = \{S \subseteq Q \mid \exists i \in \{1, \dots, n\}.\; S \cap L_i = \emptyset \,\land\, S \cap U_i \neq \emptyset\}.$$
@@ -988,6 +1148,49 @@ By \cref{thm:mcnaughton} it suffices to prove the cycle of inclusions $\text{DMA
 }
 \caption{Latest Appearance Record (LAR) tracking on $Q = \{q_0, q_1, q_2\}$ when $In(\sigma) = \{q_1, q_2\}$. Once $q_0$ is no longer visited, it settles in the last position (gray), while $q_1$ and $q_2$ alternate at the front. The hit index $h$ never exceeds $K = 2$ and hits $h = 2$ infinitely often, exposing the exact prefix $\{p_1, p_2\} = In(\sigma)$ for the parity check.}
 \label{fig:lar-diagram}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\resizebox{0.88\linewidth}{!}{%
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  lvl/.style={draw=graphite!50, minimum width=2.8cm, minimum height=0.46cm,
+              font=\scriptsize\sffamily, fill=white},
+  good/.style={lvl, draw=vvteal!85!black, fill=vvteal!18, font=\scriptsize\sffamily\bfseries},
+  bad/.style={lvl, draw=vvorange!85!black, fill=vvorange!12, dashed},
+  ign/.style={lvl, draw=vvgray!45, fill=gray!5, text=vvgray},
+  lbl/.style={font=\scriptsize\sffamily, text=graphite!85},
+]
+  % Priority tower for k=2 (priorities 0..4), highlighting pair (L_2, U_2)
+  \node[font=\footnotesize\sffamily\bfseries, text=graphite] at (0, 2.55)
+    {Priority levels $\pi(q)$ for pair $(L_{2i}, U_{2i})$ ($2i = 2$)};
+
+  \node[bad]  (p4) at (0, 1.9)  {priority $4$ (even)};
+  \node[bad]  (p3) at (0, 1.38) {priority $3$ (odd)};
+  \node[good] (p2) at (0, 0.86) {priority $2$ (even)};
+  \node[ign]  (p1) at (0, 0.34) {priority $1$ (odd)};
+  \node[ign]  (p0) at (0, -0.18){priority $0$ (even)};
+
+  % Braces / annotations on the right
+  \draw[decorate, decoration={brace, amplitude=4pt}, thick, vvorange!85!black]
+    (1.55, 2.13) -- (1.55, 1.15)
+    node[midway, right=6pt, font=\scriptsize\sffamily, text=vvorange!85!black, align=left]
+    {$L_2 = \{q \mid \pi(q) > 2\}$\\[-1pt]{\tiny must be avoided ($In(\sigma) \cap L_2 = \emptyset$)}};
+
+  \draw[-Stealth, thick, vvteal!85!black]
+    (2.3, 0.86) -- (1.55, 0.86)
+    node[pos=0, right=2pt, font=\scriptsize\sffamily, text=vvteal!85!black, align=left]
+    {$U_2 = \{q \mid \pi(q) = 2\}$\\[-1pt]{\tiny must be hit $\infty$ often ($In(\sigma) \cap U_2 \neq \emptyset$)}};
+
+  \draw[decorate, decoration={brace, amplitude=4pt}, thick, vvgray]
+    (1.55, 0.57) -- (1.55, -0.41)
+    node[midway, right=6pt, font=\scriptsize\sffamily, text=vvgray, align=left]
+    {lower priorities ($< 2$)\\[-1pt]{\tiny unconstrained (dominated by $2$)}};
+\end{tikzpicture}%
+}
+\caption{Translating a Deterministic Parity Automaton into a Deterministic Rabin Automaton (\cref{thm:det-equiv}, $\text{DPA} \to \text{DRA}$). For each even priority $2i$, the Rabin pair $(L_{2i}, U_{2i})$ forbids visiting priorities above $2i$ infinitely often and requires visiting priority $2i$ infinitely often, pinning $\max\{\pi(q) \mid q \in In(\sigma)\} = 2i$.}
+\label{fig:dpa-to-dra}
 \end{figure}
 
 \aside{Over \emph{trees}, the equivalence between deterministic and non-deterministic automata breaks down: deterministic Rabin automata are strictly more expressive than NBAs. We will return to this in \cref{ch:tree-languages-automata}.}
@@ -1164,10 +1367,50 @@ The proof is by induction on the structure of the star-free expression.
         \item[Complement] $\phi_{U^C}(x, y) = \neg \phi_U(x, y) \land x \le y + 1$ (where $y+1$ handles the empty word boundary).
         \item[Concatenation] We assert the existence of a split point $z$:
     $$\phi_{U \cdot V}(x, y) = \exists z \left( x \le z \land z < y \land \phi_U(x, z) \land \phi_V(z+1, y) \right)$$
-    where $z+1$ is defined via the successor shortcut.
+    where $z+1$ is defined via the successor shortcut (\cref{fig:star-free-split}).
     \end{description}
 \end{description}
 \end{proof}
+
+\begin{figure}[ht]
+\centering
+\resizebox{0.88\linewidth}{!}{%
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  cell/.style={draw=graphite!55, minimum width=0.72cm, minimum height=0.52cm,
+               font=\scriptsize\sffamily, fill=white},
+  ublk/.style={cell, fill=vvlogic!10, draw=vvlogic!80!black},
+  vblk/.style={cell, fill=vvteal!12, draw=vvteal!80!black},
+  lbl/.style={font=\scriptsize\sffamily, text=graphite!85},
+]
+  \node[cell, draw=vvgray!45, fill=gray!5] (c0) at (0, 0) {$\cdots$};
+  \node[ublk] (cx)  at (0.72, 0) {$x$};
+  \node[ublk] (c2)  at (1.44, 0) {$\cdots$};
+  \node[ublk, fill=vvlogic!22, font=\scriptsize\sffamily\bfseries] (cz) at (2.16, 0) {$z$};
+  \node[vblk, fill=vvteal!22, font=\scriptsize\sffamily\bfseries]  (cz1) at (2.88, 0) {$z{+}1$};
+  \node[vblk] (c5)  at (3.60, 0) {$\cdots$};
+  \node[vblk] (cy)  at (4.32, 0) {$y$};
+  \node[cell, draw=vvgray!45, fill=gray!5] (c7) at (5.04, 0) {$\cdots$};
+
+  \draw[decorate, decoration={brace, amplitude=4pt}, thick, vvlogic!85!black]
+    (0.38, 0.4) -- (2.50, 0.4)
+    node[midway, above=5pt, font=\scriptsize\sffamily, text=vvlogic!85!black, align=center]
+    {$u[x..z] \in U$\\[-1pt]{\tiny $\iff \phi_U(x, z)$}};
+
+  \draw[decorate, decoration={brace, amplitude=4pt}, thick, vvteal!85!black]
+    (2.54, 0.4) -- (4.66, 0.4)
+    node[midway, above=5pt, font=\scriptsize\sffamily, text=vvteal!85!black, align=center]
+    {$u[z{+}1..y] \in V$\\[-1pt]{\tiny $\iff \phi_V(z{+}1, y)$}};
+
+  \draw[decorate, decoration={brace, amplitude=4pt, mirror}, thick, graphite!75]
+    (0.38, -0.4) -- (4.66, -0.4)
+    node[midway, below=5pt, font=\scriptsize\sffamily, text=graphite!85]
+    {$u[x..y] \in U \cdot V$ (split at $\exists z$ with $x \le z < y$)};
+\end{tikzpicture}%
+}
+\caption{Concatenation step in the Star-Free $\Longrightarrow \text{FO-S1S}[<]$ translation (\cref{subsec:star-free-to-fo}). An interval $[x, y]$ belongs to $U \cdot V$ iff a split position $z$ partitions it into $u[x..z] \in U$ and $u[z+1..y] \in V$.}
+\label{fig:star-free-split}
+\end{figure}
 
 \subsection{Translation: $\text{FO-S1S}[<] \Longrightarrow$ Star-Free (McNaughton-Papert)}
 \label{subsec:fo-to-star-free}
@@ -1364,12 +1607,47 @@ For verification of reactive systems, we need the same logical characterization 
 Let $A$ be a finite alphabet. An $\omega$-language $L \subseteq A^\omega$ is first-order definable in $\mathrm{S1S}_A$ (with the ordering relation $<$ and unary predicates $Q_a$ for $a \in A$) if and only if $L$ is obtained from $A^\omega$ by finitely many applications of Boolean operations (union, intersection, and complementation relative to $A^\omega$) and left-concatenation $W \cdot K$ with star-free finite-word languages $W \subseteq A^*$.
 \end{theorem}
 
-The $\omega$-languages characterised by \cref{thm:ladner} are called \emph{star-free $\omega$-languages}. Intuitively, left-concatenation $W \cdot A^\omega$ constrains a finite prefix of an infinite execution to belong to the star-free language $W$ and leaves the remaining infinite suffix unconstrained. Combining left-concatenation with Boolean operations already expresses rich temporal patterns:
+The $\omega$-languages characterised by \cref{thm:ladner} are called \emph{star-free $\omega$-languages}. Intuitively, left-concatenation $W \cdot A^\omega$ constrains a finite prefix of an infinite execution to belong to the star-free language $W$ and leaves the remaining infinite suffix unconstrained (\cref{fig:ladner-omega-star-free}). Combining left-concatenation with Boolean operations already expresses rich temporal patterns:
 \begin{itemize}
     \item $(A^* \cdot a) \cdot A^\omega$ is the set of infinite words in which $a$ eventually occurs;
     \item its complement $L_{\neg a} = A^\omega \setminus \bigl((A^* \cdot a) \cdot A^\omega\bigr)$ is the set of infinite words in which $a$ never occurs;
     \item $A^\omega \setminus (A^* \cdot b \cdot L_{\neg a})$ captures the liveness property ``every $b$ is eventually followed by an $a$.''
 \end{itemize}
+
+\begin{figure}[ht]
+\centering
+\resizebox{0.94\linewidth}{!}{%
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  blk/.style={draw=graphite!55, rounded corners=3pt, minimum height=0.62cm,
+              font=\scriptsize\sffamily, align=center},
+  sf/.style={blk, fill=vvlogic!10, draw=vvlogic!80!black},
+  tail/.style={blk, fill=gray!8, draw=graphite!50, dashed},
+  bad/.style={blk, fill=vvorange!12, draw=vvorange!85!black},
+  lbl/.style={font=\scriptsize\sffamily, text=graphite!85},
+]
+  % Row 1: General left-concatenation W . A^omega
+  \node[lbl, anchor=east] at (-0.2, 0.7) {Left-concatenation:};
+  \node[sf, minimum width=3.0cm] (w) at (1.5, 0.7) {finite prefix $\in W$ (star-free)};
+  \node[tail, minimum width=4.6cm] (aom) at (5.6, 0.7) {unconstrained infinite suffix $\in A^\omega$};
+  \node[lbl, anchor=west] at (8.2, 0.7) {$W \cdot A^\omega$};
+
+  % Row 2: Bad pattern for liveness: A^* . b . L_{not a}
+  \node[lbl, anchor=east] at (-0.2, -0.45) {Liveness violation:};
+  \node[sf, minimum width=1.8cm] (ast) at (0.9, -0.45) {$A^*$};
+  \node[bad, minimum width=0.7cm, font=\scriptsize\sffamily\bfseries] (b) at (2.25, -0.45) {$b$};
+  \node[bad, minimum width=4.8cm] (lna) at (5.1, -0.45) {$L_{\neg a}$ (no $a$ ever occurs again)};
+  \node[lbl, anchor=west, text=vvorange!85!black] at (8.2, -0.45) {$A^* \cdot b \cdot L_{\neg a}$};
+
+  % Arrow/note for complement
+  \node[draw=vvteal!80!black, rounded corners=3pt, fill=vvteal!8,
+        font=\scriptsize\sffamily, inner sep=4pt, anchor=west] at (0.0, -1.45)
+    {Complement $A^\omega \setminus (A^* \cdot b \cdot L_{\neg a})$: ``every $b$ is eventually followed by an $a$'' (FO-S1S$[<]$ / LTL $\Box(b \to \Diamond a)$)};
+\end{tikzpicture}%
+}
+\caption{Visualizing Ladner's Theorem (\cref{thm:ladner}). Left-concatenation $W \cdot A^\omega$ pins a finite prefix to a star-free language $W$ while leaving the infinite tail free. Taking Boolean combinations of such patterns builds temporal properties like response liveness without second-order quantifiers.}
+\label{fig:ladner-omega-star-free}
+\end{figure}
 Just as in the finite-word setting, Ladner showed that star-free $\omega$-languages form a \emph{proper} subclass of the $\omega$-regular languages: periodic counting properties such as ``$a$ occurs at every even position'' are $\omega$-regular (and definable in full $\mathrm{S1S}_A$), yet outside first-order $\mathrm{S1S}_A$.
 
 This infinite-word characterization bridges directly into \cref{ch:ltl}: by Kamp's theorem, Linear Temporal Logic (LTL) has the exact same expressive power as first-order $\mathrm{S1S}_A$---and therefore defines precisely the star-free $\omega$-languages of \cref{thm:ladner}.
