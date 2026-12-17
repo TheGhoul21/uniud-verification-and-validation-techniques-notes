@@ -1975,7 +1975,11 @@ of every round), so $\beta \notin L_{\mathrm{fin}}$.  Yet because
 $\mathcal{B}$ is deterministic, its unique run on $\beta$ matches the prefix
 runs $u_r b^{n_r}$ at every round and therefore visits accepting states
 $f_0, f_1, f_2, \ldots \in F$ infinitely often.  Thus $\mathcal{B}$ accepts
-$\beta$---a contradiction.
+$\beta$---a contradiction.  (Note: by the pigeonhole principle on the finite
+set $F$, two rounds $i < j$ even hit the \emph{same} accepting state
+$f_i = f_j = f \in F$, yielding an ultimately periodic trap word
+$u_i\,(b^{n_i} a \cdots b^{n_{j-1}} a)^\omega \notin L_{\mathrm{fin}}$ that
+loops on $f$ forever.)
 \end{proof}
 
 \begin{figure}[ht]
