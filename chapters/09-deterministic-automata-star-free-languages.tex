@@ -108,30 +108,30 @@ This beautiful correspondence motivates our first formal definition: the \emph{v
 \label{subsec:vectorial-closure}
 
 \begin{definition}[Vectorial Closure]
-Let $W \subseteq \Sigma^*$ be a language of finite words. The \emph{vectorial closure} (or limit) of $W$, denoted by $\overrightarrow{W}$ in \cref{def:vectorial-closure} (\cref{ch:omega-automata}) and written here as $W^\delta \subseteq \Sigma^\omega$ (recalling its topological characterisation as a $G_\delta$-set), is the set of all infinite words that contain infinitely many prefixes in $W$:
-$$W^\delta = \{ \alpha \in \Sigma^\omega \mid \exists^\omega n \in \mathbb{N}, \, \alpha(0,n) \in W \}$$
+Let $W \subseteq \Sigma^*$ be a language of finite words. The \emph{vectorial closure} (or limit) of $W$, denoted by $\overrightarrow{W} \subseteq \Sigma^\omega$ (as in \cref{def:vectorial-closure} of \cref{ch:omega-automata}), is the set of all infinite words that contain infinitely many prefixes in $W$:
+$$\overrightarrow{W} = \{ \alpha \in \Sigma^\omega \mid \exists^\omega n \in \mathbb{N}, \, \alpha(0,n) \in W \}$$
 \end{definition}
 
-For example, if $\Sigma = \{a,b\}$ and $W = \Sigma^* a$, then $W^\delta$ consists of all infinite words that contain infinitely many occurrences of $a$, which is the language $(b^*a)^\omega$.
-Why? Any prefix in $W = \Sigma^* a$ must end with the letter $a$. An infinite word has infinitely many prefixes ending with $a$ if and only if the letter $a$ appears infinitely often in the word. If $a$ only appeared finitely many times, there would be some point after which no prefix could end in $a$, meaning the number of prefixes in $W$ would be finite. Thus, $W^\delta = (b^*a)^\omega$.
+For example, if $\Sigma = \{a,b\}$ and $W = \Sigma^* a$, then $\overrightarrow{W}$ consists of all infinite words that contain infinitely many occurrences of $a$, which is the language $(b^*a)^\omega$.
+Why? Any prefix in $W = \Sigma^* a$ must end with the letter $a$. An infinite word has infinitely many prefixes ending with $a$ if and only if the letter $a$ appears infinitely often in the word. If $a$ only appeared finitely many times, there would be some point after which no prefix could end in $a$, meaning the number of prefixes in $W$ would be finite. Thus, $\overrightarrow{W} = (b^*a)^\omega$.
 
 To understand how the vectorial closure behaves, let us look at two more extreme examples:
 \begin{example}[Single-Word Limit]
-Let $W = (ab)^*$. What is $W^\delta$? An infinite word $\alpha$ belongs to $W^\delta$ iff it has infinitely many prefixes in $(ab)^*$.
-Let us trace this: the prefixes of $(ab)^\omega$ are $a$, $ab$, $aba$, $abab$, $ababa$, \dots. The prefixes that belong to $W = (ab)^*$ are exactly those of even length: $ab$, $abab$, $ababab$, \dots. There are infinitely many such prefixes, so $(ab)^\omega \in W^\delta$.
+Let $W = (ab)^*$. What is $\overrightarrow{W}$? An infinite word $\alpha$ belongs to $\overrightarrow{W}$ iff it has infinitely many prefixes in $(ab)^*$.
+Let us trace this: the prefixes of $(ab)^\omega$ are $a$, $ab$, $aba$, $abab$, $ababa$, \dots. The prefixes that belong to $W = (ab)^*$ are exactly those of even length: $ab$, $abab$, $ababab$, \dots. There are infinitely many such prefixes, so $(ab)^\omega \in \overrightarrow{W}$.
 
-Can any other word $\beta$ be in $W^\delta$? Suppose $\beta \in W^\delta$. Then $\beta$ must have infinitely many prefixes in $(ab)^*$. Since any two prefixes in $(ab)^*$ of different lengths must start with the same sequence, they must be prefixes of the same unique infinite word, which is $(ab)^\omega$. Thus, no other word can be in $W^\delta$, so:
-$$((ab)^*)^\delta = \{(ab)^\omega\}$$
+Can any other word $\beta$ be in $\overrightarrow{W}$? Suppose $\beta \in \overrightarrow{W}$. Then $\beta$ must have infinitely many prefixes in $(ab)^*$. Since any two prefixes in $(ab)^*$ of different lengths must start with the same sequence, they must be prefixes of the same unique infinite word, which is $(ab)^\omega$. Thus, no other word can be in $\overrightarrow{W}$, so:
+$$\overrightarrow{(ab)^*} = \{(ab)^\omega\}$$
 This shows that the vectorial closure of an infinite regular language can collapse to a single infinite word.
 \end{example}
 
 \begin{example}[Empty Limit]
-Let $W = a^* b$. What is $W^\delta$? A word $\alpha \in \Sigma^\omega$ belongs to $W^\delta$ iff it has infinitely many prefixes in $a^* b$.
+Let $W = a^* b$. What is $\overrightarrow{W}$? A word $\alpha \in \Sigma^\omega$ belongs to $\overrightarrow{W}$ iff it has infinitely many prefixes in $a^* b$.
 Let's see why: suppose an infinite word $\alpha$ has a prefix $u_1 \in a^*b$. This means $u_1 = a^k b$ for some $k \ge 0$.
 Now consider any longer prefix $u_2$ of $\alpha$. Since $u_2$ contains $u_1$ as a prefix, the first $k+1$ letters of $u_2$ are $a^k b$. If $u_2$ were to also belong to $a^*b$, it would have to be of the form $a^m b$ for some $m \ge 0$. But since it starts with $a^k b$, and $b \neq a$, the only way it can be of the form $a^m b$ is if it does not contain $b$ at position $k+1$, which is a contradiction.
 
 More simply: any word in $a^*b$ contains exactly one $b$, which is its last letter. Any prefix of $\alpha$ that is in $a^*b$ must end at the first occurrence of $b$ in $\alpha$. Therefore, there can be at most one prefix of $\alpha$ in $a^*b$. Since a single prefix is not "infinitely many", no infinite word can have infinitely many prefixes in $W$. Thus:
-$$(a^* b)^\delta = \emptyset$$
+$$\overrightarrow{a^* b} = \emptyset$$
 This demonstrates that the vectorial closure of a non-empty regular language can be completely empty.
 \end{example}
 
@@ -142,18 +142,18 @@ The relationship between DBAs and the vectorial closure is precise: the class of
 
 \begin{theorem}[DBA Characterization]
 \label{thm:dba-char}
-An $\omega$-language $L \subseteq \Sigma^\omega$ is recognized by a Deterministic Büchi Automaton (DBA) if and only if $L = W^\delta$ for some regular language $W \subseteq \Sigma^*$.
+An $\omega$-language $L \subseteq \Sigma^\omega$ is recognized by a Deterministic Büchi Automaton (DBA) if and only if $L = \overrightarrow{W}$ for some regular language $W \subseteq \Sigma^*$.
 \end{theorem}
 
 \begin{proof}
 We prove both directions of the equivalence.
 \begin{description}
-    \item[($\Longrightarrow$)] Let $A = (Q, \Sigma, \delta, q_0, F)$ be a DBA recognizing $L$. We define the DFA $A' = (Q, \Sigma, \delta, q_0, F)$ having the same states, transition function, and final states, but running on finite words. Let $W = L(A') = \{ u \in \Sigma^* \mid \delta^*(q_0, u) \in F \}$, which is a regular language by definition. We show $L(A) = W^\delta$:
+    \item[($\Longrightarrow$)] Let $A = (Q, \Sigma, \delta, q_0, F)$ be a DBA recognizing $L$. We define the DFA $A' = (Q, \Sigma, \delta, q_0, F)$ having the same states, transition function, and final states, but running on finite words. Let $W = L(A') = \{ u \in \Sigma^* \mid \delta^*(q_0, u) \in F \}$, which is a regular language by definition. We show $L(A) = \overrightarrow{W}$:
     \begin{itemize}
-        \item Let $\alpha \in L(A)$. The unique infinite run $\sigma = s_0 s_1 s_2 \dots$ of $A$ on $\alpha$ satisfies $In(\sigma) \cap F \neq \emptyset$. Let $i_0 < i_1 < i_2 < \dots$ be the infinite sequence of indices where $s_{i_j} \in F$. Since $A$ is deterministic, the state reached after reading the prefix $\alpha(0,i_j)$ is exactly $\delta^*(q_0, \alpha(0,i_j)) = s_{i_j} \in F$. Thus, by definition of $W$, we have $\alpha(0,i_j) \in W$ for all $j \in \mathbb{N}$. Since there are infinitely many such prefixes, $\alpha \in W^\delta$.
-        \item Conversely, let $\alpha \in W^\delta$. There exists an infinite sequence of indices $k_0 < k_1 < k_2 < \dots$ such that the prefix $u_j = \alpha(0,k_j) \in W$ for all $j \in \mathbb{N}$. By definition of $W$, $\delta^*(q_0, u_j) \in F$. Since the automaton is deterministic, the state at position $k_j$ in the unique run $\sigma$ of $A$ on $\alpha$ is exactly $s_{k_j} = \delta^*(q_0, u_j) \in F$. Thus, the run $\sigma$ visits $F$ infinitely often, which implies $\alpha \in L(A)$.
+        \item Let $\alpha \in L(A)$. The unique infinite run $\sigma = s_0 s_1 s_2 \dots$ of $A$ on $\alpha$ satisfies $In(\sigma) \cap F \neq \emptyset$. Let $i_0 < i_1 < i_2 < \dots$ be the infinite sequence of indices where $s_{i_j} \in F$. Since $A$ is deterministic, the state reached after reading the prefix $\alpha(0,i_j)$ is exactly $\delta^*(q_0, \alpha(0,i_j)) = s_{i_j} \in F$. Thus, by definition of $W$, we have $\alpha(0,i_j) \in W$ for all $j \in \mathbb{N}$. Since there are infinitely many such prefixes, $\alpha \in \overrightarrow{W}$.
+        \item Conversely, let $\alpha \in \overrightarrow{W}$. There exists an infinite sequence of indices $k_0 < k_1 < k_2 < \dots$ such that the prefix $u_j = \alpha(0,k_j) \in W$ for all $j \in \mathbb{N}$. By definition of $W$, $\delta^*(q_0, u_j) \in F$. Since the automaton is deterministic, the state at position $k_j$ in the unique run $\sigma$ of $A$ on $\alpha$ is exactly $s_{k_j} = \delta^*(q_0, u_j) \in F$. Thus, the run $\sigma$ visits $F$ infinitely often, which implies $\alpha \in L(A)$.
     \end{itemize}
-    \item[($\Longleftarrow$)] Let $L = W^\delta$ for a regular language $W \subseteq \Sigma^*$. Since $W$ is regular, there exists a DFA $A' = (Q, \Sigma, \delta, q_0, F)$ recognizing $W$. We treat $A'$ as a DBA $A = (Q, \Sigma, \delta, q_0, F)$. By the same reasoning as above, the unique run of $A$ on an infinite word $\alpha$ visits $F$ infinitely often if and only if $\alpha$ has infinitely many prefixes accepted by $A'$, which means $\alpha \in W^\delta$. Thus, $L(A) = W^\delta$, and $L$ is recognized by the DBA $A$.
+    \item[($\Longleftarrow$)] Let $L = \overrightarrow{W}$ for a regular language $W \subseteq \Sigma^*$. Since $W$ is regular, there exists a DFA $A' = (Q, \Sigma, \delta, q_0, F)$ recognizing $W$. We treat $A'$ as a DBA $A = (Q, \Sigma, \delta, q_0, F)$. By the same reasoning as above, the unique run of $A$ on an infinite word $\alpha$ visits $F$ infinitely often if and only if $\alpha$ has infinitely many prefixes accepted by $A'$, which means $\alpha \in \overrightarrow{W}$. Thus, $L(A) = \overrightarrow{W}$, and $L$ is recognized by the DBA $A$.
 \end{description}
 \end{proof}
 
@@ -200,24 +200,79 @@ We prove both directions of the equivalence.
     node[midway, below=6pt, font=\scriptsize\sffamily, text=vvlogic!85!black] {$\alpha(0,6) \in W$};
   \draw[decorate, decoration={brace, amplitude=5pt, mirror}, thick, vvorange!85!black]
     (-0.2, -1.8) -- (8.85, -1.8)
-    node[midway, below=6pt, font=\scriptsize\sffamily, text=vvorange!85!black] {$\alpha(0,i_k) \in W \;\Longrightarrow\; \alpha \in W^\delta$};
+    node[midway, below=6pt, font=\scriptsize\sffamily, text=vvorange!85!black] {$\alpha(0,i_k) \in W \;\Longrightarrow\; \alpha \in \overrightarrow{W}$};
 \end{tikzpicture}
-\caption{Visualising the forward direction of \cref{thm:dba-char}: every time the unique deterministic run $\sigma$ hits an accepting state $q_F \in F$, the finite prefix read so far is accepted by the DFA $A'$, i.e., belongs to $W$. Infinitely many visits to $F$ therefore yield infinitely many prefixes in $W$, so $\alpha \in W^\delta$.}
+\caption{Visualising the forward direction of \cref{thm:dba-char}: every time the unique deterministic run $\sigma$ hits an accepting state $q_F \in F$, the finite prefix read so far is accepted by the DFA $A'$, i.e., belongs to $W$. Infinitely many visits to $F$ therefore yield infinitely many prefixes in $W$, so $\alpha \in \overrightarrow{W}$.}
 \label{fig:dba-char-prefixes}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  x=1.05cm, y=0.78cm,
+  acc/.style={circle, draw=vvteal!85!black, fill=vvteal!16, double, thick,
+              minimum size=0.56cm, inner sep=1pt, font=\scriptsize\bfseries},
+  st/.style={font=\small, text=graphite}
+]
+  % Word row
+  \node[font=\small\bfseries, anchor=east] at (-0.6, 3.0) {$\alpha$:};
+  \foreach \i/\sym in {0/a, 1/b, 2/c, 3/a, 4/a, 5/b, 6/b, 7/c}
+    \node[font=\small] at (\i, 3.0) {$\sym$};
+  \node[font=\small] at (8.1, 3.0) {$\cdots$};
+
+  % Time axis
+  \draw[-Stealth, thick, graphite!75] (-0.35, 2.3) -- (8.3, 2.3);
+  \foreach \i in {0,...,7} {
+    \draw[graphite!75] (\i, 2.22) -- (\i, 2.38);
+    \node[font=\tiny, text=graphite!85, below=1pt] at (\i, 2.22) {$\i$};
+  }
+
+  % Run 1: prefix 0..2 in W
+  \node[font=\scriptsize\sffamily, text=vvteal!85!black, anchor=east] at (-0.55, 1.35) {$\alpha(0,2)\in W$:};
+  \node[st] at (0, 1.35) {$q_0$};
+  \node[st] at (1, 1.35) {$q'$};
+  \node[acc] at (2, 1.35) {$q''$};
+
+  % Run 2: prefix 0..4 in W (shares 0..2!)
+  \node[font=\scriptsize\sffamily, text=vvlogic!85!black, anchor=east] at (-0.55, 0.35) {$\alpha(0,4)\in W$:};
+  \draw[rounded corners=3pt, draw=vvteal!70!black, dashed, fill=vvteal!5]
+    (-0.35, 0.02) rectangle (2.35, 0.68);
+  \node[st] at (0, 0.35) {$q_0$};
+  \node[st] at (1, 0.35) {$q'$};
+  \node[acc] at (2, 0.35) {$q''$};
+  \node[st] at (3, 0.35) {$q'''$};
+  \node[acc] at (4, 0.35) {$q^{\mathrm{iv}}$};
+
+  % Run 3: prefix 0..7 in W (shares 0..4!)
+  \node[font=\scriptsize\sffamily, text=vvorange!85!black, anchor=east] at (-0.55, -0.65) {$\alpha(0,7)\in W$:};
+  \draw[rounded corners=3pt, draw=vvlogic!70!black, dashed, fill=vvlogic!5]
+    (-0.35, -0.98) rectangle (4.35, -0.32);
+  \node[st] at (0, -0.65) {$q_0$};
+  \node[st] at (1, -0.65) {$q'$};
+  \node[acc] at (2, -0.65) {$q''$};
+  \node[st] at (3, -0.65) {$q'''$};
+  \node[acc] at (4, -0.65) {$q^{\mathrm{iv}}$};
+  \node[st] at (5, -0.65) {$q^{\mathrm{v}}$};
+  \node[st] at (6, -0.65) {$q^{\mathrm{vi}}$};
+  \node[acc] at (7, -0.65) {$q^{\mathrm{vii}}$};
+  \node[font=\small] at (7.95, -0.65) {$\cdots$};
+\end{tikzpicture}
+\caption{Visualising the converse ($\protect\overrightarrow{W} \subseteq L(A)$) of \cref{thm:dba-char}: because $A$ is \emph{deterministic}, the finite accepting runs for longer prefixes in $W$ (dashed boxes) must agree on every shorter prefix, stitching together into one unique infinite run $\sigma$ that visits $F$ at positions $2, 4, 7, \dots$ infinitely often.}
+\label{fig:dba-char-converse}
 \end{figure}
 
 \begin{formaldetails}[Where Determinism is Crucial]
 Observe that the proof of the converse ($\Longleftarrow$) relies entirely on the uniqueness of the run. In a non-deterministic Büchi automaton (NBA), different prefixes of an infinite word $\alpha$ can be accepted by different finite runs that do not compile into a single, infinite run.
 
-Consider the NFA for $L_{fin\_a}$ (words with finitely many $a$'s). Over finite words, this NFA recognizes $W = \Sigma^* b$ (any word ending in $b$, after making the transition to $q_1$). Let's evaluate the infinite word $(ab)^\omega$. This word has infinitely many prefixes in $\Sigma^* b$ (namely, $ab$, $abab$, $ababab$, etc.). So $(ab)^\omega \in W^\delta$. However, $(ab)^\omega$ has infinitely many $a$'s, so $(ab)^\omega \notin L_{fin\_a}$.
+Consider the NFA for $L_{fin\_a}$ (words with finitely many $a$'s). Over finite words, this NFA recognizes $W = \Sigma^* b$ (any word ending in $b$, after making the transition to $q_1$). Let's evaluate the infinite word $(ab)^\omega$. This word has infinitely many prefixes in $\Sigma^* b$ (namely, $ab$, $abab$, $ababab$, etc.). So $(ab)^\omega \in \overrightarrow{W}$. However, $(ab)^\omega$ has infinitely many $a$'s, so $(ab)^\omega \notin L_{fin\_a}$.
 
-Why did $W^\delta$ incorrectly include $(ab)^\omega$? Because the non-deterministic automaton "guessed" the last $a$ correctly for each finite prefix independently, but those different successful finite runs cannot be stitched together into a single valid infinite run. Determinism prevents this cheating.
+Why did $\overrightarrow{W}$ incorrectly include $(ab)^\omega$? Because the non-deterministic automaton "guessed" the last $a$ correctly for each finite prefix independently, but those different successful finite runs cannot be stitched together into a single valid infinite run. Determinism prevents this cheating.
 \end{formaldetails}
 
 \subsection{The Limit of DBAs: The Finitely Many $a$'s Language}
 \label{subsec:fin-a-limit}
 
-We now reprove, algebraically, the theorem of \cref{sec:dba} in Chapter~\ref{ch:s1s-buchi}: no DBA recognises $L_{\mathrm{fin}}$. There, the proof worked directly on DBA states via pumping. Here we use the DBA Characterization Theorem as a lever: we show that $L_{fin\_a}$ cannot be written as $W^\delta$ for any regular $W$, and therefore no DBA can recognise it. The two proofs are complementary---one operational, one algebraic---and both will be useful when we generalise to richer acceptance conditions.
+We now reprove, algebraically, the theorem of \cref{sec:dba} in Chapter~\ref{ch:s1s-buchi}: no DBA recognises $L_{\mathrm{fin}}$. There, the proof worked directly on DBA states via pumping. Here we use the DBA Characterization Theorem as a lever: we show that $L_{fin\_a}$ cannot be written as $\overrightarrow{W}$ for any regular $W$, and therefore no DBA can recognise it. The two proofs are complementary---one operational, one algebraic---and both will be useful when we generalise to richer acceptance conditions.
 
 Now we demonstrate that DBAs are strictly less expressive than NBAs by showing that a simple $\omega$-regular language cannot be written as the vectorial closure of any regular language.
 
@@ -253,24 +308,24 @@ The language $L_{fin\_a}$ is not recognizable by any DBA.
 \end{theorem}
 
 \begin{proof}
-This is the algebraic counterpart of the state-based pumping proof of \cref{thm:dba-not-complement} in Chapter~\ref{ch:s1s-buchi}. The proof is by contradiction. Assume that $L_{fin\_a}$ is recognizable by a DBA. By the DBA Characterization Theorem, there exists a regular language $W \subseteq \Sigma^*$ such that $L_{fin\_a} = W^\delta$.
+This is the algebraic counterpart of the state-based pumping proof of \cref{thm:dba-not-complement} in Chapter~\ref{ch:s1s-buchi}. The proof is by contradiction. Assume that $L_{fin\_a}$ is recognizable by a DBA. By the DBA Characterization Theorem, there exists a regular language $W \subseteq \Sigma^*$ such that $L_{fin\_a} = \overrightarrow{W}$.
 
 \begin{enumerate}
-    \item Consider the infinite word $\alpha_1 = b^\omega$. Since $\alpha_1$ contains zero $a$'s, it belongs to $L_{fin\_a}$. Because $L_{fin\_a} = W^\delta$, there must exist a prefix of $\alpha_1$ in $W$. Thus, there exists a number $n_1 \ge 1$ such that:
+    \item Consider the infinite word $\alpha_1 = b^\omega$. Since $\alpha_1$ contains zero $a$'s, it belongs to $L_{fin\_a}$. Because $L_{fin\_a} = \overrightarrow{W}$, there must exist a prefix of $\alpha_1$ in $W$. Thus, there exists a number $n_1 \ge 1$ such that:
     $$w_1 = b^{n_1} \in W$$
     
-    \item Now consider the infinite word $\alpha_2 = b^{n_1} a b^\omega$. Since $\alpha_2$ contains exactly one $a$, it belongs to $L_{fin\_a} = W^\delta$. Therefore, $\alpha_2$ must have infinitely many prefixes in $W$. We can choose one such prefix that is strictly longer than $w_1$ (meaning it must include the $a$ and some suffix of $b$'s). Thus, there exists $n_2 \ge 1$ such that:
+    \item Now consider the infinite word $\alpha_2 = b^{n_1} a b^\omega$. Since $\alpha_2$ contains exactly one $a$, it belongs to $L_{fin\_a} = \overrightarrow{W}$. Therefore, $\alpha_2$ must have infinitely many prefixes in $W$. We can choose one such prefix that is strictly longer than $w_1$ (meaning it must include the $a$ and some suffix of $b$'s). Thus, there exists $n_2 \ge 1$ such that:
     $$w_2 = b^{n_1} a b^{n_2} \in W$$
     
     \item We proceed inductively. Suppose we have constructed a finite word:
     $$w_k = b^{n_1} a b^{n_2} a \dots a b^{n_k} \in W$$
-    Consider the infinite word $\alpha_{k+1} = w_k a b^\omega$. Since $\alpha_{k+1}$ contains exactly $k$ occurrences of $a$, it belongs to $L_{fin\_a} = W^\delta$. Thus, it must have infinitely many prefixes in $W$. We choose a prefix strictly longer than $w_k$, which forces the existence of $n_{k+1} \ge 1$ such that:
+    Consider the infinite word $\alpha_{k+1} = w_k a b^\omega$. Since $\alpha_{k+1}$ contains exactly $k$ occurrences of $a$, it belongs to $L_{fin\_a} = \overrightarrow{W}$. Thus, it must have infinitely many prefixes in $W$. We choose a prefix strictly longer than $w_k$, which forces the existence of $n_{k+1} \ge 1$ such that:
     $$w_{k+1} = w_k a b^{n_{k+1}} = b^{n_1} a b^{n_2} a \dots a b^{n_k} a b^{n_{k+1}} \in W$$
     
     \item Now, construct the infinite word:
     $$\alpha = b^{n_1} a b^{n_2} a b^{n_3} a \dots$$
     By construction, the infinite word $\alpha$ contains infinitely many prefixes of the form $w_k$, each of which belongs to $W$. By definition of the vectorial closure, this implies that:
-    $$\alpha \in W^\delta = L_{fin\_a}$$
+    $$\alpha \in \overrightarrow{W} = L_{fin\_a}$$
     However, by construction, $\alpha$ contains infinitely many occurrences of the symbol $a$ (since one $a$ is placed between each segment $b^{n_i}$). This is a contradiction, since $L_{fin\_a}$ contains only words with finitely many $a$'s. This diagonal construction is illustrated in \cref{fig:vectorial-closure-tree}.
 \end{enumerate}
 Thus, our initial assumption is false: no DBA can recognize $L_{fin\_a}$.
@@ -308,7 +363,7 @@ Thus, our initial assumption is false: no DBA can recognize $L_{fin\_a}$.
   \node[wnode] (w3) at (9.8, -3.2) {$w_3 = w_2 a b^{n_3} \in W$};
 
   % Diagonal limit word
-  \node[badnode] (alpha) at (10.3, -4.6) {$\alpha = b^{n_1} a b^{n_2} a b^{n_3} a \cdots \in W^\delta \setminus L_{fin\_a}$};
+  \node[badnode] (alpha) at (10.3, -4.6) {$\alpha = b^{n_1} a b^{n_2} a b^{n_3} a \cdots \in \overrightarrow{W} \setminus L_{fin\_a}$};
 
   % Edges
   \draw[diag] (eps) -- node[lbl, above=2pt] {$b^{n_1}$} (w1);
@@ -321,7 +376,7 @@ Thus, our initial assumption is false: no DBA can recognize $L_{fin\_a}$.
   \draw[diag, dashed] (w3) -- (alpha);
 \end{tikzpicture}%
 }
-\caption{Diagonalisation in the prefix tree for \cref{thm:dba-not-fin-a}. Every finite prefix $w_k \in W$ (teal) has an accepting extension $w_k a b^\omega \in L_{fin\_a} = W^\delta$, which forces a longer prefix $w_{k+1} = w_k a b^{n_{k+1}} \in W$. Following the orange diagonal path yields an infinite word $\alpha \in W^\delta$ with infinitely many $a$'s.}
+\caption{Diagonalisation in the prefix tree for \cref{thm:dba-not-fin-a}. Every finite prefix $w_k \in W$ (teal) has an accepting extension $w_k a b^\omega \in L_{fin\_a} = \overrightarrow{W}$, which forces a longer prefix $w_{k+1} = w_k a b^{n_{k+1}} \in W$. Following the orange diagonal path yields an infinite word $\alpha \in \overrightarrow{W}$ with infinitely many $a$'s.}
 \label{fig:vectorial-closure-tree}
 \end{figure}
 
@@ -380,11 +435,11 @@ The proof map below previews the full determinisation and acceptance-condition e
 
   \node[alg, minimum width=4.6cm] (mcn) at (6.75, -2.0)
     {\textbf{McNaughton's Theorem} (\cref{thm:mcnaughton})\\[-1pt]
-     {\scriptsize $\omega$-regular $\iff$ Boolean comb.\ of $W^\delta$ (\cref{lem:dma-char})}};
+     {\scriptsize $\omega$-regular $\iff$ Boolean comb.\ of $\overrightarrow{W}$ (\cref{lem:dma-char})}};
 
   \node[log, minimum width=4.4cm] (ws1s) at (13.5, -2.0)
     {\textbf{WS1S $=$ S1S} (\cref{thm:ws1s-s1s})\\[-1pt]
-     {\scriptsize bound prefixes $[0, y]$ for $W^\delta$}};
+     {\scriptsize bound prefixes $[0, y]$ for $\overrightarrow{W}$}};
 
   \draw[arr, draw=vvorange!85!black] (nba) -- node[elbl, above=2pt] {Safra (\cref{subsec:safra-roadmap})} (dra);
   \draw[arr, draw=vvteal!85!black] (dra) -- node[elbl, above=2pt] {DRA$\to$DMA$\to$DPA} (dpa);
@@ -392,7 +447,7 @@ The proof map below previews the full determinisation and acceptance-condition e
   \draw[arr, draw=vvteal!85!black] (dma.north) to[out=155, in=25] node[elbl, above=2pt] {LAR (\cref{thm:det-equiv})} (dpa.north);
   \draw[arr, dashed, draw=graphite!70] (nba.south) |- (mcn.west);
   \draw[arr, dashed, draw=graphite!70] (mcn.east) -| (dma.south west);
-  \draw[arr, draw=vvlogic!85!black] (dma) -- node[elbl, right=2pt] {relativize $W^\delta$} (ws1s);
+  \draw[arr, draw=vvlogic!85!black] (dma) -- node[elbl, right=2pt] {relativize $\overrightarrow{W}$} (ws1s);
 \end{tikzpicture}%
 }
 \end{proofmap}
@@ -473,12 +528,12 @@ We prove both directions of the lemma.
     $$In(\sigma) = F \iff \left( \bigwedge_{q \in F} q \text{ is visited infinitely often} \right) \land \left( \bigwedge_{q \notin F} q \text{ is visited finitely often} \right)$$
     For each state $q \in Q$, we define the regular language of finite words:
     $$W_q = \{ u \in \Sigma^* \mid \delta^*(q_0, u) = q \}$$
-    A state $q$ is visited infinitely often by the run $\sigma$ if and only if the word has infinitely many prefixes in $W_q$. Thus, $q$ is visited infinitely often iff $\alpha \in W_q^\delta$.
+    A state $q$ is visited infinitely often by the run $\sigma$ if and only if the word has infinitely many prefixes in $W_q$. Thus, $q$ is visited infinitely often iff $\alpha \in \overrightarrow{W_q}$.
     Consequently, the language of words whose run cycles exactly on $F$ is:
-    $$L_F = \bigcap_{q \in F} W_q^\delta \cap \bigcap_{q \notin F} (W_q^\delta)^C$$
+    $$L_F = \bigcap_{q \in F} \overrightarrow{W_q} \cap \bigcap_{q \notin F} (\overrightarrow{W_q})^C$$
     Thus, $L(A) = \bigcup_{F \in \mathcal{F}} L_F$, which is a Boolean combination of vectorial closures of regular languages.
     
-    \item[($\Longleftarrow$)] Let $L$ be a Boolean combination of $W^\delta$ for regular languages $W$. For each $W$, $W^\delta$ is DBA-recognizable by the DBA Characterization Theorem. Since every DBA is a DMA (by setting $\mathcal{F} = \{ S \subseteq Q \mid S \cap F \neq \emptyset \}$), each building block $W^\delta$ is DMA-recognizable. Since DMAs are closed under Boolean operations, the entire Boolean combination is DMA-recognizable.
+    \item[($\Longleftarrow$)] Let $L$ be a Boolean combination of $\overrightarrow{W}$ for regular languages $W$. For each $W$, $\overrightarrow{W}$ is DBA-recognizable by the DBA Characterization Theorem. Since every DBA is a DMA (by setting $\mathcal{F} = \{ S \subseteq Q \mid S \cap F \neq \emptyset \}$), each building block $\overrightarrow{W}$ is DMA-recognizable. Since DMAs are closed under Boolean operations, the entire Boolean combination is DMA-recognizable.
 \end{description}
 \end{proof}
 
@@ -497,39 +552,39 @@ Deterministic Muller Automata are expressively equivalent to Non-deterministic B
 To understand why the proof of McNaughton's theorem is highly non-trivial, we must look at the algebraic mismatch between the two models. What follows is a proof roadmap rather than a full derivation: it isolates the algebraic bottleneck and records the counterexamples that rule out the tempting shortcuts. An $\omega$-regular language is naturally represented using the \emph{$\omega$-closure} of regular languages:
 $$L = \bigcup_{i=1}^k U_i \cdot V_i^\omega$$
 In contrast, DMAs naturally characterize Boolean combinations of the \emph{vectorial closure}:
-$$L = \text{Boolean combination of } W_j^\delta$$
-The bottleneck of the proof lies in converting the infinite iteration $V_i^\omega$ into combinations of prefix limits $W_j^\delta$. Naive attempts to equate the two operators fail, as shown by the following counterexamples.
+$$L = \text{Boolean combination of } \overrightarrow{W_j}$$
+The bottleneck of the proof lies in converting the infinite iteration $V_i^\omega$ into combinations of prefix limits $\overrightarrow{W_j}$. Naive attempts to equate the two operators fail, as shown by the following counterexamples.
 
 \begin{formaldetails}[Proof roadmap for McNaughton's theorem]
 The full proof is beyond this chapter (see W.~Thomas, \textit{Automata on Infinite Objects}, Handbook of Theoretical Computer Science vol.~B, 1990), but the strategy can be summarised in three steps.
 
 \begin{description}
-    \item[Step 1 (DMA Characterization Lemma, proved above)] An $\omega$-language is DMA-recognisable iff it is a Boolean combination of languages of the form $W^\delta$ with $W$ regular. This turns the theorem into a purely algebraic statement about $\omega$-regular languages.
+    \item[Step 1 (DMA Characterization Lemma, proved above)] An $\omega$-language is DMA-recognisable iff it is a Boolean combination of languages of the form $\overrightarrow{W}$ with $W$ regular. This turns the theorem into a purely algebraic statement about $\omega$-regular languages.
 
-    \item[Step 2 (the hard step)] Every $\omega$-regular language $L = \bigcup_{i=1}^k U_i \cdot V_i^\omega$ can be rewritten as a Boolean combination of vectorial closures of regular languages. This is the heart of McNaughton's argument and relies on a delicate combinatorial analysis (via \emph{$\mathcal{V}$-witnesses} or, equivalently, ultimately-periodic decompositions of $\omega$-semigroups). The two counterexamples below show that the most naive rewritings---$U V^\omega \stackrel{?}{=} U V^\delta$ and $(UV)^\delta \stackrel{?}{=} U \cdot V^\delta$---are simply \emph{false}; the theorem holds, but only because we are allowed to swap $U$ and $V$ for cleverly re-engineered regular sets $U', V'$ depending on $L$.
+    \item[Step 2 (the hard step)] Every $\omega$-regular language $L = \bigcup_{i=1}^k U_i \cdot V_i^\omega$ can be rewritten as a Boolean combination of vectorial closures of regular languages. This is the heart of McNaughton's argument and relies on a delicate combinatorial analysis (via \emph{$\mathcal{V}$-witnesses} or, equivalently, ultimately-periodic decompositions of $\omega$-semigroups). The two counterexamples below show that the most naive rewritings---$U V^\omega \stackrel{?}{=} U \overrightarrow{V}$ and $\overrightarrow{UV} \stackrel{?}{=} U \cdot \overrightarrow{V}$---are simply \emph{false}; the theorem holds, but only because we are allowed to swap $U$ and $V$ for cleverly re-engineered regular sets $U', V'$ depending on $L$.
 
-    \item[Step 3 (conclusion)] Step~2 expresses $L$ as a Boolean combination of $W_j^\delta$, and Step~1 turns that Boolean combination into a DMA. Since DMAs are closed under complement, union, and intersection, no further machinery is needed.
+    \item[Step 3 (conclusion)] Step~2 expresses $L$ as a Boolean combination of $\overrightarrow{W_j}$, and Step~1 turns that Boolean combination into a DMA. Since DMAs are closed under complement, union, and intersection, no further machinery is needed.
 
     \item[Why McNaughton's proof is non-constructive] The argument above tells us that \emph{some} DMA exists for every NBA, but it does not give a direct algorithm to compute one. This is a serious problem for verification tools: given a 30-state NBA compiled from an LTL formula, we cannot afford to chase the proof's combinatorial core by hand. \emph{Safra's construction} (\cref{subsec:safra-roadmap}) is the constructive rescue: a single explicit procedure that turns any NBA into an equivalent DRA in time $2^{\mathcal{O}(n \log n)}$.
 \end{description}
 \end{formaldetails}
 
-\begin{formaldetails}[Counterexample 1: $U \cdot V^\omega \neq U \cdot V^\delta$]
-One might hope that if $V$ is closed under concatenation ($V \cdot V \subseteq V$), then $V^\omega = V^\delta$. This is false.
+\begin{formaldetails}[Counterexample 1: $U \cdot V^\omega \neq U \cdot \overrightarrow{V}$]
+One might hope that if $V$ is closed under concatenation ($V \cdot V \subseteq V$), then $V^\omega = \overrightarrow{V}$. This is false.
 Let $\Sigma = \{a, b\}$ and $V = (a b^*)^*$.
 Consider the infinite word $\alpha = a b^\omega$.
-All finite prefixes of $\alpha$ are of the form $a b^k$, which belong to $a b^* \subseteq V$. Since there are infinitely many such prefixes, we have $\alpha \in V^\delta$.
+All finite prefixes of $\alpha$ are of the form $a b^k$, which belong to $a b^* \subseteq V$. Since there are infinitely many such prefixes, we have $\alpha \in \overrightarrow{V}$.
 However, $\alpha \notin V^\omega$. The definition of $V^\omega$ requires $\alpha$ to be decomposed into an infinite concatenation of non-empty words $v_1 v_2 v_3 \dots$ where each $v_j \in V = (a b^*)^*$. Since each non-empty word in $(a b^*)^*$ must contain at least one occurrence of the symbol $a$, any word in $V^\omega$ must contain infinitely many $a$'s. Since $\alpha = a b^\omega$ contains exactly one $a$, it cannot belong to $V^\omega$.
-Thus, $V^\delta \not\subseteq V^\omega$.
+Thus, $\overrightarrow{V} \not\subseteq V^\omega$.
 \end{formaldetails}
 
-\begin{formaldetails}[Counterexample 2: $(U \cdot V)^\delta \neq U \cdot V^\delta$]
+\begin{formaldetails}[Counterexample 2: $\overrightarrow{U \cdot V} \neq U \cdot \overrightarrow{V}$]
 Another attempt might be to distribute the prefix operator. This also fails.
 Let $U = b^*$ and $V = \{b\}$. Then $U \cdot V = b^* b = b^+$.
 Consider the word $\alpha = b^\omega$.
-Every prefix of $\alpha$ is of the form $b^k \in b^+$, so $\alpha \in (U \cdot V)^\delta$.
-However, the language $V^\delta = \{b\}^\delta = \emptyset$, because a finite set of words cannot have infinitely many prefixes in an infinite word (the length of words in $\{b\}$ is capped at 1). Thus, $U \cdot V^\delta = \emptyset$.
-Hence, $(U \cdot V)^\delta \not\subseteq U \cdot V^\delta$.
+Every prefix of $\alpha$ is of the form $b^k \in b^+$, so $\alpha \in \overrightarrow{U \cdot V}$.
+However, the language $\overrightarrow{V} = \overrightarrow{\{b\}} = \emptyset$, because a finite set of words cannot have infinitely many prefixes in an infinite word (the length of words in $\{b\}$ is capped at 1). Thus, $U \cdot \overrightarrow{V} = \emptyset$.
+Hence, $\overrightarrow{U \cdot V} \not\subseteq U \cdot \overrightarrow{V}$.
 \end{formaldetails}
 
 \subsection{Corollary: Weak S1S (WS1S) = S1S}
@@ -545,9 +600,9 @@ Weak S1S (WS1S) is expressively equivalent to S1S.
 \begin{proof}
 Clearly, WS1S $\subseteq$ S1S because WS1S is syntactically a subset of S1S.
 To prove S1S $\subseteq$ WS1S, let $L$ be an S1S-definable language. By the Büchi Theorem, $L$ is $\omega$-regular. By McNaughton's Theorem, $L$ is DMA-recognizable. By the DMA Characterization Lemma, $L$ can be written as:
-$$L = \text{Boolean combination of } W^\delta$$
+$$L = \text{Boolean combination of } \overrightarrow{W}$$
 for regular languages $W \subseteq \Sigma^*$.
-Since WS1S is closed under Boolean operations, we only need to show that $W^\delta$ is definable in WS1S for any regular language $W$.
+Since WS1S is closed under Boolean operations, we only need to show that $\overrightarrow{W}$ is definable in WS1S for any regular language $W$.
 Since $W$ is a regular language of finite words, there exists a WS1S formula $\phi(X_1, \dots, X_k)$ that defines it.
 We introduce a new first-order variable $y$ (representing a boundary). We relativize the formula $\phi$ to the finite interval $[0, y]$ by bounding all quantifiers:
 \begin{itemize}
@@ -1107,7 +1162,7 @@ The chapter closes with exercises that revisit the three main moves: DBA limits,
 Consider the language $L = (a^*b)^\omega$ over the alphabet $\Sigma = \{a, b\}$.
 \begin{enumerate}
     \item Determine whether $L$ is recognizable by a DBA.
-    \item If yes, find a regular language $W \subseteq \Sigma^*$ such that $L = W^\delta$.
+    \item If yes, find a regular language $W \subseteq \Sigma^*$ such that $L = \overrightarrow{W}$.
     \item If no, prove it using the DBA characterization theorem.
 \end{enumerate}
 \end{chapex}
