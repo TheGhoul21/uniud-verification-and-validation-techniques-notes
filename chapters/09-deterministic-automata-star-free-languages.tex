@@ -108,7 +108,7 @@ This beautiful correspondence motivates our first formal definition: the \emph{v
 \label{subsec:vectorial-closure}
 
 \begin{definition}[Vectorial Closure]
-Let $W \subseteq \Sigma^*$ be a language of finite words. The \emph{vectorial closure} (or limit) of $W$, denoted by $W^\top$ or $W^\delta \subseteq \Sigma^\omega$, is the set of all infinite words that contain infinitely many prefixes in $W$:
+Let $W \subseteq \Sigma^*$ be a language of finite words. The \emph{vectorial closure} (or limit) of $W$, denoted by $\overrightarrow{W}$ in \cref{def:vectorial-closure} (\cref{ch:omega-automata}) and written here as $W^\delta \subseteq \Sigma^\omega$ (recalling its topological characterisation as a $G_\delta$-set), is the set of all infinite words that contain infinitely many prefixes in $W$:
 $$W^\delta = \{ \alpha \in \Sigma^\omega \mid \exists^\omega n \in \mathbb{N}, \, \alpha(0,n) \in W \}$$
 \end{definition}
 
@@ -156,6 +156,55 @@ We prove both directions of the equivalence.
     \item[($\Longleftarrow$)] Let $L = W^\delta$ for a regular language $W \subseteq \Sigma^*$. Since $W$ is regular, there exists a DFA $A' = (Q, \Sigma, \delta, q_0, F)$ recognizing $W$. We treat $A'$ as a DBA $A = (Q, \Sigma, \delta, q_0, F)$. By the same reasoning as above, the unique run of $A$ on an infinite word $\alpha$ visits $F$ infinitely often if and only if $\alpha$ has infinitely many prefixes accepted by $A'$, which means $\alpha \in W^\delta$. Thus, $L(A) = W^\delta$, and $L$ is recognized by the DBA $A$.
 \end{description}
 \end{proof}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  x=1.05cm, y=0.8cm,
+  acc/.style={circle, draw=vvteal!85!black, fill=vvteal!16, double, thick,
+              minimum size=0.62cm, inner sep=1pt, font=\scriptsize\bfseries},
+  st/.style={font=\small, text=graphite}
+]
+  % Word row
+  \node[font=\small\bfseries, anchor=east] at (-0.6, 2.2) {$\alpha$:};
+  \foreach \i/\sym in {0/a, 1/b, 2/c, 3/a, 4/a, 5/b, 6/b, 7/c}
+    \node[font=\small] at (\i, 2.2) {$\sym$};
+  \node[font=\small] at (8.1, 2.2) {$\cdots$};
+
+  % Time axis
+  \draw[-Stealth, thick, graphite!75] (-0.35, 1.45) -- (8.3, 1.45);
+  \foreach \i in {0,...,7} {
+    \draw[graphite!75] (\i, 1.37) -- (\i, 1.53);
+    \node[font=\tiny, text=graphite!85, below=1pt] at (\i, 1.37) {$\i$};
+  }
+
+  % Run row
+  \node[font=\small\bfseries, anchor=east] at (-0.6, 0.45) {$\sigma$:};
+  \node[st] at (0, 0.45) {$q_0$};
+  \node[st] at (1, 0.45) {$q'$};
+  \node[st] at (2, 0.45) {$q''$};
+  \node[acc] (f1) at (3, 0.45) {$q_F$};
+  \node[st] at (4, 0.45) {$q''$};
+  \node[st] at (5, 0.45) {$q'$};
+  \node[acc] (f2) at (6, 0.45) {$q_F$};
+  \node[st] at (7, 0.45) {$q'$};
+  \node[font=\small] at (7.85, 0.45) {$\cdots$};
+  \node[acc] (f3) at (8.7, 0.45) {$q_F$};
+
+  % Nested prefix brackets in W
+  \draw[decorate, decoration={brace, amplitude=5pt, mirror}, thick, vvteal!85!black]
+    (-0.2, -0.1) -- (3.15, -0.1)
+    node[midway, below=6pt, font=\scriptsize\sffamily, text=vvteal!85!black] {$\alpha(0,3) \in W$};
+  \draw[decorate, decoration={brace, amplitude=5pt, mirror}, thick, vvlogic!85!black]
+    (-0.2, -0.95) -- (6.15, -0.95)
+    node[midway, below=6pt, font=\scriptsize\sffamily, text=vvlogic!85!black] {$\alpha(0,6) \in W$};
+  \draw[decorate, decoration={brace, amplitude=5pt, mirror}, thick, vvorange!85!black]
+    (-0.2, -1.8) -- (8.85, -1.8)
+    node[midway, below=6pt, font=\scriptsize\sffamily, text=vvorange!85!black] {$\alpha(0,i_k) \in W \;\Longrightarrow\; \alpha \in W^\delta$};
+\end{tikzpicture}
+\caption{Visualising the forward direction of \cref{thm:dba-char}: every time the unique deterministic run $\sigma$ hits an accepting state $q_F \in F$, the finite prefix read so far is accepted by the DFA $A'$, i.e., belongs to $W$. Infinitely many visits to $F$ therefore yield infinitely many prefixes in $W$, so $\alpha \in W^\delta$.}
+\label{fig:dba-char-prefixes}
+\end{figure}
 
 \begin{formaldetails}[Where Determinism is Crucial]
 Observe that the proof of the converse ($\Longleftarrow$) relies entirely on the uniqueness of the run. In a non-deterministic Büchi automaton (NBA), different prefixes of an infinite word $\alpha$ can be accepted by different finite runs that do not compile into a single, infinite run.
