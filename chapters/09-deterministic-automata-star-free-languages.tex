@@ -835,7 +835,7 @@ Let $A = (Q, \Sigma, \delta, q_0, \mathcal{F})$ be a DMA.
     \end{tikzpicture}
     \end{center}
 
-    \item[Step 4 (Assemble $L_F$ and $L(A)$).] Consequently, the language of words whose run cycles on $F$ is
+    \item[Step 4 (Assemble $L_F$ and $L(A)$).] Turning the logical connectives of Step~2 into set operations---conjunction ($\land$) into intersection ($\cap$), negation into complement (${}^C$), and the choice of an accepting set $F \in \mathcal{F}$ ($\bigvee$) into union ($\cup$)---the language of words whose run cycles on $F$ is
     $$L_F = \bigcap_{q \in F} \overrightarrow{W_q} \cap \bigcap_{q \notin F} (\overrightarrow{W_q})^C, \qquad L(A) = \bigcup_{F \in \mathcal{F}} L_F$$
     which is a Boolean combination of vectorial closures of regular languages.
     \begin{center}
@@ -845,17 +845,19 @@ Let $A = (Q, \Sigma, \delta, q_0, \mathcal{F})$ be a DMA.
                   font=\scriptsize\sffamily, align=center, inner xsep=6pt, inner ysep=4pt},
       arr/.style={-Stealth, thick, draw=graphite!70},
     ]
-      \node[box, draw=vvteal!80!black, fill=vvteal!10] (in) at (0, 0.45)
+      \node[box, draw=vvteal!80!black, fill=vvteal!10] (in) at (0, 0.48)
         {$\bigcap_{q \in F} \overrightarrow{W_q}$};
-      \node[box, draw=vvorange!80!black, fill=vvorange!10] (out) at (0, -0.45)
+      \node[box, draw=vvorange!80!black, fill=vvorange!10] (out) at (0, -0.48)
         {$\bigcap_{q \notin F} (\overrightarrow{W_q})^C$};
-      \node[box, draw=graphite!70, fill=white] (lf) at (3.2, 0)
+      \node[box, draw=graphite!70, fill=white] (lf) at (3.6, 0)
         {$L_F$ (for each $F \in \mathcal{F}$)};
-      \node[box, draw=vvteal!85!black, fill=vvteal!14, font=\scriptsize\sffamily\bfseries] (la) at (6.7, 0)
+      \node[box, draw=vvteal!85!black, fill=vvteal!14, font=\scriptsize\sffamily\bfseries] (la) at (7.5, 0)
         {$L(A) = \bigcup_{F \in \mathcal{F}} L_F$};
       \draw[arr] (in.east) -- (lf.west);
       \draw[arr] (out.east) -- (lf.west);
-      \draw[arr] (lf.east) -- node[above=1pt, font=\tiny\sffamily, text=graphite!80] {$\bigcup_{F \in \mathcal{F}}$} (la.west);
+      \node[font=\tiny\sffamily\bfseries, text=graphite!80, fill=white, inner sep=1pt] at (1.65, 0)
+        {$\cap$ (AND)};
+      \draw[arr] (lf.east) -- node[above=1pt, font=\tiny\sffamily\bfseries, text=graphite!80] {$\bigcup_{F \in \mathcal{F}}$ (OR)} (la.west);
     \end{tikzpicture}
     \end{center}
 
