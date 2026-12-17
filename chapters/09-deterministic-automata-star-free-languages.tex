@@ -523,11 +523,78 @@ A \emph{Deterministic Muller Automaton} (DMA) is a tuple $A = (Q, \Sigma, \delta
 \end{center}
 \end{definition}
 
-An infinite run $\sigma$ of $A$ on a word $\alpha \in \Sigma^\omega$ is successful if the set of states visited infinitely often is \emph{exactly} one of the sets in the family $\mathcal{F}$:
+An infinite run $\sigma$ of $A$ on a word $\alpha \in \Sigma^\omega$ is successful if the set of states visited infinitely often is \emph{exactly} one of the sets in the family $\mathcal{F}$ (\cref{fig:muller-family}):
 $$In(\sigma) \in \mathcal{F}$$
 The family $\mathcal{F}$ is the heart of the model. Where the Büchi condition $F \subseteq Q$ can only ask ``is some accepting state visited infinitely often?'', the Muller condition can pin down the \emph{entire} recurrent set: which states are visited infinitely often, and (by omission) which states must be visited only finitely often. This is what lets us express ``finitely many $a$'s'' deterministically: in the 2-state DMA with $q_a$ reached on $a$ and $q_b$ reached on $b$, we accept iff $In(\sigma) = \{q_b\}$, ruling out $q_a$ from the limit. Notice that the size of $\mathcal{F}$ can in principle be exponential in $|Q|$---a practical annoyance we will address in \cref{sec:dra-safra} with the Rabin and parity conditions.
 
 \aside{Unlike the Büchi condition, which only requires \emph{some} accepting state to be visited infinitely often, the Muller condition specifies the \emph{exact set} of states that the run must cycle through in the limit.}
+
+\begin{figure}[ht]
+  \centering
+  \begin{tikzpicture}[
+      box/.style={draw=graphite!35, rounded corners=5pt, fill=graphite!3, inner sep=6pt},
+      pill/.style={draw=graphite!45, rounded corners=3pt, fill=white, font=\scriptsize, inner xsep=4pt, inner ysep=2.5pt},
+      accpill/.style={draw=vvteal, thick, rounded corners=3pt, fill=vvteal!12, font=\scriptsize\bfseries, text=vvteal!80!black, inner xsep=4pt, inner ysep=2.5pt},
+      hitpill/.style={draw=vvorange!90!black, thick, rounded corners=3pt, fill=vvorange!12, font=\scriptsize\bfseries, text=vvorange!80!black, inner xsep=4pt, inner ysep=2.5pt},
+      lbl/.style={font=\footnotesize\sffamily\bfseries, text=graphite!85},
+      sub/.style={font=\scriptsize\sffamily, text=graphite!70}
+    ]
+    % Left panel: Run -> In(sigma)
+    \draw[box] (0,0) rectangle (5.45, 3.8);
+    \node[lbl, anchor=west] at (0.2, 3.48) {1. Extract limit set $In(\sigma) \subseteq Q$};
+
+    % Finite prefix
+    \node[sub, anchor=west] at (0.2, 2.95) {Finite prefix};
+    \draw[draw=graphite!40, dashed, rounded corners=3pt] (0.2, 2.05) rectangle (1.55, 2.72);
+    \node[font=\small] (r0) at (0.52, 2.38) {$q_0$};
+    \node[font=\small] (r1) at (1.22, 2.38) {$q_2$};
+    \draw[-Stealth, thin, graphite!70] (r0) -- (r1);
+
+    % Infinite tail
+    \node[sub, anchor=west, text=vvorange!80!black] at (1.82, 2.95) {Visited infinitely often};
+    \draw[draw=vvorange!80!black, thick, rounded corners=3pt, fill=vvorange!6] (1.82, 2.05) rectangle (5.25, 2.72);
+    \node[font=\small] (r2) at (2.15, 2.38) {$q_1$};
+    \node[font=\small] (r3) at (2.92, 2.38) {$q_2$};
+    \node[font=\small] (r4) at (3.69, 2.38) {$q_1$};
+    \node[font=\small] (r5) at (4.46, 2.38) {$q_2$};
+    \node[font=\small] (rd) at (5.02, 2.38) {$\cdots$};
+    \draw[-Stealth, thin, graphite!80] (r1) -- (r2);
+    \draw[-Stealth, thin, graphite!80] (r2) -- (r3);
+    \draw[-Stealth, thin, graphite!80] (r3) -- (r4);
+    \draw[-Stealth, thin, graphite!80] (r4) -- (r5);
+
+    \node[sub, align=center, text=graphite!80] at (2.72, 1.35)
+      {$q_0$ appears only finitely often\\$\implies q_0 \notin In(\sigma)$};
+    \node[hitpill] (insig) at (2.72, 0.52) {$In(\sigma) = \{q_1, q_2\}$};
+
+    % Arrow between panels
+    \draw[-Stealth, thick, vvorange!90!black] (5.6, 1.9) -- (6.9, 1.9)
+      node[midway, above=2pt, font=\scriptsize\sffamily\bfseries, text=graphite!80] {$In(\sigma) \in \mathcal{F}$?};
+
+    % Right panel: P(Q) and F
+    \draw[box] (7.05, 0) rectangle (13.3, 3.8);
+    \node[lbl, anchor=west] at (7.28, 3.48) {2. Check membership in $\mathcal{F} \subseteq \mathcal{P}(Q)$};
+
+    % Accepting family F box
+    \draw[draw=vvteal, thick, rounded corners=4pt, fill=vvteal!5] (7.28, 1.98) rectangle (10.32, 3.15);
+    \node[font=\scriptsize\sffamily\bfseries, text=vvteal!85!black, anchor=west] at (7.4, 2.92) {$\mathcal{F}$ (accepting subsets)};
+    \node[accpill] at (8.12, 2.35) {$\{q_1\}$};
+    \node[accpill] at (9.42, 2.35) {$\{q_0, q_1\}$};
+
+    % Non-accepting subsets in P(Q) \ F
+    \node[sub, anchor=west] at (10.52, 2.92) {$\mathcal{P}(Q) \setminus \mathcal{F}$ (reject)};
+    \node[pill] at (11.1, 2.42) {$\{q_0\}$};
+    \node[pill] at (12.3, 2.42) {$\{q_2\}$};
+    \node[hitpill] (hit) at (8.35, 1.35) {$\{q_1, q_2\}$};
+    \node[pill] at (9.95, 1.35) {$\{q_0, q_2\}$};
+    \node[pill] at (11.75, 1.35) {$\{q_0, q_1, q_2\}$};
+
+    \node[sub, align=center, text=vvorange!80!black] at (10.18, 0.54)
+      {$\{q_1, q_2\} \notin \mathcal{F} \implies \textbf{Reject}$\\(even though $q_1$ is visited $\infty$ often)};
+  \end{tikzpicture}
+  \caption{How the Muller acceptance family $\mathcal{F} \subseteq \mathcal{P}(Q)$ works: a run $\sigma$ determines a single limit set $In(\sigma) \subseteq Q$, and the run is accepting if and only if $In(\sigma)$ belongs to $\mathcal{F}$.}
+  \label{fig:muller-family}
+\end{figure}
 
 \begin{example}[DMA for Finitely Many $a$'s]
 Recall the language $L_{fin\_a}$ (words with finitely many $a$'s) that defeated the DBA. Let's see how the Muller condition effortlessly captures it deterministically.
