@@ -746,91 +746,139 @@ An $\omega$-language $L \subseteq \Sigma^\omega$ is recognized by a DMA if and o
 \end{lemma}
 
 \begin{proof}
-We prove both directions of the lemma.
+We prove both directions of the lemma step by step.
 \begin{description}
-    \item[($\Longrightarrow$)] Let $A = (Q, \Sigma, \delta, q_0, \mathcal{F})$ be a DMA. We can partition the acceptance of $A$ by the exact state set visited infinitely often:
+    \item[($\Longrightarrow$) Step 1: Partition by the exact limit set $F \in \mathcal{F}$.] Let $A = (Q, \Sigma, \delta, q_0, \mathcal{F})$ be a DMA. Every accepting run $\sigma$ stabilizes on a single subset $F = In(\sigma) \in \mathcal{F}$, so we can partition $L(A)$ into disjoint slices:
     $$L(A) = \bigcup_{F \in \mathcal{F}} \{ \alpha \in \Sigma^\omega \mid In(\sigma) = F \}$$
-    The condition $In(\sigma) = F$ is equivalent to asserting that all states in $F$ are visited infinitely often, and all states outside $F$ are visited only finitely often:
+    \begin{center}
+    \begin{tikzpicture}[
+      x=1cm, y=1cm,
+      bucket/.style={draw=vvteal!80!black, rounded corners=4pt, fill=vvteal!8,
+                     font=\scriptsize\sffamily, align=center, inner xsep=8pt, inner ysep=4pt},
+      arr/.style={-Stealth, thick, draw=graphite!70},
+    ]
+      \node[draw=graphite!60, rounded corners=4pt, fill=gray!5, font=\footnotesize\sffamily\bfseries,
+            inner xsep=10pt, inner ysep=5pt] (la) at (0, 0) {$L(A)$};
+      \node[bucket] (f1) at (3.6, 0.72)  {$In(\sigma) = F_1$};
+      \node[bucket] (f2) at (3.6, 0.0)   {$In(\sigma) = F_2$};
+      \node[bucket, draw=vvgray!60, fill=gray!5, text=graphite!75] (fk) at (3.6, -0.72) {$In(\sigma) = F_k$};
+      \draw[arr] (la.east) -- (f1.west);
+      \draw[arr] (la.east) -- (f2.west);
+      \draw[arr] (la.east) -- (fk.west);
+      \node[font=\scriptsize\sffamily, text=graphite!80, anchor=west] at (5.0, 0)
+        {disjoint union over all $F \in \mathcal{F}$};
+    \end{tikzpicture}
+    \end{center}
+
+    \item[($\Longrightarrow$) Step 2: Split $In(\sigma) = F$ into ``inside $F$'' vs.\ ``outside $F$''.] The condition $In(\sigma) = F$ is equivalent to asserting that every state in $F$ is visited infinitely often, and every state outside $F$ is visited only finitely often:
     $$In(\sigma) = F \iff \left( \bigwedge_{q \in F} q \text{ is visited infinitely often} \right) \land \left( \bigwedge_{q \notin F} q \text{ is visited finitely often} \right)$$
-    For each state $q \in Q$, we define the regular language of finite words:
+    \begin{center}
+    \begin{tikzpicture}[
+      x=1cm, y=1cm,
+      state/.style={circle, draw=graphite!70, fill=white, minimum size=0.56cm,
+                    font=\scriptsize\sffamily, inner sep=1pt},
+      instate/.style={state, draw=vvteal!85!black, fill=vvteal!15, line width=1pt},
+      outstate/.style={state, draw=vvorange!85!black, fill=vvorange!12, dashed},
+      arr/.style={-Stealth, thick, draw=graphite!75},
+    ]
+      \draw[rounded corners=5pt, draw=vvteal!75!black, fill=vvteal!6, line width=0.8pt]
+        (-0.2, -0.45) rectangle (2.6, 1.05);
+      \node[font=\scriptsize\sffamily\bfseries, text=vvteal!85!black] at (1.2, 0.8)
+        {$F$ (visited $\infty$ often)};
+      \node[instate] (q1) at (0.55, 0.05) {$q_1$};
+      \node[instate] (q2) at (1.85, 0.05) {$q_2$};
+      \draw[arr, draw=vvteal!85!black] (q1) to[bend left=22] (q2);
+      \draw[arr, draw=vvteal!85!black] (q2) to[bend left=22] (q1);
+
+      \draw[rounded corners=5pt, draw=vvorange!75!black, fill=vvorange!6, line width=0.8pt, dashed]
+        (3.2, -0.45) rectangle (5.8, 1.05);
+      \node[font=\scriptsize\sffamily\bfseries, text=vvorange!85!black] at (4.5, 0.8)
+        {$Q \setminus F$ (finite)};
+      \node[outstate] (q3) at (3.9, 0.05) {$q_3$};
+      \node[outstate] (q4) at (5.1, 0.05) {$q_4$};
+      \draw[arr, draw=vvorange!80!black, dashed] (q3) -- (q2);
+    \end{tikzpicture}
+    \end{center}
+
+    \item[($\Longrightarrow$) Step 3: Encode visits to $q$ via finite prefixes $W_q$.] For each state $q \in Q$, define the regular language of finite words that steer $A$ from $q_0$ to $q$:
     $$W_q = \{ u \in \Sigma^* \mid \delta^*(q_0, u) = q \}$$
-    A state $q$ is visited infinitely often by the run $\sigma$ if and only if the word has infinitely many prefixes in $W_q$. Thus, $q$ is visited infinitely often iff $\alpha \in \overrightarrow{W_q}$.
-    Consequently, the language of words whose run cycles exactly on $F$ is:
-    $$L_F = \bigcap_{q \in F} \overrightarrow{W_q} \cap \bigcap_{q \notin F} (\overrightarrow{W_q})^C$$
-    Thus, $L(A) = \bigcup_{F \in \mathcal{F}} L_F$, which is a Boolean combination of vectorial closures of regular languages (\cref{fig:dma-characterization}).
-    
-    \item[($\Longleftarrow$)] Let $L$ be a Boolean combination of $\overrightarrow{W}$ for regular languages $W$. For each $W$, $\overrightarrow{W}$ is DBA-recognizable by the DBA Characterization Theorem. Since every DBA is a DMA (\cref{prop:dba-to-dma}), each building block $\overrightarrow{W}$ is DMA-recognizable. Since DMAs are closed under Boolean operations, the entire Boolean combination is DMA-recognizable.
+    A state $q$ is visited infinitely often by the run $\sigma$ if and only if $\alpha$ has infinitely many prefixes in $W_q$---that is, $\alpha \in \overrightarrow{W_q}$.
+    \begin{center}
+    \begin{tikzpicture}[
+      x=1cm, y=1cm,
+      cell/.style={draw=graphite!50, minimum width=0.48cm, minimum height=0.44cm,
+                   font=\scriptsize\sffamily, fill=white},
+      hit/.style={cell, fill=vvteal!18, draw=vvteal!85!black, font=\scriptsize\sffamily\bfseries},
+      lbl/.style={font=\scriptsize\sffamily, text=graphite!85},
+    ]
+      \node[cell] (c1) at (0, 0)    {$a_1$};
+      \node[hit]  (c2) at (0.48, 0) {$a_2$};
+      \node[cell] (c3) at (0.96, 0) {$a_3$};
+      \node[cell] (c4) at (1.44, 0) {$a_4$};
+      \node[hit]  (c5) at (1.92, 0) {$a_5$};
+      \node[cell] (c6) at (2.40, 0) {$\cdots$};
+      \node[hit]  (c7) at (2.88, 0) {$a_k$};
+      \node[lbl]  (inf) at (3.45, 0) {$\cdots$};
+
+      \draw[decorate, decoration={brace, amplitude=3pt}, thick, vvteal!85!black]
+        (-0.24, 0.30) -- (0.72, 0.30) node[midway, above=2pt, font=\tiny\sffamily, text=vvteal!85!black] {$u_1 \in W_q$};
+      \draw[decorate, decoration={brace, amplitude=3pt}, thick, vvteal!85!black]
+        (-0.24, 0.72) -- (2.16, 0.72) node[midway, above=2pt, font=\tiny\sffamily, text=vvteal!85!black] {$u_2 \in W_q$};
+      \draw[decorate, decoration={brace, amplitude=3pt}, thick, vvteal!85!black]
+        (-0.24, 1.14) -- (3.12, 1.14) node[midway, above=2pt, font=\tiny\sffamily, text=vvteal!85!black] {$u_3 \in W_q$};
+
+      \node[lbl, text=vvteal!85!black, anchor=west] at (4.0, 0.35)
+        {$\infty$ many prefixes in $W_q \iff \alpha \in \overrightarrow{W_q}$};
+    \end{tikzpicture}
+    \end{center}
+
+    \item[($\Longrightarrow$) Step 4: Assemble $L_F$ and $L(A)$.] Consequently, the language of words whose run cycles on $F$ is
+    $$L_F = \bigcap_{q \in F} \overrightarrow{W_q} \cap \bigcap_{q \notin F} (\overrightarrow{W_q})^C, \qquad L(A) = \bigcup_{F \in \mathcal{F}} L_F$$
+    which is a Boolean combination of vectorial closures of regular languages.
+    \begin{center}
+    \begin{tikzpicture}[
+      x=1cm, y=1cm,
+      box/.style={draw=graphite!55, rounded corners=3pt, fill=gray!5,
+                  font=\scriptsize\sffamily, align=center, inner xsep=6pt, inner ysep=4pt},
+      arr/.style={-Stealth, thick, draw=graphite!70},
+    ]
+      \node[box, draw=vvteal!80!black, fill=vvteal!10] (in) at (0, 0.45)
+        {$\bigcap_{q \in F} \overrightarrow{W_q}$};
+      \node[box, draw=vvorange!80!black, fill=vvorange!10] (out) at (0, -0.45)
+        {$\bigcap_{q \notin F} (\overrightarrow{W_q})^C$};
+      \node[box, draw=graphite!70, fill=white] (lf) at (3.2, 0)
+        {$L_F$ (for each $F \in \mathcal{F}$)};
+      \node[box, draw=vvteal!85!black, fill=vvteal!14, font=\scriptsize\sffamily\bfseries] (la) at (6.7, 0)
+        {$L(A) = \bigcup_{F \in \mathcal{F}} L_F$};
+      \draw[arr] (in.east) -- (lf.west);
+      \draw[arr] (out.east) -- (lf.west);
+      \draw[arr] (lf.east) -- node[above=1pt, font=\tiny\sffamily, text=graphite!80] {$\bigcup_{F \in \mathcal{F}}$} (la.west);
+    \end{tikzpicture}
+    \end{center}
+
+    \item[($\Longleftarrow$) Step 5: Build a DMA from a Boolean combination of $\overrightarrow{W}$.] Let $L$ be a Boolean combination of $\overrightarrow{W}$ for regular languages $W$. For each $W$, $\overrightarrow{W}$ is DBA-recognizable by the DBA Characterization Theorem, hence DMA-recognizable by \cref{prop:dba-to-dma}. Since DMAs are closed under Boolean operations, the entire Boolean combination $L$ is DMA-recognizable.
+    \begin{center}
+    \begin{tikzpicture}[
+      x=1cm, y=1cm,
+      box/.style={draw=graphite!55, rounded corners=3pt, fill=gray!5,
+                  font=\scriptsize\sffamily, align=center, inner xsep=6pt, inner ysep=4pt},
+      arr/.style={-Stealth, thick, draw=graphite!70},
+    ]
+      \node[box, draw=vvlogic!80!black, fill=vvlogic!8] (w) at (0, 0)
+        {Regular $W$};
+      \node[box, draw=vvteal!80!black, fill=vvteal!10] (dba) at (3.0, 0)
+        {DBA for $\overrightarrow{W}$};
+      \node[box, draw=vvteal!80!black, fill=vvteal!14] (dma) at (6.6, 0)
+        {DMA for $\overrightarrow{W}$};
+      \node[box, draw=vvteal!85!black, fill=vvteal!18, font=\scriptsize\sffamily\bfseries] (res) at (10.0, 0)
+        {DMA for $L$};
+      \draw[arr] (w) -- node[above=1pt, font=\tiny\sffamily, text=graphite!80] {DBA Char.} (dba);
+      \draw[arr] (dba) -- node[above=1pt, font=\tiny\sffamily, text=graphite!80] {\cref{prop:dba-to-dma}} (dma);
+      \draw[arr] (dma) -- node[above=1pt, font=\tiny\sffamily, text=graphite!80] {Boolean ops} (res);
+    \end{tikzpicture}
+    \end{center}
 \end{description}
 \end{proof}
-
-\begin{figure}[ht]
-\centering
-\resizebox{0.96\linewidth}{!}{%
-\begin{tikzpicture}[
-  x=1cm, y=1cm,
-  state/.style={circle, draw=graphite!70, fill=white, minimum size=0.62cm,
-                font=\scriptsize\sffamily, inner sep=1pt},
-  instate/.style={state, draw=vvteal!85!black, fill=vvteal!15, line width=1pt},
-  outstate/.style={state, draw=vvorange!85!black, fill=vvorange!12, dashed},
-  box/.style={draw=graphite!50, rounded corners=4pt, fill=gray!4,
-              font=\scriptsize\sffamily, align=center, inner sep=6pt},
-  arr/.style={-Stealth, thick, draw=graphite!75},
-]
-  % Left panel: (=>) Partitioning Q into F and Q \ F
-  \node[font=\footnotesize\sffamily\bfseries, text=graphite] at (2.4, 2.2)
-    {$(\Longrightarrow)$ Exact limit set $In(\sigma) = F$};
-
-  % F region
-  \draw[rounded corners=6pt, draw=vvteal!75!black, fill=vvteal!6, line width=0.8pt]
-    (-0.2, -0.3) rectangle (2.5, 1.7);
-  \node[font=\scriptsize\sffamily\bfseries, text=vvteal!85!black] at (1.15, 1.42)
-    {$F$ (visited $\infty$ often)};
-  \node[instate] (q1) at (0.55, 0.45) {$q_1$};
-  \node[instate] (q2) at (1.75, 0.45) {$q_2$};
-  \draw[arr, draw=vvteal!85!black] (q1) to[bend left=25] (q2);
-  \draw[arr, draw=vvteal!85!black] (q2) to[bend left=25] (q1);
-
-  % Q \ F region
-  \draw[rounded corners=6pt, draw=vvorange!75!black, fill=vvorange!6, line width=0.8pt, dashed]
-    (2.9, -0.3) rectangle (5.2, 1.7);
-  \node[font=\scriptsize\sffamily\bfseries, text=vvorange!85!black] at (4.05, 1.42)
-    {$Q \setminus F$ (finite)};
-  \node[outstate] (q3) at (3.55, 0.45) {$q_3$};
-  \node[outstate] (q4) at (4.55, 0.45) {$q_4$};
-  \draw[arr, draw=vvorange!80!black, dashed] (q3) -- (q2);
-
-  % Formula below left panel
-  \node[box, minimum width=5.4cm] at (2.5, -1.25)
-    {$L_F = \underbrace{\bigcap_{q \in F} \overrightarrow{W_q}}_{\text{infinitely many prefixes}}
-     \;\cap\; \underbrace{\bigcap_{q \notin F} (\overrightarrow{W_q})^C}_{\text{finitely many prefixes}}$};
-
-  % Divider
-  \draw[draw=graphite!25, thick] (5.8, -1.9) -- (5.8, 2.3);
-
-  % Right panel: (<=) Building blocks -> DMA
-  \node[font=\footnotesize\sffamily\bfseries, text=graphite] at (9.2, 2.2)
-    {$(\Longleftarrow)$ Boolean combination $\to$ DMA};
-
-  \node[box, draw=vvlogic!80!black, fill=vvlogic!8] (w) at (7.3, 1.0)
-    {Regular $W \subseteq \Sigma^*$};
-  \node[box, draw=vvteal!80!black, fill=vvteal!10] (dba) at (11.1, 1.0)
-    {DBA for $\overrightarrow{W}$\\[-1pt]{\scriptsize (DBA Char.\ Thm.)}};
-  \node[box, draw=vvteal!80!black, fill=vvteal!15] (dma) at (11.1, -0.3)
-    {DMA for $\overrightarrow{W}$\\[-1pt]{\scriptsize (\cref{prop:dba-to-dma})}};
-  \node[box, draw=graphite!75, fill=gray!8] (bool) at (7.3, -0.3)
-    {Boolean ops ($\cup, \cap, {}^C$)\\[-1pt]{\scriptsize DMA closed}};
-  \node[box, draw=vvteal!85!black, fill=vvteal!12, minimum width=4.8cm] (res) at (9.2, -1.45)
-    {DMA recognizing $L$};
-
-  \draw[arr] (w) -- (dba);
-  \draw[arr] (dba) -- (dma);
-  \draw[arr] (dma) -- (bool);
-  \draw[arr] (bool) -- (res);
-\end{tikzpicture}%
-}
-\caption{Visualizing \cref{lem:dma-char} (DMA Characterization). \textbf{Left:} For each accepting set $F \in \mathcal{F}$, visiting $F$ infinitely often and $Q \setminus F$ finitely often translates into intersecting $\overrightarrow{W_q}$ for $q \in F$ with $(\overrightarrow{W_q})^C$ for $q \notin F$. \textbf{Right:} Conversely, each $\overrightarrow{W}$ is DBA- and hence DMA-recognizable, and DMA closure under Boolean operations builds any Boolean combination.}
-\label{fig:dma-characterization}
-\end{figure}
 
 \subsection{McNaughton's Theorem and the Closure Bottleneck}
 \label{subsec:mcnaughton-theorem}
