@@ -899,6 +899,43 @@ Deterministic Muller Automata are expressively equivalent to Non-deterministic B
 
 \aside{McNaughton's theorem is a landmark result because it proves that we do not lose expressiveness by forcing the transition structure to be deterministic, provided we enrich the acceptance condition.}
 
+\begin{proofmap}{McNaughton's Theorem: $\text{NBA} \equiv \text{DMA}$}
+\resizebox{0.96\linewidth}{!}{%
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  pbox/.style={draw=graphite!55, rounded corners=4pt, fill=gray!5,
+               align=center, font=\footnotesize\sffamily,
+               inner xsep=7pt, inner ysep=4.5pt, minimum width=4.3cm},
+  nbabox/.style={pbox, draw=vvlogic!85!black, fill=vvlogic!8},
+  hardbox/.style={pbox, draw=vvorange!85!black, fill=vvorange!10, minimum width=5.2cm},
+  dmabox/.style={pbox, draw=vvteal!85!black, fill=vvteal!10},
+  arr/.style={-Stealth, thick, draw=graphite!75},
+  elbl/.style={font=\scriptsize\sffamily, text=graphite!80, fill=white, inner sep=1.5pt},
+]
+  \node[nbabox] (nba) at (0, 0)
+    {\textbf{NBA ($\omega$-regular)} $L$\\[-1pt]
+     {\scriptsize $L = \bigcup_{i=1}^k U_i \cdot V_i^\omega$}};
+
+  \node[hardbox] (alg) at (6.6, 0)
+    {\textbf{Step 2: Algebraic Rewriting}\\[-1pt]
+     {\scriptsize Boolean comb.\ of $\overrightarrow{W_j}$ (hard step; naive shortcuts fail)}};
+
+  \node[dmabox] (dma) at (6.6, -2.1)
+    {\textbf{DMA-recognizable} $L$\\[-1pt]
+     {\scriptsize Steps~1 \& 3: \cref{lem:dma-char} + Boolean closure}};
+
+  \node[dmabox, draw=graphite!65, fill=gray!6] (easy) at (0, -2.1)
+    {\textbf{NMA $\equiv$ NBA}\\[-1pt]
+     {\scriptsize \cref{prop:nma-nba-equiv} (every DMA is an NMA)}};
+
+  \draw[arr, draw=vvorange!85!black] (nba) -- node[elbl, above=2pt] {combinatorial core} (alg);
+  \draw[arr, draw=vvteal!85!black] (alg) -- node[elbl, right=3pt] {\cref{lem:dma-char}} (dma);
+  \draw[arr, draw=graphite!70] (dma) -- node[elbl, above=2pt] {inclusion} (easy);
+  \draw[arr, draw=vvlogic!85!black] (easy) -- node[elbl, left=3pt] {easy direction} (nba);
+\end{tikzpicture}%
+}
+\end{proofmap}
+
 To understand why the proof of McNaughton's theorem is highly non-trivial, we must look at the algebraic mismatch between the two models. What follows is a proof roadmap rather than a full derivation: it isolates the algebraic bottleneck and records the counterexamples that rule out the tempting shortcuts. An $\omega$-regular language is naturally represented using the \emph{$\omega$-closure} of regular languages:
 $$L = \bigcup_{i=1}^k U_i \cdot V_i^\omega$$
 In contrast, DMAs naturally characterize Boolean combinations of the \emph{vectorial closure}:
