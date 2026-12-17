@@ -1934,6 +1934,29 @@ $q_0$ forever never visits $F$, so $(ab)^\omega$ is properly rejected.
   \end{minipage}
 \end{figure}
 
+\begin{remark}[Why adding a return edge or counting fails for a DBA]
+\label{rem:dba-return-edge-counting}
+It is tempting to try turning the NBA of \cref{fig:nba-lfin} into a DBA by
+adding a return transition $q_1 \tto{a} q_0$ (so that reading an unexpected
+$a$ simply resets the guess, while $q_0 \tto{a} q_0$ keeps waiting).
+However, that deterministic automaton no longer recognises $L_{\mathrm{fin}}$:
+on $(ab)^\omega$, it bounces forever $q_0 \tto{a} q_0 \tto{b} q_1 \tto{a} q_0
+\cdots$, visiting $q_1 \in F$ infinitely often and accepting words with
+\emph{infinitely many} $a$'s (in fact, it recognises $(a^* b)^\omega$, ``infinitely
+many $b$'s'').
+
+A second natural idea is \emph{counting} $a$'s.  For any \emph{fixed} bound
+$N \ge 0$, a DBA \emph{can} recognise ``at most $N$ occurrences of $a$'':
+create $N+1$ accepting states $q_0, \dots, q_N \in F$ that loop on $b$ and
+advance $q_i \tto{a} q_{i+1}$, plus a non-accepting sink $q_{\mathrm{err}}
+\notin F$ entered from $q_N$ on~$a$.  What makes $L_{\mathrm{fin}}$ impossible
+for a DBA is that ``finitely many'' has \emph{no a priori bound} $N$---a word
+may have $10^9$ or $10^9 + 1$ $a$'s, exceeding the fixed state count $|Q|$ of
+any DBA.  An NBA avoids counting altogether by keeping all doors open and
+guessing the moment after the last~$a$, whereas a DBA has only a single run
+and no way to declare ``this was the last $a$'' without seeing the future.
+\end{remark}
+
 \begin{proof}[Proof of \cref{thm:dba-not-complement}: why $L_{\mathrm{fin}}$ has no DBA]
 Suppose for contradiction that some DBA $\mathcal{B}$ recognises
 $L_{\mathrm{fin}}$.  Think of this as a game between an \emph{adversary}
