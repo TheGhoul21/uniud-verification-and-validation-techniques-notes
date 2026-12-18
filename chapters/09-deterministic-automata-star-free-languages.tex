@@ -942,7 +942,7 @@ In contrast, DMAs naturally characterize Boolean combinations of the \emph{vecto
 $$L = \text{Boolean combination of } \overrightarrow{W_j}$$
 The bottleneck of the proof lies in converting the infinite iteration $V_i^\omega$ into combinations of prefix limits $\overrightarrow{W_j}$. Notice the asymmetry between the two operators (\cref{fig:uv-omega-vs-vec}): when $V$ is closed under concatenation ($V \cdot V \subseteq V$), the inclusion $U \cdot V^\omega \subseteq U \cdot \overrightarrow{V}$ holds easily, because prefixing $1, 2, 3, \dots$ consecutive $V$-blocks produces infinitely many prefixes in $V$. The converse fails, however, because infinitely many nested prefixes in $V$ do not guarantee that the gaps between their endpoints belong to $V$. Naive attempts to equate the two operators therefore fail, as shown by the counterexamples below and illustrated in \cref{fig:mcnaughton-bridge}.
 
-\begin{figure}[ht]
+\begin{figure}[H]
 \centering
 \resizebox{0.96\linewidth}{!}{%
 \begin{tikzpicture}[
@@ -1026,6 +1026,51 @@ However, $\alpha \notin V^\omega$. The definition of $V^\omega$ requires $\alpha
 Thus, $\overrightarrow{V} \not\subseteq V^\omega$.
 \end{formaldetails}
 
+\begin{figure}[H]
+\centering
+\resizebox{0.96\linewidth}{!}{%
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  cell/.style={draw=graphite!55, minimum width=0.52cm, minimum height=0.52cm,
+               font=\footnotesize\sffamily, fill=white},
+  acell/.style={cell, fill=vvteal!15, draw=vvteal!85!black, font=\footnotesize\sffamily\bfseries},
+  bcell/.style={cell, fill=gray!6},
+  lbl/.style={font=\scriptsize\sffamily, text=graphite!85},
+]
+  % Title
+  \node[font=\footnotesize\sffamily\bfseries, text=graphite] at (5.2, 1.9)
+    {Why $V^\omega \neq \overrightarrow{V}$ for $V = (ab^*)^*$ on $\alpha = a\,b^\omega$};
+
+  % Word tape: a b b b b b ...
+  \node[acell] (c0) at (1.0, 0.35) {$a$};
+  \node[bcell] (c1) at (1.52, 0.35) {$b$};
+  \node[bcell] (c2) at (2.04, 0.35) {$b$};
+  \node[bcell] (c3) at (2.56, 0.35) {$b$};
+  \node[bcell] (c4) at (3.08, 0.35) {$b$};
+  \node[bcell] (c5) at (3.60, 0.35) {$b$};
+  \node[lbl]   (dots) at (4.25, 0.35) {$\cdots$};
+
+  % Top braces: prefixes in V = (ab^*)^* -> alpha in vec(V)
+  \draw[decorate, decoration={brace, amplitude=3pt}, thick, vvteal!85!black]
+    (0.74, 0.72) -- (1.78, 0.72) node[midway, above=3pt, font=\tiny\sffamily, text=vvteal!85!black] {$ab \in V$};
+  \draw[decorate, decoration={brace, amplitude=3pt}, thick, vvteal!85!black]
+    (0.74, 1.05) -- (2.82, 1.05) node[midway, above=3pt, font=\tiny\sffamily, text=vvteal!85!black] {$ab^3 \in V$};
+  \node[lbl, text=vvteal!85!black, anchor=west] at (4.9, 0.78)
+    {$\alpha \in \overrightarrow{V}$ (infinitely many prefixes in $V$)};
+
+  % Bottom: V^omega needs infinitely many chunks, each containing an 'a'
+  \draw[decorate, decoration={brace, amplitude=3pt, mirror}, thick, vvorange!85!black]
+    (0.74, -0.05) -- (1.78, -0.05) node[midway, below=4pt, font=\tiny\sffamily, text=vvorange!85!black] {$v_1 \in V$};
+  \draw[decorate, decoration={brace, amplitude=3pt, mirror}, thick, vvorange!85!black]
+    (1.82, -0.05) -- (3.86, -0.05) node[midway, below=4pt, font=\tiny\sffamily, text=vvorange!85!black] {$v_2 = bbb\cdots \notin V$ (no $a$!)};
+  \node[lbl, text=vvorange!85!black, anchor=west] at (4.9, -0.15)
+    {$\alpha \notin V^\omega$ (no $a$ left for $v_2, v_3, \dots$)};
+\end{tikzpicture}%
+}
+\caption{Visualizing Counterexample~1 in McNaughton's theorem (\cref{thm:mcnaughton}). Every prefix $a b^k$ of $\alpha = a b^\omega$ belongs to $V = (ab^*)^*$, so $\alpha \in \overrightarrow{V}$; yet $\alpha$ cannot be factored into infinitely many non-empty blocks $v_1 v_2 \cdots \in V^\omega$ because each non-empty word in $V$ requires at least one $a$.}
+\label{fig:mcnaughton-bridge}
+\end{figure}
+
 \begin{formaldetails}[Counterexample 2: $\overrightarrow{U \cdot V} \neq U \cdot \overrightarrow{V}$]
 Another attempt might be to distribute the prefix operator. While $U \cdot \overrightarrow{V} \subseteq \overrightarrow{U \cdot V}$ always holds (a fixed prefix $u \in U$ paired with infinitely many $v_k \in V$ gives infinitely many prefixes $u v_k \in U \cdot V$), the converse fails because each prefix in $\overrightarrow{U \cdot V}$ may split its $U$-part at a different position (\cref{fig:u-vec-v-vs-vec-uv}).
 Let $U = b^*$ and $V = \{b\}$. Then $U \cdot V = b^* b = b^+$.
@@ -1035,7 +1080,7 @@ However, the language $\overrightarrow{V} = \overrightarrow{\{b\}} = \emptyset$,
 Hence, $\overrightarrow{U \cdot V} \not\subseteq U \cdot \overrightarrow{V}$.
 \end{formaldetails}
 
-\begin{figure}[ht]
+\begin{figure}[H]
 \centering
 \resizebox{0.96\linewidth}{!}{%
 \begin{tikzpicture}[
@@ -1099,51 +1144,6 @@ Hence, $\overrightarrow{U \cdot V} \not\subseteq U \cdot \overrightarrow{V}$.
 }
 \caption{Why $U \cdot \overrightarrow{V} \subseteq \overrightarrow{U \cdot V}$ holds while the converse fails. \textbf{Top:} A fixed prefix $u \in U$ followed by infinitely many prefixes in $V$ yields infinitely many prefixes in $U \cdot V$. \textbf{Bottom:} In $\overrightarrow{U \cdot V}$, each prefix can choose a different (even growing) $U$-part, so no single $U$-split need work for all prefixes.}
 \label{fig:u-vec-v-vs-vec-uv}
-\end{figure}
-
-\begin{figure}[ht]
-\centering
-\resizebox{0.96\linewidth}{!}{%
-\begin{tikzpicture}[
-  x=1cm, y=1cm,
-  cell/.style={draw=graphite!55, minimum width=0.52cm, minimum height=0.52cm,
-               font=\footnotesize\sffamily, fill=white},
-  acell/.style={cell, fill=vvteal!15, draw=vvteal!85!black, font=\footnotesize\sffamily\bfseries},
-  bcell/.style={cell, fill=gray!6},
-  lbl/.style={font=\scriptsize\sffamily, text=graphite!85},
-]
-  % Title
-  \node[font=\footnotesize\sffamily\bfseries, text=graphite] at (5.2, 1.9)
-    {Why $V^\omega \neq \overrightarrow{V}$ for $V = (ab^*)^*$ on $\alpha = a\,b^\omega$};
-
-  % Word tape: a b b b b b ...
-  \node[acell] (c0) at (1.0, 0.35) {$a$};
-  \node[bcell] (c1) at (1.52, 0.35) {$b$};
-  \node[bcell] (c2) at (2.04, 0.35) {$b$};
-  \node[bcell] (c3) at (2.56, 0.35) {$b$};
-  \node[bcell] (c4) at (3.08, 0.35) {$b$};
-  \node[bcell] (c5) at (3.60, 0.35) {$b$};
-  \node[lbl]   (dots) at (4.25, 0.35) {$\cdots$};
-
-  % Top braces: prefixes in V = (ab^*)^* -> alpha in vec(V)
-  \draw[decorate, decoration={brace, amplitude=3pt}, thick, vvteal!85!black]
-    (0.74, 0.72) -- (1.78, 0.72) node[midway, above=3pt, font=\tiny\sffamily, text=vvteal!85!black] {$ab \in V$};
-  \draw[decorate, decoration={brace, amplitude=3pt}, thick, vvteal!85!black]
-    (0.74, 1.05) -- (2.82, 1.05) node[midway, above=3pt, font=\tiny\sffamily, text=vvteal!85!black] {$ab^3 \in V$};
-  \node[lbl, text=vvteal!85!black, anchor=west] at (4.9, 0.78)
-    {$\alpha \in \overrightarrow{V}$ (infinitely many prefixes in $V$)};
-
-  % Bottom: V^omega needs infinitely many chunks, each containing an 'a'
-  \draw[decorate, decoration={brace, amplitude=3pt, mirror}, thick, vvorange!85!black]
-    (0.74, -0.05) -- (1.78, -0.05) node[midway, below=4pt, font=\tiny\sffamily, text=vvorange!85!black] {$v_1 \in V$};
-  \draw[decorate, decoration={brace, amplitude=3pt, mirror}, thick, vvorange!85!black]
-    (1.82, -0.05) -- (3.86, -0.05) node[midway, below=4pt, font=\tiny\sffamily, text=vvorange!85!black] {$v_2 = bbb\cdots \notin V$ (no $a$!)};
-  \node[lbl, text=vvorange!85!black, anchor=west] at (4.9, -0.15)
-    {$\alpha \notin V^\omega$ (no $a$ left for $v_2, v_3, \dots$)};
-\end{tikzpicture}%
-}
-\caption{Visualizing Counterexample~1 in McNaughton's theorem (\cref{thm:mcnaughton}). Every prefix $a b^k$ of $\alpha = a b^\omega$ belongs to $V = (ab^*)^*$, so $\alpha \in \overrightarrow{V}$; yet $\alpha$ cannot be factored into infinitely many non-empty blocks $v_1 v_2 \cdots \in V^\omega$ because each non-empty word in $V$ requires at least one $a$.}
-\label{fig:mcnaughton-bridge}
 \end{figure}
 
 \subsection{Corollary: Weak S1S (WS1S) = S1S}
