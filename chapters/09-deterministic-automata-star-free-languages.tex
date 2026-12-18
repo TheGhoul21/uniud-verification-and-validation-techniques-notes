@@ -1027,13 +1027,79 @@ Thus, $\overrightarrow{V} \not\subseteq V^\omega$.
 \end{formaldetails}
 
 \begin{formaldetails}[Counterexample 2: $\overrightarrow{U \cdot V} \neq U \cdot \overrightarrow{V}$]
-Another attempt might be to distribute the prefix operator. This also fails.
+Another attempt might be to distribute the prefix operator. While $U \cdot \overrightarrow{V} \subseteq \overrightarrow{U \cdot V}$ always holds (a fixed prefix $u \in U$ paired with infinitely many $v_k \in V$ gives infinitely many prefixes $u v_k \in U \cdot V$), the converse fails because each prefix in $\overrightarrow{U \cdot V}$ may split its $U$-part at a different position (\cref{fig:u-vec-v-vs-vec-uv}).
 Let $U = b^*$ and $V = \{b\}$. Then $U \cdot V = b^* b = b^+$.
 Consider the word $\alpha = b^\omega$.
 Every prefix of $\alpha$ is of the form $b^k \in b^+$, so $\alpha \in \overrightarrow{U \cdot V}$.
 However, the language $\overrightarrow{V} = \overrightarrow{\{b\}} = \emptyset$, because a finite set of words cannot have infinitely many prefixes in an infinite word (the length of words in $\{b\}$ is capped at 1). Thus, $U \cdot \overrightarrow{V} = \emptyset$.
 Hence, $\overrightarrow{U \cdot V} \not\subseteq U \cdot \overrightarrow{V}$.
 \end{formaldetails}
+
+\begin{figure}[ht]
+\centering
+\resizebox{0.96\linewidth}{!}{%
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  line/.style={thick, draw=graphite!80},
+  tick/.style={thick, draw=graphite!80},
+  ulbl/.style={font=\scriptsize\sffamily\bfseries, text=vvlogic!85!black},
+  vlbl/.style={font=\scriptsize\sffamily\bfseries, text=vvteal!85!black},
+  badlbl/.style={font=\scriptsize\sffamily\bfseries, text=vvorange!85!black},
+  note/.style={font=\scriptsize\sffamily, text=graphite!85},
+]
+  % --- Top row: U . vec(V) ---
+  \node[font=\footnotesize\sffamily\bfseries, text=graphite, anchor=east] at (-0.3, 1.35) {$U \cdot \overrightarrow{V}$:};
+  \draw[line] (0, 1.35) -- (9.2, 1.35);
+  \node[note, anchor=west] at (9.35, 1.35) {$\cdots$};
+  \foreach \x in {0, 1.8, 3.6, 5.8, 8.2} {
+    \draw[tick] (\x, 1.23) -- (\x, 1.47);
+  }
+  \draw[decorate, decoration={brace, amplitude=4pt, mirror}, thick, vvlogic!85!black]
+    (0.03, 1.15) -- (1.77, 1.15) node[midway, below=3pt, ulbl] {fixed $U$};
+  \draw[decorate, decoration={brace, amplitude=4pt}, thick, vvteal!85!black]
+    (1.83, 1.52) -- (3.57, 1.52) node[midway, above=3pt, vlbl] {$V$};
+  \draw[decorate, decoration={brace, amplitude=4pt}, thick, vvteal!85!black]
+    (1.83, 2.07) -- (5.77, 2.07) node[midway, above=3pt, vlbl] {$V$};
+  \draw[decorate, decoration={brace, amplitude=4pt}, thick, vvteal!85!black]
+    (1.83, 2.62) -- (8.17, 2.62) node[midway, above=3pt, vlbl] {$V$};
+  \node[note, text=vvteal!85!black, anchor=west, align=left] at (8.55, 2.15)
+    {fixed $U$-prefix\\[-1pt]$\implies U \cdot \overrightarrow{V} \subseteq \overrightarrow{U \cdot V}$};
+
+  % Divider
+  \draw[draw=graphite!20, thick] (-1.4, 0.3) -- (11.2, 0.3);
+
+  % --- Bottom row: vec(U . V) ---
+  \node[font=\footnotesize\sffamily\bfseries, text=graphite, anchor=east] at (-0.3, -0.35) {$\overrightarrow{U \cdot V}$:};
+  \draw[line] (0, -0.35) -- (9.2, -0.35);
+  \node[note, anchor=west] at (9.35, -0.35) {$\cdots$};
+  \foreach \x in {0, 1.8, 4.0, 6.6} {
+    \draw[tick] (\x, -0.47) -- (\x, -0.23);
+  }
+  % Prefix 1: u1 . v1
+  \draw[decorate, decoration={brace, amplitude=3pt, mirror}, thick, vvlogic!85!black]
+    (0.03, -0.55) -- (1.07, -0.55) node[midway, below=2pt, font=\tiny\sffamily, text=vvlogic!85!black] {$U$};
+  \draw[decorate, decoration={brace, amplitude=3pt, mirror}, thick, vvorange!85!black]
+    (1.13, -0.55) -- (1.77, -0.55) node[midway, below=2pt, font=\tiny\sffamily, text=vvorange!85!black] {$V$};
+
+  % Prefix 2: u2 . v2 (growing U!)
+  \draw[decorate, decoration={brace, amplitude=3pt, mirror}, thick, vvlogic!85!black]
+    (0.03, -1.20) -- (2.97, -1.20) node[midway, below=2pt, font=\tiny\sffamily, text=vvlogic!85!black] {$U$};
+  \draw[decorate, decoration={brace, amplitude=3pt, mirror}, thick, vvorange!85!black]
+    (3.03, -1.20) -- (3.97, -1.20) node[midway, below=2pt, font=\tiny\sffamily, text=vvorange!85!black] {$V$};
+
+  % Prefix 3: u3 . v3 (growing U!)
+  \draw[decorate, decoration={brace, amplitude=3pt, mirror}, thick, vvlogic!85!black]
+    (0.03, -1.85) -- (5.57, -1.85) node[midway, below=2pt, font=\tiny\sffamily, text=vvlogic!85!black] {$U$};
+  \draw[decorate, decoration={brace, amplitude=3pt, mirror}, thick, vvorange!85!black]
+    (5.63, -1.85) -- (6.57, -1.85) node[midway, below=2pt, font=\tiny\sffamily, text=vvorange!85!black] {$V$};
+
+  \node[note, text=vvorange!85!black, anchor=west, align=left] at (7.2, -1.25)
+    {$U$-split can move right!\\[-1pt]$\implies \overrightarrow{U \cdot V} \not\subseteq U \cdot \overrightarrow{V}$};
+\end{tikzpicture}%
+}
+\caption{Why $U \cdot \overrightarrow{V} \subseteq \overrightarrow{U \cdot V}$ holds while the converse fails. \textbf{Top:} A fixed prefix $u \in U$ followed by infinitely many prefixes in $V$ yields infinitely many prefixes in $U \cdot V$. \textbf{Bottom:} In $\overrightarrow{U \cdot V}$, each prefix can choose a different (even growing) $U$-part, so no single $U$-split need work for all prefixes.}
+\label{fig:u-vec-v-vs-vec-uv}
+\end{figure}
 
 \begin{figure}[ht]
 \centering
