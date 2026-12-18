@@ -1156,6 +1156,38 @@ An elegant application of McNaughton's theorem is proving that restricting S1S v
 Weak S1S (WS1S) is expressively equivalent to S1S.
 \end{theorem}
 
+\begin{proofmap}{How S1S collapses to WS1S (eliminating infinite sets)}
+\resizebox{0.96\linewidth}{!}{%
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  pbox/.style={draw=graphite!55, rounded corners=4pt, fill=gray!5,
+               align=center, font=\scriptsize\sffamily,
+               inner xsep=6pt, inner ysep=4pt, minimum height=1.0cm},
+  s1s/.style={pbox, draw=vvlogic!85!black, fill=vvlogic!8},
+  mid/.style={pbox, draw=graphite!65, fill=gray!6},
+  ws1s/.style={pbox, draw=vvteal!85!black, fill=vvteal!12},
+  arr/.style={-Stealth, thick, draw=graphite!75},
+  elbl/.style={font=\tiny\sffamily, text=graphite!80, align=center},
+]
+  \node[s1s]  (a) at (0, 0)    {\textbf{S1S}\\{\tiny infinite sets OK}};
+  \node[mid]  (b) at (2.8, 0)  {\textbf{$\omega$-regular}\\{\tiny (NBA)}};
+  \node[mid]  (c) at (5.4, 0)  {\textbf{DMA}\\{\tiny deterministic}};
+  \node[mid]  (d) at (8.4, 0)  {\textbf{Boolean comb.}\\{\tiny of $\overrightarrow{W}$}};
+  \node[ws1s] (e) at (11.6, 0) {\textbf{WS1S}\\{\tiny finite sets only}};
+
+  \draw[arr] (a) -- node[above=2pt, elbl] {B\"uchi\\[-1pt]Thm.} (b);
+  \draw[arr] (b) -- node[above=2pt, elbl] {McNaughton\\[-1pt](\cref{thm:mcnaughton})} (c);
+  \draw[arr] (c) -- node[above=2pt, elbl] {\cref{lem:dma-char}} (d);
+  \draw[arr, draw=vvteal!85!black] (d) -- node[above=2pt, elbl, text=vvteal!85!black] {relativize\\[-1pt]to $[0,y]$} (e);
+
+  % Trivial reverse inclusion
+  \draw[arr, dashed, draw=vvlogic!75!black] (e.south) -- ++(0,-0.45) -| (a.south)
+    node[pos=0.25, below=1pt, font=\tiny\sffamily, text=vvlogic!85!black]
+    {trivial inclusion: WS1S $\subseteq$ S1S (syntactic subset)};
+\end{tikzpicture}%
+}
+\end{proofmap}
+
 \begin{proof}
 Clearly, WS1S $\subseteq$ S1S because WS1S is syntactically a subset of S1S.
 To prove S1S $\subseteq$ WS1S, let $L$ be an S1S-definable language. By the Büchi Theorem, $L$ is $\omega$-regular. By McNaughton's Theorem, $L$ is DMA-recognizable. By the DMA Characterization Lemma, $L$ can be written as:
@@ -1174,14 +1206,15 @@ $$\Phi(X_1, \dots, X_k) = \forall x \exists y \left( y > x \land \psi(X_1, \dots
 Since $x$ and $y$ are first-order variables, they represent single positions (which are finite sets). Thus, $\Phi$ is a valid WS1S formula (\cref{fig:ws1s-relativization}).
 \end{proof}
 
-\begin{figure}[ht]
+\begin{figure}[H]
 \centering
-\resizebox{0.92\linewidth}{!}{%
+\resizebox{0.96\linewidth}{!}{%
 \begin{tikzpicture}[
   x=1cm, y=1cm,
   cell/.style={draw=graphite!55, minimum width=0.58cm, minimum height=0.52cm,
                font=\scriptsize\sffamily, fill=white},
   pref/.style={cell, fill=vvteal!12, draw=vvteal!80!black},
+  tail/.style={cell, fill=gray!6, draw=vvgray!55, dashed, text=vvgray},
   lbl/.style={font=\scriptsize\sffamily, text=graphite!85},
 ]
   % Infinite word tape
@@ -1191,32 +1224,43 @@ Since $x$ and $y$ are first-order variables, they represent single positions (wh
   \node[pref] (px) at (1.74, 0) {$x$};
   \node[pref] (p4) at (2.32, 0) {$\cdots$};
   \node[pref, fill=vvteal!24, font=\scriptsize\sffamily\bfseries] (py) at (2.90, 0) {$y$};
-  \node[cell] (p6) at (3.48, 0) {$\cdots$};
-  \node[cell] (p7) at (4.06, 0) {$\cdots$};
-  \node[lbl]  (inf) at (4.7, 0) {$\cdots$};
+  \node[tail] (p6) at (3.48, 0) {$y{+}1$};
+  \node[tail] (p7) at (4.06, 0) {$\cdots$};
+  \node[lbl, text=vvgray] (inf) at (4.7, 0) {$\cdots$};
 
-  % Bracket for [0, y]
+  % Vertical cut line at y
+  \draw[very thick, dashed, vvteal!85!black] (3.19, -0.45) -- (3.19, 0.45);
+
+  % Bracket for active window [0, y]
   \draw[decorate, decoration={brace, amplitude=4pt}, thick, vvteal!85!black]
-    (-0.29, 0.42) -- (3.19, 0.42)
-    node[midway, above=5pt, font=\scriptsize\sffamily, text=vvteal!85!black]
-    {relativized prefix $[0, y] \models \psi(X_1,\dots,X_k,y) \iff \alpha[0..y] \in W$};
+    (-0.29, 0.48) -- (3.19, 0.48)
+    node[midway, above=4pt, font=\scriptsize\sffamily, text=vvteal!85!black]
+    {active window $[0, y]$: $\alpha[0..y] \in W$};
+
+  % Bracket for ignored tail (y, inf)
+  \draw[decorate, decoration={brace, amplitude=4pt}, thick, vvgray]
+    (3.22, 0.48) -- (4.75, 0.48)
+    node[midway, above=4pt, font=\scriptsize\sffamily, text=vvgray]
+    {ignored ($> y$)};
 
   % Quantifier arrows
-  \draw[-Stealth, thick, vvlogic!85!black] (1.74, -0.75) -- (px.south)
+  \draw[-Stealth, thick, vvlogic!85!black] (1.74, -0.78) -- (px.south)
     node[pos=0, below=1pt, anchor=north east, xshift=6pt, font=\scriptsize\sffamily, text=vvlogic!85!black] {$\forall x$ (arbitrary)};
-  \draw[-Stealth, thick, vvteal!85!black] (2.90, -0.75) -- (py.south)
-    node[pos=0, below=1pt, anchor=north west, xshift=-6pt, font=\scriptsize\sffamily, text=vvteal!85!black] {$\exists y > x$};
+  \draw[-Stealth, thick, vvteal!85!black] (2.90, -0.78) -- (py.south)
+    node[pos=0, below=1pt, anchor=north west, xshift=-6pt, font=\scriptsize\sffamily, text=vvteal!85!black] {$\exists y > x$ (new boundary)};
 
-  % Summary box
+  % Right-hand box: bounding rules + final formula
   \node[draw=graphite!45, rounded corners=4pt, fill=gray!4, align=left,
-        font=\scriptsize\sffamily, inner sep=6pt] at (8.1, -0.05)
-    {$\forall x\,\exists y\,(y > x \land \psi)$:\\[2pt]
-     $\bullet$ $x, y$ are first-order (finite)\\
-     $\bullet$ $[0, y]$ tested by bounded $\psi$\\
-     $\bullet$ holds for $\infty$ many $y \iff \alpha \in \overrightarrow{W}$};
+        font=\scriptsize\sffamily, inner sep=6pt] at (8.25, -0.05)
+    {\textbf{Relativizing $\phi$ to $[0, y]$:}\\[2pt]
+     $\bullet\;\exists z\,\psi \;\longmapsto\; \exists z\,(z \le y \land \psi)$\\
+     $\bullet\;\forall z\,\psi \;\longmapsto\; \forall z\,(z \le y \to \psi)$\\[4pt]
+     \textbf{Infinitely many hits:}\\[2pt]
+     $\Phi = \forall x\,\exists y\,(y > x \land \psi(\dots, y))$\\
+     {\tiny $x, y$ are first-order (finite) $\implies \Phi \in \text{WS1S}$}};
 \end{tikzpicture}%
 }
-\caption{Proof of \cref{thm:ws1s-s1s} ($\text{WS1S} = \text{S1S}$). Expressing $\overrightarrow{W}$ in WS1S only requires first-order position variables $x$ and $y$: for every position $x$, there exists a later boundary $y > x$ such that the finite prefix $[0, y]$ satisfies the relativized formula $\psi$.}
+\caption{Proof of \cref{thm:ws1s-s1s} ($\text{WS1S} = \text{S1S}$). The first-order boundary $y$ cuts the infinite word into a finite active window $[0, y]$ (teal) and an ignored tail (gray dashed). Bounding quantifiers to $\le y$ yields a relativized formula $\psi$ testing $\alpha[0..y] \in W$, and $\forall x\,\exists y\,(y > x \land \psi)$ expresses $\alpha \in \overrightarrow{W}$ using only finite variables.}
 \label{fig:ws1s-relativization}
 \end{figure}
 
