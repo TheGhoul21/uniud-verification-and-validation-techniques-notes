@@ -940,7 +940,68 @@ To understand why the proof of McNaughton's theorem is highly non-trivial, we mu
 $$L = \bigcup_{i=1}^k U_i \cdot V_i^\omega$$
 In contrast, DMAs naturally characterize Boolean combinations of the \emph{vectorial closure}:
 $$L = \text{Boolean combination of } \overrightarrow{W_j}$$
-The bottleneck of the proof lies in converting the infinite iteration $V_i^\omega$ into combinations of prefix limits $\overrightarrow{W_j}$. Naive attempts to equate the two operators fail, as shown by the counterexamples below and illustrated in \cref{fig:mcnaughton-bridge}.
+The bottleneck of the proof lies in converting the infinite iteration $V_i^\omega$ into combinations of prefix limits $\overrightarrow{W_j}$. Notice the asymmetry between the two operators (\cref{fig:uv-omega-vs-vec}): when $V$ is closed under concatenation ($V \cdot V \subseteq V$), the inclusion $U \cdot V^\omega \subseteq U \cdot \overrightarrow{V}$ holds easily, because prefixing $1, 2, 3, \dots$ consecutive $V$-blocks produces infinitely many prefixes in $V$. The converse fails, however, because infinitely many nested prefixes in $V$ do not guarantee that the gaps between their endpoints belong to $V$. Naive attempts to equate the two operators therefore fail, as shown by the counterexamples below and illustrated in \cref{fig:mcnaughton-bridge}.
+
+\begin{figure}[ht]
+\centering
+\resizebox{0.96\linewidth}{!}{%
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  line/.style={thick, draw=graphite!80},
+  tick/.style={thick, draw=graphite!80},
+  ulbl/.style={font=\scriptsize\sffamily\bfseries, text=vvlogic!85!black},
+  vlbl/.style={font=\scriptsize\sffamily\bfseries, text=vvteal!85!black},
+  badlbl/.style={font=\scriptsize\sffamily\bfseries, text=vvorange!85!black},
+  note/.style={font=\scriptsize\sffamily, text=graphite!85},
+]
+  % --- Top row: U . V^omega ---
+  \node[font=\footnotesize\sffamily\bfseries, text=graphite, anchor=east] at (-0.3, 1.35) {$U \cdot V^\omega$:};
+  \draw[line] (0, 1.35) -- (9.2, 1.35);
+  \node[note, anchor=west] at (9.35, 1.35) {$\cdots$};
+  \foreach \x in {0, 1.8, 3.0, 4.2, 5.4, 6.6, 7.8, 9.0} {
+    \draw[tick] (\x, 1.23) -- (\x, 1.47);
+  }
+  % Under-braces for U and consecutive V blocks
+  \draw[decorate, decoration={brace, amplitude=4pt, mirror}, thick, vvlogic!85!black]
+    (0.03, 1.15) -- (1.77, 1.15) node[midway, below=3pt, ulbl] {$U$};
+  \foreach \a/\b in {1.83/2.97, 3.03/4.17, 4.23/5.37, 5.43/6.57, 6.63/7.77, 7.83/8.97} {
+    \draw[decorate, decoration={brace, amplitude=3pt, mirror}, thick, vvteal!85!black]
+      (\a, 1.15) -- (\b, 1.15) node[midway, below=3pt, vlbl] {$V$};
+  }
+  % Nested cumulative braces below (showing V.V subseteq V -> U.V^omega subseteq U.vec(V))
+  \draw[decorate, decoration={brace, amplitude=4pt, mirror}, thick, vvteal!65!black]
+    (1.83, 0.45) -- (4.17, 0.45) node[midway, below=3pt, font=\tiny\sffamily, text=vvteal!75!black] {$V \cdot V \subseteq V$};
+  \draw[decorate, decoration={brace, amplitude=4pt, mirror}, thick, vvteal!65!black]
+    (1.83, -0.20) -- (5.37, -0.20) node[midway, below=3pt, font=\tiny\sffamily, text=vvteal!75!black] {$V \cdot V \cdot V \subseteq V$};
+  \node[note, text=vvteal!85!black, anchor=west] at (6.0, 0.0)
+    {if $V \cdot V \subseteq V$: $U \cdot V^\omega \subseteq U \cdot \overrightarrow{V}$ (easy)};
+
+  % Divider
+  \draw[draw=graphite!20, thick] (-1.4, -0.9) -- (11.2, -0.9);
+
+  % --- Bottom row: U . vec(V) ---
+  \node[font=\footnotesize\sffamily\bfseries, text=graphite, anchor=east] at (-0.3, -1.55) {$U \cdot \overrightarrow{V}$:};
+  \draw[line] (0, -1.55) -- (9.2, -1.55);
+  \node[note, anchor=west] at (9.35, -1.55) {$\cdots$};
+  \foreach \x in {0, 1.8, 3.6, 5.8, 8.2} {
+    \draw[tick] (\x, -1.67) -- (\x, -1.43);
+  }
+  \draw[decorate, decoration={brace, amplitude=4pt, mirror}, thick, vvlogic!85!black]
+    (0.03, -1.75) -- (1.77, -1.75) node[midway, below=3pt, ulbl] {$U$};
+  % Nested overlapping V prefixes starting after U
+  \draw[decorate, decoration={brace, amplitude=4pt, mirror}, thick, vvorange!85!black]
+    (1.83, -1.75) -- (3.57, -1.75) node[midway, below=3pt, badlbl] {$V$};
+  \draw[decorate, decoration={brace, amplitude=4pt, mirror}, thick, vvorange!85!black]
+    (1.83, -2.40) -- (5.77, -2.40) node[midway, below=3pt, badlbl] {$V$};
+  \draw[decorate, decoration={brace, amplitude=4pt, mirror}, thick, vvorange!85!black]
+    (1.83, -3.05) -- (8.17, -3.05) node[midway, below=3pt, badlbl] {$V$};
+  \node[note, text=vvorange!85!black, anchor=west, align=left] at (8.55, -2.55)
+    {gaps between ticks\\[-1pt]need \emph{not} be in $V$!};
+\end{tikzpicture}%
+}
+\caption{Why $U \cdot V^\omega \subseteq U \cdot \overrightarrow{V}$ is easy (when $V \cdot V \subseteq V$) while the converse fails. \textbf{Top:} Concatenating consecutive $V$-blocks produces infinitely many nested prefixes in $V$. \textbf{Bottom:} Having infinitely many nested prefixes in $V$ does not ensure that the segments between consecutive endpoints belong to $V$.}
+\label{fig:uv-omega-vs-vec}
+\end{figure}
 
 \begin{formaldetails}[Proof roadmap for McNaughton's theorem]
 The full proof is beyond this chapter (see W.~Thomas, \textit{Automata on Infinite Objects}, Handbook of Theoretical Computer Science vol.~B, 1990), but the strategy can be summarised in three steps.
