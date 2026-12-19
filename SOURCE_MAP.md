@@ -77,9 +77,9 @@ asynchronous modelling together with the introductory fairness material.
 | L05 | 667 | present | Büchi theorem: S1S and omega-regular languages |
 | L06 | 668 | present | S1S decidability and extensions |
 | L07 | 669 | present | S2S/trees intro, deterministic Muller/McNaughton direction |
-| L08 | 670 | present | automata-theoretic model checking recap and McNaughton-style material |
-| L09 | 671 | present | deterministic Muller automata and related omega-automata classes |
-| L10 | 672 | present | star-free languages and first-order definability |
+| L08 | 670 | present | DMA Characterization Lemma, McNaughton's theorem (counterexamples $U V^\omega \neq U \overrightarrow{V}$ and $U \overrightarrow{V} \neq \overrightarrow{U V}$), WS1S $=$ S1S setup |
+| L09 | 671 | present | deterministic Rabin automata (DRA, 3-state reset example); first-order S1S ($\text{FO-S1S}[<]$, $+1$ vs $<$, finite vs $\omega$ pentagons); star-free languages, star-free $\to \text{FO-S1S}[<]$, start of McNaughton--Papert ($\equiv_n$) |
+| L10 | 672 | present | McNaughton--Papert proof ($\equiv_n$, $\equiv_n^1$, finite index, concatenation congruence, separation, Krohn--Rhodes remark); introduction to trees ($k$-ary trees, frontier, outer frontier, subtrees, binary encoding) |
 | L11 | 673 | present | finite trees and tree automata |
 | L12 | 674 | present | infinite trees and transition toward temporal logics |
 | L13 | 675 | present | LTL syntax/semantics and linear time |
