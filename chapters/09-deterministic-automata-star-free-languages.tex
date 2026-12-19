@@ -1697,6 +1697,47 @@ Notice that we can express the universal language $\Sigma^*$ as the complement o
 $$\Sigma^* = \emptyset^C$$
 Since $\emptyset$ is finite (hence star-free) and complementation is allowed, $\Sigma^*$ is star-free. This allows us to write complex expressions.
 
+\begin{example}[Star-free expression and its {$\text{FO-S1S}[<]$} formula]
+Let $A = \{a, b, c\}$, and consider the language
+$$W = A^* \cdot (a \cup c) \cdot (A^* \cdot b \cdot A^*)^C.$$
+Although $A^*$ appears explicitly, $W$ is \emph{star-free} because $A^* = \emptyset^C$ is star-free and the expression uses only finite sets ($\{a, c\}$, $\{b\}$), union, complement, and concatenation. Operationally, a finite word belongs to $W$ iff there is a position $x$ carrying $a$ or $c$ after which no $b$ ever appears:
+\begin{center}
+\resizebox{0.98\linewidth}{!}{%
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  line/.style={thick, draw=graphite!80},
+  tick/.style={thick, draw=graphite!80},
+  lbl/.style={font=\scriptsize\sffamily, text=graphite!85},
+]
+  % Timeline from 1 to end, split at x
+  \draw[line] (0, 0) -- (6.2, 0);
+  \draw[tick] (0, -0.12) -- (0, 0.12) node[below=2pt, lbl] {$1$};
+  \draw[tick, vvteal!85!black, very thick] (2.8, -0.16) -- (2.8, 0.16)
+    node[below=2pt, font=\scriptsize\sffamily\bfseries, text=vvteal!85!black] {$x$};
+  \draw[tick] (6.2, -0.12) -- (6.2, 0.12);
+
+  % Top braces matching blackboard
+  \draw[decorate, decoration={brace, amplitude=4pt}, thick, vvlogic!85!black]
+    (0.03, 0.22) -- (2.77, 0.22)
+    node[midway, above=4pt, font=\scriptsize\sffamily, text=vvlogic!85!black]
+    {$A^* \cdot (a \cup c)$};
+  \draw[decorate, decoration={brace, amplitude=4pt}, thick, vvorange!85!black]
+    (2.83, 0.22) -- (6.17, 0.22)
+    node[midway, above=4pt, font=\scriptsize\sffamily, text=vvorange!85!black]
+    {$(A^* \cdot b \cdot A^*)^C$ (no $b$ after $x$)};
+
+  % Right-hand formula box
+  \node[draw=graphite!45, rounded corners=4pt, fill=gray!4, align=left,
+        font=\scriptsize\sffamily, inner sep=6pt, anchor=west] at (6.7, 0.08)
+    {\textbf{Corresponding $\text{FO-S1S}[<]$ formula:}\\[3pt]
+     $\exists x\,\bigl((x \in Q_a \lor x \in Q_c)$\\
+     \qquad$\land\;\forall y\,(y > x \to y \notin Q_b)\bigr)$};
+\end{tikzpicture}%
+}
+\end{center}
+This direct match between a star-free expression and a first-order formula previews the translation in \cref{subsec:star-free-to-fo}.
+\end{example}
+
 \begin{example}[$(ab)^*$ without Kleene star]
 Let $\Sigma = \{a, b\}$. The language $(ab)^*$ consists of words that alternate $a$ and $b$, starting with $a$ and ending with $b$ (including the empty word $\epsilon$). We can define this language by ruling out all violations:
 \begin{enumerate}
