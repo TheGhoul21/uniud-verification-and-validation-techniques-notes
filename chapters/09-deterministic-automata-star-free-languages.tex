@@ -1618,7 +1618,56 @@ With the deterministic acceptance conditions in place, we now return to logic an
 
 Having characterized the deterministic variants of $\omega$-automata on the operational side, we now return to the logical side. Full S1S is equivalent to the entire class of $\omega$-regular languages (Chapter~\ref{ch:s1s-buchi}), but it suffers from non-elementary complexity. This complexity is driven by second-order quantification (the ability to quantify over infinite sets of positions).
 
-What happens if we restrict S1S by forbidding second-order variables, allowing only first-order quantification over individual positions? This syntactic restriction brings us to a fundamental class in formal language theory: the \emph{star-free} languages. The bridge back to \cref{ch:regular-decision} is direct---there we met star-free regular expressions as extended regular expressions in which the Kleene star is forbidden, and we observed that, surprisingly, $(ab)^*$ is still star-free even though it is written with a star. The deep theorem of this section, due to McNaughton and Papert, says that the star-free class is exactly the first-order fragment of S1S over words---and that, under infinite words, this same class corresponds to Linear Temporal Logic (LTL). The chain of equivalences star-free $\equiv$ first-order $\equiv$ aperiodic $\equiv$ counter-free $\equiv$ LTL is one of the crown jewels of automata-theoretic verification, and we lay its foundation here.
+What happens if we restrict S1S by forbidding second-order variables, allowing only first-order quantification over individual positions? This syntactic restriction brings us to a fundamental class in formal language theory: the \emph{star-free} languages. The bridge back to \cref{ch:regular-decision} is direct---there we met star-free regular expressions as extended regular expressions in which the Kleene star is forbidden, and we observed that, surprisingly, $(ab)^*$ is still star-free even though it is written with a star. The deep theorem of this section, due to McNaughton and Papert, says that the star-free class is exactly the first-order fragment of S1S over words---and that, under infinite words, this same class corresponds to Linear Temporal Logic (LTL). The chain of equivalences star-free $\equiv$ first-order $\equiv$ aperiodic $\equiv$ counter-free $\equiv$ LTL is one of the crown jewels of automata-theoretic verification, and we lay its foundation here (\cref{fig:finite-vs-omega-pentagons}).
+
+\begin{figure}[H]
+\centering
+\resizebox{0.96\linewidth}{!}{%
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  pnode/.style={draw=graphite!65, rounded corners=4pt, fill=white,
+                font=\scriptsize\sffamily, align=center, inner xsep=6pt, inner ysep=4pt},
+  focus/.style={draw=vvteal!85!black, rounded corners=8pt, fill=vvteal!12,
+                font=\scriptsize\sffamily\bfseries, align=center,
+                inner xsep=6pt, inner ysep=5pt, line width=1pt},
+  conn/.style={thick, draw=graphite!65},
+  hdr/.style={font=\footnotesize\sffamily\bfseries, text=graphite},
+]
+  % --- Left pentagon: Finite words (A^*) ---
+  \node[hdr] at (2.2, 2.5) {Finite words ($A^*$)};
+  \node[pnode] (f_s1s) at (2.2, 1.75) {S1S over $[1, k]$};
+  \node[pnode] (f_mon) at (0.35, 0.55) {Finite\\[-1pt]monoids};
+  \node[pnode] (f_nfa) at (4.05, 0.55) {NFA / DFA};
+  \node[pnode] (f_re)  at (3.55, -0.95) {R.E.};
+  \node[focus] (f_sf)  at (0.95, -0.95) {Star-free\\[-1pt]{\tiny $\equiv$ FO-S1S$[<]$}};
+
+  \draw[conn] (f_s1s) -- (f_mon);
+  \draw[conn] (f_s1s) -- (f_nfa);
+  \draw[conn] (f_nfa) -- (f_re);
+  \draw[conn] (f_re)  -- (f_sf);
+  \draw[conn] (f_mon) -- (f_sf);
+
+  % Divider
+  \draw[draw=graphite!20, thick] (5.55, -1.65) -- (5.55, 2.75);
+
+  % --- Right pentagon: omega-words (A^\omega) ---
+  \node[hdr] at (9.0, 2.5) {$\omega$-words ($A^\omega$)};
+  \node[pnode] (w_s1s) at (9.0, 1.75) {S1S over $\mathbb{N}$};
+  \node[pnode] (w_mon) at (7.15, 0.55) {Finite\\[-1pt]monoids};
+  \node[pnode] (w_nba) at (10.85, 0.55) {NBA / DMA};
+  \node[pnode] (w_re)  at (10.35, -0.95) {$\omega$-R.E.\\[-1pt]{\tiny $\bigcup_{i=1}^k U_i \cdot V_i^\omega$}};
+  \node[focus] (w_sf)  at (7.75, -0.95) {Star-free $\omega$\\[-1pt]{\tiny $\equiv$ FO $\equiv$ LTL}};
+
+  \draw[conn] (w_s1s) -- (w_mon);
+  \draw[conn] (w_s1s) -- (w_nba);
+  \draw[conn] (w_nba) -- (w_re);
+  \draw[conn] (w_re)  -- (w_sf);
+  \draw[conn] (w_mon) -- (w_sf);
+\end{tikzpicture}%
+}
+\caption{Parallel landscape of characterizations for finite words ($A^*$, left) and infinite words ($A^\omega$, right). In both settings, restricting the logical corner to first-order quantification (FO-S1S$[<]$), the algebraic corner to aperiodic monoids, and the expression corner to star-free expressions singles out the same proper subclass (highlighted in teal)---which on $\omega$-words coincides with LTL.}
+\label{fig:finite-vs-omega-pentagons}
+\end{figure}
 
 \subsection{The Signature \text{FO-S1S}[<]}
 \label{subsec:signature-fo}
