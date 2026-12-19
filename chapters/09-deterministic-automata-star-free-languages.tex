@@ -1750,6 +1750,41 @@ Let $\Sigma = \{a, b\}$. The language $(ab)^*$ consists of words that alternate 
 Since $\Sigma^*$ is star-free, each of these violation languages is star-free (using concatenation and finite sets). The language $(ab)^*$ is the complement of their union:
 $$(ab)^* = \emptyset^C \setminus \left( L_{aa} \cup L_{bb} \cup L_{start\_b} \cup L_{end\_a} \right)$$
 Thus, $(ab)^*$ is star-free.
+\begin{center}
+\resizebox{0.98\linewidth}{!}{%
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  good/.style={draw=vvteal!80!black, rounded corners=3pt, fill=vvteal!8,
+               font=\scriptsize\sffamily, align=left, inner sep=6pt},
+  bad/.style={draw=vvorange!80!black, rounded corners=3pt, fill=vvorange!8,
+              font=\scriptsize\sffamily, align=left, inner sep=6pt},
+  sieve/.style={draw=graphite!55, rounded corners=3pt, fill=gray!4,
+                font=\scriptsize\sffamily, align=center, inner sep=6pt},
+  arr/.style={-Stealth, thick, draw=graphite!70},
+]
+  \node[good] (ok) at (0, 0)
+    {\textbf{\textcolor{vvteal!85!black}{\checkmark\ Accepted} ($(ab)^*$)}\\[3pt]
+     $\epsilon$\\
+     $ab$\\
+     $abab$\\
+     $\vdots$};
+
+  \node[bad] (no) at (3.8, 0)
+    {\textbf{\textcolor{vvorange!85!black}{$\times$\ Rejected (violations)}}\\[3pt]
+     $abaa \;\to\; \Sigma^* aa \Sigma^*$\\
+     $abb \;\to\; \Sigma^* bb \Sigma^*$\\
+     $b,\; ba \;\to\; b \Sigma^*$\\
+     $a,\; aba \;\to\; \Sigma^* a$};
+
+  \node[sieve] (all) at (8.5, 0)
+    {\textbf{Complement of union}\\[3pt]
+     $\Sigma^* \setminus \bigl(\Sigma^* aa \Sigma^* \cup \Sigma^* bb \Sigma^*$\\
+     $\cup\; b\Sigma^* \cup \Sigma^* a\bigr)$};
+
+  \draw[arr, draw=vvorange!80!black] (no.east) -- (all.west);
+\end{tikzpicture}%
+}
+\end{center}
 \end{example}
 
 \subsection{Translation: Star-Free $\Longrightarrow \text{FO-S1S}[<]$}
