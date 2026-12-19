@@ -1305,8 +1305,62 @@ We can define the Rabin condition with two pairs $\Omega = \{ (L_1, U_1), (L_2, 
     \item[Pair 1] $L_1 = \{q_1\}$ and $U_1 = \{q_0\}$. This requires the run to visit $q_1$ finitely often (finitely many $B$'s) and $q_0$ infinitely often (infinitely many $A$'s).
     \item[Pair 2] $L_2 = \{q_0, q_1\}$ and $U_2 = \{q_2\}$. This requires the run to visit $q_0, q_1$ finitely often (finitely many $A$'s and $B$'s) and $q_2$ infinitely often (infinitely many $C$'s).
 \end{description}
-This DRA precisely captures the language.
+This DRA precisely captures the language (\cref{fig:rabin-reset-dra}).
 \end{example}
+
+\begin{figure}[H]
+\centering
+\resizebox{0.96\linewidth}{!}{%
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  state/.style={circle, draw=graphite!75, fill=white, minimum size=0.82cm,
+                font=\small\sffamily, line width=0.9pt},
+  arr/.style={-Stealth, thick, draw=graphite!75},
+  elbl/.style={font=\scriptsize\sffamily, text=graphite!85, fill=white, inner sep=1.2pt},
+  pbox/.style={draw=graphite!45, rounded corners=4pt, fill=gray!4,
+               font=\scriptsize\sffamily, align=left, inner sep=6pt},
+]
+  % Automaton states (matching blackboard layout)
+  \node[state] (q0) at (0, 0) {$q_0$};
+  \node[state] (q1) at (3.2, 1.35) {$q_1$};
+  \node[state] (q2) at (3.2, -1.35) {$q_2$};
+
+  % Initial arrow
+  \draw[arr] (-1.0, 0) -- (q0.west);
+
+  % Self-loops
+  \draw[arr] (q0) edge[loop above, looseness=6] node[elbl] {$A$} (q0);
+  \draw[arr] (q1) edge[loop above, looseness=6] node[elbl] {$B$} (q1);
+  \draw[arr] (q2) edge[loop below, looseness=6] node[elbl] {$C$} (q2);
+
+  % q0 <-> q1
+  \draw[arr] (q0) to[bend left=18] node[elbl, above left=-1pt] {$B$} (q1);
+  \draw[arr] (q1) to[bend left=18] node[elbl, below right=-1pt] {$A$} (q0);
+
+  % q0 <-> q2
+  \draw[arr] (q0) to[bend left=18] node[elbl, above right=-1pt] {$C$} (q2);
+  \draw[arr] (q2) to[bend left=18] node[elbl, below left=-1pt] {$A$} (q0);
+
+  % q1 <-> q2
+  \draw[arr] (q1) to[bend left=18] node[elbl, right=1pt] {$C$} (q2);
+  \draw[arr] (q2) to[bend left=18] node[elbl, left=1pt] {$B$} (q1);
+
+  % Right-hand panel: Rabin pairs Omega
+  \node[pbox, anchor=west] at (4.9, 0)
+    {\textbf{Rabin condition} $\Omega = \{(L_1, U_1),\;(L_2, U_2)\}$:\\[6pt]
+     \textbf{Pair 1:}\enspace
+     $\bigl(\,\textcolor{vvorange!85!black}{\underbrace{\{q_1\}}_{L_1:\text{ finite}}},\;
+             \textcolor{vvteal!85!black}{\underbrace{\{q_0\}}_{U_1:\;\infty}}\,\bigr)$\\[4pt]
+     {\tiny finitely many $B$'s, infinitely many $A$'s}\\[8pt]
+     \textbf{Pair 2:}\enspace
+     $\bigl(\,\textcolor{vvorange!85!black}{\underbrace{\{q_0, q_1\}}_{L_2:\text{ finite}}},\;
+             \textcolor{vvteal!85!black}{\underbrace{\{q_2\}}_{U_2:\;\infty}}\,\bigr)$\\[4pt]
+     {\tiny finitely many $A$'s and $B$'s, infinitely many $C$'s}};
+\end{tikzpicture}%
+}
+\caption{The 3-state Rabin Reset Automaton of Example~9.4.2 over $\Sigma = \{A, B, C\}$. Reading $A$, $B$, or $C$ from any state resets the automaton to $q_0$, $q_1$, or $q_2$, respectively. Accepting runs satisfy at least one of the two Rabin pairs $(L_i, U_i)$ in $\Omega$.}
+\label{fig:rabin-reset-dra}
+\end{figure}
 
 \subsection{Parity Acceptance and the Equivalence DMA $\equiv$ DRA $\equiv$ Parity}
 \label{subsec:parity-equivalence}
