@@ -80,20 +80,20 @@ asynchronous modelling together with the introductory fairness material.
 | L08 | 670 | present | DMA Characterization Lemma, McNaughton's theorem (counterexamples $U V^\omega \neq U \overrightarrow{V}$ and $U \overrightarrow{V} \neq \overrightarrow{U V}$), WS1S $=$ S1S setup |
 | L09 | 671 | present | deterministic Rabin automata (DRA, 3-state reset example); first-order S1S ($\text{FO-S1S}[<]$, $+1$ vs $<$, finite vs $\omega$ pentagons); star-free languages, star-free $\to \text{FO-S1S}[<]$, start of McNaughton--Papert ($\equiv_n$) |
 | L10 | 672 | present | McNaughton--Papert proof ($\equiv_n$, $\equiv_n^1$, finite index, concatenation congruence, separation, Krohn--Rhodes remark); introduction to trees ($k$-ary trees, frontier, outer frontier, subtrees, binary encoding) |
-| L11 | 673 | present | finite trees and tree automata |
-| L12 | 674 | present | infinite trees and transition toward temporal logics |
-| L13 | 675 | present | LTL syntax/semantics and linear time |
-| L14 | 676 | present | LTL next/until and derived temporal operators |
-| L15 | 677 | present | LTL satisfiability setup |
-| L16 | 678 | present | LTL tableau and fulfilling paths |
-| L17 | 679 | present | LTL-to-Büchi translation, automata-theoretic model checking, LTL with past |
-| L18 | 680 | present | LTL model checking problem and automata-theoretic algorithm |
-| L19 | 681 | present | LTL model checking with fairness, justice, compassion, SCC search |
-| L20 | 682 | present | CTL syntax/semantics and CTL* comparison |
-| L21 | 683 | present | symbolic model checking and state-space explosion |
-| L22 | 684 | present | bounded model checking via SAT and introduction to BDDs |
-| L23 | 685 | present | OBDDs as compact Boolean-state-set representation |
-| L24 | 686 | present | BDD-based CTL model checking, predicate transformers, fixpoints |
+| L11 | 673 | present | finite trees and tree automata (top-down/bottom-up, closure under Boolean ops and projection) |
+| L12 | 674 | present | infinite tree automata (Büchi/Rabin examples, $T_3$: finitely many $a$'s per path); end of tree theory |
+| L13 | 675 | present | LTL syntax/semantics and linear time (local `.md` transcript not in `.transcriptions/course_89/`) |
+| L14 | 676 | present | LTL next/until and derived temporal operators (local `.md` transcript not in `.transcriptions/course_89/`) |
+| L15 | 677 | present | LTL satisfiability: tableau graph (atoms), promising formulas, fulfilling paths, on-the-fly reachability (Savitch) |
+| L16 | 678 | present | LTL tableau recap, generalized Büchi automata and de-generalization, LTL-to-NBA translation, LTL with past setup |
+| L17 | 679 | present | LTL with past succinctness / doubly-exponential NBA lower bound; LTL model checking setup and counterexamples |
+| L18 | 680 | present | LTL model checking algorithm, behavior graph (`loop` example, idling $\tau_I$), fairness and SCCs |
+| L19 | 681 | present | end of LTL model checking; CTL syntax/semantics/examples, LTL vs CTL comparison, CTL* overview |
+| L20 | 682 | present | explicit-state CTL model checking (`EX`, `AX`, `EU`, `AU` labeling); symbolic model checking intro |
+| L21 | 683 | present | symbolic model checking and state-space explosion; bounded model checking (BMC) via SAT; OBDD/fixpoint preview |
+| L22 | 684 | present | OBDDs: introduction, binary decision trees, reduction/minimization rules, Shannon expansion preview |
+| L23 | 685 | present | OBDDs: variable ordering, recursive construction, satisfiability, CTL predicate-transformer setup |
+| L24 | 686 | present | BDD-based symbolic CTL model checking: fixpoint/monotonicity proof for `EG`, overall algorithm |
 | L25 | 687 | present | learning automata / learning regular languages |
 | L26 | 688 | present | Myhill-Nerode approximations, test sets, learning algorithm |
 | L27 | 689 | present | Tamarin prover and security protocol modelling |
