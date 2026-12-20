@@ -2061,6 +2061,63 @@ The relations satisfy:
 \end{description}
 \end{lemma}
 
+\begin{figure}[H]
+\centering
+\resizebox{0.96\linewidth}{!}{%
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  hdr/.style={font=\footnotesize\sffamily\bfseries, text=graphite},
+  pcapt/.style={font=\tiny\sffamily, text=graphite!85, align=center},
+]
+  % --- Panel 1: Finite index ---
+  \node[hdr] at (0, 1.55) {1. Finite index};
+  \begin{scope}
+    \clip (0, 0) ellipse (1.65cm and 1.0cm);
+    \fill[gray!6] (-2, -1.5) rectangle (2, 1.5);
+    \draw[thick, draw=graphite!65] (-2, 0.25) -- (2, 0.25);
+    \draw[thick, draw=graphite!65] (-2, -0.45) -- (2, -0.45);
+    \draw[thick, draw=graphite!65] (-0.55, -1.5) -- (-0.55, 1.5);
+    \draw[thick, draw=graphite!65] (0.55, -1.5) -- (0.55, 1.5);
+  \end{scope}
+  \draw[very thick, draw=graphite!75] (0, 0) ellipse (1.65cm and 1.0cm);
+  \node[pcapt] at (0, -1.42) {$\equiv_n$ and $\equiv_n^1$ have only\\[-1pt]finitely many classes ($\forall n \ge 1$)};
+
+  % --- Panel 2: Definability ---
+  \node[hdr] at (4.4, 1.55) {2. Definability};
+  \begin{scope}[shift={(4.4, 0)}]
+    \clip (0, 0) ellipse (1.65cm and 1.0cm);
+    \fill[gray!6] (-2, -1.5) rectangle (2, 1.5);
+    \fill[vvteal!22] (0.55, 0.25) rectangle (2, 1.5);
+    \draw[thick, draw=graphite!65] (-2, 0.25) -- (2, 0.25);
+    \draw[thick, draw=graphite!65] (-2, -0.45) -- (2, -0.45);
+    \draw[thick, draw=graphite!65] (-0.55, -1.5) -- (-0.55, 1.5);
+    \draw[thick, draw=graphite!65] (0.55, -1.5) -- (0.55, 1.5);
+  \end{scope}
+  \draw[very thick, draw=graphite!75] (4.4, 0) ellipse (1.65cm and 1.0cm);
+  \node[font=\tiny\sffamily\bfseries, text=vvteal!85!black] at (5.38, 0.52) {$K$};
+  \node[pcapt] at (4.4, -1.42) {each single class $K$ is defined\\[-1pt]by one $\phi_K$ of $qd = n$};
+
+  % --- Panel 3: Disjunction ---
+  \node[hdr] at (8.8, 1.55) {3. Disjunction};
+  \begin{scope}[shift={(8.8, 0)}]
+    \clip (0, 0) ellipse (1.65cm and 1.0cm);
+    \fill[gray!6] (-2, -1.5) rectangle (2, 1.5);
+    \fill[vvlogic!20] (-0.55, -0.45) rectangle (0.55, 0.25);
+    \fill[vvlogic!20] (0.55, 0.25) rectangle (2, 1.5);
+    \fill[vvlogic!20] (-2, -1.5) rectangle (-0.55, -0.45);
+    \draw[thick, draw=graphite!65] (-2, 0.25) -- (2, 0.25);
+    \draw[thick, draw=graphite!65] (-2, -0.45) -- (2, -0.45);
+    \draw[thick, draw=graphite!65] (-0.55, -1.5) -- (-0.55, 1.5);
+    \draw[thick, draw=graphite!65] (0.55, -1.5) -- (0.55, 1.5);
+  \end{scope}
+  \draw[very thick, draw=graphite!75] (8.8, 0) ellipse (1.65cm and 1.0cm);
+  \node[pcapt] at (8.8, -1.42) {any $\phi(x)$ ($qd = n$) is a finite\\[-1pt]disjunction $\bigvee \phi_{W}(x)$ of classes};
+\end{tikzpicture}%
+}
+\caption{Visualizing Properties~1--3 of \cref{lem:congruence-props}. \textbf{(1)} The universe is partitioned into finitely many equivalence classes. \textbf{(2)} Each individual class is definable by a single formula of depth $n$. \textbf{(3)} Any depth-$n$ formula $\phi(x)$ selects a finite union of classes of $\equiv_n^1$, so it is equivalent to the finite disjunction of their class formulas.}
+\label{fig:congruence-properties}
+\end{figure}
+
 \paragraph{Intuition for the composition lemma.}
 Why does gluing two $\equiv_n$-equivalent prefixes $u \equiv_n v$ and two $\equiv_n$-equivalent suffixes $u' \equiv_n v'$ around a shared letter $a$ preserve all depth-$(n+1)$ formulas $\phi(x)$ with $x$ pointing to $a$? Think of evaluating $\phi(x)$ as a game of $n+1$ nested quantifier moves. Because the outer variable $x$ is already pinned to the middle symbol $a$, any remaining quantifier in $\phi(x)$ (of depth $\le n$) must pick a position either strictly to the left of $x$ (inside $u$ or $v$), at $x$ itself (where both words have $a$), or strictly to the right of $x$ (inside $u'$ or $v'$). A depth-$n$ formula cannot tell $u$ apart from $v$, nor $u'$ apart from $v'$, so the composed words $(u a u', |u|+1)$ and $(v a v', |v|+1)$ satisfy the exact same depth-$(n+1)$ formulas! This decomposition is illustrated in \cref{fig:congruence-composition}.
 
