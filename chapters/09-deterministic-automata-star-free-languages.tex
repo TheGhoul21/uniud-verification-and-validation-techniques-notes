@@ -1592,7 +1592,7 @@ By \cref{thm:mcnaughton} it suffices to prove the cycle of inclusions $\text{DMA
 \label{fig:dpa-to-dra}
 \end{figure}
 
-\aside{Over \emph{trees}, the equivalence between deterministic and non-deterministic automata breaks down: deterministic Rabin automata are strictly more expressive than NBAs. We will return to this in \cref{ch:tree-languages-automata}.}
+\aside{Over infinite \emph{trees}, determinism breaks down even for Rabin acceptance (deterministic Rabin tree automata are strictly weaker than non-deterministic ones), and non-deterministic Rabin tree automata are strictly more expressive than B\"uchi tree automata. We will return to this in \cref{ch:tree-languages-automata}.}
 
 The parity condition will return as the central acceptance condition for infinite games in synthesis, where it makes attractor computations polynomial (see \cref{ch:synthesis-games}). For now, it confirms that we have a small, clean deterministic model that captures all $\omega$-regular languages.
 
@@ -1982,16 +1982,20 @@ The proof is by induction on the structure of the star-free expression.
 \subsection{Translation: $\text{FO-S1S}[<] \Longrightarrow$ Star-Free (McNaughton-Papert)}
 \label{subsec:fo-to-star-free}
 
-While translating star-free expressions to first-order formulas is straightforward (using split points and relativized subformulas), the converse translation is one of the most celebrated and difficult results in automata theory. The challenge lies in the fact that a first-order formula can use arbitrary quantification over positions, which has no direct local representation.
+While translating star-free expressions to first-order formulas is straightforward (split points and relativized subformulas, \cref{subsec:star-free-to-fo}), the converse is one of the deepest results in automata theory. A first-order formula can nest quantifiers arbitrarily deeply and let them range across the entire word, so there is no obvious local expression waiting inside the syntax.
 
-To bridge this gap, McNaughton and Papert introduced a technique to "separate" first-order formulas into past, present, and future intervals. The key tool for this analysis is a family of equivalence relations based on the nesting depth of quantifiers. If two words satisfy the same formulas up to a certain quantifier depth, they are indistinguishable to the logic. By showing that these equivalence relations have a finite number of classes, we can decompose any first-order formula into a finite concatenation of star-free components.
-
-The converse is the landmark McNaughton-Papert Theorem.
+To keep every piece of machinery concrete, we will carry \textbf{one running example} over $\Sigma = \{a, b\}$ through the entire subsection:
+\[
+  \Phi_{\mathrm{ex}} \;=\; \exists x\,\bigl(Q_a(x) \land \exists y\,(x < y \land Q_b(y))\bigr),
+\]
+which states ``there is an $a$ strictly before a $b$'' (its language is $\Sigma^* a \Sigma^* b \Sigma^*$). Write $\phi_{\mathrm{ex}}(x) = Q_a(x) \land \exists y\,(x < y \land Q_b(y))$ for the inner formula. Our goal is to watch $\Phi_{\mathrm{ex}}$ enter as a nested first-order sentence and emerge as a star-free expression---without guessing the answer in advance.
 
 \begin{theorem}[McNaughton-Papert, 1971]
 \label{thm:mcnaughton-papert}
-A language of finite words $W \subseteq \Sigma^*$ is star-free if and only if it is definable in first-order S1S over finite intervals.
+A language of finite words $L \subseteq \Sigma^*$ is star-free if and only if it is definable in first-order S1S over finite intervals ($\text{FO-S1S}[<]$).
 \end{theorem}
+
+\aside{The online proof lab for McNaughton--Papert takes an alternative algebraic route (Ehrenfeucht--Fra\"iss\'e games, aperiodic syntactic monoids, and Krohn--Rhodes decomposition). Here we follow the lecture's direct congruence-separation proof.}
 
 \begin{proofmap}{McNaughton--Papert: $\text{FO-S1S}[<] \equiv \text{Star-Free}$}
 \resizebox{0.96\linewidth}{!}{%
@@ -1999,386 +2003,578 @@ A language of finite words $W \subseteq \Sigma^*$ is star-free if and only if it
   x=1cm, y=1cm,
   pbox/.style={draw=graphite!55, rounded corners=4pt, fill=gray!5,
                align=center, font=\footnotesize\sffamily,
-               inner xsep=7pt, inner ysep=4.5pt, minimum width=4.4cm},
+               inner xsep=7pt, inner ysep=4.5pt, minimum width=4.6cm},
   fwd/.style={pbox, draw=vvteal!85!black, fill=vvteal!10},
   bwd/.style={pbox, draw=vvlogic!85!black, fill=vvlogic!8},
-  sep/.style={pbox, draw=vvorange!85!black, fill=vvorange!8, minimum width=5.6cm},
+  sep/.style={pbox, draw=vvorange!85!black, fill=vvorange!8, minimum width=5.4cm},
+  base/.style={pbox, draw=graphite!60, fill=gray!8, minimum width=4.6cm},
   arr/.style={-Stealth, thick, draw=graphite!75},
   elbl/.style={font=\scriptsize\sffamily, text=graphite!80, fill=white,
                inner sep=1.2pt},
 ]
-  % Left column: Star-Free -> FO-S1S[<]
+  % Left column: Star-Free -> FO-S1S[<] (and target of backward direction)
   \node[fwd] (sf) at (0, 0)
-    {\textbf{Star-Free Expression} $W$\\[-1pt]
+    {\textbf{Star-Free Expression} $L$\\[-1pt]
      {\scriptsize $\emptyset, \{a\}, \cup, {}^C, \cdot$ (\cref{subsec:star-free-def})}};
-  \node[fwd] (fo) at (0, -2.1)
+  \node[fwd] (fo) at (0, -2.0)
     {\textbf{FO-S1S$[<]$ Formula} $\phi(x, y)$\\[-1pt]
      {\scriptsize split point $z$ for $U \cdot V$ (\cref{subsec:star-free-to-fo})}};
+  \node[base] (b0) at (0, -3.95)
+    {\textbf{Base case} $qd = 0$\\[-1pt]
+     {\scriptsize $\top \mapsto \Sigma^* = \emptyset^C$, \; $\bot \mapsto \emptyset$}};
 
   % Right column: FO-S1S[<] -> Star-Free
-  \node[bwd] (qd) at (7.4, 0)
-    {\textbf{Quantifier Depth} $qd(\Phi) = n+1$\\[-1pt]
-     {\scriptsize $\Phi = \exists x\,\phi(x)$ with $qd(\phi) = n$}};
-  \node[bwd] (cong) at (7.4, -1.8)
+  \node[bwd] (qd) at (7.6, 0)
+    {\textbf{Inductive Step:} $\Phi = \exists x\,\phi(x)$\\[-1pt]
+     {\scriptsize $qd(\Phi) = n+1$, \; $qd(\phi) \le n$}};
+  \node[bwd] (cong) at (7.6, -1.95)
     {\textbf{Finite-Index Congruences} $\equiv_n, \equiv_n^1$\\[-1pt]
-     {\scriptsize finite buckets + concatenation (\cref{lem:congruence-props})}};
-  \node[sep] (sep) at (7.4, -3.7)
-    {\textbf{Separation Step}: $L_W = U \cdot a \cdot V$\\[-1pt]
-     {\scriptsize $U = [u_L]_{\equiv_{n-1}}$, $V = [u_R]_{\equiv_{n-1}}$ star-free by IH}};
+     {\scriptsize finite buckets + Prop.~4.2 (\cref{lem:congruence-props})}};
+  \node[sep] (sep) at (7.6, -3.95)
+    {\textbf{Separation:} $L_C = U \cdot a \cdot V$\\[-1pt]
+     {\scriptsize $U = [u_0]_{\equiv_n},\; V = [v_0]_{\equiv_n}$ star-free by $\mathrm{IH}(n)$}};
 
+  % Forward arrow
   \draw[arr, draw=vvteal!85!black] (sf) -- node[elbl, right=2pt] {structural induction} (fo);
-  \draw[arr, draw=vvlogic!85!black] (qd) -- (cong);
-  \draw[arr, draw=vvlogic!85!black] (cong) -- node[elbl, right=2pt] {disjunction + composition} (sep);
-  \draw[arr, dashed, draw=vvorange!85!black] (sep.west) -| node[elbl, pos=0.25, below=2pt] {finite union} (fo.south);
+  % Backward arrows
+  \draw[arr, draw=vvlogic!85!black] (qd) -- node[elbl, right=2pt] {Move~1: $\bigvee_{C \in S} \exists x\,\phi_C(x)$} (cong);
+  \draw[arr, draw=vvlogic!85!black] (cong) -- node[elbl, right=2pt] {Move~2: pin $x$ at $a$} (sep);
+  \draw[arr, dashed, draw=graphite!65] (b0.east) -- node[elbl, above=2pt] {anchors $\mathrm{IH}(n)$} (sep.west);
+  \draw[arr, draw=vvorange!85!black, rounded corners=6pt]
+    (sep.east) -- (10.75, -3.95) -- (10.75, 1.05) -- node[elbl, midway, above=2pt] {finite union $\bigcup_{C \in S} L_C$ is star-free} (0, 1.05) -- (sf.north);
 \end{tikzpicture}%
 }
 \end{proofmap}
 
-We already proved the forward direction ($\text{Star-Free} \implies \text{FO-S1S}[<]$) in \cref{subsec:star-free-to-fo}. Below we walk through the converse direction, isolating the congruence properties and the separation step that turn quantifiers into star-free concatenations.
+We already proved the forward direction ($\text{Star-Free} \implies \text{FO-S1S}[<]$) in \cref{subsec:star-free-to-fo}. The right-hand column of the proof map outlines the converse by induction on quantifier depth.
 
-In the induction step, we focus for simplicity on sentences of the form $\exists x.\,\varphi(x)$, leaving aside the more involved case $\exists x.\,\varphi(x, \vec{y})$ with additional free variables $\vec{y}$. The guiding idea is to reduce $\exists x.\,\varphi(x)$ to a finite disjunction of separated formulas of the form
-$$\exists x\,\bigl(\varphi_{< x} \land x \in Q_a \land \varphi_{> x}\bigr),$$
-where $\varphi_{< x}$ speaks only about positions strictly less than $x$ and $\varphi_{> x}$ speaks only about positions strictly greater than $x$. If both $\varphi_{< x}$ and $\varphi_{> x}$ have quantifier depth $n$, then by the induction hypothesis they define star-free languages $U$ and $V$, so the separated formula corresponds directly to the star-free concatenation $U \cdot a \cdot V$:
+\paragraph{The dream decomposition---and why syntax alone cannot do it.}
+Suppose we are handed a sentence $\Phi = \exists x\,\phi(x)$ where $\phi(x)$ has quantifier depth at most $n$. We focus on sentences (no extra free variables $\vec{y}$); we explain at the end of the proof how extra free variables simply add more pinpoints along the word.
+
+What would make $\exists x\,\phi(x)$ trivial to turn into a star-free expression? If $\phi(x)$ were cleanly split into three independent checks---one on the prefix strictly before $x$, one on the letter at $x$, and one on the suffix strictly after $x$:
+\[
+  \exists x\,\bigl(\phi_{< x} \land Q_a(x) \land \phi_{> x}\bigr),
+\]
+with $qd(\phi_{<x}) \le n$ and $qd(\phi_{>x}) \le n$. Then the induction hypothesis would immediately turn $\phi_{<x}$ and $\phi_{>x}$ into star-free languages $U$ and $V$, yielding the star-free product $U \cdot a \cdot V$:
 \begin{center}
+\resizebox{0.94\linewidth}{!}{%
 \begin{tikzpicture}[
   x=1cm, y=1cm,
+  cell/.style={draw=graphite!55, minimum height=0.58cm, font=\scriptsize\sffamily, align=center},
   lbl/.style={font=\scriptsize\sffamily, text=graphite!85},
   arr/.style={-Stealth, thick, draw=graphite!70},
 ]
-  % Header with brace for QD = n+1
-  \node[font=\footnotesize\sffamily\bfseries, text=graphite] (hdr) at (2.8, 1.35)
-    {Case $\exists x.\,\varphi(x)$ \quad {\scriptsize($qd = n+1$)}};
+  % Left: Ideal separated tape
+  \node[font=\footnotesize\sffamily\bfseries, text=graphite] at (2.5, 1.55)
+    {Target shape: past $\cdot$ letter $\cdot$ future};
+  \node[cell, fill=vvlogic!10, draw=vvlogic!80!black, minimum width=2.0cm] (u) at (0.8, 0.55)
+    {$u_L \models \phi_{<x}$};
+  \node[cell, fill=vvteal!18, draw=vvteal!85!black, minimum width=0.85cm, line width=1pt] (a) at (2.3, 0.55)
+    {$a$};
+  \node[cell, fill=vvorange!10, draw=vvorange!80!black, minimum width=2.0cm] (v) at (3.8, 0.55)
+    {$u_R \models \phi_{>x}$};
+  \draw[-Stealth, thick, vvteal!85!black] (2.3, 1.18) -- (a.north)
+    node[pos=0, left=2pt, font=\tiny\sffamily, text=vvteal!85!black] {pin $x$};
+  \node[lbl, text=vvlogic!85!black]  (ql) at (0.8, -0.25) {$qd \le n$};
+  \node[lbl, text=vvorange!85!black] (qr) at (3.8, -0.25) {$qd \le n$};
+  \node[font=\small\bfseries, text=vvlogic!85!black]  (U) at (0.8, -1.05) {$U$};
+  \node[font=\small\bfseries, text=vvteal!85!black]   (A) at (2.3, -1.05) {$a$};
+  \node[font=\small\bfseries, text=vvorange!85!black] (V) at (3.8, -1.05) {$V$};
+  \node[font=\small] at (1.55, -1.05) {$\cdot$};
+  \node[font=\small] at (3.05, -1.05) {$\cdot$};
+  \draw[arr, draw=vvlogic!80!black]  (ql.south) -- node[left=1pt, font=\tiny\sffamily] {IH} (U.north);
+  \draw[arr, draw=vvteal!80!black]   (a.south)  -- (A.north);
+  \draw[arr, draw=vvorange!80!black] (qr.south) -- node[right=1pt, font=\tiny\sffamily] {IH} (V.north);
 
-  % Main separated formula broken into alignable nodes
-  \node[font=\normalsize] (ex)  at (0.0, 0.55) {$\exists x\,\bigl($};
-  \node[font=\normalsize, text=vvlogic!85!black]  (pl) at (1.15, 0.55) {$\varphi_{< x}$};
-  \node[font=\normalsize] (a1)  at (1.95, 0.55) {$\land$};
-  \node[font=\normalsize, text=vvteal!85!black]   (pm) at (2.85, 0.55) {$x \in Q_a$};
-  \node[font=\normalsize] (a2)  at (3.75, 0.55) {$\land$};
-  \node[font=\normalsize, text=vvorange!85!black] (pr) at (4.55, 0.55) {$\varphi_{> x}$};
-  \node[font=\normalsize] (cl)  at (5.25, 0.55) {$\bigr)$};
+  % Divider
+  \draw[draw=graphite!25, thick] (5.35, -1.6) -- (5.35, 1.75);
 
-  % QD = n labels
-  \node[lbl, text=vvlogic!85!black]  (ql) at (1.15, -0.35) {$qd = n$};
-  \node[lbl, text=vvorange!85!black] (qr) at (4.55, -0.35) {$qd = n$};
-
-  % Resulting star-free concatenation U . a . V
-  \node[font=\normalsize\bfseries, text=vvlogic!85!black]  (u) at (1.15, -1.25) {$U$};
-  \node[font=\normalsize\bfseries, text=vvteal!85!black]   (a) at (2.85, -1.25) {$a$};
-  \node[font=\normalsize\bfseries, text=vvorange!85!black] (v) at (4.55, -1.25) {$V$};
-  \node[font=\normalsize] at (2.00, -1.25) {$\cdot$};
-  \node[font=\normalsize] at (3.70, -1.25) {$\cdot$};
-
-  % Arrows matching blackboard
-  \draw[arr, draw=vvlogic!80!black]  (ql.north) -- (pl.south);
-  \draw[arr, draw=vvlogic!80!black]  (ql.south) -- node[right=2pt, font=\tiny\sffamily, text=vvlogic!85!black] {IH (star-free)} (u.north);
-  \draw[arr, draw=vvteal!80!black]   (pm.south) -- (a.north);
-  \draw[arr, draw=vvorange!80!black] (qr.north) -- (pr.south);
-  \draw[arr, draw=vvorange!80!black] (qr.south) -- node[right=2pt, font=\tiny\sffamily, text=vvorange!85!black] {IH (star-free)} (v.north);
-\end{tikzpicture}
+  % Right: Why raw syntax looks tangled
+  \node[font=\footnotesize\sffamily\bfseries, text=vvorange!85!black] at (8.2, 1.55)
+    {Obstacle: quantifiers cross $x$};
+  \node[cell, fill=gray!6, minimum width=2.0cm] (tu) at (6.7, 0.55) {$u_L$};
+  \node[cell, fill=vvteal!18, draw=vvteal!85!black, minimum width=0.85cm, line width=1pt] (ta) at (8.2, 0.55) {$a$};
+  \node[cell, fill=gray!6, minimum width=2.0cm] (tv) at (9.7, 0.55) {$u_R$};
+  \node[font=\tiny\sffamily, text=vvorange!85!black] (py) at (6.45, 0.08) {$y$};
+  \node[font=\tiny\sffamily, text=vvorange!85!black] (pz) at (9.95, 0.08) {$z$};
+  \draw[-Stealth, thick, dashed, vvorange!85!black] (py.south) to[bend right=18]
+    node[midway, below=2pt, font=\tiny\sffamily] {$\exists y < x\,\exists z > x\,(y < z \land \dots)$} (pz.south);
+  \node[lbl, align=center] at (8.2, -1.25)
+    {Syntactic subformulas jump across $x$;\\[-1pt]
+     equivalence classes $\equiv_n, \equiv_n^1$ decouple them \emph{semantically}.};
+\end{tikzpicture}%
+}
 \end{center}
+That right-hand panel answers the question most readers ask immediately: \emph{why bring in equivalence relations at all?} Because a raw formula $\phi(x)$ can nest quantifiers that hop back and forth across $x$. Trying to untangle those hops syntactically is messy; instead, we switch to a \emph{semantic} shortcut. We group words into finitely many buckets according to which depth-$\le n$ formulas they satisfy. Once $x$ is pinned at $a$, every cross-boundary comparison like $y < z$ (for $y < x < z$) simplifies to $\top$, so the buckets of $u_L$ and $u_R$ completely determine the bucket of $(u_L a u_R, |u_L|+1)$.
 
-To set up that roadmap, we introduce the concept of \emph{quantifier depth} and equivalence relations.
+\paragraph{Step 1: Quantifier depth.}
+We measure the complexity of a formula by the deepest stack of nested quantifiers inside it.
 
 \begin{definition}[Quantifier Depth]
-The quantifier depth $qd(\phi)$ of a formula $\phi$ is the maximum nesting level of quantifiers:
+The \emph{quantifier depth} $qd(\phi)$ of an \mbox{$\text{FO-S1S}[<]$} formula $\phi$ (built from Boolean constants $\top, \bot$, atomic predicates $x < y$, $x = y$, $Q_a(x)$, and connectives $\lor, \neg, \exists$) is defined inductively:
 \begin{description}
-    \item[Atomic formulas] $qd(\text{atomic}) = 0$.
+    \item[Constants and atomic formulas] $qd(\top) = qd(\bot) = qd(\text{atomic}) = 0$.
     \item[Disjunction] $qd(\phi \lor \psi) = \max(qd(\phi), qd(\psi))$.
     \item[Negation] $qd(\neg \phi) = qd(\phi)$.
-    \item[Existential quantification] $qd(\exists x \phi) = qd(\phi) + 1$.
+    \item[Existential quantification] $qd(\exists x\,\phi) = qd(\phi) + 1$.
 \end{description}
+By the standard abbreviations $\phi \land \psi \equiv \neg(\neg\phi \lor \neg\psi)$ and $\forall x\,\phi \equiv \neg\exists x\,\neg\phi$, we likewise have $qd(\phi \land \psi) = \max(qd(\phi), qd(\psi))$ and $qd(\forall x\,\phi) = qd(\phi) + 1$.
 \end{definition}
 
-Think of quantifier depth as the number of nested ``let me pick a position'' moves available to the formula. A depth-$0$ formula only inspects a fixed finite window of positions; a depth-$1$ formula can name one position and reason about it; a depth-$2$ formula can play two such moves in sequence. This intuition is what makes the equivalences $\equiv_n$ below work: two words are indistinguishable at depth $n$ exactly when no depth-$n$ formula can tell them apart.
-
-Crucially, these equivalence classes have a \emph{finite index}. Syntactically, you can write infinitely many formulas of depth $n$ (for example, by repeating $\land$ over and over). But modulo logical equivalence, they collapse into finitely many distinct properties. This means that depth $n$ formulas partition the infinite universe of all possible words into a finite number of buckets (\cref{fig:congruence-partition}).
-
-\begin{figure}[H]
-\centering
-\resizebox{0.82\linewidth}{!}{%
-\begin{tikzpicture}[
-  x=1cm, y=1cm,
-  pt/.style={circle, fill=graphite!80, inner sep=1.2pt},
-  lbl/.style={font=\scriptsize\sffamily, text=graphite!85},
-]
-  % Universe oval clipped for clean internal partition lines
-  \begin{scope}
-    \clip (0, 0) ellipse (2.7cm and 1.35cm);
-    % Light fill
-    \fill[vvlogic!6] (-3, -2) rectangle (3, 2);
-    % Highlight one equivalence class (middle-top)
-    \fill[vvteal!16] (-0.95, 0) rectangle (0.95, 1.6);
-    % Partition lines (matching blackboard cross-grid)
-    \draw[thick, draw=graphite!65] (-2.8, 0) -- (2.8, 0);
-    \draw[thick, draw=graphite!65] (-0.95, -1.5) -- (-0.95, 1.5);
-    \draw[thick, draw=graphite!65] (0.95, -1.5) -- (0.95, 1.5);
-  \end{scope}
-  \draw[very thick, draw=graphite!75] (0, 0) ellipse (2.7cm and 1.35cm);
-
-  % Label of universe
-  \node[font=\footnotesize\sffamily\bfseries, text=graphite] at (0, 1.68)
-    {Finite partition $\Sigma^* / {\equiv_n}$};
-
-  % Sample points in same classes (u ~_n v)
-  \node[pt, fill=vvteal!85!black] (u1) at (-0.35, 0.55) {};
-  \node[lbl, text=vvteal!85!black, anchor=west] at (-0.28, 0.55) {$u$};
-  \node[pt, fill=vvteal!85!black] (v1) at (0.25, 0.85) {};
-  \node[lbl, text=vvteal!85!black, anchor=west] at (0.32, 0.85) {$v$};
-
-  \node[pt] at (-1.8, 0.45) {};
-  \node[pt] at (-1.4, -0.55) {};
-  \node[pt] at (1.55, 0.5) {};
-  \node[pt] at (1.85, -0.45) {};
-  \node[pt] at (0.1, -0.6) {};
-
-  % Right-hand explanation
-  \node[draw=graphite!45, rounded corners=4pt, fill=gray!4, align=left,
-        font=\scriptsize\sffamily, inner sep=6pt, anchor=west] at (3.35, 0)
-    {\textbf{Finite index:}\\[3pt]
-     $\bullet$ infinitely many words in $\Sigma^*$\\
-     $\bullet$ only \emph{finitely many} buckets\\
-     $\bullet$ $u, v$ in same bucket $\iff u \equiv_n v$\\
-     {\tiny (indistinguishable at depth $\le n$)}};
-\end{tikzpicture}%
-}
-\caption{Visualizing the finite index of $\equiv_n$. Sentences of quantifier depth $\le n$ partition the infinite universe $\Sigma^*$ into finitely many equivalence classes. Any two words $u, v$ lying in the same cell (e.g., the shaded class) satisfy the exact same depth-$\le n$ sentences.}
-\label{fig:congruence-partition}
-\end{figure}
-
-We define two equivalence relations of rank $n$:
-\begin{description}
-    \item[Standard congruence $\equiv_n$] For $u, v \in \Sigma^*$, $u \equiv_n v$ iff they satisfy the same sentences of quantifier depth $\le n$.
-    \item[Extended congruence $\equiv_n^1$] For $(u, r), (v, s)$ where $u,v \in \Sigma^*$ and $r \in [1, |u|]$, $s \in [1, |v|]$ are distinguished positions, $(u, r) \equiv_n^1 (v, s)$ iff they satisfy the same formulas $\phi(x)$ with one free variable $x$ of quantifier depth $\le n$. Because we are evaluating formulas with one free variable $\phi(x)$, a plain word is not enough; we need a "pointer" (the distinguished position $r$) to indicate exactly where the variable $x$ is instantiated.
-\end{description}
-
-\begin{example}[A profile-table lens on $\equiv_1$ and $\equiv_1^1$]
-Just as we visualized Myhill--Nerode equivalence in Chapter~2 as a Boolean table whose rows are words and whose columns are tests, we can picture $\equiv_n$ as a table whose columns are the (finitely many, up to equivalence) depth-$\le n$ sentences. Two words are $\equiv_n$-equivalent iff they share the exact same row (signature):
+Crucially, quantifier depth counts \emph{nesting}, not the total number of quantifiers. Putting two quantifiers side by side keeps the depth at $1$; putting one inside the scope of another raises it to $2$:
 \begin{center}
-\small
-\begin{tabular}{@{}l cc l@{}}
-\toprule
-Word $u \in \{a,b\}^*$ & $\exists x\,Q_a(x)$ & $\exists x\,Q_b(x)$ & Class under $\equiv_1$ \\
-\midrule
-$\epsilon$ & $0$ & $0$ & no $a$, no $b$ \\
-$a,\; aa,\; aaa$ & $1$ & $0$ & only $a$'s \\
-$b,\; bb$ & $0$ & $1$ & only $b$'s \\
-$ab,\; ba,\; aab$ & $1$ & $1$ & both $a$ and $b$ \\
-\bottomrule
-\end{tabular}
-\end{center}
-With only $m$ distinct depth-$\le n$ columns, there can be at most $2^m$ distinct rows---a concrete view of why $\equiv_n$ has finite index. Notice that at depth $1$, $ab$ and $ba$ share the same row $(1,1)$: separating them requires quantifier depth $2$, e.g.\ via $\exists x\,\exists y\,(x < y \land Q_a(x) \land Q_b(y))$. By contrast, under the extended congruence $\equiv_1^1$, the pointer $r$ gives extra discriminating power even at depth $1$: for $(ab, 1)$ and $(ba, 2)$, both pointers sit on an $a$, yet the depth-$1$ formula $\exists y\,(y > x \land Q_b(y))$ (``there is a $b$ after $x$'') holds on $(ab, 1)$ and fails on $(ba, 2)$, so $(ab, 1) \not\equiv_1^1 (ba, 2)$.
-\end{example}
-
-\begin{lemma}[Properties of $\equiv_n$ and $\equiv_n^1$]
-\label{lem:congruence-props}
-The relations satisfy:
-\begin{description}
-    \item[Finite index] The number of equivalence classes of $\equiv_n$ and $\equiv_n^1$ is finite.
-    \item[Definability] Each equivalence class $K$ of $\equiv_n$ can be defined by a sentence $\phi_K$ of quantifier depth $n$.
-    \item[Disjunction] Any formula $\phi(x)$ of quantifier depth $n$ is equivalent to a finite disjunction of formulas representing classes of $\equiv_n^1$.
-    \item[Concatenation congruence] The relations are compatible with concatenation in the following two senses:
-    \begin{itemize}
-        \item If $u \equiv_n v$ and $u' \equiv_n v'$, then $u u' \equiv_n v v'$.
-        \item If $u \equiv_n v$ and $u' \equiv_n v'$, then $(u a u', |u|+1) \equiv_{n+1}^1 (v a v', |v|+1)$.
-    \end{itemize}
-\end{description}
-\end{lemma}
-
-\begin{figure}[H]
-\centering
-\resizebox{0.96\linewidth}{!}{%
-\begin{tikzpicture}[
-  x=1cm, y=1cm,
-  hdr/.style={font=\footnotesize\sffamily\bfseries, text=graphite},
-  pcapt/.style={font=\tiny\sffamily, text=graphite!85, align=center},
-]
-  % --- Panel 1: Finite index ---
-  \node[hdr] at (0, 1.55) {1. Finite index};
-  \begin{scope}
-    \clip (0, 0) ellipse (1.65cm and 1.0cm);
-    \fill[gray!6] (-2, -1.5) rectangle (2, 1.5);
-    \draw[thick, draw=graphite!65] (-2, 0.25) -- (2, 0.25);
-    \draw[thick, draw=graphite!65] (-2, -0.45) -- (2, -0.45);
-    \draw[thick, draw=graphite!65] (-0.55, -1.5) -- (-0.55, 1.5);
-    \draw[thick, draw=graphite!65] (0.55, -1.5) -- (0.55, 1.5);
-  \end{scope}
-  \draw[very thick, draw=graphite!75] (0, 0) ellipse (1.65cm and 1.0cm);
-  \node[pcapt] at (0, -1.42) {$\equiv_n$ and $\equiv_n^1$ have only\\[-1pt]finitely many classes ($\forall n \ge 1$)};
-
-  % --- Panel 2: Definability ---
-  \node[hdr] at (4.4, 1.55) {2. Definability};
-  \begin{scope}[shift={(4.4, 0)}]
-    \clip (0, 0) ellipse (1.65cm and 1.0cm);
-    \fill[gray!6] (-2, -1.5) rectangle (2, 1.5);
-    \fill[vvteal!22] (0.55, 0.25) rectangle (2, 1.5);
-    \draw[thick, draw=graphite!65] (-2, 0.25) -- (2, 0.25);
-    \draw[thick, draw=graphite!65] (-2, -0.45) -- (2, -0.45);
-    \draw[thick, draw=graphite!65] (-0.55, -1.5) -- (-0.55, 1.5);
-    \draw[thick, draw=graphite!65] (0.55, -1.5) -- (0.55, 1.5);
-  \end{scope}
-  \draw[very thick, draw=graphite!75] (4.4, 0) ellipse (1.65cm and 1.0cm);
-  \node[font=\tiny\sffamily\bfseries, text=vvteal!85!black] at (5.38, 0.52) {$K$};
-  \node[pcapt] at (4.4, -1.42) {each single class $K$ is defined\\[-1pt]by one $\phi_K$ of $qd = n$};
-
-  % --- Panel 3: Disjunction ---
-  \node[hdr] at (8.8, 1.55) {3. Disjunction};
-  \begin{scope}[shift={(8.8, 0)}]
-    \clip (0, 0) ellipse (1.65cm and 1.0cm);
-    \fill[gray!6] (-2, -1.5) rectangle (2, 1.5);
-    \fill[vvlogic!20] (-0.55, -0.45) rectangle (0.55, 0.25);
-    \fill[vvlogic!20] (0.55, 0.25) rectangle (2, 1.5);
-    \fill[vvlogic!20] (-2, -1.5) rectangle (-0.55, -0.45);
-    \draw[thick, draw=graphite!65] (-2, 0.25) -- (2, 0.25);
-    \draw[thick, draw=graphite!65] (-2, -0.45) -- (2, -0.45);
-    \draw[thick, draw=graphite!65] (-0.55, -1.5) -- (-0.55, 1.5);
-    \draw[thick, draw=graphite!65] (0.55, -1.5) -- (0.55, 1.5);
-  \end{scope}
-  \draw[very thick, draw=graphite!75] (8.8, 0) ellipse (1.65cm and 1.0cm);
-  \node[pcapt] at (8.8, -1.42) {any $\phi(x)$ ($qd = n$) is a finite\\[-1pt]disjunction $\bigvee \phi_{W}(x)$ of classes};
-\end{tikzpicture}%
-}
-\caption{Visualizing Properties~1--3 of \cref{lem:congruence-props}. \textbf{(1)} The universe is partitioned into finitely many equivalence classes. \textbf{(2)} Each individual class is definable by a single formula of depth $n$. \textbf{(3)} Any depth-$n$ formula $\phi(x)$ selects a finite union of classes of $\equiv_n^1$, so it is equivalent to the finite disjunction of their class formulas.}
-\label{fig:congruence-properties}
-\end{figure}
-
-\paragraph{Intuition for the composition lemma.}
-Why does gluing two $\equiv_n$-equivalent prefixes $u \equiv_n v$ and two $\equiv_n$-equivalent suffixes $u' \equiv_n v'$ around a shared letter $a$ preserve all depth-$(n+1)$ formulas $\phi(x)$ with $x$ pointing to $a$? Think of evaluating $\phi(x)$ as a game of $n+1$ nested quantifier moves. Because the outer variable $x$ is already pinned to the middle symbol $a$, any remaining quantifier in $\phi(x)$ (of depth $\le n$) must pick a position either strictly to the left of $x$ (inside $u$ or $v$), at $x$ itself (where both words have $a$), or strictly to the right of $x$ (inside $u'$ or $v'$). A depth-$n$ formula cannot tell $u$ apart from $v$, nor $u'$ apart from $v'$, so the composed words $(u a u', |u|+1)$ and $(v a v', |v|+1)$ satisfy the exact same depth-$(n+1)$ formulas! This decomposition is illustrated in \cref{fig:congruence-composition}.
-
-\begin{figure}[H]
-\centering
 \resizebox{0.92\linewidth}{!}{%
 \begin{tikzpicture}[
   x=1cm, y=1cm,
-  blk/.style={draw=graphite!60, rounded corners=3pt, minimum height=0.68cm,
-              font=\footnotesize\sffamily, align=center},
-  leftblk/.style={blk, fill=vvlogic!10, draw=vvlogic!80!black, minimum width=2.8cm},
-  midblk/.style={blk, fill=vvteal!16, draw=vvteal!85!black, minimum width=0.8cm, line width=1pt},
-  rightblk/.style={blk, fill=vvorange!10, draw=vvorange!85!black, minimum width=2.8cm},
-  eq/.style={font=\small\sffamily\bfseries, text=graphite!80},
-]
-  % Top word: u a u'
-  \node[leftblk]  (u)  at (0, 0)    {$u$};
-  \node[midblk]   (a1) at (1.85, 0) {$a$};
-  \node[rightblk] (up) at (3.7, 0)  {$u'$};
-  \draw[-Stealth, thick, vvteal!85!black] (1.85, 0.85) -- (a1.north)
-    node[pos=0, above=1pt, font=\scriptsize\sffamily] {position $x = |u|+1$};
-
-  % Bottom word: v a v'
-  \node[leftblk]  (v)  at (0, -1.75)    {$v$};
-  \node[midblk]   (a2) at (1.85, -1.75) {$a$};
-  \node[rightblk] (vp) at (3.7, -1.75)  {$v'$};
-  \draw[-Stealth, thick, vvteal!85!black] (1.85, -2.6) -- (a2.south)
-    node[pos=0, below=1pt, font=\scriptsize\sffamily] {position $x = |v|+1$};
-
-  % Vertical equivalences
-  \node[eq] at (0, -0.875)    {$\equiv_n$};
-  \node[eq, text=vvteal!85!black] at (1.85, -0.875) {$=$};
-  \node[eq] at (3.7, -0.875)  {$\equiv_n$};
-
-  % Right-hand summary
-  \node[draw=graphite!45, rounded corners=4pt, fill=gray!4, align=left,
-        font=\footnotesize\sffamily, inner sep=7pt] at (7.6, -0.875)
-    {Depth $\le n+1$ formula $\phi(x)$:\\[2pt]
-     $\bullet$ $< x$ queries $u \equiv_n v$\\
-     $\bullet$ $= x$ sees the same $a$\\
-     $\bullet$ $> x$ queries $u' \equiv_n v'$\\[2pt]
-     $\implies (u a u', |u|+1) \equiv_{n+1}^1 (v a v', |v|+1)$};
-\end{tikzpicture}%
-}
-\caption{Concatenation congruence for \cref{lem:congruence-props}. Pinning the free variable $x$ at the separating letter $a$ splits any depth-$(n+1)$ formula into depth-$n$ queries on the prefix ($< x$) and suffix ($> x$).}
-\label{fig:congruence-composition}
-\end{figure}
-
-\begin{proof}
-We outline the proof of each property by induction on the quantifier depth $n$:
-\begin{description}
-    \item[Finite index] For $n = 0$, quantifier-free sentences can only inspect a fixed finite number of atomic propositions, so there are only finitely many inequivalent formulas. Inductively, if $\equiv_n^1$ has finitely many classes (and hence finitely many inequivalent formulas $\phi_1(x), \dots, \phi_m(x)$ of depth $n$), then every depth-$(n+1)$ sentence is a Boolean combination of $\exists x\,\phi_i(x)$. Since there are only finitely many Boolean combinations of $m$ sentences, $\equiv_{n+1}$ has finite index (and similarly $\equiv_{n+1}^1$ by adding one more free variable).
-    \item[Definability and Disjunction] Since $\equiv_n$ has finite index, each class $K$ differs from every other class $K'$ by at least one depth-$n$ sentence $\psi_{K, K'}$ true on $K$ and false on $K'$. Taking the finite conjunction $\phi_K = \bigwedge_{K' \neq K} \psi_{K, K'}$ defines $K$ with quantifier depth $n$. Likewise, any formula $\phi(x)$ of depth $n$ is saturated by $\equiv_n^1$, so it is equivalent to the finite disjunction of the class formulas $\phi_W(x)$ for those classes $W$ of $\equiv_n^1$ that satisfy $\phi(x)$.
-    \item[Concatenation congruence (Part 4.1: plain words)] We proceed by induction on $n$. For $n = 0$, quantifier-free sentences depend only on atomic predicates, which are preserved under concatenation. For the step $n+1$, suppose $u \equiv_{n+1} v$ and $u' \equiv_{n+1} v'$, and take $\exists x\,\phi(x)$ with $qd(\phi) = n$. If $u u' \models \exists x\,\phi(x)$, the witness $x$ lies either in $u$ or in $u'$. Assuming $x$ lies in $u$ at position $r$, relativizing quantifiers in $\phi(x)$ to $\le |u|$ and $> |u|$ splits the check into a depth-$n$ property of $(u, r)$ and a depth-$n$ sentence on $u'$. Since $u \equiv_{n+1} v$ and $u' \equiv_{n+1} v'$, there is a matching position $s$ in $v$ with $(v, s)$ and $v'$ satisfying the same relativized formulas, so $v v' \models \exists x\,\phi(x)$.
-
-    \item[Concatenation congruence (Part 4.2: pointed words)] Suppose $u \equiv_n v$ and $u' \equiv_n v'$, and evaluate a depth-$(n+1)$ formula $\phi(x)$ at $x = |u|+1$ in $u a u'$ (\cref{fig:congruence-composition}). Any quantified subformula $\exists y\,\psi(y, x)$ of depth $\le n$ splits into three independent regions:
-    \begin{itemize}
-        \item $y < x$: evaluated inside $u$ (indistinguishable from $v$ at depth $n$);
-        \item $y = x$: pinned to the shared symbol $a$;
-        \item $y > x$: evaluated inside $u'$ (indistinguishable from $v'$ at depth $n$).
-    \end{itemize}
-    Hence $(u a u', |u|+1) \equiv_{n+1}^1 (v a v', |v|+1)$.
-\end{description}
-\end{proof}
-
-\begin{formaldetails}[Proof roadmap for the separation step (FO $\to$ Star-Free)]
-Let $\Phi = \exists x\,\phi(x)$ be a sentence of quantifier depth $n+1$, where $qd(\phi) = n$. To see the big picture without getting lost in indices, think of the proof as a two-move recipe.
-
-\paragraph{Move 1: Break the formula into one equivalence class at a time.}
-By the Disjunction property (Property~3), the inner formula $\phi(x)$ is equivalent to a finite OR of class formulas of $\equiv_n^1$. Because ``there exists a position satisfying $A$ or $B$'' is the same as ``there exists a position satisfying $A$, or there exists one satisfying $B$,'' we can pull the finite disjunction $\bigvee$ outside $\exists x$:
-$$\exists x\,\phi(x) \;\stackrel{\text{Prop.~3}}{\equiv}\; \exists x\,\bigvee_{W_j \models \phi} \phi_{W_j}(x) \;\equiv\; \bigvee_{W_j \models \phi} \exists x\,\phi_{W_j}(x).$$
-Since star-free languages are closed under finite union, our entire task reduces to proving that a \emph{single} class formula $\exists x\,\phi_W(x)$ defines a star-free language.
-
-\paragraph{Move 2: Map one cell $W$ of $\equiv_n^1$ down to triples $U \cdot a \cdot V$ of $\equiv_{n-1}$.}
-Picture two partitioned ovals (shown below): the top oval holds pointed words partitioned by $\equiv_n^1$, and the bottom oval holds plain words partitioned by the simpler congruence $\equiv_{n-1}$. Fix a class $W$ in the top oval and pick a witness $(u_L\,a\,u_R,\, |u_L|+1) \in W$, split around the symbol $a$ at its pointer. Its prefix $u_L$ lands in some class $U = [u_L]_{\equiv_{n-1}}$ in the bottom oval, and its suffix $u_R$ lands in some class $V = [u_R]_{\equiv_{n-1}}$.
-
-Now apply the Concatenation Congruence property (Property~4.2): if we replace $u_L$ by \emph{any} word $u \in U$ and $u_R$ by \emph{any} word $v \in V$, then $u \equiv_{n-1} u_L$ and $v \equiv_{n-1} u_R$, so the glued word stays trapped inside the exact same cell $W$:
-$$(u\,a\,v,\, |u|+1) \;\equiv_n^1\; (u_L\,a\,u_R,\, |u_L|+1) \in W.$$
-In other words, $W$ is \emph{saturated} by blocks of the form $U \cdot a \cdot V$: the language $L_W$ defined by $\exists x\,\phi_W(x)$ is precisely the finite union of all $U \cdot a \cdot V$ such that at least one witness $(u_L\,a\,u_R, |u_L|+1)$ falls inside $W$.
-
-\begin{center}
-\resizebox{0.96\linewidth}{!}{%
-\begin{tikzpicture}[
-  x=1cm, y=1cm,
+  qbox/.style={draw=vvlogic!80!black, rounded corners=4pt, fill=vvlogic!7,
+               font=\scriptsize\sffamily, inner xsep=8pt, inner ysep=5pt},
+  inbox/.style={draw=vvorange!85!black, rounded corners=3pt, fill=vvorange!10,
+                font=\scriptsize\sffamily, inner xsep=6pt, inner ysep=4pt},
   lbl/.style={font=\scriptsize\sffamily, text=graphite!85},
-  arr/.style={-Stealth, thick, draw=graphite!75},
 ]
-  % Top oval: equiv_n^1 (pointed words)
-  \node[font=\footnotesize\sffamily\bfseries, text=graphite, anchor=east] at (-2.1, 1.35) {$\equiv_n^1$ (pointed):};
-  \begin{scope}[shift={(0, 1.35)}]
-    \clip (0, 0) ellipse (1.85cm and 0.92cm);
-    \fill[gray!6] (-2, -1) rectangle (2, 1);
-    \fill[vvteal!22] (-0.6, -1) rectangle (0.65, 0.15);
-    \draw[thick, draw=graphite!65] (-2, 0.15) -- (2, 0.15);
-    \draw[thick, draw=graphite!65] (-0.6, -1) -- (-0.6, 1);
-    \draw[thick, draw=graphite!65] (0.65, -1) -- (0.65, 1);
-  \end{scope}
-  \draw[very thick, draw=graphite!75] (0, 1.35) ellipse (1.85cm and 0.92cm);
-  \node[font=\scriptsize\sffamily\bfseries, text=vvteal!85!black] at (0.02, 0.98) {$W$};
+  % Left: parallel (qd = 1)
+  \node[font=\footnotesize\sffamily\bfseries, text=graphite] at (2.1, 1.05)
+    {Parallel quantifiers: $qd = \max(1, 1) = 1$};
+  \node[qbox] (p1) at (0.95, 0.25) {$\exists x\,Q_a(x)$};
+  \node[font=\small] at (2.1, 0.25) {$\land$};
+  \node[qbox] (p2) at (3.25, 0.25) {$\exists y\,Q_b(y)$};
+  \node[lbl, text=vvlogic!85!black] at (2.1, -0.55) {``has an $a$ and has a $b$'' (order ignored)};
 
-  % Bottom oval: equiv_{n-1} (plain words)
-  \node[font=\footnotesize\sffamily\bfseries, text=graphite, anchor=east] at (-2.1, -1.35) {$\equiv_{n-1}$ (plain):};
-  \begin{scope}[shift={(0, -1.35)}]
-    \clip (0, 0) ellipse (1.85cm and 0.92cm);
-    \fill[gray!6] (-2, -1) rectangle (2, 1);
-    \fill[vvlogic!20] (-2, 0.1) rectangle (-0.5, 1);
-    \fill[vvorange!22] (0.55, -0.05) rectangle (2, 1);
-    \draw[thick, draw=graphite!65] (-2, 0.1) -- (2, 0.1);
-    \draw[thick, draw=graphite!65] (-0.5, -1) -- (-0.5, 1);
-    \draw[thick, draw=graphite!65] (0.55, -1) -- (0.55, 1);
-  \end{scope}
-  \draw[very thick, draw=graphite!75] (0, -1.35) ellipse (1.85cm and 0.92cm);
-  \node[font=\scriptsize\sffamily\bfseries, text=vvlogic!85!black] at (-1.02, -0.95) {$U$};
-  \node[font=\scriptsize\sffamily\bfseries, text=vvorange!85!black] at (1.08, -0.95) {$V$};
+  % Divider
+  \draw[draw=graphite!25, thick] (4.95, -0.85) -- (4.95, 1.3);
 
-  % Saturation arrows linking bottom (U, a, V) -> top (W)
-  \draw[arr, draw=vvlogic!85!black] (-0.95, -0.45) to[bend left=16] (-0.25, 0.68);
-  \draw[arr, draw=vvorange!85!black] (1.00, -0.45) to[bend right=16] (0.30, 0.68);
-  \node[font=\tiny\sffamily\bfseries, text=vvteal!85!black, fill=white, inner sep=1.5pt] at (0.02, 0.05)
-    {glue with $a$};
-
-  % Right-hand takeaway box
-  \node[draw=graphite!45, rounded corners=4pt, fill=gray!4, align=left,
-        font=\scriptsize\sffamily, inner sep=7pt, anchor=west] at (2.45, 0.0)
-    {\textbf{Why this finishes the proof:}\\[4pt]
-     1.\enspace Pick witness $(u_L\,a\,u_R, |u_L|{+}1) \in W$.\\[2pt]
-     2.\enspace Read off $U = [u_L]_{\equiv_{n-1}}$ and $V = [u_R]_{\equiv_{n-1}}$.\\[2pt]
-     3.\enspace By Prop.~4.2, \emph{every} $u \in U, v \in V$ gives\\
-     \qquad $(u\,a\,v, |u|{+}1) \in W$.\\[2pt]
-     4.\enspace By IH, $U$ and $V$ are star-free\\
-     \qquad $\implies U \cdot a \cdot V$ (and finite union) is star-free!};
+  % Right: nested (qd = 2)
+  \node[font=\footnotesize\sffamily\bfseries, text=graphite] at (8.05, 1.05)
+    {Nested quantifiers: $qd = 1 + 1 = 2$};
+  \node[qbox, minimum width=5.45cm, minimum height=0.95cm] (outer) at (8.05, 0.25) {};
+  \node[font=\scriptsize\sffamily, text=vvlogic!85!black, anchor=west] (pre) at (5.48, 0.25)
+    {$\exists x\,\bigl(Q_a(x) \land$};
+  \node[inbox, anchor=west] (in) at ([xshift=3pt]pre.east) {$\exists y\,(x < y \land Q_b(y))$};
+  \node[font=\scriptsize\sffamily, text=vvlogic!85!black, anchor=west] at ([xshift=3pt]in.east) {$\bigr)$};
+  \node[lbl, text=vvorange!85!black] at (8.05, -0.55)
+    {$\Phi_{\mathrm{ex}}$: inner $\phi_{\mathrm{ex}}(x)$ has $qd = 1$; ``an $a$ before a $b$''};
 \end{tikzpicture}%
 }
 \end{center}
+Notice that for $qd = 0$, since $\text{FO-S1S}[<]$ has no constant symbols, there are no atomic sentences at all---only $\top$ (satisfied by every word in $\Sigma^*$) and $\bot$ (satisfied by none).
 
-\noindent By the induction hypothesis, since $U$ and $V$ are classes of $\equiv_{n-1}$ definable by sentences of quantifier depth $n-1$, they correspond to star-free languages. Therefore each product $U \cdot a \cdot V$ is star-free, and the finite union giving $L_W$ (and hence $\exists x\,\phi(x)$) is star-free as well.
-\end{formaldetails}
+\paragraph{Step 2: Concrete buckets before general definitions.}
+Before defining the depth-$n$ equivalences in general, let us look at $n = 1$ over $\Sigma = \{a, b\}$. Every sentence of depth $\le 1$ is a Boolean combination of sentences $\exists x\,\psi(x)$ with quantifier-free $\psi(x)$. Over one variable $x$, the only atomic tests are $x = x$ (always true), $x < x$ (always false), $Q_a(x)$, and $Q_b(x)$ (mutually exclusive and exhaustive on every position). So every depth-$\le 1$ sentence reduces to a Boolean combination of just \emph{two} yes/no tests: $\exists x\,Q_a(x)$ and $\exists x\,Q_b(x)$ (even non-emptiness $\exists x\,(x = x)$ is just their disjunction).
+
+Think of those two tests as columns in a Boolean table, exactly like Myhill--Nerode profiles in \cref{ch:regular-decision}. Two words are indistinguishable at depth~$1$ iff they share the same row---giving only $2^2 = 4$ buckets for the infinitely many words in $\{a, b\}^*$:
+\begin{center}
+\small
+\begin{tabular}{@{}l cc l l@{}}
+\toprule
+Bucket & $\exists x\,Q_a(x)$ & $\exists x\,Q_b(x)$ & Sample words & Star-free expression \\
+\midrule
+$C_\emptyset$ & $0$ & $0$ & $\epsilon$ & $(\Sigma^* a \Sigma^*)^C \cap (\Sigma^* b \Sigma^*)^C$ \\
+$C_a$ & $1$ & $0$ & $a,\; aa,\; aaa,\; \dots$ & $(\Sigma^* a \Sigma^*) \cap (\Sigma^* b \Sigma^*)^C$ \\
+$C_b$ & $0$ & $1$ & $b,\; bb,\; bbb,\; \dots$ & $(\Sigma^* b \Sigma^*) \cap (\Sigma^* a \Sigma^*)^C$ \\
+$C_{ab}$ & $1$ & $1$ & $ab,\; ba,\; aab,\; \dots$ & $(\Sigma^* a \Sigma^*) \cap (\Sigma^* b \Sigma^*)$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Now plot those exact two tests as horizontal and vertical dividers (\cref{fig:congruence-partition}). At depth~$1$, $ab$ and $ba$ share bucket $C_{ab}$ because both contain an $a$ and a $b$. To separate them we need either depth~$2$ (our running sentence $\Phi_{\mathrm{ex}}$) \emph{or} a \emph{pointed word} $(u, r)$---a word $u$ together with a cursor pinned at position $r \in [1, |u|]$---evaluated against depth-$1$ formulas $\phi(x)$ with one free variable $x$. On $(ab, 1)$ (written $\mathbf{a}b$) and $(ba, 2)$ (written $b\mathbf{a}$), both cursors sit on $a$, yet $\phi_{\mathrm{ex}}(x)$ says ``there is a $b$ after the cursor'': true on $(ab, 1)$, false on $(ba, 2)$!
+
+\begin{figure}[H]
+\centering
+\resizebox{0.96\linewidth}{!}{%
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  cell/.style={draw=graphite!65, thick, minimum width=2.85cm, minimum height=1.32cm,
+               align=center, font=\scriptsize\sffamily},
+  hdr/.style={font=\scriptsize\sffamily\bfseries, text=graphite!85},
+  tape/.style={draw=graphite!55, minimum width=0.44cm, minimum height=0.44cm,
+               font=\scriptsize\sffamily, fill=white, inner sep=0pt},
+  pin/.style={tape, fill=vvteal!22, draw=vvteal!85!black, line width=1pt, font=\scriptsize\sffamily\bfseries},
+]
+  % Left: Concrete 2x2 partition of {a,b}^* / equiv_1
+  \node[font=\footnotesize\sffamily\bfseries, text=graphite] at (2.85, 2.25)
+    {Partition $\{a, b\}^* / {\equiv_1}$ (4 buckets)};
+
+  % Column headers
+  \node[hdr] at (1.425, 1.62) {$\exists x\,Q_b(x) = 0$};
+  \node[hdr] at (4.275, 1.62) {$\exists x\,Q_b(x) = 1$};
+  % Row headers (horizontal two-line labels for clean spacing)
+  \node[hdr, align=right, anchor=east] at (-0.12, 0.7) {$\exists x\,Q_a(x)$\\[-1pt]$= 0$};
+  \node[hdr, align=right, anchor=east] at (-0.12, -0.65) {$\exists x\,Q_a(x)$\\[-1pt]$= 1$};
+
+  \node[cell, fill=gray!5] (c00) at (1.425, 0.7)
+    {\textbf{$C_\emptyset$}\\[2pt]$\{\epsilon\}$};
+  \node[cell, fill=vvorange!10] (c01) at (4.275, 0.7)
+    {\textbf{$C_b$}\\[2pt]$b,\; bb,\; bbb,\; \dots$};
+  \node[cell, fill=vvlogic!10] (c10) at (1.425, -0.65)
+    {\textbf{$C_a$}\\[2pt]$a,\; aa,\; aaa,\; \dots$};
+  \node[cell, fill=vvteal!14] (c11) at (4.275, -0.65)
+    {\textbf{$C_{ab}$}\\[2pt]$ab,\; ba,\; aab,\; bba,\; \dots$};
+
+  % Right: Pointed words (equiv_1^1)
+  \node[font=\footnotesize\sffamily\bfseries, text=graphite] at (8.55, 2.25)
+    {Pointed words $(u, r)$ under $\equiv_1^1$};
+
+  \node[draw=vvteal!80!black, rounded corners=4pt, fill=vvteal!6,
+        minimum width=4.4cm, minimum height=1.25cm] at (8.55, 0.72) {};
+  \node[pin]  (p1a) at (7.05, 0.72) {$a$};
+  \node[tape] (p1b) at (7.49, 0.72) {$b$};
+  \draw[-Stealth, thick, vvteal!85!black] (7.05, 1.24) -- (p1a.north);
+  \node[font=\scriptsize\sffamily, anchor=west, align=left] at (7.85, 0.72)
+    {$(ab, 1)$\\[-1pt]\textcolor{vvteal!85!black}{\checkmark\ $\phi_{\mathrm{ex}}(x)$ true}};
+
+  \node[draw=vvorange!80!black, rounded corners=4pt, fill=vvorange!6,
+        minimum width=4.4cm, minimum height=1.25cm] at (8.55, -0.68) {};
+  \node[tape] (p2b) at (7.05, -0.68) {$b$};
+  \node[pin]  (p2a) at (7.49, -0.68) {$a$};
+  \draw[-Stealth, thick, vvteal!85!black] (7.49, -0.16) -- (p2a.north);
+  \node[font=\scriptsize\sffamily, anchor=west, align=left] at (7.85, -0.68)
+    {$(ba, 2)$\\[-1pt]\textcolor{vvorange!85!black}{$\times$\ $\phi_{\mathrm{ex}}(x)$ false}};
+
+  \node[font=\tiny\sffamily, text=graphite!80, align=center] at (8.55, -1.62)
+    {Both words lie in $C_{ab}$ under $\equiv_1$,\\[-1pt]
+     yet the cursor $x$ splits them under $\equiv_1^1$!};
+\end{tikzpicture}%
+}
+\caption{Concrete picture of $\equiv_1$ and $\equiv_1^1$ over $\Sigma = \{a, b\}$. \textbf{Left:} The two depth-$1$ tests $\exists x\,Q_a(x)$ and $\exists x\,Q_b(x)$ carve the infinite set $\{a, b\}^*$ into exactly four buckets $C_\emptyset, C_a, C_b, C_{ab}$. \textbf{Right:} Adding a cursor position $r$ gives pointed words $(u, r)$; the depth-$1$ formula $\phi_{\mathrm{ex}}(x) = Q_a(x) \land \exists y\,(x < y \land Q_b(y))$ separates $(ab, 1)$ from $(ba, 2)$, even though $ab \equiv_1 ba$.}
+\label{fig:congruence-partition}
+\end{figure}
+
+We can now state the general definitions cleanly. Throughout, we reserve $L$ for a word language, $K, U, V$ for classes of plain words ($\equiv_n$), and $C$ for a class of pointed words ($\equiv_n^1$).
+
+\begin{definition}[Depth-$n$ Congruences $\equiv_n$ and $\equiv_n^1$]
+For every integer $n \ge 0$ and finite alphabet $\Sigma$:
+\begin{description}
+    \item[Standard congruence $\equiv_n$] For $u, v \in \Sigma^*$, write $u \equiv_n v$ iff $u$ and $v$ satisfy the exact same $\text{FO-S1S}[<]$ \emph{sentences} of quantifier depth $\le n$. (In particular, for $n = 0$, the only inequivalent sentences are $\top$ and $\bot$, so $u \equiv_0 v$ for all $u, v \in \Sigma^*$ and there is a single class $\Sigma^*$.)
+    \item[Pointed congruence $\equiv_n^1$] For pointed words $(u, r)$ and $(v, s)$ with $u, v \in \Sigma^*$, $r \in [1, |u|]$, and $s \in [1, |v|]$, write $(u, r) \equiv_n^1 (v, s)$ iff $(u, r)$ and $(v, s)$ satisfy the exact same $\text{FO-S1S}[<]$ formulas $\phi(x)$ with one free variable $x$ and quantifier depth $\le n$.
+\end{description}
+More generally, for any $k \ge 0$, write $(u, r_1, \dots, r_k) \equiv_n^k (v, s_1, \dots, s_k)$ when the two $k$-pointed words satisfy the same formulas $\phi(x_1, \dots, x_k)$ of quantifier depth $\le n$ (so $\equiv_n^0$ is $\equiv_n$).
+\end{definition}
+
+The next lemma packages the four properties that make the separation proof tick. Read Property~4.2 with extra care: gluing two $\equiv_n$-equivalent halves around $a$ preserves $\equiv_n^1$ at the \emph{same} depth $n$ (not $n+1$!).
+
+\begin{lemma}[Properties of $\equiv_n$ and $\equiv_n^1$]
+\label{lem:congruence-props}
+For every integer $n \ge 0$, the relations $\equiv_n$ and $\equiv_n^1$ satisfy:
+\begin{enumerate}
+    \item \textbf{Finite index.} Both $\equiv_n$ and $\equiv_n^1$ have only finitely many equivalence classes.
+    \item \textbf{Definability.} Every class $K$ of $\equiv_n$ is defined by a sentence $\psi_K$ of quantifier depth $\le n$; similarly, every class $C$ of $\equiv_n^1$ is defined by a formula $\phi_C(x)$ of quantifier depth $\le n$.
+    \item \textbf{Disjunction.} Every formula $\phi(x)$ of quantifier depth $\le n$ is equivalent to the finite disjunction $\bigvee_{C \in S} \phi_C(x)$ over the set $S$ of $\equiv_n^1$-classes that satisfy $\phi(x)$ (understood as $\bot$ if $S = \emptyset$).
+    \item \textbf{Concatenation congruence.} For all $u, u', v, v' \in \Sigma^*$ and $a \in \Sigma$:
+    \begin{itemize}
+        \item[(4.1)] If $u \equiv_n v$ and $u' \equiv_n v'$, then $u u' \equiv_n v v'$.
+        \item[(4.2)] If $u \equiv_n v$ and $u' \equiv_n v'$, then $(u a u', |u|+1) \equiv_n^1 (v a v', |v|+1)$.
+    \end{itemize}
+\end{enumerate}
+\end{lemma}
+
+\noindent Properties~1--3 are pictured directly on our running example in \cref{fig:congruence-properties}: Property~1 says the universe splits into finitely many buckets, Property~2 assigns one formula to each single bucket, and Property~3 writes any depth-$\le n$ formula $\phi(x)$ as the OR of the buckets it lights up. Property~4.1 is the parallel unpointed fact; the separation proof below relies on Property~4.2.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.97\linewidth}{!}{%
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  hdr/.style={font=\footnotesize\sffamily\bfseries, text=graphite},
+  mini/.style={draw=graphite!60, thick, minimum width=1.18cm, minimum height=0.72cm,
+               font=\scriptsize\sffamily, align=center, inner sep=1pt},
+  ptw/.style={draw=graphite!55, rounded corners=3pt, fill=gray!5,
+              minimum width=2.25cm, minimum height=0.5cm, font=\scriptsize\sffamily},
+  ptwon/.style={ptw, draw=vvteal!85!black, fill=vvteal!16, line width=0.9pt},
+  pcapt/.style={font=\tiny\sffamily, text=graphite!85, align=center},
+]
+  % --- Panel 1: Finite index (concrete 4 buckets of equiv_1) ---
+  \node[hdr] at (1.18, 1.55) {1. Finite index ($\equiv_1$)};
+  \node[mini, fill=gray!5]      at (0.59, 0.72) {$C_\emptyset$\\[-1pt]{\tiny $\epsilon$}};
+  \node[mini, fill=vvorange!10] at (1.77, 0.72) {$C_b$\\[-1pt]{\tiny $b, bb, \dots$}};
+  \node[mini, fill=vvlogic!10]  at (0.59, 0.0)  {$C_a$\\[-1pt]{\tiny $a, aa, \dots$}};
+  \node[mini, fill=vvteal!12]   at (1.77, 0.0)  {$C_{ab}$\\[-1pt]{\tiny $ab, ba, \dots$}};
+  \node[pcapt] at (1.18, -0.82)
+    {$\infty$ many words, only 4 buckets\\[-1pt](in general, finitely many $\forall n \ge 0$)};
+
+  % --- Panel 2: Definability (one cell -> one sentence) ---
+  \node[hdr] at (4.55, 1.55) {2. Definability ($\equiv_1$)};
+  \node[mini, fill=gray!4]      at (3.96, 0.72) {\color{vvgray}$(0,0)$};
+  \node[mini, fill=vvteal!22, draw=vvteal!85!black, line width=1.0pt]
+                                at (5.14, 0.72) {\textbf{$C_b$}\\[-1pt]{\tiny $(0,1)$}};
+  \node[mini, fill=gray!4]      at (3.96, 0.0)  {\color{vvgray}$(1,0)$};
+  \node[mini, fill=gray!4]      at (5.14, 0.0)  {\color{vvgray}$(1,1)$};
+  \node[pcapt] at (4.55, -0.82)
+    {$\psi_{C_b} = \neg\exists x\,Q_a(x) \land \exists x\,Q_b(x)$\\[-1pt](depth $1$; isolates cell $C_b$)};
+
+  % --- Panel 3: Disjunction (union of pointed-word classes of equiv_1^1) ---
+  \node[hdr] at (9.15, 1.55) {3. Disjunction ($\equiv_1^1$ for $\phi_{\mathrm{ex}}$)};
+  \node[ptwon] at (7.95, 0.88) {$\mathbf{a}b \in (C_\emptyset,a,C_b)$};
+  \node[ptwon] at (10.35, 0.88) {$a\mathbf{a}b \in (C_a,a,C_{b})$};
+  \node[ptwon] at (7.95, 0.28) {$b\mathbf{a}b \in (C_b,a,C_{b})$};
+  \node[ptw]   at (10.35, 0.28) {\color{vvgray}$b\mathbf{a} \in (C_b,a,C_\emptyset)$};
+  \node[ptw]   at (7.95, -0.32) {\color{vvgray}$\mathbf{b}a \in (C_\emptyset,b,C_a)$};
+  \node[ptw]   at (10.35, -0.32) {\color{vvgray}$a\mathbf{a} \in (C_a,a,C_\emptyset)$};
+  \node[pcapt] at (9.15, -0.92)
+    {$\phi_{\mathrm{ex}}(x) \equiv \bigvee_{C \text{ teal}} \phi_C(x)$\\[-1pt](each box represents one class of $\equiv_1^1$)};
+\end{tikzpicture}%
+}
+\caption{Properties~1--3 of \cref{lem:congruence-props} drawn on our running example ($n = 1$, $\Sigma = \{a,b\}$). \textbf{(1)}~$\equiv_1$ collapses infinitely many words into four buckets. \textbf{(2)}~Each bucket is singled out by a single depth-$1$ sentence matching its Boolean row. \textbf{(3)}~Moving to pointed words ($\equiv_1^1$, cursor in \textbf{bold}), any depth-$1$ formula $\phi_{\mathrm{ex}}(x)$ selects a finite subset of classes (teal) and equals the disjunction of their class formulas. (Here $(U,c,V)$ names the $\equiv_1^1$-class of words whose prefix lies in $U$, cursor reads $c$, and suffix lies in $V$; the full grid has $8$ teal classes out of $32$.)}
+\label{fig:congruence-properties}
+\end{figure}
+
+Now look at Property~4.2 geometrically (\cref{fig:congruence-composition}). Pinning $x$ at the middle letter $a$ cuts every word into three zones: $< x$ (prefix), $= x$ (just $a$), and $> x$ (suffix). Any depth-$\le n$ formula $\phi(x)$ can only inspect the prefix up to depth $n$, the letter $a$, and the suffix up to depth $n$---so swapping $u$ for any $v \in [u]_{\equiv_n}$ and $u'$ for any $v' \in [u']_{\equiv_n}$ is completely invisible to $\phi(x)$.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.96\linewidth}{!}{%
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  blk/.style={draw=graphite!60, rounded corners=3pt, minimum height=0.64cm,
+              font=\footnotesize\sffamily, align=center},
+  leftblk/.style={blk, fill=vvlogic!10, draw=vvlogic!80!black, minimum width=2.45cm},
+  midblk/.style={blk, fill=vvteal!18, draw=vvteal!85!black, minimum width=0.82cm, line width=1pt},
+  rightblk/.style={blk, fill=vvorange!10, draw=vvorange!80!black, minimum width=2.45cm},
+  eq/.style={font=\small\sffamily\bfseries, text=graphite!80},
+]
+  % --- Top row: general pattern ---
+  \node[font=\footnotesize\sffamily\bfseries, text=graphite, anchor=west] at (-1.25, 1.3)
+    {General rule (depth $\le n$):};
+  \node[leftblk]  (u)  at (0, 0.35) {$u$};
+  \node[midblk]   (a1) at (1.68, 0.35) {$a$};
+  \node[rightblk] (up) at (3.36, 0.35) {$u'$};
+  \draw[-Stealth, thick, vvteal!85!black] (1.68, 0.98) -- (a1.north)
+    node[pos=0, right=2pt, font=\tiny\sffamily, text=vvteal!85!black] {$x = |u|+1$};
+
+  \node[leftblk]  (v)  at (0, -1.1) {$v$};
+  \node[midblk]   (a2) at (1.68, -1.1) {$a$};
+  \node[rightblk] (vp) at (3.36, -1.1) {$v'$};
+  \draw[-Stealth, thick, vvteal!85!black] (1.68, -1.73) -- (a2.south)
+    node[pos=0, right=2pt, font=\tiny\sffamily, text=vvteal!85!black] {$x = |v|+1$};
+
+  \node[eq] at (0, -0.375) {$\equiv_n$};
+  \node[eq, text=vvteal!85!black] at (1.68, -0.375) {$=$};
+  \node[eq] at (3.36, -0.375) {$\equiv_n$};
+
+  % --- Concrete instance on right ---
+  \draw[draw=graphite!25, thick] (5.15, -1.95) -- (5.15, 1.55);
+  \node[font=\footnotesize\sffamily\bfseries, text=graphite, anchor=west] at (5.5, 1.3)
+    {Concrete instance ($n = 1$, class $(C_a, a, C_{ab})$):};
+
+  \node[leftblk, minimum width=1.9cm]  (cu)  at (6.5, 0.35) {$a \in C_a$};
+  \node[midblk]                        (ca1) at (7.92, 0.35) {$a$};
+  \node[rightblk, minimum width=2.0cm] (cup) at (9.38, 0.35) {$ab \in C_{ab}$};
+  \draw[-Stealth, thick, vvteal!85!black] (7.92, 0.98) -- (ca1.north)
+    node[pos=0, right=2pt, font=\tiny\sffamily, text=vvteal!85!black] {$x = 2$};
+
+  \node[leftblk, minimum width=1.9cm]  (cv)  at (6.5, -1.1) {$aaa \in C_a$};
+  \node[midblk]                        (ca2) at (7.92, -1.1) {$a$};
+  \node[rightblk, minimum width=2.0cm] (cvp) at (9.38, -1.1) {$bba \in C_{ab}$};
+  \draw[-Stealth, thick, vvteal!85!black] (7.92, -1.73) -- (ca2.south)
+    node[pos=0, right=2pt, font=\tiny\sffamily, text=vvteal!85!black] {$x = 4$};
+
+  \node[eq] at (6.5, -0.375) {$\equiv_1$};
+  \node[eq, text=vvteal!85!black] at (7.92, -0.375) {$=$};
+  \node[eq] at (9.38, -0.375) {$\equiv_1$};
+
+  \node[font=\scriptsize\sffamily, text=graphite!85] at (1.68, -2.15)
+    {$\implies (u a u', |u|+1) \equiv_n^1 (v a v', |v|+1)$};
+  \node[font=\scriptsize\sffamily, text=vvteal!85!black] at (7.92, -2.15)
+    {$\implies (aaab, 2) \equiv_1^1 (aaaabba, 4)$ (both satisfy $\phi_{\mathrm{ex}}$)};
+\end{tikzpicture}%
+}
+\caption{Concatenation congruence (Property~4.2 of \cref{lem:congruence-props}). \textbf{Left:} Swapping a prefix and suffix for $\equiv_n$-equivalent ones around a shared letter $a$ preserves all depth-$\le n$ formulas $\phi(x)$ with $x$ pinned at $a$. \textbf{Right:} Replacing $a$ by $aaa$ (both in $C_a$) and $ab$ by $bba$ (both in $C_{ab}$) keeps the pointed word inside the same $\equiv_1^1$-class.}
+\label{fig:congruence-composition}
+\end{figure}
+
+\begin{counterpoint}{Why Property~4.2 concludes $\equiv_n^1$, not $\equiv_{n+1}^1$}
+It is tempting to think that pinning $x$ saves one quantifier and bumps the equivalence up to $\equiv_{n+1}^1$. That fails even at $n = 1$: set $u = v = \epsilon$, $u' = b$, and $v' = bb$ over $\{a, b\}$. Both $b$ and $bb$ lie in $C_b$, so $u' \equiv_1 v'$ (and trivially $u \equiv_1 v$). Glue with $a$ to get $(ab, 1)$ and $(abb, 1)$, and test the depth-$2$ formula
+\[
+  \psi(x) \;=\; \exists y\,\bigl(x < y \land \exists z\,(y < z)\bigr)
+  \qquad\text{(``at least two positions lie after $x$'')}.
+\]
+It is \emph{false} on $(ab, 1)$ and \emph{true} on $(abb, 1)$, so $(ab, 1) \not\equiv_2^1 (abb, 1)$. (At $n = 0$, $\epsilon \equiv_0 b$ yet $\exists y\,(x < y)$ of depth~$1$ separates $(a, 1)$ from $(ab, 1)$.) Pinning $x$ keeps the budget at depth $n$---which is already everything the induction step needs.
+\end{counterpoint}
+
+\begin{proof}[Proof of \cref{lem:congruence-props}]
+We prove each item for all $n \ge 0$.
+\begin{description}
+    \item[Finite index.] We show by induction on $n$ that $\equiv_n^k$ has finite index for \emph{every} $k \ge 0$.
+    For $n = 0$, with $k$ fixed free variables $x_1, \dots, x_k$, there are only finitely many atomic formulas ($x_i < x_j$, $x_i = x_j$, and $Q_a(x_i)$ for $a \in \Sigma$), hence only finitely many inequivalent Boolean combinations (for $k = 0$, only $\top$ and $\bot$, giving one class $\Sigma^*$).
+    For the inductive step $n \to n+1$, every formula $\phi(x_1, \dots, x_k)$ of depth $\le n+1$ is a Boolean combination of atomic formulas and formulas $\exists y\,\chi(x_1, \dots, x_k, y)$ with $qd(\chi) \le n$. By the induction hypothesis for $k+1$, the relation $\equiv_n^{k+1}$ has finitely many classes, so each $\chi$ corresponds to a subset of those classes; hence there are only finitely many inequivalent formulas $\chi$, and therefore only finitely many inequivalent Boolean combinations of atomic formulas and $\exists y\,\chi$. Thus $\equiv_{n+1}^k$ has finite index. Specializing to $k = 0$ and $k = 1$ yields the claim.
+
+    \item[Definability and Disjunction.] Because $\equiv_n$ has finitely many classes, for any class $K$ and every other class $K' \neq K$ we can pick a sentence $\theta_{K, K'}$ of depth $\le n$ true on $K$ and false on $K'$. The finite conjunction $\psi_K = \bigwedge_{K' \neq K} \theta_{K, K'}$ (or $\top$ if $\equiv_n$ has a single class) has depth $\le n$ and defines $K$ uniquely. The exact same construction over $\equiv_n^1$ defines each class $C$ by a formula $\phi_C(x)$ of depth $\le n$. For Disjunction, if $qd(\phi(x)) \le n$, then $(u, r) \equiv_n^1 (v, s)$ forces $(u, r)$ and $(v, s)$ to agree on $\phi(x)$, so $\phi(x)$ is true on a finite union $S$ of $\equiv_n^1$-classes and hence $\phi(x) \equiv \bigvee_{C \in S} \phi_C(x)$ (or $\bot$ if $S = \emptyset$).
+
+    \item[Concatenation congruence (4.2 and 4.1).] To handle nested quantifiers that jump back and forth across $x$, we prove a slightly stronger syntactic splitting claim: for any word $u a u'$ with $x$ pinned at $|u|+1$, any tuple of left variables $\vec{y}$ restricted to positions $< x$ (inside $u$), and any tuple of right variables $\vec{z}$ restricted to positions $> x$ (inside $u'$), every formula $\phi(\vec{y}, x, \vec{z})$ of depth $d$ is equivalent (over all such assignments) to a Boolean combination of:
+    \begin{itemize}
+        \item formulas $\alpha(\vec{y})$ of depth $\le d$ evaluated solely in $u$,
+        \item atomic letter tests $Q_c(x)$ evaluated at $a$, and
+        \item formulas $\beta(\vec{z})$ of depth $\le d$ evaluated solely in $u'$.
+    \end{itemize}
+    We verify this by induction on $d$ (and structure of $\phi$).
+    \emph{Base ($d = 0$):} An atomic formula mentioning only $\vec{y}$ is already an $\alpha$; one mentioning only $\vec{z}$ is already a $\beta$; $Q_c(x)$ stays $Q_c(x)$; and every cross-comparison is constant under $y_i < x < z_j$ (e.g.\ $y_i < x$, $x < z_j$, and $y_i < z_j$ become $\top$, while $y_i = z_j$ and $z_j < x$ become $\bot$).
+    \emph{Boolean connectives:} Negation and disjunction preserve both the form and the depth bound $\max$.
+    \emph{Existential ($\exists w\,\chi$):} Split the range of $w$ into three cases:
+    \[
+      \exists w\,\chi \;\equiv\; (\exists w < x.\,\chi) \;\lor\; \chi[w := x] \;\lor\; (\exists w > x.\,\chi).
+    \]
+    For the middle term $\chi[w := x]$, substituting $w$ by $x$ preserves depth $\le qd(\chi)$ and the inductive hypothesis applies directly. For $\exists w < x.\,\chi$, apply the inductive hypothesis to $\chi(\vec{y}, w, x, \vec{z})$ (with left variables $\vec{y}, w$ and right variables $\vec{z}$), rewrite the Boolean combination in disjunctive normal form $\bigvee_i \bigl(\alpha_i(\vec{y}, w) \land \gamma_i(x) \land \beta_i(\vec{z})\bigr)$, and distribute $\exists w < x$ over $\bigvee_i$. Since neither $\gamma_i(x)$ nor $\beta_i(\vec{z})$ contains $w$, they pull straight out:
+    \[
+      \bigvee_i \Bigl(\bigl(\exists w\,\alpha_i(\vec{y}, w)\bigr)_{< x} \land \gamma_i(x) \land \beta_i(\vec{z})\Bigr),
+    \]
+    where $qd(\exists w\,\alpha_i) \le qd(\chi) + 1 = d$ and $qd(\beta_i) \le qd(\chi) < d$. The case $\exists w > x.\,\chi$ is completely symmetric.
+
+    Setting $\vec{y}, \vec{z}$ empty shows that every depth-$\le n$ formula $\phi(x)$ evaluated at $x = |u|+1$ in $u a u'$ depends only on the truth values of depth-$\le n$ sentences on $u$, the letter $a$, and depth-$\le n$ sentences on $u'$. Hence $u \equiv_n v$ and $u' \equiv_n v'$ imply $(u a u', |u|+1) \equiv_n^1 (v a v', |v|+1)$, proving~(4.2). The exact same DNF-splitting induction with no middle letter $a$ (splitting $\exists w$ into $w \in u$ and $w \in u'$) decomposes any depth-$\le n$ sentence on $u u'$ into a Boolean combination of depth-$\le n$ sentences on $u$ and on $u'$, proving~(4.1).
+\end{description}
+\end{proof}
+
+\paragraph{Step 3: The separation proof in action.}
+With \cref{lem:congruence-props} in hand, the inductive step of \cref{thm:mcnaughton-papert} unfolds in two clean moves. We trace the formal argument on the left alongside our running example $\Phi_{\mathrm{ex}}$ on the right.
+
+\begin{walkthrough}{Separation step ($\text{FO-S1S}[<] \implies \text{Star-Free}$)}
+  \wtstep{Setup and base case ($n = 0$)}{
+    Let $\mathrm{IH}(n)$ be the hypothesis that every $\text{FO-S1S}[<]$ \emph{sentence} of quantifier depth $\le n$ defines a star-free language.
+    \emph{Base ($n = 0$):} The only inequivalent depth-$0$ sentences are $\top$ (defining $\Sigma^* = \emptyset^C$) and $\bot$ (defining $\emptyset$), both star-free.
+    \emph{Step ($n \to n+1$):} Every sentence of depth $\le n+1$ is a Boolean combination of sentences of depth $\le n$ (star-free by $\mathrm{IH}(n)$) and sentences $\Phi = \exists x\,\phi(x)$ with $qd(\phi) \le n$ (since $\forall x\,\phi \equiv \neg\exists x\,\neg\phi$). As star-free languages are closed under Boolean operations, it suffices to show that $L(\exists x\,\phi(x))$ is star-free.
+  }{
+    At $n = 0$, $\equiv_0$ has a single class $\Sigma^*$, so $\exists x\,Q_a(x)$ already becomes $\Sigma^* \cdot a \cdot \Sigma^*$ (see Move~2). Our running sentence $\Phi_{\mathrm{ex}} = \exists x\,\phi_{\mathrm{ex}}(x)$ has $qd = 2$ ($n = 1$), with inner formula
+    $\phi_{\mathrm{ex}}(x) = Q_a(x) \land \exists y\,(x < y \land Q_b(y))$ of depth $1$.
+    By $\mathrm{IH}(1)$, the four $\equiv_1$-buckets $C_\emptyset, C_a, C_b, C_{ab}$ are already star-free (shown in the table above).
+  }
+  \wtstep{Move 1: Split into single $\equiv_n^1$-classes}{
+    By Disjunction (\cref{lem:congruence-props}, Prop.~3), the inner formula $\phi(x)$ is equivalent to a finite disjunction of class formulas $\phi_C(x)$ over the finite set $S$ of $\equiv_n^1$-classes satisfying $\phi(x)$. Since $\exists x$ distributes over $\bigvee$:
+    \[
+      \exists x\,\phi(x) \;\equiv\; \exists x\,\bigvee_{C \in S} \phi_C(x) \;\equiv\; \bigvee_{C \in S} \exists x\,\phi_C(x).
+    \]
+    Because star-free languages are closed under finite union, it suffices to show that for each \emph{single} non-empty class $C \in S$, the language
+    \[
+      L_C = \{\, w \in \Sigma^* \mid \exists r \in [1, |w|],\; (w, r) \in C \,\}
+    \]
+    is star-free.
+  }{
+    For $\phi_{\mathrm{ex}}(x)$, there are $4 \times 2 \times 4 = 32$ possible triples $(U, c, V)$ indexing classes of $\equiv_1^1$. Exactly $8$ of them satisfy $\phi_{\mathrm{ex}}(x)$---for instance $[(ab, 1)]_{\equiv_1^1}$ (no $b$ before $x$, a $b$ after) and $[(bab, 2)]_{\equiv_1^1}$ (a $b$ both before and after $x$). Move~1 asks us to show that each individual $L_C$ is star-free, then take their union.
+  }
+  \wtstep{Move 2a: Saturation ($U \cdot a \cdot V \subseteq L_C$)}{
+    Fix a non-empty class $C$ of $\equiv_n^1$ and pick any witness $(u_0 a v_0, |u_0|+1) \in C$, split around the symbol $a$ at its cursor. Set
+    \[
+      U = [u_0]_{\equiv_n} \quad\text{and}\quad V = [v_0]_{\equiv_n}.
+    \]
+    For \emph{every} $u \in U$ and \emph{every} $v \in V$, we have $u \equiv_n u_0$ and $v \equiv_n v_0$. By Property~4.2 of \cref{lem:congruence-props},
+    \[
+      (u a v, |u|+1) \;\equiv_n^1\; (u_0 a v_0, |u_0|+1) \in C,
+    \]
+    so $u a v \in L_C$. Hence $U \cdot a \cdot V \subseteq L_C$: the whole product block is trapped inside $C$.
+  }{
+    Pick witness $(a \cdot a \cdot ab, 2) = (aaab, 2)$. Reading off its halves gives $U = [a]_{\equiv_1} = C_a$, middle letter $a$, and $V = [ab]_{\equiv_1} = C_{ab}$. Swap $a \mapsto aaa$ (still in $C_a$) and $ab \mapsto bba$ (still in $C_{ab}$): the glued word $(aaa \cdot a \cdot bba, 4)$ stays in the exact same class $C$ and still satisfies $\phi_{\mathrm{ex}}(x)$.
+  }
+  \wtstep{Move 2b: Exactness ($L_C \subseteq U \cdot a \cdot V$)}{
+    Conversely, take any $w \in L_C$, so $(w, r) \in C$ for some $r \in [1, |w|]$, and split $w = u c v$ with $|u| = r - 1$ and $c = w[r]$. Since $(u c v, |u|+1) \equiv_n^1 (u_0 a v_0, |u_0|+1)$:
+    \begin{itemize}
+      \item Testing the depth-$0$ formula $Q_a(x)$ forces $c = a$.
+      \item For any sentence $\psi$ with $qd(\psi) \le n$, relativizing all quantifiers of $\psi$ to $< x$ gives a formula $\psi_{<x}(x)$ of depth $\le n$ such that $(u a v, |u|+1) \models \psi_{<x} \iff u \models \psi$. Hence $u \equiv_n u_0$, so $u \in U$.
+      \item Symmetrically, relativizing to $> x$ gives $v \equiv_n v_0$, so $v \in V$.
+    \end{itemize}
+    Thus $L_C = U \cdot a \cdot V$ \emph{exactly}: every class $C$ of $\equiv_n^1$ corresponds to a \emph{unique} triple $(U, a, V)$.
+  }{
+    Could $(ba, 2)$ sneak into the same class as $(ab, 1)$? No: $(ab, 1)$ splits as $(C_\emptyset, a, C_b)$, while $(ba, 2)$ splits as $(C_b, a, C_\emptyset)$. The depth-$1$ formula $\exists y\,(y > x \land Q_b(y))$ (the relativization of $\exists y\,Q_b(y)$ to $> x$) holds on $(ab, 1)$ and fails on $(ba, 2)$.
+  }
+  \wtstep{Conclusion: Apply $\mathrm{IH}(n)$ and reunite}{
+    By Definability (\cref{lem:congruence-props}, Prop.~2), $U$ and $V$ are defined by sentences $\psi_U, \psi_V$ of quantifier depth $\le n$. By $\mathrm{IH}(n)$, both $U$ and $V$ are star-free. Since $\{a\}$ is finite, the concatenation $L_C = U \cdot a \cdot V$ is star-free. Finally, taking the finite union over all $C \in S$ shows that $L(\exists x\,\phi(x)) = \bigcup_{C \in S} L_C$ is star-free.
+  }{
+    Reading off all $8$ lit cells in the $4 \times 4$ product grid below gives:
+    \[
+      (C_\emptyset \cup C_a \cup C_b \cup C_{ab}) \cdot a \cdot (C_b \cup C_{ab}),
+    \]
+    which collapses immediately to $\Sigma^* \cdot a \cdot (\Sigma^* b \Sigma^*)$---the exact language of ``an $a$ before a $b$''!
+  }
+\end{walkthrough}
+
+\noindent The figure below lays out the entire separation step for $\Phi_{\mathrm{ex}}$ as two $4 \times 4$ product grids---one for each choice of middle letter $c \in \{a, b\}$. Every cell represents one $\equiv_1^1$-class $(U, c, V)$ (i.e.\ the language $U \cdot c \cdot V$ with cursor on $c$); the teal cells are precisely the set $S$ selected in Move~1, and the union of their blocks is the star-free expression produced by Move~2.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.98\linewidth}{!}{%
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  on/.style={draw=vvteal!85!black, thick, fill=vvteal!16, minimum width=1.62cm,
+             minimum height=0.82cm, align=center, font=\tiny\sffamily},
+  off/.style={draw=graphite!40, fill=gray!5, text=vvgray, minimum width=1.62cm,
+              minimum height=0.82cm, align=center, font=\tiny\sffamily},
+  hdr/.style={font=\scriptsize\sffamily\bfseries, text=graphite!85},
+]
+  % --- Left 4x4 grid: middle letter c = a ---
+  \node[font=\footnotesize\sffamily\bfseries, text=vvteal!85!black] at (3.24, 1.15)
+    {Middle letter $c = a$ \quad ($Q_a(x)$ true: 8 classes ON)};
+
+  % Column headers (V)
+  \node[hdr] at (0.81, 0.58) {$V = C_\emptyset$};
+  \node[hdr] at (2.43, 0.58) {$V = C_a$};
+  \node[hdr, text=vvteal!85!black] at (4.05, 0.58) {$V = C_b$};
+  \node[hdr, text=vvteal!85!black] at (5.67, 0.58) {$V = C_{ab}$};
+
+  % Row headers (U)
+  \node[hdr, anchor=east] at (-0.12, 0.0)   {$U = C_\emptyset$};
+  \node[hdr, anchor=east] at (-0.12, -0.82) {$U = C_a$};
+  \node[hdr, anchor=east] at (-0.12, -1.64) {$U = C_b$};
+  \node[hdr, anchor=east] at (-0.12, -2.46) {$U = C_{ab}$};
+
+  % Row 1: U = C_empty
+  \node[off] at (0.81,  0.0) {$\mathbf{a}$};
+  \node[off] at (2.43,  0.0) {$\mathbf{a}a$};
+  \node[on]  at (4.05,  0.0) {$\mathbf{a}b$\\[-1pt]{\color{vvteal!85!black}\checkmark}};
+  \node[on]  at (5.67,  0.0) {$\mathbf{a}ab$\\[-1pt]{\color{vvteal!85!black}\checkmark}};
+
+  % Row 2: U = C_a
+  \node[off] at (0.81,  -0.82) {$a\mathbf{a}$};
+  \node[off] at (2.43,  -0.82) {$a\mathbf{a}a$};
+  \node[on]  at (4.05,  -0.82) {$a\mathbf{a}b$\\[-1pt]{\color{vvteal!85!black}\checkmark}};
+  \node[on, line width=1.2pt] at (5.67, -0.82)
+    {$a\mathbf{a}ab$\\[-1pt]$aaa\mathbf{a}bba$\\[-1pt]{\color{vvteal!85!black}\tiny same cell!}};
+
+  % Row 3: U = C_b
+  \node[off] at (0.81,  -1.64) {$b\mathbf{a}$};
+  \node[off] at (2.43,  -1.64) {$b\mathbf{a}a$};
+  \node[on]  at (4.05,  -1.64) {$b\mathbf{a}b$\\[-1pt]{\color{vvteal!85!black}\checkmark}};
+  \node[on]  at (5.67,  -1.64) {$b\mathbf{a}ab$\\[-1pt]{\color{vvteal!85!black}\checkmark}};
+
+  % Row 4: U = C_ab
+  \node[off] at (0.81,  -2.46) {$ab\mathbf{a}$};
+  \node[off] at (2.43,  -2.46) {$ab\mathbf{a}a$};
+  \node[on]  at (4.05,  -2.46) {$ab\mathbf{a}b$\\[-1pt]{\color{vvteal!85!black}\checkmark}};
+  \node[on]  at (5.67,  -2.46) {$ab\mathbf{a}ab$\\[-1pt]{\color{vvteal!85!black}\checkmark}};
+
+  % Brace highlighting V in {C_b, C_ab}
+  \draw[decorate, decoration={brace, amplitude=4pt, mirror}, thick, vvteal!85!black]
+    (3.26, -2.96) -- (6.46, -2.96)
+    node[midway, below=4pt, font=\scriptsize\sffamily, text=vvteal!85!black]
+    {suffix contains a $b$: $C_b \cup C_{ab} = \Sigma^* b \Sigma^*$};
+
+  % --- Right 4x4 grid: middle letter c = b ---
+  \node[font=\footnotesize\sffamily\bfseries, text=vvgray] at (9.65, 1.15)
+    {Middle letter $c = b$ \quad ($Q_a(x)$ false: 0 ON)};
+  \foreach \col/\vlab in {0/$C_\emptyset$, 1/$C_a$, 2/$C_b$, 3/$C_{ab}$} {
+    \node[hdr, text=vvgray] at (7.85 + \col*1.2, 0.58) {\vlab};
+  }
+  \foreach \row in {0,1,2,3} {
+    \foreach \col in {0,1,2,3} {
+      \node[off, minimum width=1.18cm] at (7.85 + \col*1.2, -\row*0.82) {$\times$};
+    }
+  }
+  \node[font=\scriptsize\sffamily, text=vvgray, align=center] at (9.65, -3.22)
+    {All 16 cells ruled out by $Q_a(x)$};
+
+  % Summary banner at bottom
+  \node[draw=vvteal!80!black, rounded corners=4pt, fill=vvteal!6,
+        font=\scriptsize\sffamily, inner xsep=10pt, inner ysep=5pt] at (5.65, -4.15)
+    {Union of all $8$ teal cells:\quad
+     $L(\Phi_{\mathrm{ex}}) \;=\; \underbrace{(C_\emptyset \cup C_a \cup C_b \cup C_{ab})}_{\Sigma^*}
+      \;\cdot\; a \;\cdot\; \underbrace{(C_b \cup C_{ab})}_{\Sigma^* b \Sigma^*}
+      \;=\; \Sigma^* a \Sigma^* b \Sigma^*$ \quad (star-free!)};
+\end{tikzpicture}%
+}
+\caption{End-to-end separation grid for $\Phi_{\mathrm{ex}} = \exists x\,(Q_a(x) \land \exists y\,(x < y \land Q_b(y)))$. Each cell corresponds to one $\equiv_1^1$-class $(U, c, V)$ with block language $U \cdot c \cdot V$ (cursor letter in \textbf{bold}). Notice saturation inside $(C_a, a, C_{ab})$: replacing $a$ by $aaa$ and $ab$ by $bba$ keeps the word in the same cell. Taking the union of the $8$ accepting cells yields the exact star-free expression $\Sigma^* a \Sigma^* b \Sigma^*$.}
+\label{fig:separation-grid}
+\end{figure}
+
+\aside{What if the inner formula has extra free variables, $\exists x\,\phi(x, y_1, \dots, y_k)$? For each ordering of the pinned variables along the word, the $k+1$ cursors cut the word into $k+2$ independent segments instead of $2$; the exact same finite-index splitting over $\equiv_n^{k+1}$ expresses each class as a product $U_0 a_1 U_1 \cdots a_{k+1} U_{k+1}$ of star-free $\equiv_n$-classes.}
+
+\begin{takeaway}
+Finite index is the engine of McNaughton--Papert: because depth-$\le n$ formulas collapse into finitely many buckets, pinning a witness position $x$ turns every nested quantifier check into a finite union of star-free sandwiches $U \cdot a \cdot V$ whose left and right halves have already been compiled by the induction hypothesis.
+\end{takeaway}
+
 
 \subsection{Dot-Depth, Aperiodicity, and Ladner's Theorem}
 \label{subsec:dot-depth-ladner}

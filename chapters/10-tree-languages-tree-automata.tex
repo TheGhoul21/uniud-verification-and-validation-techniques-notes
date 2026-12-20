@@ -17,70 +17,70 @@ To capture this branching behaviour we move from linear time to \textbf{branchin
 To bridge the gap between reactive systems and trees, let us perform a thought experiment at the whiteboard. Suppose we have a non-deterministic transition system (represented as a directed graph) with states and transitions. If we choose an initial state and "roll out" all possible executions step-by-step, we are performing a process called \textbf{unfolding} or \textbf{unraveling}.
 
 \subsection{Unfolding a Transition System}
-Consider the transition system shown on the left of \cref{fig:unfolding}. It has two initial states, and the transitions from state $A$ allow it to stay in $A$, go to $B$, or go to $C$. State $C$ loops on itself deterministically, and state $B$ transitions back to $A$.
+Consider the transition system shown on the left of \cref{fig:unfolding}. It has two initial states ($A$ and $C$): from $A$ it can stay in $A$ (on $a$), go to $B$ (on $b$), or go to $C$ (on $c$); state $B$ returns to $A$ (on $a$); and state $C$ loops on itself (on $c$).
 
-If we start in the initial state $A$ and trace all possible behaviors, we obtain the infinite computation tree shown on the right of \cref{fig:unfolding}. Each branch in this tree represents a unique execution path, and the branching points represent the non-deterministic choices available to the system at that step.
+If we start in the initial state $A$ and trace all possible behaviors, we obtain the infinite computation tree shown on the right of \cref{fig:unfolding} (unfolding from $C$ similarly yields a single infinite $c$-labeled branch). Each branch in this tree represents a unique execution path, and the branching points represent the non-deterministic choices available to the system at that step.
 
-\begin{figure}[ht]
+\begin{figure}[H]
 \centering
-\begin{minipage}{0.4\textwidth}
+\begin{minipage}{0.42\textwidth}
 \centering
 \begin{tikzpicture}[
-    st/.style={draw, circle, minimum size=1cm, font=\small},
-    arr/.style={->, thick}]
+    st/.style={draw=graphite!75, circle, minimum size=0.95cm, font=\small, thick},
+    arr/.style={-Stealth, thick, draw=graphite!75}]
     
-    \node[st, fill=teal!10, draw=teal!40] (q0) at (0,1.5) {$A$};
-    \node[st, fill=gray!10, draw=gray!40] (q1) at (0,0) {$B$};
-    \node[st, fill=gray!10, draw=gray!40] (q2) at (2,0.75) {$C$};
+    \node[st, fill=vvteal!14, draw=vvteal!80!black] (q0) at (0,1.6) {$A$};
+    \node[st, fill=gray!10, draw=graphite!55] (q1) at (0,0) {$B$};
+    \node[st, fill=vvlogic!10, draw=vvlogic!75!black] (q2) at (2.1,0.8) {$C$};
     
-    \draw[->, gray, thick] (-1,1.5) -- (q0);
-    \draw[->, gray, thick] (3,0.75) -- (q2);
+    \draw[-Stealth, vvgray, thick] (-0.95,1.6) -- (q0);
+    \draw[-Stealth, vvgray, thick] (3.05,0.8) -- (q2);
     
-    \draw[arr] (q0) edge [loop above] node {\scriptsize$A$} (q0);
-    \draw[arr, bend left=15] (q0) to node [right] {\scriptsize$b$} (q1);
-    \draw[arr, bend left=15] (q1) to node [left] {\scriptsize$a$} (q0);
-    \draw[arr] (q0) -- node [above] {\scriptsize$c$} (q2);
+    \draw[arr] (q0) edge [loop above] node {\scriptsize$a$} (q0);
+    \draw[arr, bend left=16] (q0) to node [right] {\scriptsize$b$} (q1);
+    \draw[arr, bend left=16] (q1) to node [left] {\scriptsize$a$} (q0);
+    \draw[arr] (q0) -- node [above right=-1pt] {\scriptsize$c$} (q2);
     \draw[arr] (q2) edge [loop below] node {\scriptsize$c$} (q2);
 \end{tikzpicture}
 \end{minipage}\hfill
-\begin{minipage}{0.55\textwidth}
+\begin{minipage}{0.54\textwidth}
 \centering
 \begin{tikzpicture}[
-    st/.style={draw, circle, minimum size=0.8cm, font=\footnotesize},
-    arr/.style={->, thick}]
+    st/.style={draw=graphite!75, circle, minimum size=0.72cm, font=\footnotesize, thick},
+    arr/.style={-Stealth, thick, draw=graphite!75},
+    elbl/.style={font=\tiny, fill=white, inner sep=0.8pt}]
     
-    \node[st, fill=teal!15, draw=teal!50] (r) at (0,0) {$A$};
+    \node[st, fill=vvteal!14, draw=vvteal!80!black] (r) at (0,0) {$A$};
     
-    \node[st, fill=teal!15, draw=teal!50] (n0) at (-1.8,-1.2) {$A$};
-    \node[st, fill=teal!15, draw=teal!50] (n1) at (0,-1.2) {$B$};
-    \node[st, fill=teal!15, draw=teal!50] (n2) at (1.8,-1.2) {$C$};
+    \node[st, fill=vvteal!14, draw=vvteal!80!black] (n0) at (-1.9,-1.25) {$A$};
+    \node[st, fill=gray!10, draw=graphite!55] (n1) at (0,-1.25) {$B$};
+    \node[st, fill=vvlogic!10, draw=vvlogic!75!black] (n2) at (1.9,-1.25) {$C$};
     
-    \node[st, fill=gray!15, draw=gray!50] (n00) at (-2.4,-2.4) {$\dots$};
-    \node[st, fill=gray!15, draw=gray!50] (n01) at (-1.8,-2.4) {$\dots$};
-    \node[st, fill=gray!15, draw=gray!50] (n02) at (-1.2,-2.4) {$\dots$};
+    \node[st, fill=gray!10, draw=gray!50] (n00) at (-2.65,-2.45) {$\dots$};
+    \node[st, fill=gray!10, draw=gray!50] (n01) at (-1.9,-2.45) {$\dots$};
+    \node[st, fill=gray!10, draw=gray!50] (n02) at (-1.15,-2.45) {$\dots$};
     
-    \node[st, fill=teal!15, draw=teal!50] (n10) at (0,-2.4) {$A$};
+    \node[st, fill=vvteal!14, draw=vvteal!80!black] (n10) at (0,-2.45) {$A$};
+    \node[font=\scriptsize, text=graphite!70] (n10d) at (0,-3.25) {$\vdots$};
     
-    \node[st, fill=teal!15, draw=teal!50] (n20) at (1.8,-2.4) {$C$};
+    \node[st, fill=vvlogic!10, draw=vvlogic!75!black] (n20) at (1.9,-2.45) {$C$};
+    \node[font=\scriptsize, text=graphite!70] (n20d) at (1.9,-3.25) {$\vdots$};
     
-    \node[st, fill=gray!15, draw=gray!50] (n200) at (1.8,-3.4) {$C$};
-    \node[st, fill=gray!15, draw=gray!50] (n2000) at (1.8,-4.2) {$\vdots$};
+    \draw[arr] (r) -- node[elbl, above left=-1pt] {$a$} (n0);
+    \draw[arr] (r) -- node[elbl, right=1pt] {$b$} (n1);
+    \draw[arr] (r) -- node[elbl, above right=-1pt] {$c$} (n2);
     
-    \draw[arr] (r) -- (n0);
-    \draw[arr] (r) -- (n1);
-    \draw[arr] (r) -- (n2);
+    \draw[arr] (n0) -- node[elbl, left=0pt] {$a$} (n00);
+    \draw[arr] (n0) -- node[elbl] {$b$} (n01);
+    \draw[arr] (n0) -- node[elbl, right=0pt] {$c$} (n02);
     
-    \draw[arr] (n0) -- (n00);
-    \draw[arr] (n0) -- (n01);
-    \draw[arr] (n0) -- (n02);
-    
-    \draw[arr] (n1) -- (n10);
-    \draw[arr] (n2) -- (n20);
-    \draw[arr] (n20) -- (n200);
-    \draw[arr] (n200) -- (n2000);
+    \draw[arr] (n1) -- node[elbl, right=1pt] {$a$} (n10);
+    \draw[arr, dotted] (n10) -- (n10d);
+    \draw[arr] (n2) -- node[elbl, right=1pt] {$c$} (n20);
+    \draw[arr, dotted] (n20) -- (n20d);
 \end{tikzpicture}
 \end{minipage}
-\caption{A transition system graph (left) and its infinite unfolding from initial state $A$ into a computation tree (right).}
+\caption{A transition system graph (left) and its infinite unfolding from initial state $A$ into a computation tree (right), preserving transition labels on edges.}
 \label{fig:unfolding}
 \end{figure}
 
@@ -207,6 +207,61 @@ $$f(2 0 1) = 1^2 0 1^0 0 1^1 0 = 110010$$
 At this position in the binary tree, $t_{bin}(110010) = t(201)$. The intermediate nodes along the path (such as $1$, $11$, $110$, $1100$, $11001$) are labeled with the dummy symbol $\Omega$.
 \end{example}
 
+\begin{figure}[H]
+\centering
+\resizebox{0.94\linewidth}{!}{%
+\begin{tikzpicture}[
+    x=1cm, y=1cm,
+    nd/.style={draw=graphite!75, circle, thick, minimum size=0.68cm, font=\scriptsize, fill=white},
+    real/.style={nd, draw=vvteal!85!black, fill=vvteal!14},
+    pad/.style={nd, draw=vvorange!80!black, fill=vvorange!12, dashed},
+    arr/.style={-Stealth, thick, draw=graphite!75},
+    elbl/.style={font=\tiny\sffamily, fill=white, inner sep=0.8pt},
+    hdr/.style={font=\footnotesize\sffamily\bfseries, text=graphite},
+]
+  % Left: 3-ary tree
+  \node[hdr] at (0, 0.85) {Original $3$-ary tree $t$};
+  \node[real] (r) at (0, 0) {$f$};
+  \node[font=\tiny\sffamily, above=1pt of r] {$\epsilon$};
+  \node[real] (c0) at (-1.35, -1.25) {$a$};
+  \node[font=\tiny\sffamily, below=1pt of c0] {$0$};
+  \node[real] (c1) at (0, -1.25) {$b$};
+  \node[font=\tiny\sffamily, below=1pt of c1] {$1$};
+  \node[real] (c2) at (1.35, -1.25) {$d$};
+  \node[font=\tiny\sffamily, below=1pt of c2] {$2$};
+  \draw[arr] (r) -- node[elbl, above left=-1pt] {$0$} (c0);
+  \draw[arr] (r) -- node[elbl] {$1$} (c1);
+  \draw[arr] (r) -- node[elbl, above right=-1pt] {$2$} (c2);
+
+  % Encoding arrow
+  \draw[-Stealth, very thick, draw=vvlogic!80!black] (2.25, -0.65) -- node[above=2pt, font=\scriptsize\sffamily, text=vvlogic!85!black] {$f(n_i) = 1^{n_i}0$} (3.65, -0.65);
+
+  % Right: binary coded tree t_bin
+  \node[hdr] at (6.2, 0.85) {Binary coding $t_{bin}$ ($\Omega$-spine)};
+  \node[real] (br) at (5.0, 0) {$f$};
+  \node[font=\tiny\sffamily, left=2pt of br] {$\epsilon$};
+  \node[real] (b0) at (4.1, -1.2) {$a$};
+  \node[font=\tiny\sffamily, below=1pt of b0] {$0 = f(0)$};
+  \node[pad] (b1) at (5.95, -1.15) {$\Omega$};
+  \node[font=\tiny\sffamily, right=2pt of b1, text=vvorange!85!black] {$1$};
+  \node[real] (b10) at (5.1, -2.3) {$b$};
+  \node[font=\tiny\sffamily, below=1pt of b10] {$10 = f(1)$};
+  \node[pad] (b11) at (6.9, -2.25) {$\Omega$};
+  \node[font=\tiny\sffamily, right=2pt of b11, text=vvorange!85!black] {$11$};
+  \node[real] (b110) at (6.05, -3.4) {$d$};
+  \node[font=\tiny\sffamily, below=1pt of b110] {$110 = f(2)$};
+
+  \draw[arr] (br) -- node[elbl, left=1pt] {$0$} (b0);
+  \draw[arr, vvorange!80!black] (br) -- node[elbl, right=1pt] {$1$} (b1);
+  \draw[arr] (b1) -- node[elbl, left=1pt] {$0$} (b10);
+  \draw[arr, vvorange!80!black] (b1) -- node[elbl, right=1pt] {$1$} (b11);
+  \draw[arr] (b11) -- node[elbl, left=1pt] {$0$} (b110);
+\end{tikzpicture}%
+}
+\caption{Visualizing \cref{def:binary-coding} on a $3$-ary root $f(a, b, d)$. Each child index $n$ becomes $n$ right-steps along dummy $\Omega$ nodes (orange dashed circles) followed by one left-step ($0$) to the real child (teal). Notice that width closure is automatically preserved: every intermediate $\Omega$ node that has a right child ($1$) also has a left child ($0$).}
+\label{fig:binary-coding}
+\end{figure}
+
 \aside{This encoding is a prefix-preserving bijection between the original nodes and a subset of the binary tree. It can be extended to trees with countably infinite branching arity. Thus, we will assume all trees are binary ($K=2$) unless specified otherwise.}
 
 From now on, we define:
@@ -273,47 +328,55 @@ This example demonstrates that when concatenating sets of trees, different occur
 
 An intuitive visualization of this substitution is shown in \cref{fig:tree-concatenation}.
 
-\begin{figure}[ht]
+\begin{figure}[H]
 \centering
+\resizebox{0.96\linewidth}{!}{%
 \begin{tikzpicture}[
-    st/.style={draw, circle, minimum size=0.8cm, font=\small},
-    arr/.style={->, thick}]
+    st/.style={draw=graphite!75, circle, minimum size=0.68cm, font=\scriptsize, thick, fill=white},
+    ph/.style={st, fill=vvorange!18, draw=vvorange!85!black},
+    sub/.style={st, fill=vvteal!14, draw=vvteal!80!black},
+    arr/.style={-Stealth, thick, draw=graphite!75}]
     
-    % Tree t
+    % Tree t (with TWO placeholders c)
     \node[st] (t_r) at (0,0) {$f$};
-    \node[st] (t_l) at (-0.8,-1) {$a$};
-    \node[st, fill=tomato!20, draw=tomato!60, thick] (t_c) at (0.8,-1) {$c$};
+    \node[ph] (t_l) at (-0.85,-1.0) {$c$};
+    \node[ph] (t_c) at (0.85,-1.0) {$c$};
     \draw[arr] (t_r) -- (t_l);
     \draw[arr] (t_r) -- (t_c);
-    \node at (0,-1.7) {$t$};
+    \node[font=\scriptsize\sffamily] at (0,-1.65) {$t \in T$};
     
     % Operator
-    \node at (1.8,-0.5) {$\cdot_c$};
+    \node[font=\normalsize] at (1.75,-0.5) {$\cdot_c$};
     
-    % Tree t'
-    \node[st] (tp_r) at (3,0) {$g$};
-    \node[st] (tp_l) at (2.2,-1) {$b$};
-    \node[st] (tp_r2) at (3.8,-1) {$b$};
+    % Language T' = {a, f(b,b)}
+    \node[draw=vvteal!70!black, dashed, rounded corners=4pt, fill=vvteal!4,
+          minimum width=2.9cm, minimum height=2.2cm] at (3.65,-0.75) {};
+    \node[sub] (t3) at (2.75,-0.55) {$a$};
+    \node[sub] (tp_r) at (4.15,-0.15) {$f$};
+    \node[sub] (tp_l) at (3.65,-1.1) {$b$};
+    \node[sub] (tp_r2) at (4.65,-1.1) {$b$};
     \draw[arr] (tp_r) -- (tp_l);
     \draw[arr] (tp_r) -- (tp_r2);
-    \node at (3,-1.7) {$t'$};
+    \node[font=\scriptsize\sffamily, text=vvteal!85!black] at (3.65,-2.15) {$T' = \{a,\, f(b,b)\}$};
     
-    % Equals
-    \node at (4.8,-0.5) {$=$};
+    % Membership / example result
+    \node[font=\normalsize] at (5.65,-0.5) {$\ni$};
     
-    % Resulting tree
-    \node[st] (tr_r) at (6.5,0) {$f$};
-    \node[st] (tr_l) at (5.7,-1) {$a$};
-    \node[st] (tr_c) at (7.3,-1) {$g$};
-    \node[st] (tr_cl) at (6.5,-2) {$b$};
-    \node[st] (tr_cr) at (8.1,-2) {$b$};
+    % Resulting tree with DIFFERENT choices for the two c-leaves
+    \node[st] (tr_r) at (7.45,0) {$f$};
+    \node[sub] (tr_l) at (6.55,-1.0) {$a$};
+    \node[sub] (tr_c) at (8.35,-1.0) {$f$};
+    \node[sub] (tr_cl) at (7.65,-2.0) {$b$};
+    \node[sub] (tr_cr) at (9.05,-2.0) {$b$};
     \draw[arr] (tr_r) -- (tr_l);
     \draw[arr] (tr_r) -- (tr_c);
     \draw[arr] (tr_c) -- (tr_cl);
     \draw[arr] (tr_c) -- (tr_cr);
-    \node at (6.9,-2.7) {$t \cdot_c t'$};
-\end{tikzpicture}
-\caption{Tree concatenation as substitution: the leaf labeled with the placeholder $c$ in tree $t$ is replaced by the tree $t'$.}
+    \node[font=\scriptsize\sffamily, align=center] at (7.65,-2.7)
+      {one tree in $T \cdot_c T'$:\\[-1pt]independent choices at each $c$};
+\end{tikzpicture}%
+}
+\caption{Tree concatenation as substitution: each leaf labeled with the placeholder $c$ in $t$ is replaced \emph{independently} by a tree from $T'$ (here the left $c$ receives $a$ while the right $c$ receives $f(b,b)$, matching the base trees of the preceding example).}
 \label{fig:tree-concatenation}
 \end{figure}
 
@@ -362,12 +425,74 @@ Let $A = \{a, f\}$ and $C = \{c\}$, and let $T = \{ f(c, c), a \}$. Let us trace
 \end{example}
 
 \begin{formaldetails}[Why is the Tree Kleene Star Cumulative?]
-Observe that in the inductive step, we define $T^{n+1, c}$ by taking the union with $T^{n, c}$ (making the sequence cumulative). This is in stark contrast to words, where the Kleene star is defined by simply concatenating $n+1$ words, and the union is taken only at the very end.
-
-Why is this cumulative union required for trees?
-In words, concatenation only occurs at the single end of the string, meaning all parts of the word grow uniformly in length. In trees, however, each step of the substitution replaces \emph{all} occurrences of the placeholder $c$ on the frontier.
-If we did not include the cumulative union $T^{n, c}$ at each step, we would be forced to substitute $c$ at all leaves at the exact same iteration step. This would imply that all branches of the tree must grow to the exact same depth, preventing us from generating trees with branches of different lengths (e.g., one branch terminating early while another continues to branch). Including $T^{n, c}$ in the inductive step acts as a "stopping option" for any leaf labeled $c$, allowing different branches to decouple their growth and generate arbitrary irregular tree shapes.
+Observe that in the inductive step, we define $T^{n+1, c} = T \cdot_c T^{n, c} \cup T^{n, c}$ by taking the union with $T^{n, c}$ (making the sequence cumulative). This matters especially when $T$ contains no single-leaf terminal trees (for example, $T = \{f(c, c)\}$): without $\cup\, T^{n, c}$, every step $T \cdot_c T^{n, c}$ would force \emph{all} frontier placeholders to expand together, yielding only full binary trees of height exactly $n$. Including $\cup\, T^{n, c}$ preserves $c \in T^{0, c} \subseteq T^{n, c}$ as a ``stopping option'' at any placeholder leaf, letting different branches stop at different depths (and ensuring $T^{0, c} \subseteq T^{1, c} \subseteq T^{2, c} \subseteq \cdots$ mirrors $L^0 \subseteq L^{\le 1} \subseteq L^{\le 2} \subseteq \cdots$).
 \end{formaldetails}
+
+\begin{figure}[H]
+\centering
+\resizebox{0.96\linewidth}{!}{%
+\begin{tikzpicture}[
+    x=1cm, y=1cm,
+    st/.style={draw=graphite!75, circle, minimum size=0.52cm, font=\scriptsize, thick, fill=white, inner sep=0pt},
+    ph/.style={st, fill=vvorange!18, draw=vvorange!85!black},
+    term/.style={st, fill=vvteal!14, draw=vvteal!80!black},
+    arr/.style={-Stealth, thick, draw=graphite!70},
+    box/.style={draw=graphite!35, rounded corners=4pt, fill=gray!3, inner sep=6pt},
+    hdr/.style={font=\footnotesize\sffamily\bfseries, text=graphite},
+]
+  % Stage n=0
+  \node[hdr] at (0, 0.85) {$T^{0, c} = \{c\}$};
+  \node[box, minimum width=1.6cm, minimum height=1.85cm] at (0, -0.35) {};
+  \node[ph] at (0, -0.2) {$c$};
+  \node[font=\tiny\sffamily, text=graphite!80] at (0, -0.95) {seed};
+
+  \draw[-Stealth, thick, vvlogic!80!black] (0.92, -0.35) -- (1.42, -0.35);
+
+  % Stage n=1
+  \node[hdr] at (2.8, 0.85) {$T^{1, c}$ (3 trees)};
+  \node[box, minimum width=2.5cm, minimum height=1.85cm] at (2.8, -0.35) {};
+  \node[term] at (1.98, -0.2) {$a$};
+  \node[ph] at (2.52, -0.2) {$c$};
+  \node[st] (f1) at (3.4, 0.1) {$f$};
+  \node[ph] (f1l) at (3.02, -0.7) {$c$};
+  \node[ph] (f1r) at (3.78, -0.7) {$c$};
+  \draw[arr] (f1) -- (f1l);
+  \draw[arr] (f1) -- (f1r);
+
+  \draw[-Stealth, thick, vvlogic!80!black] (4.18, -0.35) -- (4.68, -0.35);
+
+  % Stage n=2 (sample trees)
+  \node[hdr] at (7.45, 0.85) {$T^{2, c}$ (sample new trees)};
+  \node[box, minimum width=5.3cm, minimum height=1.85cm] at (7.45, -0.35) {};
+  % f(a, a)
+  \node[st] (g1) at (5.55, 0.18) {$f$};
+  \node[term] (g1l) at (5.18, -0.58) {$a$};
+  \node[term] (g1r) at (5.92, -0.58) {$a$};
+  \draw[arr] (g1) -- (g1l);
+  \draw[arr] (g1) -- (g1r);
+  % f(a, c)
+  \node[st] (g2) at (7.05, 0.18) {$f$};
+  \node[term] (g2l) at (6.68, -0.58) {$a$};
+  \node[ph] (g2r) at (7.42, -0.58) {$c$};
+  \draw[arr] (g2) -- (g2l);
+  \draw[arr] (g2) -- (g2r);
+  % f(a, f(c, c))
+  \node[st] (g3) at (8.85, 0.25) {$f$};
+  \node[term] (g3l) at (8.32, -0.45) {$a$};
+  \node[st] (g3r) at (9.35, -0.38) {$f$};
+  \node[ph] (g3rl) at (9.02, -1.0) {$c$};
+  \node[ph] (g3rr) at (9.68, -1.0) {$c$};
+  \draw[arr] (g3) -- (g3l);
+  \draw[arr] (g3) -- (g3r);
+  \draw[arr] (g3r) -- (g3rl);
+  \draw[arr] (g3r) -- (g3rr);
+  \node[font=\tiny\sffamily, text=graphite!80] at (7.45, -1.52)
+    {grafting $T^{1,c}$ into the $c$-leaves of $T = \{f(c,c), a\}$ produces mixed depths ($f(a,c)$) and closed trees ($f(a,a)$)};
+\end{tikzpicture}%
+}
+\caption{First three stages of the tree Kleene star $T^{*, c} = \bigcup_{n \ge 0} T^{n, c}$ for $T = \{f(c, c), a\}$. Orange nodes are active placeholders $c$; teal nodes are terminated leaves $a$.}
+\label{fig:tree-kleene-star}
+\end{figure}
 
 \subsection{Regular Tree Languages}
 With these definitions, we can now formalize regular tree languages over finite trees.
@@ -388,15 +513,19 @@ Using a single placeholder $c$, we can define the finite set of base trees:
 $$B = \{ a, \, b, \, a(c, c), \, b(c, c) \}$$
 The regular tree language $B^{*, c}$ contains exactly all finite binary trees over $A$. Let's see why:
 \begin{itemize}
-    \item At each step of the Kleene star substitution, we can choose to replace the active placeholder leaves $c$ either with terminals $a$ or $b$ (which terminates that branch), or with branching patterns $a(c, c)$ or $b(c, c)$ (which extends the branch and introduces new placeholders).
-    \item For example, the tree $a(b, a(b, b))$ is generated by:
-    $$c \tto{B} a(c, c) \tto{B} a(b, c) \tto{B} a(b, a(c, c)) \tto{B} a(b, a(b, b))$$
-    which belongs to $B^{4, c} \subseteq B^{*, c}$.
-    \item Since all placeholders are eventually replaced by $a$ or $b$, the final trees contain only symbols from $A$, making $B^{*, c}$ a valid regular tree language over $A$.
+    \item Under the inductive definition $B^{n+1, c} = B \cdot_c B^{n, c} \cup B^{n, c}$, each step builds trees of height at most $n$ by placing a base pattern from $B$ at the root and grafting trees from $B^{n, c}$ into its $c$-children.
+    \item For example, the tree $a(b, a(b, b))$ appears already at stage $B^{3, c}$:
+    \[
+      b \in B^{1, c}
+      \implies a(b, b) \in B \cdot_c B^{1, c} \subseteq B^{2, c}
+      \implies a\bigl(b,\, a(b, b)\bigr) \in B \cdot_c B^{2, c} \subseteq B^{3, c}.
+    \]
+    (Notice that replacing one $c$ at a time---$c \to a(c,c) \to a(b,c) \to a(b,a(c,c)) \to a(b,a(b,b))$---takes four single-leaf steps, whereas simultaneous root-inward substitution builds the whole tree in three stages.)
+    \item Taking the final intersection with $T(A)$ (or simply noting that every tree in $T(A)$ has no remaining $c$-leaves) shows that $B^{*, c} \cap T(A)$ is the exact set of all finite binary trees over $A$.
 \end{itemize}
 \end{example}
 
-\aside{Since the final regular language $T$ is a subset of $T(A)$, it consists only of trees labeled by $A$. This implies that all placeholder symbols from $C$ must be completely substituted away during the algebraic construction.}
+\aside{Since the final regular language $T$ is a subset of $T(A)$, it consists only of trees labeled by $A$. This implies that all placeholder symbols from $C$ must be completely substituted away during the algebraic construction (e.g.\ by intersecting with $T(A)$, or closing with $B^{*,c} \cdot_c \{a, b\}$).}
 
 \subsection{Tuple Concatenation and Omega-Closure}
 In many constructions, we need to perform simultaneous substitution of multiple different placeholder symbols. This is modeled by \textbf{tuple concatenation}.
@@ -410,30 +539,87 @@ is the tree language obtained by taking a tree $t \in T$ and, for each $i \in \{
 Using tuple concatenation, we can define the infinite iteration of tree substitution, leading to the \textbf{$\omega$-closure} of tree languages, which is the algebraic representation of infinite trees.
 
 \begin{definition}[Tree Omega-Closure]
-Let $C = \{c_1, \dots, c_m\}$ be placeholders. Let $T_1, \dots, T_m \subseteq T(A \cup C)$ be languages of finite trees. The \emph{$\omega$-closure} with respect to $\bar{c}$, denoted by:
-$$(T_1, \dots, T_m)^{\omega, \bar{c}}$$
-is the set of all infinite trees obtained by applying the tuple concatenation infinitely many times starting from the initial set of placeholders.
+Let $C = \{c_1, \dots, c_m\}$ be placeholders, with $c_1$ designated as the starting root placeholder, and let $T_1, \dots, T_m \subseteq T(A \cup C)$ be languages of finite trees (each containing at least one placeholder on every branch of depth $\ge 1$, so substitution never stalls on finite leaves). The \emph{$\omega$-closure} with respect to $\bar{c}$, denoted by
+$$(T_1, \dots, T_m)^{\omega, \bar{c}},$$
+is the set of all infinite trees $t \in T_\omega(A)$ obtained as limits of infinite sequences of finite approximations $t_0, t_1, t_2, \dots$ where $t_0 = c_1$ and each $t_{k+1}$ is produced by replacing every frontier placeholder $c_i$ in $t_k$ with a tree from $T_i$ (so that the placeholder-free prefix of $t_k$ grows strictly along every path as $k \to \infty$).
 \end{definition}
 
 \begin{example}[Alternating Paths via Omega-Closure]
 Suppose we want to generate the set of all infinite binary trees where every path alternates between the symbols $a$ and $b$, starting with $a$ at the root. We can define this language algebraically.
-Let $C = \{c_a, c_b\}$ be placeholders. We define the base sets:
+Let $C = \{c_a, c_b\}$ be placeholders (with $c_a$ as the starting root placeholder). We define the base sets:
 \begin{align*}
     T_a &= \{ a(c_b, c_b) \} \\
     T_b &= \{ b(c_a, c_a) \}
 \end{align*}
 The language of alternating trees is exactly the $\omega$-closure:
 $$T_{alt} = (T_a, T_b)^{\omega, (c_a, c_b)}$$
-In this construction, we start with the placeholder $c_a$. It is replaced by $a(c_b, c_b)$ (which introduces $c_b$ at both children). In the next step, both occurrences of $c_b$ are replaced by $b(c_a, c_a)$, which introduces $c_a$ at all four grandchildren. Repeating this infinitely yields an infinite binary tree where every path alternates $a$ and $b$.
+Starting from $t_0 = c_a$, we obtain $t_1 = a(c_b, c_b)$, then $t_2 = a(b(c_a, c_a), b(c_a, c_a))$, and in the limit every path alternates $a, b, a, b, \dots$ with no placeholders left.
 \end{example}
 
 \subsection{Concatenation of Infinite Trees}
 If a tree is infinite, it does not have a frontier (its set of leaves is empty). How can we define concatenation for infinite trees?
 
-To solve this, we define concatenation by substituting the \emph{first} occurrence of the placeholder $c$ along each path.
+To solve this, we define concatenation by substituting at the \emph{first} (prefix-minimal) occurrence of the placeholder $c$ along each path (\cref{fig:infinite-tree-concat}).
 \begin{definition}[Infinite Tree Concatenation]
-Let $t \in T_\omega(A \cup C)$ be an infinite tree, and let $T' \subseteq T_\omega(A \cup C)$. The concatenation $t \cdot_c T'$ is the set of trees obtained by replacing the subtree $t|_w$ with some tree in $T'$ for each minimal node $w \in \text{dom}(t)$ (with respect to prefix ordering) such that $t(w) = c$.
+Let $t \in T_\omega(A \cup C)$ be an infinite tree, and let $T' \subseteq T_\omega(A \cup C)$. The concatenation $t \cdot_c T'$ is the set of trees obtained by replacing the subtree $t|_w$ with some tree in $T'$ for each minimal node $w \in \text{dom}(t)$ (with respect to prefix ordering) such that $t(w) = c$. For a language $T \subseteq T_\omega(A \cup C)$, we lift this pointwise by $T \cdot_c T' = \bigcup_{t \in T} (t \cdot_c T')$.
 \end{definition}
+
+\begin{figure}[H]
+\centering
+\resizebox{0.92\linewidth}{!}{%
+\begin{tikzpicture}[
+    x=1cm, y=1cm,
+    st/.style={draw=graphite!75, circle, minimum size=0.58cm, font=\scriptsize, thick, fill=white, inner sep=0pt},
+    ph/.style={st, fill=vvorange!22, draw=vvorange!85!black, line width=1pt},
+    cut/.style={st, fill=gray!10, draw=vvgray, dashed, text=vvgray},
+    sub/.style={draw=vvteal!85!black, fill=vvteal!14, isosceles triangle,
+                shape border rotate=90, minimum width=1.1cm, minimum height=0.95cm,
+                inner sep=1pt, font=\scriptsize\sffamily, text=vvteal!85!black},
+    arr/.style={-Stealth, thick, draw=graphite!75},
+    darr/.style={-Stealth, thick, dashed, draw=vvgray},
+]
+  % Left: infinite tree t with minimal c and nested c
+  \node[font=\footnotesize\sffamily\bfseries, text=graphite] at (0, 0.85) {Infinite tree $t$};
+  \node[st] (r) at (0, 0) {$a$};
+  \node[ph] (c1) at (-1.05, -1.05) {$c$};
+  \node[st] (b1) at (1.05, -1.05) {$b$};
+  \node[cut] (c2) at (-1.55, -2.1) {$c$};
+  \node[cut] (d1) at (-0.55, -2.1) {$b$};
+  \node[st] (b2) at (0.55, -2.1) {$a$};
+  \node[ph] (c3) at (1.55, -2.1) {$c$};
+  \node[font=\scriptsize, text=vvgray] at (-1.55, -2.75) {$\vdots$};
+  \node[font=\scriptsize, text=vvgray] at (-0.55, -2.75) {$\vdots$};
+  \node[font=\scriptsize, text=graphite!70] at (0.55, -2.75) {$\vdots$};
+  \node[font=\scriptsize, text=vvgray] at (1.55, -2.75) {$\vdots$};
+  \draw[arr] (r) -- (c1);
+  \draw[arr] (r) -- (b1);
+  \draw[darr] (c1) -- (c2);
+  \draw[darr] (c1) -- (d1);
+  \draw[arr] (b1) -- (b2);
+  \draw[arr] (b1) -- (c3);
+  \node[font=\tiny\sffamily, text=vvorange!85!black, left=2pt of c1] {minimal};
+  \node[font=\tiny\sffamily, text=vvgray, left=2pt of c2] {discarded};
+  \node[font=\tiny\sffamily, text=vvorange!85!black, right=2pt of c3] {minimal};
+
+  \draw[-Stealth, very thick, draw=vvlogic!80!black] (2.45, -1.1) -- node[above=2pt, font=\scriptsize\sffamily, text=vvlogic!85!black] {$\cdot_c T'$} (3.65, -1.1);
+
+  % Right: replaced at minimal c nodes
+  \node[font=\footnotesize\sffamily\bfseries, text=graphite] at (5.65, 0.85) {A tree in $t \cdot_c T'$};
+  \node[st] (rr) at (5.65, 0) {$a$};
+  \node[sub] (s1) at (4.55, -1.35) {$t'_1$};
+  \node[st] (rb1) at (6.75, -1.05) {$b$};
+  \node[st] (rb2) at (6.15, -2.1) {$a$};
+  \node[sub] (s2) at (7.35, -2.35) {$t'_2$};
+  \node[font=\scriptsize, text=graphite!70] at (6.15, -2.75) {$\vdots$};
+  \draw[arr] (rr) -- (s1.apex);
+  \draw[arr] (rr) -- (rb1);
+  \draw[arr] (rb1) -- (rb2);
+  \draw[arr] (rb1) -- (s2.apex);
+\end{tikzpicture}%
+}
+\caption{Infinite tree concatenation $t \cdot_c T'$: substitution fires only at prefix-minimal occurrences of $c$ (solid orange). Any deeper placeholder lying below an earlier $c$ (dashed gray) is discarded together with its entire subtree.}
+\label{fig:infinite-tree-concat}
+\end{figure}
 
 This ensures that we perform substitution at the boundary where the placeholder $c$ first appears along each infinite history.
 
@@ -493,49 +679,54 @@ Let us visualize a run on the tree $t = f(a, b)$, which has the domain $\text{do
 A run $R$ of the automaton must assign states to all nodes in $\text{dom}^+(t)$, as shown in \cref{fig:run-tree-comparison}.
 \end{example}
 
-\begin{figure}[ht]
+\begin{figure}[H]
 \centering
-\begin{minipage}{0.45\textwidth}
-\centering
+\resizebox{0.96\linewidth}{!}{%
 \begin{tikzpicture}[
-    st/.style={draw, circle, minimum size=1cm, font=\small},
-    arr/.style={->, thick}]
-    
-    \node[st] (r) at (0,0) {$f$};
-    \node[st] (l) at (-1,-1.2) {$a$};
-    \node[st] (rt) at (1,-1.2) {$b$};
-    
-    \draw[arr] (r) -- (l);
-    \draw[arr] (r) -- (rt);
-\end{tikzpicture}
-\caption*{Input Tree $t$}
-\end{minipage}\hfill
-\begin{minipage}{0.45\textwidth}
-\centering
-\begin{tikzpicture}[
-    st/.style={draw, circle, minimum size=1cm, font=\small},
-    acc/.style={draw, circle, minimum size=1cm, font=\small, double, fill=teal!15, draw=teal!50},
-    arr/.style={->, thick}]
-    
-    \node[st] (r) at (0,0) {$q_0$};
-    \node[st] (l) at (-1.2,-1.2) {$q_L$};
-    \node[st] (rt) at (1.2,-1.2) {$q_R$};
-    
-    \node[acc] (ll) at (-1.8,-2.4) {$q_F$};
-    \node[acc] (lr) at (-0.6,-2.4) {$q_F$};
-    \node[acc] (rl) at (0.6,-2.4) {$q_F$};
-    \node[acc] (rr) at (1.8,-2.4) {$q_F$};
-    
-    \draw[arr] (r) -- (l);
-    \draw[arr] (r) -- (rt);
-    \draw[arr] (l) -- (ll);
-    \draw[arr] (l) -- (lr);
-    \draw[arr] (rt) -- (rl);
-    \draw[arr] (rt) -- (rr);
-\end{tikzpicture}
-\caption*{Run Tree $R$}
-\end{minipage}
-\caption{Side-by-side comparison of an input tree $t$ of height 1 and its corresponding run tree $R$ of height 2 over the extended domain.}
+    st/.style={draw=graphite!75, circle, minimum size=0.82cm, font=\footnotesize, thick, fill=white},
+    acc/.style={st, double, fill=vvteal!14, draw=vvteal!85!black},
+    arr/.style={-Stealth, thick, draw=graphite!75},
+    lbl/.style={font=\tiny\sffamily, text=graphite!85},
+]
+  % Left: Input tree t
+  \node[font=\footnotesize\sffamily\bfseries, text=graphite] at (0, 0.85) {Input tree $t$ ($\mathrm{dom}(t)$)};
+  \node[st] (tr) at (0, 0) {$f$};
+  \node[st] (tl) at (-1.05, -1.25) {$a$};
+  \node[st] (trt) at (1.05, -1.25) {$b$};
+  \draw[arr] (tr) -- (tl);
+  \draw[arr] (tr) -- (trt);
+  \node[lbl] at (0, -2.1) {$\epsilon, 0, 1 \in \mathrm{dom}(t)$};
+
+  % Arrow between
+  \draw[-Stealth, very thick, draw=vvlogic!80!black] (1.95, -0.75) -- node[above=2pt, font=\scriptsize\sffamily, text=vvlogic!85!black] {run $R$} (3.15, -0.75);
+
+  % Right: Run tree R over dom+(t)
+  \node[font=\footnotesize\sffamily\bfseries, text=graphite] at (6.0, 0.85) {Accepting run $R$ ($\mathrm{dom}^+(t)$)};
+  \node[st, fill=vvlogic!10, draw=vvlogic!80!black] (r) at (6.0, 0) {$q_0$};
+  \node[lbl, right=3pt of r, text=vvlogic!85!black] {reads $f$};
+  \node[st] (l) at (4.6, -1.25) {$q_L$};
+  \node[lbl, left=3pt of l] {reads $a$};
+  \node[st] (rt) at (7.4, -1.25) {$q_R$};
+  \node[lbl, right=3pt of rt] {reads $b$};
+
+  \node[acc] (ll) at (3.9, -2.55) {$q_F$};
+  \node[acc] (lr) at (5.3, -2.55) {$q_F$};
+  \node[acc] (rl) at (6.7, -2.55) {$q_F$};
+  \node[acc] (rr) at (8.1, -2.55) {$q_F$};
+
+  \draw[arr] (r) -- (l);
+  \draw[arr] (r) -- (rt);
+  \draw[arr, dashed, vvteal!80!black] (l) -- (ll);
+  \draw[arr, dashed, vvteal!80!black] (l) -- (lr);
+  \draw[arr, dashed, vvteal!80!black] (rt) -- (rl);
+  \draw[arr, dashed, vvteal!80!black] (rt) -- (rr);
+
+  \node[lbl, align=center] at (6.0, -3.3)
+    {transitions: $(q_0, f, q_L, q_R)$, $(q_L, a, q_F, q_F)$, $(q_R, b, q_F, q_F)$;\\[-1pt]
+     double-circled states sit on $\mathrm{fr}^+(t)$ and must lie in $F$.};
+\end{tikzpicture}%
+}
+\caption{Side-by-side comparison of an input tree $t = f(a, b)$ of height~$1$ and an accepting top-down run tree $R$ of height~$2$ over $\mathrm{dom}^+(t)$, showing which input label fires each transition.}
 \label{fig:run-tree-comparison}
 \end{figure}
 
@@ -561,8 +752,66 @@ We can design a DTTA for $T_{\ge 1, a}$ as follows:
         q_a \tto{a} (q_a, q_a) & \quad \text{and} \quad q_a \tto{b} (q_a, q_a)
     \end{align*}
 \end{itemize}
-Let us trace this automaton on a tree. At the root, we start in $q_0$. If we see $b$, we propagate $q_0$ down to both children. If we see $a$, we transition to $q_a$ and propagate $q_a$ down. Once a branch transitions to $q_a$, it stays in $q_a$ regardless of subsequent labels. Since we check that all leaves in the outer frontier are in $F = \{q_a\}$, the tree is accepted if and only if every single path contains at least one $a$. This automaton is deterministic because for each state and label, there is exactly one target pair.
+Let us trace this automaton on a tree. At the root, we start in $q_0$. If we see $b$, we propagate $q_0$ down to both children. If we see $a$, we transition to $q_a$ and propagate $q_a$ down. Once a branch transitions to $q_a$, it stays in $q_a$ regardless of subsequent labels. Since we check that all leaves in the outer frontier are in $F = \{q_a\}$, the tree is accepted if and only if every single path contains at least one $a$. This automaton is deterministic because for each state and label, there is exactly one target pair (\cref{fig:dtta-trace}).
 \end{example}
+
+\begin{figure}[H]
+\centering
+\resizebox{0.94\linewidth}{!}{%
+\begin{tikzpicture}[
+    x=1cm, y=1cm,
+    st/.style={draw=graphite!75, circle, minimum size=0.62cm, font=\scriptsize, thick, fill=white, inner sep=0pt},
+    acc/.style={st, double, fill=vvteal!16, draw=vvteal!85!black},
+    rej/.style={st, fill=vvorange!16, draw=vvorange!85!black},
+    arr/.style={-Stealth, thick, draw=graphite!75},
+    lbl/.style={font=\tiny\sffamily, text=graphite!85},
+]
+  % Left: accepted b(a, a)
+  \node[font=\footnotesize\sffamily\bfseries, text=vvteal!85!black] at (0, 0.85) {Accepted: $b(a, a)$};
+  \node[st] (lr) at (0, 0) {$q_0$};
+  \node[lbl, above right=-2pt and 1pt of lr] {$b$};
+  \node[st] (ll) at (-1.15, -1.05) {$q_0$};
+  \node[lbl, left=2pt of ll] {$a$};
+  \node[st] (lrt) at (1.15, -1.05) {$q_0$};
+  \node[lbl, right=2pt of lrt] {$a$};
+  \node[acc] (l1) at (-1.65, -2.1) {$q_a$};
+  \node[acc] (l2) at (-0.65, -2.1) {$q_a$};
+  \node[acc] (l3) at (0.65, -2.1) {$q_a$};
+  \node[acc] (l4) at (1.65, -2.1) {$q_a$};
+  \draw[arr] (lr) -- (ll);
+  \draw[arr] (lr) -- (lrt);
+  \draw[arr, vvteal!80!black] (ll) -- (l1);
+  \draw[arr, vvteal!80!black] (ll) -- (l2);
+  \draw[arr, vvteal!80!black] (lrt) -- (l3);
+  \draw[arr, vvteal!80!black] (lrt) -- (l4);
+  \node[lbl, text=vvteal!85!black] at (0, -2.7) {all frontier states in $F = \{q_a\}$};
+
+  \draw[graphite!25, thick] (2.8, -2.8) -- (2.8, 1.0);
+
+  % Right: rejected b(a, b)
+  \node[font=\footnotesize\sffamily\bfseries, text=vvorange!85!black] at (5.6, 0.85) {Rejected: $b(a, b)$};
+  \node[st] (rr) at (5.6, 0) {$q_0$};
+  \node[lbl, above right=-2pt and 1pt of rr] {$b$};
+  \node[st] (rl) at (4.45, -1.05) {$q_0$};
+  \node[lbl, left=2pt of rl] {$a$};
+  \node[st] (rrt) at (6.75, -1.05) {$q_0$};
+  \node[lbl, right=2pt of rrt] {$b$};
+  \node[acc] (r1) at (3.95, -2.1) {$q_a$};
+  \node[acc] (r2) at (4.95, -2.1) {$q_a$};
+  \node[rej] (r3) at (6.25, -2.1) {$q_0$};
+  \node[rej] (r4) at (7.25, -2.1) {$q_0$};
+  \draw[arr] (rr) -- (rl);
+  \draw[arr] (rr) -- (rrt);
+  \draw[arr, vvteal!80!black] (rl) -- (r1);
+  \draw[arr, vvteal!80!black] (rl) -- (r2);
+  \draw[arr, vvorange!85!black] (rrt) -- (r3);
+  \draw[arr, vvorange!85!black] (rrt) -- (r4);
+  \node[lbl, text=vvorange!85!black] at (5.6, -2.7) {right branch ends in $q_0 \notin F$ ($\times$)};
+\end{tikzpicture}%
+}
+\caption{Runs of the DTTA for $T_{\ge 1, a}$ (node labels show states; small letters show the input symbols read at each internal node). Every path must see at least one $a$ to switch from $q_0$ to $q_a \in F$ before reaching $\mathrm{fr}^+(t)$.}
+\label{fig:dtta-trace}
+\end{figure}
 
 \begin{theorem}[Top-Down Deterministic Limit]
 \label{thm:top-down-deterministic-limit}
@@ -571,7 +820,7 @@ $$\text{DTTA} \subset \text{NTTA}$$
 \end{theorem}
 
 \begin{proof}
-Clearly, \text{DTTA} $\subseteq$ \text{NTTA} by definition. To prove that the inclusion is strict, we show that the finite tree language:
+Clearly, $\text{DTTA} \subseteq \text{NTTA}$ by definition. To prove that the inclusion is strict, we show that the finite tree language:
 $$T_{xor} = \{ f(a, b), \, f(b, a) \}$$
 is recognizable by an NTTA but cannot be recognized by any DTTA.
 \begin{enumerate}
@@ -583,23 +832,71 @@ is recognizable by an NTTA but cannot be recognized by any DTTA.
     \end{align*}
     This automaton easily accepts $f(a,b)$ by choosing the first transition, and $f(b,a)$ by choosing the second transition. All other runs get stuck and reject. Thus, $L(A) = T_{xor}$.
     
-    \item \textbf{Proof of Unrecognizability by DTTA}: Assume for contradiction that there exists a DTTA $A' = (Q', \Sigma, \{q'_0\}, \delta', F')$ recognizing $T_{xor}$.
+    \item \textbf{Proof of Unrecognizability by DTTA}: Assume for contradiction that there exists a DTTA $A' = (Q', \Sigma, \{q'_0\}, \Delta', F')$ recognizing $T_{xor}$.
     Since $f(a,b) \in L(A')$, there must exist a unique transition for the root:
     $$q'_0 \tto{f} (q'_L, q'_R)$$
-    such that $q'_L$ accepts the left child leaf $a$ and $q'_R$ accepts the right child leaf $b$. This means:
-    $$(q'_L, a, q'_F, q'_F) \in \delta' \quad \text{and} \quad (q'_R, b, q'_F, q'_F) \in \delta'$$
-    for some final states in $F'$.
+    such that $q'_L$ accepts the left leaf $a$ and $q'_R$ accepts the right leaf $b$; that is, there exist final states $q'_{F_1}, q'_{F_2}, q'_{F_3}, q'_{F_4} \in F'$ (not necessarily equal) such that:
+    $$(q'_L, a, q'_{F_1}, q'_{F_2}) \in \Delta' \quad \text{and} \quad (q'_R, b, q'_{F_3}, q'_{F_4}) \in \Delta'.$$
     
-    Similarly, since $f(b,a) \in L(A')$, the same unique root transition $q'_0 \tto{f} (q'_L, q'_R)$ must be used (as $A'$ is deterministic). This implies that $q'_L$ must accept the leaf $b$ and $q'_R$ must accept the leaf $a$:
-    $$(q'_L, b, q'_F, q'_F) \in \delta' \quad \text{and} \quad (q'_R, a, q'_F, q'_F) \in \delta'$$
+    Similarly, since $f(b,a) \in L(A')$, the \emph{same} unique root transition $q'_0 \tto{f} (q'_L, q'_R)$ must be used (as $A'$ is deterministic). This forces $q'_L$ to also accept $b$ and $q'_R$ to also accept $a$:
+    $$(q'_L, b, q'_{G_1}, q'_{G_2}) \in \Delta' \quad \text{and} \quad (q'_R, a, q'_{G_3}, q'_{G_4}) \in \Delta'$$
+    for some final states $q'_{G_1}, \dots, q'_{G_4} \in F'$.
     
-    Now, consider the trees $t_{aa} = f(a, a)$ and $t_{bb} = f(b, b)$.
-    If we run $A'$ on $t_{aa}$, the root transitions to $(q'_L, q'_R)$. The state $q'_L$ accepts the left leaf $a$ (since $q'_L$ accepts $a$), and the state $q'_R$ accepts the right leaf $a$ (since $q'_R$ accepts $a$). Thus, $A'$ accepts $t_{aa}$.
-    By symmetric reasoning, $A'$ also accepts $t_{bb}$.
-    However, $t_{aa}, t_{bb} \notin T_{xor}$. This is a contradiction, since $L(A') = T_{xor}$.
+    Now consider $t_{aa} = f(a, a)$ and $t_{bb} = f(b, b)$ (\cref{fig:dtta-crossbreed}). On $t_{aa}$, the root uses $q'_0 \tto{f} (q'_L, q'_R)$, then $q'_L$ accepts the left leaf $a$ (via $q'_{F_1}, q'_{F_2} \in F'$) and $q'_R$ accepts the right leaf $a$ (via $q'_{G_3}, q'_{G_4} \in F'$). Thus $A'$ accepts $t_{aa}$, and symmetrically $t_{bb}$. Since $t_{aa}, t_{bb} \notin T_{xor}$, this contradicts $L(A') = T_{xor}$.
 \end{enumerate}
 Thus, no DTTA can recognize $T_{xor}$, proving $\text{DTTA} \subset \text{NTTA}$.
 \end{proof}
+
+\begin{figure}[H]
+\centering
+\resizebox{0.96\linewidth}{!}{%
+\begin{tikzpicture}[
+    x=1cm, y=1cm,
+    nd/.style={draw=graphite!75, rounded corners=3pt, minimum width=0.82cm, minimum height=0.52cm,
+               font=\scriptsize\sffamily, fill=white, thick},
+    good/.style={nd, draw=vvteal!85!black, fill=vvteal!12},
+    bad/.style={nd, draw=vvorange!85!black, fill=vvorange!12},
+    arr/.style={-Stealth, thick, draw=graphite!70},
+    lbl/.style={font=\tiny\sffamily, text=graphite!85},
+]
+  % Left pair: forced by f(a,b) and f(b,a)
+  \node[font=\footnotesize\sffamily\bfseries, text=vvteal!85!black] at (1.5, 0.85) {Required in $L(A')$};
+  % f(a,b)
+  \node[good] (a0) at (0.6, 0) {$q'_0\,(f)$};
+  \node[good] (al) at (0.0, -0.95) {$q'_L\,(a)$};
+  \node[good] (ar) at (1.2, -0.95) {$q'_R\,(b)$};
+  \draw[arr, vvteal!80!black] (a0) -- (al);
+  \draw[arr, vvteal!80!black] (a0) -- (ar);
+  % f(b,a)
+  \node[good] (b0) at (2.8, 0) {$q'_0\,(f)$};
+  \node[good] (bl) at (2.2, -0.95) {$q'_L\,(b)$};
+  \node[good] (br) at (3.4, -0.95) {$q'_R\,(a)$};
+  \draw[arr, vvteal!80!black] (b0) -- (bl);
+  \draw[arr, vvteal!80!black] (b0) -- (br);
+
+  % Cross-breed arrow
+  \draw[-Stealth, very thick, draw=vvorange!85!black] (3.95, -0.45) -- node[above=2pt, font=\tiny\sffamily, text=vvorange!85!black] {recombine} (5.75, -0.45);
+  \node[lbl, text=vvorange!85!black, align=center] at (4.85, -0.95) {same $(q'_L, q'_R)$\\[-1pt]independent!};
+
+  % Right pair: unwanted f(a,a) and f(b,b)
+  \node[font=\footnotesize\sffamily\bfseries, text=vvorange!85!black] at (7.85, 0.85) {Unwanted trees accepted!};
+  % f(a,a)
+  \node[bad] (c0) at (6.9, 0) {$q'_0\,(f)$};
+  \node[bad] (cl) at (6.3, -0.95) {$q'_L\,(a)$};
+  \node[bad] (cr) at (7.5, -0.95) {$q'_R\,(a)$};
+  \draw[arr, vvorange!80!black] (c0) -- (cl);
+  \draw[arr, vvorange!80!black] (c0) -- (cr);
+  % f(b,b)
+  \node[bad] (d0) at (9.1, 0) {$q'_0\,(f)$};
+  \node[bad] (dl) at (8.5, -0.95) {$q'_L\,(b)$};
+  \node[bad] (dr) at (9.7, -0.95) {$q'_R\,(b)$};
+  \draw[arr, vvorange!80!black] (d0) -- (dl);
+  \draw[arr, vvorange!80!black] (d0) -- (dr);
+\end{tikzpicture}%
+}
+\caption{Why no DTTA can recognize $T_{xor} = \{f(a,b), f(b,a)\}$ (\cref{thm:top-down-deterministic-limit}). Determinism forces the same pair $(q'_L, q'_R)$ on both trees, so $q'_L$ and $q'_R$ must each accept both $a$ and $b$---accidentally accepting $f(a,a)$ and $f(b,b)$ as well.}
+\label{fig:dtta-crossbreed}
+\end{figure}
 
 \aside{Why does determinism fail top-down? 
 A top-down automaton is forced to split its state at a node \emph{before} it reads the leaves below. A deterministic automaton cannot relate the choices made on the left branch with the choices made on the right branch; once the split happens, the two branches run in complete isolation. Non-determinism bypasses this by allowing the automaton to guess the global correlation (e.g., guessing whether the tree is $f(a,b)$ or $f(b,a)$) at the root.}
@@ -672,7 +969,7 @@ Finally, $A'$ accepts $t \iff S' \in F' \iff S' \cap F \neq \emptyset$, which is
 
 \begin{example}[Determinizing the NBTA for $T_{xor}$]
 Let us trace the subset construction on the NBTA for $T_{xor} = \{ f(a,b), f(b,a) \}$.
-Recall the NBTA states are $Q = \{q_0, q_a, q_b, q_{acc}\}$, with $Q_0 = \{q_F\}$, $F = \{q_{acc}\}$, and transitions:
+Recall the NBTA states are $Q = \{q_F, q_a, q_b, q_{acc}\}$, with $Q_0 = \{q_F\}$, $F = \{q_{acc}\}$, and transitions:
 \begin{align*}
     (q_F, q_F) &\tto{a} q_a \\
     (q_F, q_F) &\tto{b} q_b \\
@@ -779,52 +1076,70 @@ The emptiness problem for tree automata (top-down or bottom-up) is decidable in 
 \end{theorem}
 
 \begin{proof}
-We can solve the emptiness problem by computing the set of reachable states in a bottom-up fashion. Let $A = (Q, \Sigma, Q_0, \Delta, F)$ be an NBTA. We define the sequence of sets of reachable states $Reach_i \subseteq Q$:
+First observe that every NTTA $A = (Q, \Sigma, Q_0, \Delta, F)$ translates immediately into an equivalent NBTA $A^{\mathrm{rev}} = (Q, \Sigma, F, \Delta^{\mathrm{rev}}, Q_0)$ with $(q_L, q_R, a, q) \in \Delta^{\mathrm{rev}} \iff (q, a, q_L, q_R) \in \Delta$ (the exact same run trees $R : \mathrm{dom}^+(t) \to Q$ are valid and accepting). Thus it suffices to decide emptiness for an NBTA $A = (Q, \Sigma, Q_0, \Delta, F)$.
+
+We compute the set of states reachable from the outer frontier bottom-up via the sequence $Reach_i \subseteq Q$:
 \begin{align*}
     Reach_0 &= Q_0 \\
-    Reach_{i+1} &= Reach_i \cup \{ q \in Q \mid \exists q_L, q_R \in Reach_i, \, a \in \Sigma \text{ such that } (q_L, q_R, a, q) \in \Delta \}
+    Reach_{i+1} &= Reach_i \cup \{ q \in Q \mid \exists q_L, q_R \in Reach_i, \, a \in \Sigma \text{ such that } (q_L, q_R, a, q) \in \Delta \}.
 \end{align*}
-Since $Q$ is finite, this sequence must reach a fixed point in at most $|Q|$ steps, i.e., $Reach_k = Reach_{k+1}$ for some $k \le |Q|$. The language $L(A)$ is non-empty if and only if:
-$$Reach_k \cap F \neq \emptyset$$
-This fixed-point computation can be performed in time polynomial in the size of the transition relation.
+Since $Q$ is finite and $Reach_0 \subseteq Reach_1 \subseteq \cdots \subseteq Q$, this sequence reaches a fixed point in at most $|Q|$ steps, i.e., $Reach_k = Reach_{k+1}$ for some $k \le |Q|$. By induction on tree height, $q \in Reach_k$ iff some finite tree admits a run of $A$ reaching $q$ at its root. Therefore $L(A) \neq \emptyset$ if and only if
+$$Reach_k \cap F \neq \emptyset.$$
+This fixed-point computation runs in time polynomial in the size of the transition relation.
 \end{proof}
 
 \begin{summarybox}[Small Model Property]
 The fixed-point reachability algorithm implies a \textbf{small model property} for finite trees: if a tree language recognized by a tree automaton is non-empty, then it contains a tree of height at most $|Q|$.
 \end{summarybox}
 
-Finally, we state the equivalence between the algebraic and operational models, which is the tree-counterpart to Kleene's theorem.
+Finally, we state the equivalence between the algebraic and operational models, which is the tree counterpart to Kleene's theorem.
 
 \begin{theorem}[Kleene's Theorem for Trees]
 A tree language $T \subseteq T(A)$ is regular if and only if it is recognized by a finite tree automaton.
 \end{theorem}
 
+\begin{formaldetails}[Proof roadmap for Kleene's theorem on trees]
+Both directions generalize the classical finite-word proof (\cref{ch:regular-decision}) by replacing string concatenation with placeholder substitution:
+\begin{itemize}
+    \item \textbf{Regular expression $\implies$ NBTA:} Build inductively on the expression structure. Finite base sets $\{t\}$ over $A \cup C$ are recognized by acyclic NBTAs that map each placeholder leaf $c$ to a dedicated initial state $q_c$. Union takes the disjoint union of automata; concatenation $T_1 \cdot_c T_2$ connects the final states of $A_2$ into the $q_c$-entry points of $A_1$; and Kleene star $T_1^{*, c}$ feeds the final states of $A_1$ back into its $q_c$-entry points (matching the cumulative stopping option).
+    \item \textbf{NBTA $\implies$ regular expression:} Introduce one placeholder $c_q$ per state $q \in Q$. Following the state-elimination idea (or McNaughton--Yamada induction on the set of allowed intermediate states $\{q_1, \dots, q_k\}$), let $L_q^k$ be the trees whose run ends at $q$ using only intermediate states from $\{q_1, \dots, q_k\}$ and reading placeholders $c_p$ for any state $p$ not yet eliminated. Eliminating $q_k$ turns self-loops on $q_k$ into iterated substitution $(\cdot)^{*, c_{q_k}}$; at $k = |Q|$, taking $\bigcup_{q \in F} L_q^{|Q|}$ yields a regular tree expression for $L(A)$.
+\end{itemize}
+\end{formaldetails}
+
 \begin{theorem}[Boolean Closure]\label{thm:tree-boolean-closure}
 The class of regular tree languages is closed under union, intersection, complementation, and projection.
 \end{theorem}
 
-We prove closure under union and intersection by explicit product constructions; complementation then follows by first determinizing the bottom-up automaton (\cref{thm:bottom-up-determinization} would inline the same construction at the automaton level) and swapping the final set, and projection corresponds on automata to the usual hiding of the projected alphabet coordinate.
+We prove closure under union and intersection by explicit product constructions, complementation by bottom-up determinization (\cref{thm:bottom-up-determinization}) and complementing the root final set, and projection by hiding the projected alphabet coordinate.
 
-\begin{proof}[Closure under union and intersection by product construction]
-Let $A_1 = (Q_1, \Sigma, Q_0^{(1)}, \Delta_1, F_1)$ and $A_2 = (Q_2, \Sigma, Q_0^{(2)}, \Delta_2, F_2)$ be two NBTA over the same alphabet. We build the product NBTA $A_\times = (Q_1 \times Q_2, \, \Sigma, \, Q_0^{(1)} \times Q_0^{(2)}, \, \Delta_\times, \, F_\times)$ whose transition relation contains
+\begin{proof}[Proof of \cref{thm:tree-boolean-closure}]
+By Kleene's theorem for trees and \cref{thm:bottom-up-determinization}, we work with NBTAs. Let $A_1 = (Q_1, \Sigma, Q_0^{(1)}, \Delta_1, F_1)$ and $A_2 = (Q_2, \Sigma, Q_0^{(2)}, \Delta_2, F_2)$ be two NBTAs over the same alphabet.
+
+\textbf{Union and intersection.} Build the product NBTA $A_\times = (Q_1 \times Q_2, \, \Sigma, \, Q_0^{(1)} \times Q_0^{(2)}, \, \Delta_\times, \, F_\times)$ with
 \[
   \bigl((q_1^L, q_2^L), \, (q_1^R, q_2^R), \, a, \, (q_1, q_2)\bigr) \in \Delta_\times
+  \iff (q_1^L, q_1^R, a, q_1) \in \Delta_1 \;\land\; (q_2^L, q_2^R, a, q_2) \in \Delta_2.
 \]
-whenever $(q_1^L, q_1^R, a, q_1) \in \Delta_1$ and $(q_2^L, q_2^R, a, q_2) \in \Delta_2$.
-
-The product runs $A_1$ and $A_2$ synchronously on the same input tree: a run $R$ of $A_\times$ projects to a run $R_1 = \pi_1 \circ R$ of $A_1$ and a run $R_2 = \pi_2 \circ R$ of $A_2$, and conversely any pair of runs $(R_1, R_2)$ lifts to a unique run of $A_\times$. Choosing
+The product runs $A_1$ and $A_2$ synchronously on the same input tree: a run $R$ of $A_\times$ projects bijectively to a pair of runs $(\pi_1 \circ R,\, \pi_2 \circ R)$ of $A_1$ and $A_2$. Choosing
 \[
   F_\times^{\cup} = (F_1 \times Q_2) \cup (Q_1 \times F_2)
   \quad\text{and}\quad
   F_\times^{\cap} = F_1 \times F_2
 \]
-yields $L(A_\times, F_\times^{\cup}) = L(A_1) \cup L(A_2)$ and $L(A_\times, F_\times^{\cap}) = L(A_1) \cap L(A_2)$, since acceptance is declared at the root and the projection correspondence above is bijective.
+yields $L(A_\times, F_\times^{\cup}) = L(A_1) \cup L(A_2)$ and $L(A_\times, F_\times^{\cap}) = L(A_1) \cap L(A_2)$, since acceptance is checked at the root.
 
-\textbf{Complementation.} Given an NBTA $A$, first determinize it bottom-up via the subset construction to obtain an equivalent DBTA $A' = (Q', \Sigma, \{S_0\}, \delta', F')$. Then the DBTA $A^C = (Q', \Sigma, \{S_0\}, \delta', \mathcal{P}(Q) \setminus F')$ recognizes the complement: every input tree has a \emph{unique} run on a DBTA, so swapping the final set flips the verdict at the root.
+\textbf{Complementation.} Given an NBTA $A$, determinize it bottom-up via the subset construction (\cref{thm:bottom-up-determinization}) to obtain an equivalent DBTA $A' = (\mathcal{P}(Q), \Sigma, \{Q_0\}, \delta', F')$. Crucially, $A'$ is \emph{complete} (total): $\delta'(S_L, S_R, a)$ is defined for every triple (outputting $\emptyset \notin F'$ whenever no transition of $A$ applies, so $\emptyset$ acts as a rejecting sink). Every input tree therefore has a \emph{unique} run on $A'$, so swapping the final set to $\mathcal{P}(Q) \setminus F'$ gives a DBTA recognizing $T(\Sigma) \setminus L(A)$.
+
+\textbf{Projection.} Let $\pi : \Sigma_1 \times \Sigma_2 \to \Sigma_1$ be the projection onto the first coordinate, and let $A = (Q, \Sigma_1 \times \Sigma_2, Q_0, \Delta, F)$ be an NBTA. Define the projected NBTA $A_\pi = (Q, \Sigma_1, Q_0, \Delta_\pi, F)$ with
+\[
+  (q_L, q_R, a, q) \in \Delta_\pi
+  \iff \exists b \in \Sigma_2 \text{ such that } \bigl(q_L, q_R, (a, b), q\bigr) \in \Delta.
+\]
+Non-determinism guesses the hidden second-coordinate label $b$ at each node, so $A_\pi$ accepts a $\Sigma_1$-tree $t_1$ iff there exists a $\Sigma_2$-decoration $t_2$ such that $A$ accepts $(t_1, t_2)$; hence $L(A_\pi) = \pi(L(A))$.
 \end{proof}
 
 \begin{formaldetails}[Pumping lemma for regular tree languages]
-The small model property is the tree analogue of the pumping lemma for regular word languages. Suppose $L$ is recognized by an NBTA with $n$ states and let $t \in L$ have a path longer than $n$. Along that path the unique bottom-up run visits more nodes than there are states, so two ancestors $u \subsetneq v$ carry the same state. Splicing out the segment between $u$ and $v$ --- replacing the subtree at $v$ by the subtree at $u$ --- produces a strictly smaller tree still in $L$, and \emph{pumping} the segment (repeating $v/u$ any number of times) yields infinitely many trees in $L$. As for words, this gives the standard tool to prove that a tree language is \emph{not} regular.
+The small model property is the tree analogue of the pumping lemma for regular word languages. Suppose $L$ is recognized by an NBTA with $n$ states and let $t \in L$ have a path of length strictly greater than $n$. Along that path, \emph{any} accepting bottom-up run $R$ visits more nodes than there are states, so there exist two nodes $u$ and $v$ on the path such that $u$ is a proper prefix (strict ancestor) of $v$ and $R(u) = R(v)$. Replacing the larger subtree $t|_u$ by the smaller subtree $t|_v$ splices out the segment between $u$ and $v$ and produces a strictly smaller tree still in $L$ (keeping $R$ valid because $R(u) = R(v)$). Conversely, replacing $t|_v$ by $t|_u$ \emph{pumps} that segment up any number of times, yielding infinitely many trees in $L$. As for words, this gives the standard tool to prove that a tree language is \emph{not} regular.
 \end{formaldetails}
 
 The finite case is now complete: algebraic expressions, top-down nondeterminism, bottom-up nondeterminism, and bottom-up determinism all meet at the same class of regular tree languages. Infinite trees preserve the branching structure but remove the leaves, so the next step changes the direction and the acceptance condition of the automaton.
@@ -937,16 +1252,16 @@ We can construct a deterministic BTA for this language as follows:
         (q, b, q_0, q_0) &\in \Delta
     \end{align*}
 \end{itemize}
-Since the transitions are deterministic, for any input tree $t$, there is a unique run $R$. Along any path $\pi$, the state transitions to $q_a$ if and only if the current node is labeled $a$, and transitions to $q_0$ if and only if the node is labeled $b$. Thus, the run visits $q_a$ infinitely often along a path $\pi$ if and only if the path contains infinitely many $a$'s. Since the acceptance condition requires this for all paths, the tree is accepted if and only if every path contains infinitely many $a$'s.
+Since the transitions are deterministic, for any input tree $t$ there is a unique run $R$. Because $(q, a, q_a, q_a)$ and $(q, b, q_0, q_0)$ send the recorded state to the \emph{children} of the current node, a child node carries $q_a$ if and only if its \emph{parent} along the path is labeled $a$ (a harmless one-step lag). Thus, the run visits $q_a$ infinitely often along a path $\pi$ if and only if $\pi$ contains infinitely many $a$'s. Since acceptance requires this for all paths, $A$ recognizes $T_{\forall, \infty, a}$.
 \end{example}
 
 \begin{example}[Existential Property: At Least One Path Infinitely Many $a$'s]
 \label{ex:buchi-infinitely-many-existential}
 Let $\Sigma = \{a, b\}$. We want to recognize the tree language $T_{\exists, \infty, a}$ of all infinite binary trees where \emph{there exists} at least one path containing infinitely many nodes labeled $a$.
 
-Notice the fundamental mismatch here: our language asks an \emph{existential} question ("at least one path"), but the Büchi acceptance condition is inherently \emph{universal} ("every path"). How can a universal machine check an existential property?
+Notice the fundamental mismatch here: our language asks an \emph{existential} question (``at least one path''), but the Büchi acceptance condition is inherently \emph{universal} (``every path''). How can a universal machine check an existential property?
 
-The solution relies on non-deterministic guessing. The automaton guesses which path is the "good" one and sends the real state machine down that path. But what about all the other paths? We cannot just ignore them; the Büchi condition will check them anyway. So we route all those uninteresting paths into a dummy "sink" state $q_T$ which trivially accepts everything. In this way, the universal check on the dummy paths automatically passes, leaving only the guessed path to do the real work.
+The solution relies on non-deterministic guessing. The automaton guesses which path is the ``good'' one and sends the real state machine down that path. But what about all the other paths? We cannot just ignore them; the Büchi condition will check them anyway. So we route all those uninteresting paths into a dummy accepting state $q_T \in F$ that trivially accepts everything. In this way, the universal check on the dummy paths automatically passes, leaving only the guessed path to do the real work.
 \end{example}
 
 Let us build the BTA for $T_{\exists, \infty, a}$:
@@ -968,20 +1283,77 @@ Let us build the BTA for $T_{\exists, \infty, a}$:
 \end{itemize}
 
 \paragraph{Whiteboard Trace of the Guessing Mechanism.}
-Let us trace how this automaton evaluates a run on a tree $t$:
+Let us trace how this automaton evaluates a run on a tree $t$ (\cref{fig:buchi-existential-run}):
 \begin{itemize}
-    \item The automaton starts at the root in state $q_0$. At each step, it chooses one child to receive a state in $\{q_0, q_a\}$ (continuing the search for the path with infinitely many $a$'s), and sends the other child to state $q_T$.
-    \item Any path routed to $q_T$ stays in $q_T$ forever. Since $q_T \in F$, these paths trivially satisfy the Büchi condition $In(R|_\pi) \cap F \neq \emptyset$.
-    \item The single path that is checked will visit state $q_a$ (which is in $F$) if and only if it encounters nodes labeled $a$.
-    \item If there exists a path with infinitely many $a$'s, the automaton can non-deterministically guess this path. The check along this path will succeed (visiting $q_a$ infinitely often), and all other paths will succeed trivially in $q_T$. Hence, the run is successful.
-    \item If no such path exists, then along any run, the checked path will only visit $q_a$ finitely many times, failing the Büchi condition. Thus, no successful run exists, and the tree is rejected.
+    \item Starting at the root in $q_0$, at each step along the guessed path the automaton forwards a checking state in $\{q_0, q_a\}$ to one child and routes the other child to $q_T$.
+    \item Any path routed to $q_T$ stays in $q_T \in F$ forever, so it trivially satisfies $In(R|_\pi) \cap F \neq \emptyset$.
+    \item Along the single checked path, a node carries $q_a \in F$ iff its \emph{parent} on that path was labeled $a$ (again shifted down by one edge). Hence the checked path visits $q_a$ infinitely often iff it contains infinitely many $a$'s.
+    \item If some path has infinitely many $a$'s, the automaton can guess it and succeed everywhere; if no such path exists, every run's checked path visits $q_a$ only finitely often and fails.
 \end{itemize}
+
+\begin{figure}[H]
+\centering
+\resizebox{0.92\linewidth}{!}{%
+\begin{tikzpicture}[
+    x=1cm, y=1cm,
+    st/.style={draw=graphite!75, circle, thick, minimum size=0.68cm, font=\scriptsize, fill=white},
+    acc/.style={st, fill=vvteal!16, draw=vvteal!85!black, line width=1pt},
+    dum/.style={st, fill=gray!10, draw=vvgray!80, dashed, text=graphite!80},
+    tri/.style={draw=vvgray!70, fill=gray!8, dashed, isosceles triangle,
+                shape border rotate=90, minimum width=0.85cm, minimum height=0.72cm,
+                inner sep=1pt, font=\tiny\sffamily, text=graphite!75},
+    parr/.style={-Stealth, very thick, draw=vvteal!85!black},
+    darr/.style={-Stealth, thick, dashed, draw=vvgray},
+    lbl/.style={font=\tiny\sffamily, text=graphite!85},
+]
+  \node[st] (r) at (0, 0) {$q_0$};
+  \node[lbl, left=3pt of r] {$\epsilon\,(a)$};
+
+  \node[acc] (n0) at (-1.1, -1.1) {$q_a$};
+  \node[lbl, left=3pt of n0, text=vvteal!85!black] {$0\,(b)$};
+  \node[dum] (n1) at (1.1, -1.1) {$q_T$};
+  \node[tri] (t1) at (1.1, -2.05) {$q_T^\omega$};
+
+  \node[st] (n00) at (-2.1, -2.2) {$q_0$};
+  \node[lbl, left=3pt of n00] {$00\,(a)$};
+  \node[dum] (n01) at (-0.1, -2.2) {$q_T$};
+  \node[tri] (t01) at (-0.1, -3.15) {$q_T^\omega$};
+
+  \node[acc] (n000) at (-3.0, -3.3) {$q_a$};
+  \node[lbl, left=3pt of n000, text=vvteal!85!black] {$000\,(b)$};
+  \node[dum] (n001) at (-1.2, -3.3) {$q_T$};
+  \node[tri] (t001) at (-1.2, -4.25) {$q_T^\omega$};
+
+  \draw[parr] (r) -- (n0);
+  \draw[darr] (r) -- (n1);
+  \draw[darr] (n1) -- (t1.apex);
+  \draw[parr] (n0) -- (n00);
+  \draw[darr] (n0) -- (n01);
+  \draw[darr] (n01) -- (t01.apex);
+  \draw[parr] (n00) -- (n000);
+  \draw[darr] (n00) -- (n001);
+  \draw[darr] (n001) -- (t001.apex);
+  \draw[parr, dotted] (n000) -- (-3.4, -4.05);
+
+  \node[draw=graphite!40, rounded corners=3pt, fill=gray!4, font=\scriptsize\sffamily,
+        align=left, inner sep=6pt, anchor=west] at (2.25, -2.1)
+    {\textbf{Reading the run ($F = \{q_a, q_T\}$):}\\[3pt]
+     $\bullet$ Left path $0^\omega$ reads $(ab)^\omega$:\\
+     \quad visits $q_a \in F$ one step after each $a$.\\[2pt]
+     $\bullet$ Every off-path subtree is routed\\
+     \quad into $q_T \in F$ and passes trivially.\\[2pt]
+     $\bullet$ Hence $\forall \pi,\; In(R|_\pi) \cap F \neq \emptyset$.};
+\end{tikzpicture}%
+}
+\caption{Accepting run of the BTA from \cref{ex:buchi-infinitely-many-existential} on a tree whose leftmost branch $0^\omega$ carries $(ab)^\omega$. Non-determinism guesses the single active branch (solid teal) and discharges every other branch into the accepting sink $q_T$ (dashed gray).}
+\label{fig:buchi-existential-run}
+\end{figure}
 
 \subsection{The Complementation Barrier for Büchi Tree Automata}
 In the case of infinite words, non-deterministic Büchi automata (NBAs) are closed under complementation. However, this closure property fails dramatically for tree automata.
 
 \begin{catalyst}{Why B\"uchi tree automata hit a wall}
-In \cref{ex:buchi-infinitely-many-existential}, a BTA recognized $T_{\exists, \infty, a}$ by guessing one ``good'' path and routing all other branches into a trivially accepting sink $q_T$. What happens when we negate the property and ask that \emph{every} path contain only finitely many $a$'s? No single path can be singled out, and any finite-state BTA that accepts the all-$b$ tree $t_b$ can be tricked by grafting a repeating accepting segment along one path.
+In \cref{ex:buchi-infinitely-many-existential}, a BTA recognized $T_{\exists, \infty, a}$ by guessing one ``good'' path and routing all other branches into a trivially accepting sink $q_T$. What happens when we negate the property and ask that \emph{every} path contain only finitely many $a$'s? No single path can be singled out, and on a suitably nested family of trees $s_n \in T_{co\text{-}\exists}$, any $n$-state BTA is forced to repeat an accepting state across an $a$-labeled node---allowing us to graft a loop that keeps all transitions valid while creating infinitely many $a$'s.
 \end{catalyst}
 
 \begin{theorem}[Büchi Non-closure under Complementation]
@@ -990,140 +1362,135 @@ The class of languages recognized by Büchi tree automata is not closed under co
 \end{theorem}
 
 \begin{proof}
-To prove this, we consider the complement of the existential language $T_{\exists, \infty, a}$ from \cref{ex:buchi-infinitely-many-existential}:
-$$T_{co\text{-}\exists} = \{ t \in T_\omega(\{a,b\}) \mid \text{every path in } t \text{ contains finitely many } a\text{'s} \}$$
-We show that while $T_{\exists, \infty, a}$ is recognizable by a BTA, its complement $T_{co\text{-}\exists}$ is not recognizable by any BTA.
+Consider the complement of the existential language $T_{\exists, \infty, a}$ from \cref{ex:buchi-infinitely-many-existential}:
+$$T_{co\text{-}\exists} = \{ t \in T_\omega(\{a,b\}) \mid \text{every path in } t \text{ contains finitely many } a\text{'s} \}.$$
+We show that no BTA recognizes $T_{co\text{-}\exists}$. Assume for contradiction that a BTA $A = (Q, \{a, b\}, q_0, \Delta, F)$ with $n = |Q|$ states satisfies $L(A) = T_{co\text{-}\exists}$. (Note $n \ge 1$ since the all-$b$ tree $t_b \in T_{co\text{-}\exists}$ is accepted.)
 
-Assume for contradiction that there exists a BTA $A = (Q, \Sigma, q_0, \Delta, F)$ such that $L(A) = T_{co\text{-}\exists}$.
-Consider the tree $t_b$ where all nodes are labeled with $b$. Since $t_b$ has zero $a$'s, every path in $t_b$ contains only finitely many $a$'s, so $t_b \in T_{co\text{-}\exists}$. Thus, there exists a successful run $R$ of $A$ on $t_b$.
-By definition of a successful run, for every path $\pi \in \{0,1\}^\omega$, we have $In(R|_\pi) \cap F \neq \emptyset$.
-
-Let $n = |Q|$ be the number of states in $A$. We can trace a path in the run tree $R$ to construct a contradiction.
-Starting from the root $\epsilon$, since every path in the run visits $F$ infinitely often, we can find a node $w_1 = d_1 \dots d_{k_1}$ (with $k_1 > 0$) such that the state sequence from the root to $w_1$ visits at least one state in $F$.
-Similarly, from the subtree root $w_1$, we can find a node $w_1 w_2$ (where $w_2 = d'_{1} \dots d'_{k_2}$, $k_2 > 0$) such that the state sequence from $w_1$ to $w_1 w_2$ visits a state in $F$.
-Repeating this construction, we obtain an infinite path:
-$$\pi = w_1 w_2 w_3 \dots$$
-such that for each segment $w_j$, the run visits a state in $F$.
-Since $Q$ is finite, by the pigeonhole principle, if we make these segments sufficiently long, we can find two nodes $u$ and $uv$ along this path such that:
-\begin{enumerate}
-    \item $R(u) = R(uv) = q$ for some state $q \in Q$,
-    \item The path segment from $u$ to $uv$ visits at least one state in $F$.
-\end{enumerate}
-
-Now, since $R(u) = R(uv) = q$, the state at the boundary repeats. Because the transitions of the top-down automaton only depend on the current state and the current node label, we can "graft" this repeating transition sequence, as illustrated in \cref{fig:buchi-complementation-barrier}.
-Specifically, let us construct a new input tree $t'$:
+\textbf{Step 1: A nested family of witness trees in $T_{co\text{-}\exists}$.}
+Note that we cannot simply extract a loop from the all-$b$ tree $t_b$ and flip a label to $a$, because a state $q$ visited on $t_b$ need not have any valid $a$-transition matching its $b$-children. Instead, we plant the $a$'s \emph{first}. Define $s_k \in T_\omega(\{a, b\})$ inductively for every $k \ge 0$:
 \begin{itemize}
-    \item Along the path $\pi$, we repeat the segment $v$ infinitely many times.
-    \item At the end of each segment (i.e., at nodes of the form $u v^m$), we label the node with $a$.
-    \item For all other nodes in $t'$ not along this repeating path, we label them with $b$.
+    \item $s_0 = t_b$ (every node labeled $b$).
+    \item For $k \ge 1$, the leftmost spine $0^*$ carries $b$ ($s_k(0^m) = b$ for all $m \ge 0$); every right child off that spine carries $a$ ($s_k(0^m 1) = a$); its left subtree is $s_k|_{0^m 1 0} = s_{k-1}$; and its right subtree is $s_k|_{0^m 1 1} = t_b$.
 \end{itemize}
-We can construct a run $R'$ on $t'$ by copying the transitions of $R$ for all branches that branch off the main path, and repeating the state sequence from $u$ to $uv$ along the main path.
-Because the state repeats at the boundary ($q \tto{b} \dots \tto{a} q$), this run is valid.
-Let us evaluate if $R'$ is successful:
+By induction on $k$, every path in $s_k$ contains at most $k$ occurrences of $a$: the leftmost path $0^\omega$ has zero $a$'s, and any path leaving it at $0^m 1$ sees one $a$ followed either by a path in $s_{k-1}$ (at most $k-1$ more $a$'s) or by $t_b$ (zero more $a$'s). Hence $s_n \in T_{co\text{-}\exists}$, so there exists an accepting run $R$ of $A$ on $s_n$.
+
+\textbf{Step 2: Finding an accepting repeat that encloses an $a$.}
+Set $p_0 = \epsilon$ (so $s_n|_{p_0} = s_n$). For $i = 1, \dots, n$, we maintain the invariant $s_n|_{p_{i-1}} = s_{n-i+1}$:
 \begin{itemize}
-    \item For any path that branches off the main path $\pi$, it eventually enters a subtree labeled entirely with $b$, where the run behaves exactly like the successful run $R$ on $t_b$. Thus, all these paths satisfy the Büchi condition.
-    \item For the main path $\pi$ itself, the state sequence is periodic and repeats the segment from $u$ to $uv$ infinitely often. Since this segment contains a state in $F$, the path $\pi$ visits $F$ infinitely often, satisfying the Büchi condition.
+    \item Because $R$ accepts $s_n$, the infinite path $p_{i-1} 0^\omega$ visits $F$ infinitely often. Pick any $m_i \ge 0$ such that $w_i = p_{i-1} 0^{m_i}$ satisfies $R(w_i) \in F$.
+    \item Step right to $v_i = w_i 1$, and then left to $p_i = w_i 1 0$. By construction of $s_{n-i+1}$, we have $s_n(w_i) = b$, $s_n(v_i) = a$, and $s_n|_{p_i} = s_{n-i}$.
 \end{itemize}
-Thus, the run $R'$ is successful, meaning $A$ accepts $t'$.
-However, the path $\pi$ in $t'$ contains infinitely many nodes labeled $a$ (since we placed $a$ at the end of each repeated segment $v$). Thus, $t' \notin T_{co\text{-}\exists}$.
-This is a contradiction, since $L(A) = T_{co\text{-}\exists}$.
-Therefore, no BTA can recognize $T_{co\text{-}\exists}$, proving that Büchi tree automata are not closed under complementation.
+Finally, since $s_n|_{p_n} = s_0 = t_b$, the path $p_n 0^\omega$ also visits $F$ infinitely often, so pick $m_{n+1} \ge 0$ with $w_{n+1} = p_n 0^{m_{n+1}}$ and $R(w_{n+1}) \in F$.
+
+We now have $n + 1$ strictly descending nodes $w_1 \prec w_2 \prec \dots \prec w_{n+1}$ along a single path of $s_n$, all labeled by accepting states in $F$, and between each $w_i$ and $w_{i+1}$ sits the node $v_i = w_i 1$ labeled $a$. Since $|Q| = n$, by the pigeonhole principle there exist $1 \le i < j \le n+1$ such that
+$$R(w_i) = R(w_j) = q \in F.$$
+
+\textbf{Step 3: Valid grafting.}
+Write $w_j = w_i z$ for a non-empty word $z \in \{0, 1\}^+$ (notice $z$ starts with $10$, passing through $v_i = w_i 1$). Define a new tree $t'$ and run $R'$ by replacing the subtree at $w_j$ with an infinite repetition of the segment between $w_i$ and $w_j$ (\cref{fig:buchi-complementation-barrier}):
+\begin{itemize}
+    \item If a node $x \in \{0,1\}^*$ does not have $w_i$ as a prefix, set $t'(x) = s_n(x)$ and $R'(x) = R(x)$.
+    \item Otherwise, write $x = w_i z^k y$ with $k \ge 0$ maximal (so $z$ is not a prefix of $y$), and set $t'(x) = s_n(w_i y)$ and $R'(x) = R(w_i y)$.
+\end{itemize}
+Every transition of $R'$ on $t'$ is valid in $\Delta$: inside each copy it matches $R$ on $s_n$, and at each seam $w_i z^{k+1}$ (where a child equals $w_i z^{k+1}$ instead of $w_i z^k z$), we have $R'(w_i z^{k+1}) = R(w_i) = R(w_j) = R(w_i z)$, so the parent's transition still matches $\Delta$ verbatim. Moreover, $R'(\epsilon) = R(\epsilon) = q_0$.
+
+Now check Büchi acceptance on every path $\pi \in \{0, 1\}^\omega$:
+\begin{itemize}
+    \item On the repeating path $\pi = w_i z^\omega$, every seam $w_i z^k$ carries state $R(w_i) = q \in F$, so $\pi$ visits $F$ infinitely often.
+    \item Every other path either never visits $w_i$, or equals $w_i z^k \pi'$ where $z$ is not a prefix of $\pi'$; its tail mimics the suffix of the path $w_i \pi'$ in the accepting run $R$ on $s_n$, so it also visits $F$ infinitely often.
+\end{itemize}
+Thus $R'$ is a successful run and $A$ accepts $t'$. Yet along $\pi = w_i z^\omega$, every node $w_i z^k 1$ carries label $s_n(w_i 1) = s_n(v_i) = a$ (since $z$ starts with $10$, $z$ is not a prefix of $1$). Therefore $\pi$ contains infinitely many $a$'s, so $t' \notin T_{co\text{-}\exists}$---a contradiction.
 \end{proof}
 
-\begin{figure}[ht]
+\begin{figure}[H]
 \centering
 \resizebox{0.96\linewidth}{!}{%
 \begin{tikzpicture}[
-    st/.style={draw=graphite, circle, thick, minimum size=0.68cm, font=\scriptsize},
-    acc/.style={st, fill=vvteal!16, draw=vvteal!85!black, line width=1.1pt},
-    rep/.style={st, fill=vvlogic!14, draw=vvlogic!85!black, line width=1.1pt},
-    bad/.style={st, fill=vvorange!18, draw=vvorange!85!black, line width=1.1pt},
+    st/.style={draw=graphite!75, circle, thick, minimum size=0.66cm, font=\scriptsize, fill=white},
+    acc/.style={st, fill=vvteal!18, draw=vvteal!85!black, line width=1.1pt},
+    anode/.style={st, fill=vvorange!18, draw=vvorange!85!black, line width=1.1pt},
     sub/.style={draw=graphite!55, fill=gray!8, isosceles triangle,
-                shape border rotate=90, minimum width=0.9cm, minimum height=0.85cm,
-                inner sep=1pt, font=\scriptsize},
+                shape border rotate=90, minimum width=0.85cm, minimum height=0.8cm,
+                inner sep=1pt, font=\tiny\sffamily},
     arr/.style={-Stealth, thick, draw=graphite!75},
     parr/.style={-Stealth, very thick, draw=vvteal!80!black},
     lbl/.style={font=\scriptsize\sffamily, text=graphite!85},
 ]
-  % --- Left panel: Successful run R on all-b tree t_b ---
-  \node[lbl, font=\small\sffamily\bfseries] at (0, 0.7) {1.\ Accepting run $R$ on all-$b$ tree $t_b$};
+  % --- Left panel: Accepting run R on s_n ---
+  \node[lbl, font=\small\sffamily\bfseries] at (0, 0.75) {1.\ Accepting run $R$ on $s_n \in T_{co\text{-}\exists}$};
 
   \node[st] (L_eps) at (0, 0) {$q_0$};
   \node[lbl, left=3pt of L_eps] {$\epsilon\,(b)$};
 
-  \node[rep] (L_u) at (-0.65, -1.25) {$q$};
-  \node[lbl, left=3pt of L_u] {$u\,(b)$};
-  \node[sub] (L_s1) at (1.05, -1.35) {$t_b$};
+  \node[acc] (L_wi) at (-0.6, -1.15) {$q$};
+  \node[lbl, above left=0pt and 2pt of L_wi, text=vvteal!85!black] {$w_i\,(b) \in F$};
+  \node[sub] (L_sl0) at (-1.6, -2.25) {$s_{n-i+1}$};
 
-  \node[acc] (L_qf) at (-1.2, -2.5) {$q_F$};
-  \node[lbl, left=3pt of L_qf, text=vvteal!85!black] {$\in F$};
-  \node[sub] (L_s2) at (0.45, -2.6) {$t_b$};
+  \node[anode] (L_vi) at (0.35, -2.2) {$r$};
+  \node[lbl, right=3pt of L_vi, text=vvorange!85!black] {$v_i = w_i 1\,(\mathbf{a})$};
 
-  \node[rep] (L_uv) at (-1.75, -3.75) {$q$};
-  \node[lbl, above right=1pt and 3pt of L_uv] {$uv\,(b)$};
-  \node[sub] (L_s3) at (-0.15, -3.85) {$t_b$};
+  \node[st] (L_pi) at (-0.35, -3.25) {$r'$};
+  \node[lbl, left=3pt of L_pi] {$p_i\,(b)$};
+  \node[sub] (L_tb) at (1.15, -3.35) {$t_b$};
 
-  \node[lbl, text=graphite!70] at (-1.95, -4.65) {$\vdots$};
+  \node[acc] (L_wj) at (-0.9, -4.45) {$q$};
+  \node[lbl, below left=-1pt and 2pt of L_wj, text=vvteal!85!black] {$w_j = w_i z\,(b) \in F$};
+  \node[sub] (L_rest) at (0.55, -4.55) {tail};
 
-  \draw[parr] (L_eps) -- (L_u);
-  \draw[arr] (L_eps) -- (L_s1.apex);
-  \draw[parr] (L_u) -- node[left=2pt, lbl] {$v$} (L_qf);
-  \draw[arr] (L_u) -- (L_s2.apex);
-  \draw[parr] (L_qf) -- (L_uv);
-  \draw[arr] (L_qf) -- (L_s3.apex);
-  \draw[parr, dotted] (L_uv) -- (-1.95, -4.4);
+  \draw[parr] (L_eps) -- (L_wi);
+  \draw[arr] (L_wi) -- (L_sl0.apex);
+  \draw[parr, draw=vvorange!85!black] (L_wi) -- (L_vi);
+  \draw[parr] (L_vi) -- (L_pi);
+  \draw[arr] (L_vi) -- (L_tb.apex);
+  \draw[parr, dotted] (L_pi) -- node[left=2pt, font=\tiny\sffamily] {$s_{n-i}$} (L_wj);
+  \draw[arr] (L_wj) -- (L_rest.apex);
 
-  % Brace / annotation for repeating segment
   \draw[decorate, decoration={brace, amplitude=5pt}, thick, draw=vvlogic!80!black]
-    (-2.65, -3.75) -- (-2.65, -1.25)
-    node[midway, left=6pt, align=right, font=\scriptsize\sffamily, text=vvlogic!85!black]
-      {segment $v$:\\$R(u)=R(uv)=q$\\visits $q_F \in F$};
+    (-2.85, -4.45) -- (-2.85, -1.15)
+    node[midway, left=5pt, align=right, font=\tiny\sffamily, text=vvlogic!85!black]
+      {segment $z$:\\$R(w_i)=R(w_j)=q \in F$\\contains $v_i$ labeled $\mathbf{a}$};
 
   % --- Right panel: Grafted run R' on t' ---
-  \node[lbl, font=\small\sffamily\bfseries] at (6.6, 0.7) {2.\ Grafted run $R'$ on $t'$ (accepts, yet $t' \notin T_{co\text{-}\exists}$)};
+  \node[lbl, font=\small\sffamily\bfseries] at (6.5, 0.75) {2.\ Grafted run $R'$ on $t'$ (valid transitions!)};
 
-  \node[st] (R_eps) at (6.6, 0) {$q_0$};
+  \node[st] (R_eps) at (6.5, 0) {$q_0$};
   \node[lbl, left=3pt of R_eps] {$\epsilon\,(b)$};
 
-  \node[rep] (R_u) at (5.95, -1.15) {$q$};
-  \node[lbl, left=3pt of R_u] {$u\,(b)$};
-  \node[sub] (R_s1) at (7.65, -1.25) {$t_b$};
+  \node[acc] (R_wi1) at (5.9, -1.05) {$q$};
+  \node[lbl, left=3pt of R_wi1, text=vvteal!85!black] {$w_i\,(b)$};
 
-  \node[acc] (R_qf1) at (5.45, -2.2) {$q_F$};
-  \node[sub] (R_s2) at (7.05, -2.3) {$t_b$};
+  \node[anode] (R_vi1) at (6.8, -2.0) {$r$};
+  \node[lbl, above right=-1pt and 2pt of R_vi1, text=vvorange!85!black] {$w_i 1\,(\mathbf{a})$};
+  \node[sub] (R_tb1) at (7.95, -2.85) {$t_b$};
 
-  \node[bad] (R_uv1) at (4.95, -3.25) {$q$};
-  \node[lbl, left=3pt of R_uv1, text=vvorange!85!black] {$uv\,(\mathbf{a})$};
-  \node[sub] (R_s3) at (6.55, -3.35) {$t_b$};
+  \node[acc] (R_wi2) at (5.9, -3.15) {$q$};
+  \node[lbl, left=3pt of R_wi2, text=vvteal!85!black] {$w_i z\,(b)$};
 
-  \node[acc] (R_qf2) at (4.45, -4.3) {$q_F$};
-  \node[sub] (R_s4) at (6.05, -4.4) {$t_b$};
+  \node[anode] (R_vi2) at (6.8, -4.1) {$r$};
+  \node[lbl, above right=-1pt and 2pt of R_vi2, text=vvorange!85!black] {$w_i z 1\,(\mathbf{a})$};
+  \node[sub] (R_tb2) at (7.95, -4.95) {$t_b$};
 
-  \node[bad] (R_uv2) at (3.95, -5.35) {$q$};
-  \node[lbl, left=3pt of R_uv2, text=vvorange!85!black] {$uv^2\,(\mathbf{a})$};
-  \node[sub] (R_s5) at (5.55, -5.45) {$t_b$};
+  \node[acc] (R_wi3) at (5.9, -5.25) {$q$};
+  \node[lbl, left=3pt of R_wi3, text=vvteal!85!black] {$w_i z^2\,(b)$};
 
-  \node[lbl, text=vvorange!85!black] at (3.75, -6.15) {$\vdots$ \quad ($\infty$ many $a$'s along $\pi$)};
+  \node[lbl, text=vvorange!85!black] at (6.15, -6.0)
+    {$\vdots$ \quad ($\infty$ many $q \in F$ and $\infty$ many $\mathbf{a}$'s!)};
 
-  \draw[parr] (R_eps) -- (R_u);
-  \draw[arr] (R_eps) -- (R_s1.apex);
-  \draw[parr] (R_u) -- (R_qf1);
-  \draw[arr] (R_u) -- (R_s2.apex);
-  \draw[parr] (R_qf1) -- (R_uv1);
-  \draw[arr] (R_qf1) -- (R_s3.apex);
-  \draw[parr] (R_uv1) -- (R_qf2);
-  \draw[arr] (R_uv1) -- (R_s4.apex);
-  \draw[parr] (R_qf2) -- (R_uv2);
-  \draw[arr] (R_qf2) -- (R_s5.apex);
-  \draw[parr, dotted, draw=vvorange!85!black] (R_uv2) -- (3.75, -5.95);
+  \draw[parr] (R_eps) -- (R_wi1);
+  \draw[parr, draw=vvorange!85!black] (R_wi1) -- (R_vi1);
+  \draw[arr] (R_vi1) -- (R_tb1.apex);
+  \draw[parr, dotted] (R_vi1) -- (R_wi2);
+  \draw[parr, draw=vvorange!85!black] (R_wi2) -- (R_vi2);
+  \draw[arr] (R_vi2) -- (R_tb2.apex);
+  \draw[parr, dotted] (R_vi2) -- (R_wi3);
+  \draw[parr, dotted, draw=vvorange!85!black] (R_wi3) -- (5.9, -5.78);
 \end{tikzpicture}%
 }
-\caption{The B\"uchi tree complementation barrier (\cref{thm:buchi-non-closure}). Left: any BTA recognizing $T_{co\text{-}\exists}$ must accept the all-$b$ tree $t_b$, so some path $\pi$ repeats a state $q$ at $u$ and $uv$ with an accepting state $q_F \in F$ in between. Right: grafting the segment $v$ infinitely many times and labeling each $uv^m$ ($m \ge 1$) with $a$ yields a valid run $R'$ where every off-path $t_b$-subtree still satisfies B\"uchi and $\pi$ visits $q_F$ infinitely often---fooling the automaton into accepting a tree outside $T_{co\text{-}\exists}$.}
+\caption{The B\"uchi tree complementation barrier (\cref{thm:buchi-non-closure}). \textbf{Left:} Any $n$-state BTA accepting $T_{co\text{-}\exists}$ must accept $s_n$; along a path crossing $n$ nested $a$-nodes $v_i$, two $b$-nodes $w_i \prec w_j$ repeat the same accepting state $q \in F$. \textbf{Right:} Repeating the segment $z$ preserves \emph{every} transition of $R$ verbatim (since $t'(w_i z^k) = s_n(w_i) = b$ and $R'(w_i z^k) = q$) while producing a path $w_i z^\omega$ with infinitely many $a$'s and infinitely many visits to $q \in F$.}
 \label{fig:buchi-complementation-barrier}
 \end{figure}
 
 \aside{Why does complementation fail for Büchi tree automata?
-In words, an NBA can be complemented by converting it to a deterministic Rabin automaton (using Safra's construction) and then complement the Rabin condition. In trees, we cannot determinize top-down, and the lack of coordination between paths prevents us from using the word complementation techniques directly. The universal path quantification of BTA makes it impossible to check that a path property is violated existential-style on all paths simultaneously.}
+In words, an NBA can be complemented by converting it to a deterministic Rabin automaton (using Safra's construction) and then complementing the Rabin condition. In trees, we cannot determinize top-down, and the lack of coordination between paths prevents us from using word complementation techniques directly.}
 
 \begin{takeaway}
 B\"uchi tree automata can express $T_{\exists, \infty, a}$ by guessing one path, but they cannot express its complement $T_{co\text{-}\exists}$ because a finite-state top-down run has no way to forbid infinitely many $a$'s along every path without a ``finitely often'' acceptance component.
@@ -1132,7 +1499,7 @@ B\"uchi tree automata can express $T_{\exists, \infty, a}$ by guessing one path,
 \subsection{Rabin Tree Automata}
 To restore closure under complementation and build a complete logic-automata connection on infinite trees, Michael Rabin introduced \textbf{Rabin Tree Automata} in his landmark 1969 paper. Rabin tree automata generalize the acceptance condition by using pairs of state sets.
 
-Think of the Rabin condition as a combination of Muller and Büchi. A Büchi condition ($F$) says "visit this infinitely often". A Muller condition ($\mathcal{F}$) says "visit exactly these states infinitely often". A Rabin pair $(L, U)$ splits the requirement: $L$ acts as a negative condition ("you must visit $L$ only finitely many times"), while $U$ acts as a positive Büchi condition ("you must visit $U$ infinitely many times"). (In some texts, a Rabin pair is written $(E_i, F_i)$ with the same meaning: $E_i$ finitely often, $F_i$ infinitely often.)
+Think of the Rabin condition as a combination of Muller and Büchi. A Büchi condition ($F$) says ``visit this infinitely often''. A Muller condition ($\mathcal{F}$) says ``visit exactly these states infinitely often''. A Rabin pair $(L, U)$ splits the requirement: $L$ acts as a negative condition (``you must visit $L$ only finitely many times''), while $U$ acts as a positive Büchi condition (``you must visit $U$ infinitely many times''). (In some texts, a Rabin pair is written $(E_i, F_i)$ with the same meaning: $E_i$ finitely often, $F_i$ infinitely often.)
 
 \begin{definition}[Rabin Tree Automaton]
 \label{def:rta}
@@ -1151,7 +1518,7 @@ In words, for every path $\pi$, there must exist some pair $(L_i, U_i)$ such tha
 
 Let us see how Rabin pairs allow us to bypass the Büchi complementation barrier by recognizing the language $T_{co\text{-}\exists}$ of infinite binary trees where every path contains only finitely many $a$'s.
 
-\begin{example}[RTA for "Every Path Finitely Many $a$'s"]
+\begin{example}[RTA for ``Every Path Finitely Many $a$'s'']
 \label{ex:rta-finitely-many-a}
 Let $\Sigma = \{a, b\}$. We want to design a deterministic Rabin tree automaton (DRTA) for the language $T_{co\text{-}\exists}$ where every path contains only finitely many $a$'s.
 We construct the DRTA as follows:
@@ -1166,18 +1533,18 @@ We construct the DRTA as follows:
 \end{itemize}
 Let us trace the Rabin condition on any path $\pi$ of the unique run tree:
 \begin{itemize}
-    \item The state is $q_a$ at a node if and only if the node label is $a$.
-    \item If the path contains only finitely many $a$'s, then the state $q_a$ is visited only finitely many times, meaning $In(R|_\pi) \cap L_1 = \emptyset$. Since the path is infinite, it must contain infinitely many $b$'s, which means the state $q_0$ is visited infinitely often: $In(R|_\pi) \cap U_1 \neq \emptyset$. The Rabin condition is satisfied.
-    \item If the path contains infinitely many $a$'s, then $q_a$ is visited infinitely often, meaning $In(R|_\pi) \cap L_1 \neq \emptyset$, violating the Rabin condition.
+    \item At the root, $R(\epsilon) = q_0$; for every non-root node $wd$ ($d \in \{0,1\}$), the state is $R(wd) = q_a$ if and only if its \emph{parent} $w$ is labeled $a$, and $R(wd) = q_0$ if and only if its parent $w$ is labeled $b$.
+    \item If $\pi$ contains only finitely many $a$'s, then $q_a$ is visited only finitely many times ($In(R|_\pi) \cap L_1 = \emptyset$). Since $\pi$ is infinite, it contains infinitely many $b$'s, so $q_0$ is visited infinitely often ($In(R|_\pi) \cap U_1 \neq \emptyset$). Thus $(L_1, U_1)$ holds.
+    \item If $\pi$ contains infinitely many $a$'s, then $q_a$ is visited infinitely often ($In(R|_\pi) \cap L_1 \neq \emptyset$), violating $(L_1, U_1)$.
 \end{itemize}
 Since the condition is checked universally for all paths, the automaton accepts the tree if and only if every path contains only finitely many $a$'s. This deterministic RTA recognizes $T_{co\text{-}\exists}$ using a single Rabin pair, as illustrated in \cref{fig:rabin-tree-acceptance}.
 \end{example}
 
-\begin{figure}[ht]
+\begin{figure}[H]
 \centering
 \resizebox{0.96\linewidth}{!}{%
 \begin{tikzpicture}[
-    st/.style={draw=graphite, circle, thick, minimum size=0.72cm, font=\scriptsize},
+    st/.style={draw=graphite!75, circle, thick, minimum size=0.72cm, font=\scriptsize, fill=white},
     ucol/.style={st, fill=vvteal!16, draw=vvteal!85!black, line width=1.1pt},
     lcol/.style={st, fill=vvorange!18, draw=vvorange!85!black, line width=1.1pt},
     arr/.style={-Stealth, thick, draw=graphite!75},
@@ -1185,32 +1552,32 @@ Since the condition is checked universally for all paths, the automaton accepts 
     bad/.style={-Stealth, very thick, draw=vvorange!85!black},
     lbl/.style={font=\scriptsize\sffamily, text=graphite!85},
 ]
-  % Root and upper levels of infinite run R
+  % Root: eps(b) -> q_0 to children 0 and 1
   \node[ucol] (r) at (0, 0) {$q_0$};
   \node[lbl, above=2pt of r] {$\epsilon\,(b)$};
 
-  \node[lcol] (n0) at (-2.4, -1.25) {$q_a$};
+  % Depth 1: both receive q_0 from eps(b)
+  \node[ucol] (n0) at (-2.4, -1.25) {$q_0$};
   \node[lbl, left=3pt of n0] {$0\,(a)$};
   \node[ucol] (n1) at (2.4, -1.25) {$q_0$};
   \node[lbl, right=3pt of n1] {$1\,(b)$};
 
-  % Left subtree: accepting path pi_1 (only finitely many q_a, then all q_0)
-  \node[ucol] (n00) at (-3.6, -2.55) {$q_0$};
+  % Depth 2: children of 0(a) receive q_a; children of 1(b) receive q_0
+  \node[lcol] (n00) at (-3.6, -2.55) {$q_a$};
   \node[lbl, left=3pt of n00] {$00\,(b)$};
-  \node[ucol] (n01) at (-1.2, -2.55) {$q_0$};
+  \node[lcol] (n01) at (-1.2, -2.55) {$q_a$};
   \node[lbl, left=3pt of n01] {$01\,(b)$};
-
-  \node[ucol] (n000) at (-4.2, -3.85) {$q_0$};
-  \node[lbl, left=3pt of n000] {$000\,(b)$};
-  \node[ucol] (n001) at (-2.8, -3.85) {$q_0$};
-
-  % Right subtree: rejecting path pi_2 (visits q_a infinitely often)
-  \node[lcol] (n10) at (1.2, -2.55) {$q_a$};
+  \node[ucol] (n10) at (1.2, -2.55) {$q_0$};
   \node[lbl, right=3pt of n10] {$10\,(a)$};
   \node[ucol] (n11) at (3.6, -2.55) {$q_0$};
   \node[lbl, right=3pt of n11] {$11\,(b)$};
 
-  \node[ucol] (n100) at (0.6, -3.85) {$q_0$};
+  % Depth 3: children of 00(b) receive q_0; children of 10(a) receive q_a
+  \node[ucol] (n000) at (-4.2, -3.85) {$q_0$};
+  \node[lbl, left=3pt of n000] {$000\,(b)$};
+  \node[ucol] (n001) at (-2.8, -3.85) {$q_0$};
+  \node[lcol] (n100) at (0.6, -3.85) {$q_a$};
+  \node[lbl, left=2pt of n100] {$100\,(b)$};
   \node[lcol] (n101) at (2.0, -3.85) {$q_a$};
   \node[lbl, right=3pt of n101] {$101\,(a)$};
 
@@ -1229,8 +1596,8 @@ Since the condition is checked universally for all paths, the automaton accepts 
 
   % Infinite continuations
   \draw[good, dotted] (n000) -- (-4.5, -4.65);
-  \node[lbl, text=vvteal!85!black, align=center] at (-4.3, -5.2)
-    {$\pi_1$: $q_0^\omega$ from here\\$In(R|_{\pi_1}) \cap L_1 = \emptyset$, $U_1 \neq \emptyset$ (\checkmark)};
+  \node[lbl, text=vvteal!85!black, align=center] at (-4.1, -5.25)
+    {$\pi_1$: only $b$'s below $0$, so $q_0^\omega$ from $000$\\$In(R|_{\pi_1}) \cap L_1 = \emptyset$, $U_1 \neq \emptyset$ (\checkmark)};
 
   \draw[arr, dotted] (n001) -- (-2.8, -4.5);
   \draw[arr, dotted] (n01) -- (-1.2, -3.2);
@@ -1238,19 +1605,19 @@ Since the condition is checked universally for all paths, the automaton accepts 
   \draw[arr, dotted] (n100) -- (0.6, -4.5);
 
   \draw[bad, dotted] (n101) -- (2.3, -4.65);
-  \node[lbl, text=vvorange!85!black, align=center] at (2.3, -5.2)
-    {$\pi_2$: visits $q_a \in L_1$ $\infty$ often\\$In(R|_{\pi_2}) \cap L_1 \neq \emptyset$ ($\times$)};
+  \node[lbl, text=vvorange!85!black, align=center] at (2.3, -5.25)
+    {$\pi_2$: $\infty$ many $a$'s, so $q_a \in L_1$ $\infty$ often\\$In(R|_{\pi_2}) \cap L_1 \neq \emptyset$ ($\times$)};
 
   % Legend box
   \node[draw=graphite!40, rounded corners=3pt, fill=gray!4, font=\scriptsize\sffamily,
-        align=left, inner sep=5pt] at (0, -6.2)
+        align=left, inner sep=5pt] at (0, -6.3)
     {Rabin pair $(L_1, U_1)$ (also written $(E_1, F_1)$): \quad
-     \textcolor{vvorange!85!black}{\textbf{orange}} $L_1 = \{q_a\}$ (must be finite) \quad $\cdot$ \quad
-     \textcolor{vvteal!85!black}{\textbf{teal}} $U_1 = \{q_0\}$ (must be infinite).\\
-     A run is accepting iff \emph{every} infinite path $\pi$ satisfies some pair $(L_i, U_i)$.};
+     \textcolor{vvorange!85!black}{\textbf{orange}} $L_1 = \{q_a\}$ (finite) \quad $\cdot$ \quad
+     \textcolor{vvteal!85!black}{\textbf{teal}} $U_1 = \{q_0\}$ (infinite).\\
+     Note the 1-step transition lag: each child receives $q_a$ iff its \emph{parent} reads $a$, and $q_0$ iff its parent reads $b$.};
 \end{tikzpicture}%
 }
-\caption{Rabin tree acceptance (\cref{def:rta,ex:rta-finitely-many-a}) with a single pair $(L_1, U_1) = (\{q_a\}, \{q_0\})$. Path $\pi_1$ visits $L_1$ only finitely many times and $U_1$ infinitely often, so $\pi_1$ satisfies $(L_1, U_1)$. By contrast, if any path such as $\pi_2$ visits $q_a \in L_1$ infinitely often, that path violates $(L_1, U_1)$ and the whole run is rejected.}
+\caption{Exact run of the DRTA in \cref{ex:rta-finitely-many-a} with $(L_1, U_1) = (\{q_a\}, \{q_0\})$. Every child state reflects its parent's input symbol: $0(a)$ sends $q_a$ to $00$ and $01$, while $10(a)$ sends $q_a$ to $100$ and $101$. Path $\pi_1$ visits $L_1$ once and $U_1$ infinitely often (accepting); if any path like $\pi_2$ continues seeing $a$ infinitely often, it violates $(L_1, U_1)$ and rejects the whole tree.}
 \label{fig:rabin-tree-acceptance}
 \end{figure}
 
@@ -1283,14 +1650,15 @@ The Monadic Second-Order Theory of Two Successors (S2S) is decidable.
 
 The proof of Rabin's theorem follows the same automata-theoretic pipeline we saw for S1S:
 \begin{enumerate}
-    \item We establish a correspondence: for every S2S formula $\phi(X_1, \dots, X_n)$ with free set variables, we can construct an equivalent Rabin tree automaton $A_\phi$ over the alphabet $\Sigma = \{0,1\}^n$ such that $L(A_\phi)$ is the set of all tree valuations satisfying $\phi$.
-    \item The logical connectives map to operations on automata:
+    \item First eliminate first-order variables by encoding each node $x$ as a singleton set $X = \{x\}$ (expressible in MSO via non-emptiness and having no proper non-empty subset), reducing every formula to one with free set variables $X_1, \dots, X_n$ alone.
+    \item Establish a correspondence: for every S2S formula $\phi(X_1, \dots, X_n)$, construct an equivalent Rabin tree automaton $A_\phi$ over the alphabet $\Sigma = \{0,1\}^n$ such that $L(A_\phi)$ is the set of all tree valuations satisfying $\phi$ (with small base RTAs checking singletonhood, $X_j = X_i \cdot 0$, $X_j = X_i \cdot 1$, and $X_i \subseteq X_j$).
+    \item Logical connectives map to operations on automata:
     \begin{itemize}
         \item Disjunction ($\lor$) maps to automaton union,
         \item Existential second-order quantification ($\exists X$) maps to automaton projection,
         \item Negation ($\neg$) maps to automaton complementation.
     \end{itemize}
-    \item Once the formula is compiled into a sentence (no free variables), checking the validity of the formula reduces to checking the emptiness of the compiled Rabin tree automaton.
+    \item Once a sentence (no free variables) is compiled, checking its validity reduces to checking the emptiness of the compiled Rabin tree automaton.
 \end{enumerate}
 
 \begin{formaldetails}[Regular witnesses for non-emptiness]
@@ -1336,6 +1704,14 @@ We can characterize this expressiveness gap using Büchi tree automata:
 \label{thm:ws2s-characterization}
 A tree language $T \subseteq T_\omega(A)$ is definable in WS2S if and only if both $T$ and its complement $T^C$ are recognizable by Büchi tree automata.
 \end{theorem}
+
+\begin{formaldetails}[Proof roadmap for WS2S $\equiv$ BTA $\cap$ co-BTA]
+Rabin (1970) established this equivalence by connecting finite-set quantification to B\"uchi acceptance on both a language and its complement:
+\begin{itemize}
+    \item \textbf{($\Longrightarrow$) WS2S $\implies$ BTA $\cap$ co-BTA:} Since WS2S is closed under negation, it suffices to show that every WS2S formula translates to a BTA. Base predicates are simple BTAs; union and finite-set projection preserve BTA recognizability (using a B\"uchi check to ensure the guessed set $X$ is \emph{finite}, i.e.\ every path eventually leaves $X$ forever); and complementation of a \emph{weak} alternating/B\"uchi automaton yields another BTA (this is the delicate step that does \emph{not} hold for general BTAs, as \cref{thm:buchi-non-closure} shows).
+    \item \textbf{($\Longleftarrow$) BTA $\cap$ co-BTA $\implies$ WS2S:} Given BTAs $A$ for $T$ and $\bar{A}$ for $T^C$, one expresses ``$t \in T$'' by quantifying over a finite frontier/cut up to which $A$ has made progress without leaving room for $\bar{A}$'s winning runs, formalizing the duality between well-founded trees and finite sets (a tree language that is both $\Sigma^1_1$ and $\Pi^1_1$ via BTAs admits a WS2S definition).
+\end{itemize}
+\end{formaldetails}
 
 Since $T_{\exists, \infty, a}$ is recognizable by a BTA but its complement $T_{co\text{-}\exists}$ is not, we immediately obtain:
 \begin{itemize}
