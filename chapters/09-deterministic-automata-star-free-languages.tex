@@ -2178,24 +2178,76 @@ We outline the proof of each property by induction on the quantifier depth $n$:
 \end{proof}
 
 \begin{formaldetails}[Proof roadmap for the separation step (FO $\to$ Star-Free)]
-Let $\Phi = \exists x \phi(x)$ be a sentence of quantifier depth $n+1$, where $qd(\phi) = n$.
-By the Disjunction property, the formula $\phi(x)$ is equivalent to a finite disjunction of class formulas of $\equiv_n^1$:
-$$\phi(x) \equiv \bigvee_{W_j \models \phi} \phi_{W_j}(x)$$
-Thus, the sentence is equivalent to:
-$$\exists x \phi(x) \equiv \bigvee_{j} \exists x \phi_{W_j}(x)$$
-We show that for each class $W_j$ of $\equiv_n^1$, the language recognized by $\exists x \phi_{W_j}(x)$ is star-free.
+Let $\Phi = \exists x\,\phi(x)$ be a sentence of quantifier depth $n+1$, where $qd(\phi) = n$. To see the big picture without getting lost in indices, think of the proof as a two-move recipe.
 
-Let $W$ be a class of $\equiv_n^1$, and let $(u_0, r_0) \in W$ be a representative. We can decompose the word $u_0$ around the position $r_0$ as:
-$$u_0 = u_{L} a u_{R}$$
-where $a = u_0[r_0] \in \Sigma$ is the symbol at the distinguished position, $u_{L} \in \Sigma^*$ is the prefix of length $r_0 - 1$, and $u_{R} \in \Sigma^*$ is the suffix.
+\paragraph{Move 1: Break the formula into one equivalence class at a time.}
+By the Disjunction property (Property~3), the inner formula $\phi(x)$ is equivalent to a finite OR of class formulas of $\equiv_n^1$. Because ``there exists a position satisfying $A$ or $B$'' is the same as ``there exists a position satisfying $A$, or there exists one satisfying $B$,'' we can pull the finite disjunction $\bigvee$ outside $\exists x$:
+$$\exists x\,\phi(x) \;\stackrel{\text{Prop.~3}}{\equiv}\; \exists x\,\bigvee_{W_j \models \phi} \phi_{W_j}(x) \;\equiv\; \bigvee_{W_j \models \phi} \exists x\,\phi_{W_j}(x).$$
+Since star-free languages are closed under finite union, our entire task reduces to proving that a \emph{single} class formula $\exists x\,\phi_W(x)$ defines a star-free language.
 
-Let $U = [u_{L}]_{\equiv_{n-1}}$ and $V = [u_{R}]_{\equiv_{n-1}}$ be the equivalence classes of the prefix and suffix under the standard congruence of rank $n-1$.
-By the Concatenation Congruence property, for any $u \in U$ and $v \in V$, we have:
-$$(u a v, |u|+1) \equiv_n^1 (u_{L} a u_{R}, |u_{L}|+1) \in W$$
-Thus, the set of words satisfying $\exists x \phi_{W}(x)$ is exactly the language:
-$$L_W = U \cdot a \cdot V$$
-By the induction hypothesis, since $U$ and $V$ are classes of $\equiv_{n-1}$ defined by sentences of quantifier depth $n-1$, they correspond to star-free languages.
-Therefore, the language $L_W = U \cdot a \cdot V$ is the concatenation of star-free languages, which is star-free. The finite union of such languages is also star-free.
+\paragraph{Move 2: Map one cell $W$ of $\equiv_n^1$ down to triples $U \cdot a \cdot V$ of $\equiv_{n-1}$.}
+Picture two partitioned ovals (shown below): the top oval holds pointed words partitioned by $\equiv_n^1$, and the bottom oval holds plain words partitioned by the simpler congruence $\equiv_{n-1}$. Fix a class $W$ in the top oval and pick a witness $(u_L\,a\,u_R,\, |u_L|+1) \in W$, split around the symbol $a$ at its pointer. Its prefix $u_L$ lands in some class $U = [u_L]_{\equiv_{n-1}}$ in the bottom oval, and its suffix $u_R$ lands in some class $V = [u_R]_{\equiv_{n-1}}$.
+
+Now apply the Concatenation Congruence property (Property~4.2): if we replace $u_L$ by \emph{any} word $u \in U$ and $u_R$ by \emph{any} word $v \in V$, then $u \equiv_{n-1} u_L$ and $v \equiv_{n-1} u_R$, so the glued word stays trapped inside the exact same cell $W$:
+$$(u\,a\,v,\, |u|+1) \;\equiv_n^1\; (u_L\,a\,u_R,\, |u_L|+1) \in W.$$
+In other words, $W$ is \emph{saturated} by blocks of the form $U \cdot a \cdot V$: the language $L_W$ defined by $\exists x\,\phi_W(x)$ is precisely the finite union of all $U \cdot a \cdot V$ such that at least one witness $(u_L\,a\,u_R, |u_L|+1)$ falls inside $W$.
+
+\begin{center}
+\resizebox{0.96\linewidth}{!}{%
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  lbl/.style={font=\scriptsize\sffamily, text=graphite!85},
+  arr/.style={-Stealth, thick, draw=graphite!75},
+]
+  % Top oval: equiv_n^1 (pointed words)
+  \node[font=\footnotesize\sffamily\bfseries, text=graphite, anchor=east] at (-2.1, 1.35) {$\equiv_n^1$ (pointed):};
+  \begin{scope}[shift={(0, 1.35)}]
+    \clip (0, 0) ellipse (1.85cm and 0.92cm);
+    \fill[gray!6] (-2, -1) rectangle (2, 1);
+    \fill[vvteal!22] (-0.6, -1) rectangle (0.65, 0.15);
+    \draw[thick, draw=graphite!65] (-2, 0.15) -- (2, 0.15);
+    \draw[thick, draw=graphite!65] (-0.6, -1) -- (-0.6, 1);
+    \draw[thick, draw=graphite!65] (0.65, -1) -- (0.65, 1);
+  \end{scope}
+  \draw[very thick, draw=graphite!75] (0, 1.35) ellipse (1.85cm and 0.92cm);
+  \node[font=\scriptsize\sffamily\bfseries, text=vvteal!85!black] at (0.02, 0.98) {$W$};
+
+  % Bottom oval: equiv_{n-1} (plain words)
+  \node[font=\footnotesize\sffamily\bfseries, text=graphite, anchor=east] at (-2.1, -1.35) {$\equiv_{n-1}$ (plain):};
+  \begin{scope}[shift={(0, -1.35)}]
+    \clip (0, 0) ellipse (1.85cm and 0.92cm);
+    \fill[gray!6] (-2, -1) rectangle (2, 1);
+    \fill[vvlogic!20] (-2, 0.1) rectangle (-0.5, 1);
+    \fill[vvorange!22] (0.55, -0.05) rectangle (2, 1);
+    \draw[thick, draw=graphite!65] (-2, 0.1) -- (2, 0.1);
+    \draw[thick, draw=graphite!65] (-0.5, -1) -- (-0.5, 1);
+    \draw[thick, draw=graphite!65] (0.55, -1) -- (0.55, 1);
+  \end{scope}
+  \draw[very thick, draw=graphite!75] (0, -1.35) ellipse (1.85cm and 0.92cm);
+  \node[font=\scriptsize\sffamily\bfseries, text=vvlogic!85!black] at (-1.02, -0.95) {$U$};
+  \node[font=\scriptsize\sffamily\bfseries, text=vvorange!85!black] at (1.08, -0.95) {$V$};
+
+  % Saturation arrows linking bottom (U, a, V) -> top (W)
+  \draw[arr, draw=vvlogic!85!black] (-0.95, -0.45) to[bend left=16] (-0.25, 0.68);
+  \draw[arr, draw=vvorange!85!black] (1.00, -0.45) to[bend right=16] (0.30, 0.68);
+  \node[font=\tiny\sffamily\bfseries, text=vvteal!85!black, fill=white, inner sep=1.5pt] at (0.02, 0.05)
+    {glue with $a$};
+
+  % Right-hand takeaway box
+  \node[draw=graphite!45, rounded corners=4pt, fill=gray!4, align=left,
+        font=\scriptsize\sffamily, inner sep=7pt, anchor=west] at (2.45, 0.0)
+    {\textbf{Why this finishes the proof:}\\[4pt]
+     1.\enspace Pick witness $(u_L\,a\,u_R, |u_L|{+}1) \in W$.\\[2pt]
+     2.\enspace Read off $U = [u_L]_{\equiv_{n-1}}$ and $V = [u_R]_{\equiv_{n-1}}$.\\[2pt]
+     3.\enspace By Prop.~4.2, \emph{every} $u \in U, v \in V$ gives\\
+     \qquad $(u\,a\,v, |u|{+}1) \in W$.\\[2pt]
+     4.\enspace By IH, $U$ and $V$ are star-free\\
+     \qquad $\implies U \cdot a \cdot V$ (and finite union) is star-free!};
+\end{tikzpicture}%
+}
+\end{center}
+
+\noindent By the induction hypothesis, since $U$ and $V$ are classes of $\equiv_{n-1}$ definable by sentences of quantifier depth $n-1$, they correspond to star-free languages. Therefore each product $U \cdot a \cdot V$ is star-free, and the finite union giving $L_W$ (and hence $\exists x\,\phi(x)$) is star-free as well.
 \end{formaldetails}
 
 \subsection{Dot-Depth, Aperiodicity, and Ladner's Theorem}
