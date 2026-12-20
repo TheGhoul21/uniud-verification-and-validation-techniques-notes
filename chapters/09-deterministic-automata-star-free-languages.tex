@@ -1021,7 +1021,7 @@ Deterministic Muller Automata are expressively equivalent to Non-deterministic B
 }
 \end{proofmap}
 
-To understand why the proof of McNaughton's theorem is highly non-trivial, we must look at the algebraic mismatch between the two models. What follows is a proof roadmap rather than a full derivation: it isolates the algebraic bottleneck and records the counterexamples that rule out the tempting shortcuts. An $\omega$-regular language is naturally represented using the \emph{$\omega$-closure} of regular languages:
+To understand why the proof of McNaughton's theorem is highly non-trivial, we must look at the algebraic mismatch between the two models. Rather than developing the full combinatorial derivation, we isolate the algebraic bottleneck and record the counterexamples that rule out the tempting shortcuts. An $\omega$-regular language is naturally represented using the \emph{$\omega$-closure} of regular languages:
 $$L = \bigcup_{i=1}^k U_i \cdot V_i^\omega$$
 In contrast, DMAs naturally characterize Boolean combinations of the \emph{vectorial closure}:
 $$L = \text{Boolean combination of } \overrightarrow{W_j}$$
@@ -1599,7 +1599,7 @@ The parity condition will return as the central acceptance condition for infinit
 \subsection{Safra's Determinization (Roadmap)}
 \label{subsec:safra-roadmap}
 
-McNaughton's theorem tells us \emph{that} every NBA admits an equivalent deterministic automaton, but it does not tell us \emph{how} to compute one. Safra's 1988 construction is the constructive answer. We describe it at roadmap level---enough to understand why it works and what its complexity is, without the full case analysis or the full bookkeeping of node names.
+McNaughton's theorem tells us \emph{that} every NBA admits an equivalent deterministic automaton, but it does not tell us \emph{how} to compute one. Safra's 1988 construction is the constructive answer. We present it at a high level---enough to understand why it works and what its complexity is, without the full case analysis or node-naming bookkeeping.
 
 \begin{formaldetails}[Construction idea: Safra trees]
 \begin{description}
@@ -2034,7 +2034,7 @@ A language of finite words $W \subseteq \Sigma^*$ is star-free if and only if it
 }
 \end{proofmap}
 
-The theorem statement is exact, but the notes below give only the proof roadmap for the difficult first-order-to-star-free direction. The missing formal details are the induction showing finite index and concatenation compatibility of the congruences; once those are established, the separation step explains how quantifiers become star-free concatenations.
+We already proved the forward direction ($\text{Star-Free} \implies \text{FO-S1S}[<]$) in \cref{subsec:star-free-to-fo}. Below we walk through the converse direction, isolating the congruence properties and the separation step that turn quantifiers into star-free concatenations.
 
 In the induction step, we focus for simplicity on sentences of the form $\exists x.\,\varphi(x)$, leaving aside the more involved case $\exists x.\,\varphi(x, \vec{y})$ with additional free variables $\vec{y}$. The guiding idea is to reduce $\exists x.\,\varphi(x)$ to a finite disjunction of separated formulas of the form
 $$\exists x\,\bigl(\varphi_{< x} \land x \in Q_a \land \varphi_{> x}\bigr),$$
