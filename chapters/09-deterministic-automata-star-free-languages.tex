@@ -1990,6 +1990,24 @@ We define two equivalence relations of rank $n$:
     \item[Extended congruence $\equiv_n^1$] For $(u, r), (v, s)$ where $u,v \in \Sigma^*$ and $r \in [1, |u|]$, $s \in [1, |v|]$ are distinguished positions, $(u, r) \equiv_n^1 (v, s)$ iff they satisfy the same formulas $\phi(x)$ with one free variable $x$ of quantifier depth $\le n$. Because we are evaluating formulas with one free variable $\phi(x)$, a plain word is not enough; we need a "pointer" (the distinguished position $r$) to indicate exactly where the variable $x$ is instantiated.
 \end{description}
 
+\begin{example}[A profile-table lens on $\equiv_1$ and $\equiv_1^1$]
+Just as we visualized Myhill--Nerode equivalence in Chapter~2 as a Boolean table whose rows are words and whose columns are tests, we can picture $\equiv_n$ as a table whose columns are the (finitely many, up to equivalence) depth-$\le n$ sentences. Two words are $\equiv_n$-equivalent iff they share the exact same row (signature):
+\begin{center}
+\small
+\begin{tabular}{@{}l cc l@{}}
+\toprule
+Word $u \in \{a,b\}^*$ & $\exists x\,Q_a(x)$ & $\exists x\,Q_b(x)$ & Class under $\equiv_1$ \\
+\midrule
+$\epsilon$ & $0$ & $0$ & no $a$, no $b$ \\
+$a,\; aa,\; aaa$ & $1$ & $0$ & only $a$'s \\
+$b,\; bb$ & $0$ & $1$ & only $b$'s \\
+$ab,\; ba,\; aab$ & $1$ & $1$ & both $a$ and $b$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+With only $m$ distinct depth-$\le n$ columns, there can be at most $2^m$ distinct rows---a concrete view of why $\equiv_n$ has finite index. Notice that at depth $1$, $ab$ and $ba$ share the same row $(1,1)$: separating them requires quantifier depth $2$, e.g.\ via $\exists x\,\exists y\,(x < y \land Q_a(x) \land Q_b(y))$. By contrast, under the extended congruence $\equiv_1^1$, the pointer $r$ gives extra discriminating power even at depth $1$: for $(ab, 1)$ and $(ba, 2)$, both pointers sit on an $a$, yet the depth-$1$ formula $\exists y\,(y > x \land Q_b(y))$ (``there is a $b$ after $x$'') holds on $(ab, 1)$ and fails on $(ba, 2)$, so $(ab, 1) \not\equiv_1^1 (ba, 2)$.
+\end{example}
+
 \begin{lemma}[Properties of $\equiv_n$ and $\equiv_n^1$]
 \label{lem:congruence-props}
 The relations satisfy:
