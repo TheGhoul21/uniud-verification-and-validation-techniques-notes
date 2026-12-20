@@ -1930,7 +1930,59 @@ The quantifier depth $qd(\phi)$ of a formula $\phi$ is the maximum nesting level
 
 Think of quantifier depth as the number of nested ``let me pick a position'' moves available to the formula. A depth-$0$ formula only inspects a fixed finite window of positions; a depth-$1$ formula can name one position and reason about it; a depth-$2$ formula can play two such moves in sequence. This intuition is what makes the equivalences $\equiv_n$ below work: two words are indistinguishable at depth $n$ exactly when no depth-$n$ formula can tell them apart.
 
-Crucially, these equivalence classes have a \emph{finite index}. Syntactically, you can write infinitely many formulas of depth $n$ (for example, by repeating $\land$ over and over). But modulo logical equivalence, they collapse into finitely many distinct properties. This means that depth $n$ formulas partition the infinite universe of all possible words into a finite number of buckets.
+Crucially, these equivalence classes have a \emph{finite index}. Syntactically, you can write infinitely many formulas of depth $n$ (for example, by repeating $\land$ over and over). But modulo logical equivalence, they collapse into finitely many distinct properties. This means that depth $n$ formulas partition the infinite universe of all possible words into a finite number of buckets (\cref{fig:congruence-partition}).
+
+\begin{figure}[H]
+\centering
+\resizebox{0.82\linewidth}{!}{%
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  pt/.style={circle, fill=graphite!80, inner sep=1.2pt},
+  lbl/.style={font=\scriptsize\sffamily, text=graphite!85},
+]
+  % Universe oval clipped for clean internal partition lines
+  \begin{scope}
+    \clip (0, 0) ellipse (2.7cm and 1.35cm);
+    % Light fill
+    \fill[vvlogic!6] (-3, -2) rectangle (3, 2);
+    % Highlight one equivalence class (middle-top)
+    \fill[vvteal!16] (-0.95, 0) rectangle (0.95, 1.6);
+    % Partition lines (matching blackboard cross-grid)
+    \draw[thick, draw=graphite!65] (-2.8, 0) -- (2.8, 0);
+    \draw[thick, draw=graphite!65] (-0.95, -1.5) -- (-0.95, 1.5);
+    \draw[thick, draw=graphite!65] (0.95, -1.5) -- (0.95, 1.5);
+  \end{scope}
+  \draw[very thick, draw=graphite!75] (0, 0) ellipse (2.7cm and 1.35cm);
+
+  % Label of universe
+  \node[font=\footnotesize\sffamily\bfseries, text=graphite] at (0, 1.68)
+    {Finite partition $\Sigma^* / {\equiv_n}$};
+
+  % Sample points in same classes (u ~_n v)
+  \node[pt, fill=vvteal!85!black] (u1) at (-0.35, 0.55) {};
+  \node[lbl, text=vvteal!85!black, anchor=west] at (-0.28, 0.55) {$u$};
+  \node[pt, fill=vvteal!85!black] (v1) at (0.25, 0.85) {};
+  \node[lbl, text=vvteal!85!black, anchor=west] at (0.32, 0.85) {$v$};
+
+  \node[pt] at (-1.8, 0.45) {};
+  \node[pt] at (-1.4, -0.55) {};
+  \node[pt] at (1.55, 0.5) {};
+  \node[pt] at (1.85, -0.45) {};
+  \node[pt] at (0.1, -0.6) {};
+
+  % Right-hand explanation
+  \node[draw=graphite!45, rounded corners=4pt, fill=gray!4, align=left,
+        font=\scriptsize\sffamily, inner sep=6pt, anchor=west] at (3.35, 0)
+    {\textbf{Finite index:}\\[3pt]
+     $\bullet$ infinitely many words in $\Sigma^*$\\
+     $\bullet$ only \emph{finitely many} buckets\\
+     $\bullet$ $u, v$ in same bucket $\iff u \equiv_n v$\\
+     {\tiny (indistinguishable at depth $\le n$)}};
+\end{tikzpicture}%
+}
+\caption{Visualizing the finite index of $\equiv_n$. Sentences of quantifier depth $\le n$ partition the infinite universe $\Sigma^*$ into finitely many equivalence classes. Any two words $u, v$ lying in the same cell (e.g., the shaded class) satisfy the exact same depth-$\le n$ sentences.}
+\label{fig:congruence-partition}
+\end{figure}
 
 We define two equivalence relations of rank $n$:
 \begin{description}
