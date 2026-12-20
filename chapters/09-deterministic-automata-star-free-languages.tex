@@ -1914,7 +1914,45 @@ The theorem statement is exact, but the notes below give only the proof roadmap 
 
 In the induction step, we focus for simplicity on sentences of the form $\exists x.\,\varphi(x)$, leaving aside the more involved case $\exists x.\,\varphi(x, \vec{y})$ with additional free variables $\vec{y}$. The guiding idea is to reduce $\exists x.\,\varphi(x)$ to a finite disjunction of separated formulas of the form
 $$\exists x\,\bigl(\varphi_{< x} \land x \in Q_a \land \varphi_{> x}\bigr),$$
-where $\varphi_{< x}$ speaks only about positions strictly less than $x$ and $\varphi_{> x}$ speaks only about positions strictly greater than $x$. If both $\varphi_{< x}$ and $\varphi_{> x}$ have quantifier depth $n$, then by the induction hypothesis they define star-free languages $U$ and $V$, so the separated formula corresponds directly to the star-free concatenation $U \cdot a \cdot V$.
+where $\varphi_{< x}$ speaks only about positions strictly less than $x$ and $\varphi_{> x}$ speaks only about positions strictly greater than $x$. If both $\varphi_{< x}$ and $\varphi_{> x}$ have quantifier depth $n$, then by the induction hypothesis they define star-free languages $U$ and $V$, so the separated formula corresponds directly to the star-free concatenation $U \cdot a \cdot V$:
+\begin{center}
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  lbl/.style={font=\scriptsize\sffamily, text=graphite!85},
+  arr/.style={-Stealth, thick, draw=graphite!70},
+]
+  % Header with brace for QD = n+1
+  \node[font=\footnotesize\sffamily\bfseries, text=graphite] (hdr) at (2.8, 1.35)
+    {Case $\exists x.\,\varphi(x)$ \quad {\scriptsize($qd = n+1$)}};
+
+  % Main separated formula broken into alignable nodes
+  \node[font=\normalsize] (ex)  at (0.0, 0.55) {$\exists x\,\bigl($};
+  \node[font=\normalsize, text=vvlogic!85!black]  (pl) at (1.15, 0.55) {$\varphi_{< x}$};
+  \node[font=\normalsize] (a1)  at (1.95, 0.55) {$\land$};
+  \node[font=\normalsize, text=vvteal!85!black]   (pm) at (2.85, 0.55) {$x \in Q_a$};
+  \node[font=\normalsize] (a2)  at (3.75, 0.55) {$\land$};
+  \node[font=\normalsize, text=vvorange!85!black] (pr) at (4.55, 0.55) {$\varphi_{> x}$};
+  \node[font=\normalsize] (cl)  at (5.25, 0.55) {$\bigr)$};
+
+  % QD = n labels
+  \node[lbl, text=vvlogic!85!black]  (ql) at (1.15, -0.35) {$qd = n$};
+  \node[lbl, text=vvorange!85!black] (qr) at (4.55, -0.35) {$qd = n$};
+
+  % Resulting star-free concatenation U . a . V
+  \node[font=\normalsize\bfseries, text=vvlogic!85!black]  (u) at (1.15, -1.25) {$U$};
+  \node[font=\normalsize\bfseries, text=vvteal!85!black]   (a) at (2.85, -1.25) {$a$};
+  \node[font=\normalsize\bfseries, text=vvorange!85!black] (v) at (4.55, -1.25) {$V$};
+  \node[font=\normalsize] at (2.00, -1.25) {$\cdot$};
+  \node[font=\normalsize] at (3.70, -1.25) {$\cdot$};
+
+  % Arrows matching blackboard
+  \draw[arr, draw=vvlogic!80!black]  (ql.north) -- (pl.south);
+  \draw[arr, draw=vvlogic!80!black]  (ql.south) -- node[right=2pt, font=\tiny\sffamily, text=vvlogic!85!black] {IH (star-free)} (u.north);
+  \draw[arr, draw=vvteal!80!black]   (pm.south) -- (a.north);
+  \draw[arr, draw=vvorange!80!black] (qr.north) -- (pr.south);
+  \draw[arr, draw=vvorange!80!black] (qr.south) -- node[right=2pt, font=\tiny\sffamily, text=vvorange!85!black] {IH (star-free)} (v.north);
+\end{tikzpicture}
+\end{center}
 
 To set up that roadmap, we introduce the concept of \emph{quantifier depth} and equivalence relations.
 
