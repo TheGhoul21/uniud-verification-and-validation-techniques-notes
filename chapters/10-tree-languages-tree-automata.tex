@@ -212,51 +212,95 @@ Let $t$ be a $K$-ary $A$-valued tree:
 \begin{itemize}
     \item The \emph{frontier} of $t$ (the set of leaves), denoted by $\text{fr}(t)$, is the set:
     $$\text{fr}(t) = \{ w \in \text{dom}(t) \mid \forall j < K, \, w j \notin \text{dom}(t) \}$$
-    \item The \emph{outer frontier} of $t$, denoted by $\text{fr}^+(t)$, contains the positions immediately succeeding the leaves that are not part of the domain:
+    \item The \emph{outer frontier} of $t$, denoted by $\text{fr}^+(t)$, contains the positions immediately succeeding nodes of $\text{dom}(t)$ that are not themselves part of the domain:
     $$\text{fr}^+(t) = \{ w j \in \{0, \dots, K-1\}^* \setminus \text{dom}(t) \mid w \in \text{dom}(t) \land j < K \}$$
     \item The \emph{extended domain} of $t$ is defined as $\text{dom}^+(t) = \text{dom}(t) \cup \text{fr}^+(t)$.
 \end{itemize}
 \end{definition}
 
-To visualize these definitions, let us look at the finite binary tree ($K=2$) in \cref{fig:frontiers}.
+To visualize these definitions, let us look at the finite binary tree ($K=2$) in \cref{fig:frontiers}. Notice in particular node $01$: it has a left child ($010$) but no right child, so $01$ is \emph{not} a leaf, yet its missing right child $011$ still belongs to $\text{fr}^+(t)$.
 
-\begin{figure}[ht]
+\begin{figure}[H]
 \centering
+\resizebox{0.94\linewidth}{!}{%
 \begin{tikzpicture}[
-    st/.style={draw, circle, minimum size=0.8cm, font=\footnotesize},
-    leaf/.style={draw, circle, minimum size=0.8cm, font=\footnotesize, fill=teal!20, draw=teal!60, thick},
-    outer/.style={draw, rectangle, minimum size=0.8cm, font=\footnotesize, fill=tomato!15, draw=tomato!50, dashed, thick},
-    arr/.style={->, thick}]
-    
-    \node[st] (r) at (0,0) {$\epsilon$};
-    \node[st] (n0) at (-1.5,-1) {$0$};
-    \node[leaf] (n1) at (1.5,-1) {$1$};
-    
-    \node[leaf] (n00) at (-2.5,-2) {$00$};
-    \node[leaf] (n01) at (-0.5,-2) {$01$};
-    
-    \node[outer] (o10) at (0.8,-2) {$10$};
-    \node[outer] (o11) at (2.2,-2) {$11$};
-    
-    \node[outer] (o000) at (-3.2,-3) {$000$};
-    \node[outer] (o001) at (-1.8,-3) {$001$};
-    
-    \node[outer] (o010) at (-1.2,-3) {$010$};
-    \node[outer] (o011) at (0.2,-3) {$011$};
-    
-    \draw[arr] (r) -- (n0);
-    \draw[arr] (r) -- (n1);
-    \draw[arr] (n0) -- (n00);
-    \draw[arr] (n0) -- (n01);
-    
-    \draw[arr, dashed, gray] (n1) -- (o10);
-    \draw[arr, dashed, gray] (n1) -- (o11);
-    \draw[arr, dashed, gray] (n00) -- (o000);
-    \draw[arr, dashed, gray] (n00) -- (o001);
-    \draw[arr, dashed, gray] (n01) -- (o010);
-    \draw[arr, dashed, gray] (n01) -- (o011);
-\end{tikzpicture}
-\caption{A finite binary tree. The domain consists of $\{\epsilon, 0, 1, 00, 01\}$. The frontier (leaves) consists of $\{1, 00, 01\}$ (highlighted in teal). The outer frontier consists of $\{10, 11, 000, 001, 010, 011\}$ (dashed squares, highlighted in orange).}
+    x=1cm, y=1cm,
+    nd/.style={font=\scriptsize, inner sep=2pt, text=graphite},
+    lf/.style={font=\scriptsize\bfseries, inner sep=2pt, text=vvteal!85!black},
+    outnd/.style={font=\scriptsize, inner sep=2pt, text=vvorange!85!black},
+    arr/.style={-Stealth, semithick, draw=graphite!75},
+    darr/.style={-Stealth, semithick, dashed, draw=vvorange!75!black},
+]
+  % ---- Contour regions (drawn behind nodes & edges) ----
+  \begin{scope}[on background layer]
+    % Solid teal contour for fr(t) = {000, 001, 010, 1}
+    \draw[draw=vvteal!80!black, fill=vvteal!10, thick, rounded corners=10pt]
+      (-3.45, -2.86) -- (2.15, -2.86) -- (2.40, -2.28) -- (3.30, -1.15)
+      -- (3.30, -0.52) -- (2.42, -0.52) -- (2.32, -1.15) -- (1.88, -2.20)
+      -- (-3.45, -2.20) -- cycle;
+
+    % Dashed orange contour for fr^+(t) = {0000..0101, 011, 10, 11}
+    \draw[draw=vvorange!85!black, fill=vvorange!8, thick, dashed, rounded corners=11pt]
+      (-4.05, -3.72) -- (2.82, -3.72) -- (3.80, -2.75) -- (5.15, -1.92)
+      -- (5.15, -1.36) -- (3.42, -1.36) -- (2.78, -2.25) -- (2.42, -3.06)
+      -- (-4.05, -3.06) -- cycle;
+  \end{scope}
+
+  % ---- Tree nodes in dom(t) ----
+  \node[nd] (r)    at ( 0.40,  0.00) {$\epsilon$};
+  \node[nd] (n0)   at (-0.65, -0.85) {$0$};
+  \node[lf] (n1)   at ( 2.85, -0.85) {$1$};
+
+  \node[nd] (n00)  at (-1.72, -1.70) {$00$};
+  \node[nd] (n01)  at ( 1.45, -1.70) {$01$};
+
+  \node[lf] (n000) at (-2.87, -2.55) {$000$};
+  \node[lf] (n001) at (-0.57, -2.55) {$001$};
+  \node[lf] (n010) at ( 1.45, -2.55) {$010$};
+
+  % ---- Outer frontier nodes in fr^+(t) ----
+  \node[outnd] (o10)   at ( 3.80, -1.68) {$10$};
+  \node[outnd] (o11)   at ( 4.70, -1.68) {$11$};
+  \node[outnd] (o011)  at ( 3.25, -2.55) {$011$};
+
+  \node[outnd] (o0000) at (-3.45, -3.40) {$0000$};
+  \node[outnd] (o0001) at (-2.30, -3.40) {$0001$};
+  \node[outnd] (o0010) at (-1.15, -3.40) {$0010$};
+  \node[outnd] (o0011) at ( 0.00, -3.40) {$0011$};
+  \node[outnd] (o0100) at ( 1.15, -3.40) {$0100$};
+  \node[outnd] (o0101) at ( 2.30, -3.40) {$0101$};
+
+  % ---- Solid edges inside dom(t) ----
+  \draw[arr] (r)   -- (n0);
+  \draw[arr] (r)   -- (n1);
+  \draw[arr] (n0)  -- (n00);
+  \draw[arr] (n0)  -- (n01);
+  \draw[arr] (n00) -- (n000);
+  \draw[arr] (n00) -- (n001);
+  \draw[arr] (n01) -- (n010);
+
+  % ---- Dashed edges to fr^+(t) ----
+  \draw[darr] (n1)   -- (o10);
+  \draw[darr] (n1)   -- (o11);
+  \draw[darr] (n01)  -- (o011);
+  \draw[darr] (n000) -- (o0000);
+  \draw[darr] (n000) -- (o0001);
+  \draw[darr] (n001) -- (o0010);
+  \draw[darr] (n001) -- (o0011);
+  \draw[darr] (n010) -- (o0100);
+  \draw[darr] (n010) -- (o0101);
+
+  % ---- Contour labels ----
+  \node[font=\footnotesize\sffamily\bfseries, text=vvteal!85!black]
+    at (3.95, -0.78) {$\operatorname{fr}(t)$};
+  \draw[-Stealth, thin, vvteal!80!black] (3.55, -0.78) -- (3.30, -0.78);
+
+  \node[font=\footnotesize\sffamily\bfseries, text=vvorange!85!black]
+    at (4.55, -3.15) {$\operatorname{fr}^+(t)$};
+  \draw[-Stealth, thin, vvorange!85!black] (4.05, -3.15) -- (3.55, -2.92);
+\end{tikzpicture}%
+}
+\caption{A compact representation of the frontier and outer frontier of a finite binary tree ($K=2$) with $\operatorname{dom}(t) = \{\epsilon, 0, 1, 00, 01, 000, 001, 010\}$. The solid teal region encloses the frontier (leaves) $\operatorname{fr}(t) = \{000, 001, 010, 1\}$. The dashed orange region encloses the outer frontier $\operatorname{fr}^+(t) = \{0000, 0001, 0010, 0011, 0100, 0101, 011, 10, 11\}$, including $011$ (the missing right child of the non-leaf node $01$).}
 \label{fig:frontiers}
 \end{figure}
 
