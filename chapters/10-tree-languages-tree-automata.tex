@@ -103,11 +103,89 @@ where the set of nodes $\text{dom}(t) \subseteq \{0, \dots, K-1\}^*$ is called t
 \end{definition}
 
 \paragraph{Whiteboard Explanation of the Domain Conditions.}
-Let us trace what these conditions mean operationally:
+Let us trace what these conditions mean operationally, as illustrated in \cref{fig:tree-domain-vs-linear}:
 \begin{itemize}
-    \item \textbf{Prefix closure} ensures that we cannot have "floating" nodes. If a node exists in the tree, its parent must also exist. You cannot reach a position like $01$ without first traversing through the root $\epsilon$ and the node $0$.
-    \item \textbf{Width closure} ensures that children are ordered and contiguous starting from index $0$. An node cannot have a "second child" (labeled $j$) without also having all preceding children (labeled $i < j$). For instance, in a binary tree, we cannot have a right child ($w1$) unless the left child ($w0$) also exists.
+    \item \textbf{Prefix closure} ensures that we cannot have "floating" nodes. If a node exists in the tree, its parent must also exist. You cannot reach a position like $001$ without first traversing through the root $\epsilon$, then $0$, and then $00$.
+    \item \textbf{Width closure} ensures that children are ordered and contiguous starting from index $0$. A node cannot have a "second child" (labeled $j$) without also having all preceding children (labeled $i < j$). For instance, in a binary tree, we cannot have a right child ($w1$) unless the left child ($w0$) also exists.
 \end{itemize}
+Notice also how linear words sit inside this framework as the degenerate $K=1$ case: when every position has at most one successor, the domain collapses from a branching tree over $\{0,\dots,K-1\}^*$ to a single linear chain $0 \to 1 \to 2 \to \cdots$ (identifying $0^n$ with the natural number $n$).
+
+\begin{figure}[H]
+\centering
+\resizebox{0.94\linewidth}{!}{%
+\begin{tikzpicture}[
+    x=1cm, y=1cm,
+    tnode/.style={draw=vvteal!80!black, fill=vvteal!12, circle, thick, minimum size=0.72cm, inner sep=1pt, font=\scriptsize},
+    rootnode/.style={tnode, fill=vvteal!24, line width=1pt},
+    lnode/.style={draw=vvlogic!80!black, fill=vvlogic!12, circle, thick, minimum size=0.68cm, inner sep=1pt, font=\scriptsize},
+    arr/.style={-Stealth, thick, draw=graphite!75},
+    elbl/.style={font=\tiny\sffamily, fill=white, inner sep=1pt, text=graphite!85},
+    hdr/.style={font=\footnotesize\sffamily\bfseries, text=graphite},
+    subhdr/.style={font=\scriptsize\sffamily, text=graphite!75},
+    val/.style={font=\footnotesize\bfseries, text=vvorange!85!black},
+]
+  % ---- Left panel: Branching-time tree domain (k = 2) ----
+  \node[hdr] at (-0.9, 1.25) {Tree domain $\operatorname{dom}(t) \subseteq \{0,1\}^*$};
+  \node[subhdr] at (-0.9, 0.90) {($K = 2$: each node is its path from the root)};
+
+  \node[rootnode] (r)    at ( 0.00,  0.00) {$\epsilon$};
+  \node[tnode]    (n0)   at (-1.30, -1.15) {$0$};
+  \node[tnode]    (n1)   at ( 1.30, -1.15) {$1$};
+  \node[tnode]    (n00)  at (-2.25, -2.30) {$00$};
+  \node[tnode]    (n01)  at (-0.35, -2.30) {$01$};
+  \node[tnode]    (n000) at (-3.05, -3.45) {$000$};
+  \node[tnode]    (n001) at (-1.45, -3.45) {$001$};
+
+  \draw[arr] (r)   -- node[elbl, above left=-1pt]  {$0$} (n0);
+  \draw[arr] (r)   -- node[elbl, above right=-1pt] {$1$} (n1);
+  \draw[arr] (n0)  -- node[elbl, above left=-1pt]  {$0$} (n00);
+  \draw[arr] (n0)  -- node[elbl, above right=-1pt] {$1$} (n01);
+  \draw[arr] (n00) -- node[elbl, above left=-1pt]  {$0$} (n000);
+  \draw[arr] (n00) -- node[elbl, above right=-1pt] {$1$} (n001);
+
+  \draw[decorate, decoration={brace, amplitude=6pt, mirror}, thick, vvteal!80!black]
+    (-3.45, -4.05) -- (1.65, -4.05)
+    node[midway, below=7pt, align=center, font=\footnotesize\sffamily\bfseries, text=vvteal!85!black]
+    {Branching-time (CTL)\\[-1pt]\scriptsize\normalfont\sffamily\color{graphite!80}prefix-closed tree $t:\operatorname{dom}(t)\to A$};
+
+  % ---- Divider ----
+  \draw[dashed, graphite!35, thick] (2.55, 1.40) -- (2.55, -4.90);
+
+  % ---- Right panel: Linear-time word domain (k = 1) ----
+  \node[hdr] at (4.75, 1.25) {Linear word $w : \operatorname{dom}(w) \to A$};
+  \node[subhdr] at (4.75, 0.90) {($K = 1$: single execution path)};
+
+  \node[font=\tiny\sffamily, text=vvorange!85!black] at (3.95, 0.52) {$w(i)$};
+  \node[font=\tiny\sffamily, text=vvlogic!85!black]  at (4.95, 0.52) {$i \in \mathbb{N}$};
+
+  \node[lnode] (l0) at (4.95,  0.00) {$0$};
+  \node[lnode] (l1) at (4.95, -1.15) {$1$};
+  \node[lnode] (l2) at (4.95, -2.30) {$2$};
+  \node[lnode] (l3) at (4.95, -3.45) {$3$};
+
+  \node[val] at (3.95,  0.00) {$a$};
+  \node[val] at (3.95, -1.15) {$b$};
+  \node[val] at (3.95, -2.30) {$a$};
+  \node[val] at (3.95, -3.45) {$a$};
+
+  \draw[dotted, vvorange!60] (4.20,  0.00) -- (l0.west);
+  \draw[dotted, vvorange!60] (4.20, -1.15) -- (l1.west);
+  \draw[dotted, vvorange!60] (4.20, -2.30) -- (l2.west);
+  \draw[dotted, vvorange!60] (4.20, -3.45) -- (l3.west);
+
+  \draw[arr] (l0) -- (l1);
+  \draw[arr] (l1) -- (l2);
+  \draw[arr] (l2) -- (l3);
+
+  \draw[decorate, decoration={brace, amplitude=6pt, mirror}, thick, vvlogic!80!black]
+    (3.45, -4.05) -- (5.95, -4.05)
+    node[midway, below=7pt, align=center, font=\footnotesize\sffamily\bfseries, text=vvlogic!85!black]
+    {Linear-time (LTL)\\[-1pt]\scriptsize\normalfont\sffamily\color{graphite!80}word $w = abaa$};
+\end{tikzpicture}%
+}
+\caption{Branching-time versus linear-time domains. Left: a binary ($K=2$) tree domain $\operatorname{dom}(t) = \{\epsilon, 0, 1, 00, 01, 000, 001\} \subseteq \{0,1\}^*$, which is non-empty and closed under prefixes; each node is addressed by the sequence of branch choices from the root $\epsilon$. Right: a linear word $w = abaa$ is the degenerate $K=1$ case, where the domain is a single chain of time positions $0 \to 1 \to 2 \to 3$ mapped to letters in $A$.}
+\label{fig:tree-domain-vs-linear}
+\end{figure}
 
 \subsection{Paths, Subtrees, and Frontiers}
 Now we define the key structural properties of a tree.
