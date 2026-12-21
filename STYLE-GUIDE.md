@@ -4,6 +4,31 @@ These notes should follow the pedagogical style of
 `../uniud-operations-research`, adapted to automata, verification, model
 checking, synthesis, and planning.
 
+## Target Audience: Visual Learners
+
+The primary reader of this book is a **visual learner**. Every chapter,
+definition, and proof should be designed so that the reader can *see* the
+structure before and alongside the formalism:
+
+- **Show, then formalize**: pair every non-trivial definition, equivalence,
+  counterexample, or construction with a clean TikZ diagram (or inline
+  mini-figure) that makes the geometry, state-space, or set-operation
+  immediately visible.
+- **Step-by-step visual proofs**: for multi-step lemmas and proofs, prefer
+  compact inline mini-diagrams next to each logical step (and a `proofmap`
+  for multi-lemma theorems) rather than a single wall of prose or one
+  overloaded summary figure.
+- **Pin figures in place**: always place explanatory figures with `[H]` so
+  they appear right next to the argument they illustrate and never float into
+  an unrelated theorem or corollary.
+- **Keep diagrams compact and uncluttered**: prefer crisp text nodes, subtle
+  contours/grouping regions, and balanced whitespace over oversized boxes or
+  crowded circles; avoid any label overlap or clipping, and visually inspect
+  rendered PDF pages after adding or editing figures.
+- **Break up dense prose**: avoid long unbroken proof paragraphs; split
+  arguments into clearly labeled stages or bullet points so the visual
+  structure of the page mirrors the logical structure of the proof.
+
 ## Writing Style
 
 - Write as a knowledgeable guide at a whiteboard, not as a compressed theorem
