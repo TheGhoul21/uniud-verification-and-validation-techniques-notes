@@ -2109,6 +2109,8 @@ A language of finite words $L \subseteq \Sigma^*$ is star-free if and only if it
 
 We already proved the forward direction ($\text{Star-Free} \implies \text{FO-S1S}[<]$) in \cref{subsec:star-free-to-fo}. The right-hand column of the proof map outlines the converse by induction on quantifier depth.
 
+\aside{\textbf{Two ways to read this proof.} The text below is ordered \emph{bottom-up}: Step~1 defines quantifier depth, Step~2 builds the congruences $\equiv_n, \equiv_n^1$ and proves their properties (\cref{lem:congruence-props}), and Step~3 puts the pieces together. If you prefer to see the actual proof \emph{top-down}, jump straight to Step~3 (\emph{Separation step}, p.~\pageref{par:separation-walkthrough}) and look back at Steps~1--2 only as each piece is used.}
+
 \paragraph{The dream decomposition---and why syntax alone cannot do it.}
 Suppose we are handed a sentence $\Phi = \exists x\,\phi(x)$ where $\phi(x)$ has quantifier depth at most $n$. We focus on sentences (no extra free variables $\vec{y}$); we explain at the end of the proof how extra free variables simply add more pinpoints along the word.
 
@@ -2561,6 +2563,7 @@ We prove each item for all $n \ge 0$.
 \end{proof}
 
 \paragraph{Step 3: The separation proof in action.}
+\label{par:separation-walkthrough}
 With \cref{lem:congruence-props} in hand, the inductive step of \cref{thm:mcnaughton-papert} unfolds in two clean moves. We trace the formal argument on the left alongside our running example $\Phi_{\mathrm{ex}}$ on the right.
 
 \begin{walkthrough}{Separation step ($\text{FO-S1S}[<] \implies \text{Star-Free}$)}
