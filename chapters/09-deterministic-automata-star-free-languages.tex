@@ -2055,7 +2055,11 @@ What would make $\exists x\,\phi(x)$ trivial to turn into a star-free expression
 \[
   \exists x\,\bigl(\phi_{< x} \land Q_a(x) \land \phi_{> x}\bigr),
 \]
-with $qd(\phi_{<x}) \le n$ and $qd(\phi_{>x}) \le n$. Then the induction hypothesis would immediately turn $\phi_{<x}$ and $\phi_{>x}$ into star-free languages $U$ and $V$, yielding the star-free product $U \cdot a \cdot V$:
+with $qd(\phi_{<x}) \le n$ and $qd(\phi_{>x}) \le n$. Then the induction hypothesis would immediately turn $\phi_{<x}$ and $\phi_{>x}$ into star-free languages $U$ and $V$, yielding the star-free product $U \cdot a \cdot V$. For instance, on $\Sigma = \{a, b\}$, the sentence ``there is an $a$ with no $b$ strictly before it and at least one $b$ strictly after it'' splits cleanly into
+\[
+  \phi_{<x} \equiv \forall y\,(y < x \to \neg Q_b(y)), \qquad Q_a(x), \qquad \phi_{>x} \equiv \exists z\,(z > x \land Q_b(z)),
+\]
+whose prefix and suffix parts are already star-free: $U = \Sigma^* \setminus (\Sigma^* b \Sigma^*)$ (no $b$'s, i.e., $a^*$) and $V = \Sigma^* b \Sigma^*$ (at least one $b$). On a word like $aa\,a\,ba$ with $x = 3$, the three pieces $aa \in U$, $a$, and $ba \in V$ are checked completely independently; saying that such an $x$ exists is literally the concatenation $U \cdot a \cdot V$, which is immediately star-free:
 \begin{center}
 \resizebox{0.94\linewidth}{!}{%
 \begin{tikzpicture}[
@@ -2105,10 +2109,75 @@ with $qd(\phi_{<x}) \le n$ and $qd(\phi_{>x}) \le n$. Then the induction hypothe
 \end{tikzpicture}%
 }
 \end{center}
-That right-hand panel answers the question most readers ask immediately: \emph{why bring in equivalence relations at all?} Because a raw formula $\phi(x)$ can nest quantifiers that hop back and forth across $x$. Trying to untangle those hops syntactically is messy; instead, we switch to a \emph{semantic} shortcut. We group words into finitely many buckets according to which depth-$\le n$ formulas they satisfy. Once $x$ is pinned at $a$, every cross-boundary comparison like $y < z$ (for $y < x < z$) simplifies to $\top$, so the buckets of $u_L$ and $u_R$ completely determine the bucket of $(u_L a u_R, |u_L|+1)$.
+That right-hand panel answers the question most readers ask immediately: \emph{why bring in equivalence relations at all?} Because a raw formula $\phi(x)$ can nest quantifiers that hop back and forth across $x$. Trying to untangle those hops syntactically is messy; instead, we switch to a \emph{semantic} shortcut. We group words into finitely many buckets according to which depth-$\le n$ formulas they satisfy. Once $x$ is pinned at $a$, every cross-boundary comparison like $y < z$ (for $y < x < z$) simplifies to $\top$, so the buckets of $u_L$ and $u_R$ completely determine the bucket of $(u_L a u_R, |u_L|+1)$. For example, take the unrestricted formula $\Phi_{\mathrm{ex}} = \exists y\,\exists z\,(y < z \land Q_a(y) \land Q_b(z))$ (``there is an $a$ before a $b$'') evaluated on $u_L a u_R$ with $x$ pinned at the middle $a$. Because $y$ and $z$ may land anywhere, the formula is not syntactically split---yet fixing $x$ breaks it into four cases (and rules out $z = x$ since $x$ holds $a$, not $b$), each depending only on the buckets of $u_L$ and $u_R$:
+\begin{center}
+\resizebox{0.94\linewidth}{!}{%
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  cell/.style={draw=graphite!45, minimum height=0.46cm, font=\tiny\sffamily, align=center, inner sep=0pt},
+  lbl/.style={font=\scriptsize\sffamily, text=graphite!85},
+  res/.style={font=\scriptsize\sffamily, anchor=west, align=left},
+  dot/.style={circle, fill=vvorange!85!black, inner sep=1.4pt},
+  var/.style={font=\tiny\sffamily, text=vvorange!85!black, anchor=south},
+]
+  % Column headers at top (well above Row 1 labels)
+  \node[font=\tiny\sffamily\bfseries, text=vvlogic!80!black]  at (0.8,   0.64) {$u_L$};
+  \node[font=\tiny\sffamily\bfseries, text=vvteal!85!black]   at (1.875, 0.64) {pin $x$};
+  \node[font=\tiny\sffamily\bfseries, text=vvorange!80!black] at (2.95,  0.64) {$u_R$};
+
+  % Row 1: y,z in u_L (y = 0)
+  \node[lbl, anchor=east] at (-0.15, 0) {\textbf{1.}};
+  \node[cell, fill=vvlogic!10, draw=vvlogic!70!black, minimum width=1.6cm] at (0.8, 0) {};
+  \node[cell, fill=vvteal!18,  draw=vvteal!80!black,  minimum width=0.55cm] at (1.875, 0) {$a$};
+  \node[cell, fill=gray!5, minimum width=1.6cm] at (2.95, 0) {};
+  \node[dot] (y1) at (0.45, 0) {};
+  \node[dot] (z1) at (1.15, 0) {};
+  \node[var] at (0.45, 0.25) {$y$};
+  \node[var] at (1.15, 0.25) {$z$};
+  \draw[vvorange!85!black, thin, -Stealth] (y1) -- (z1);
+  \node[res] at (4.05, 0) {$u_L$ has $a$ before $b$ \quad\textcolor{graphite!70}{(only $u_L$)}};
+
+  % Row 2: y,z in u_R (y = -0.96)
+  \node[lbl, anchor=east] at (-0.15, -0.96) {\textbf{2.}};
+  \node[cell, fill=gray!5, minimum width=1.6cm] at (0.8, -0.96) {};
+  \node[cell, fill=vvteal!18,  draw=vvteal!80!black,  minimum width=0.55cm] at (1.875, -0.96) {$a$};
+  \node[cell, fill=vvorange!10, draw=vvorange!70!black, minimum width=1.6cm] at (2.95, -0.96) {};
+  \node[dot] (y2) at (2.60, -0.96) {};
+  \node[dot] (z2) at (3.30, -0.96) {};
+  \node[var] at (2.60, -0.71) {$y$};
+  \node[var] at (3.30, -0.71) {$z$};
+  \draw[vvorange!85!black, thin, -Stealth] (y2) -- (z2);
+  \node[res] at (4.05, -0.96) {$u_R$ has $a$ before $b$ \quad\textcolor{graphite!70}{(only $u_R$)}};
+
+  % Row 3: y in u_L, z in u_R (y = -1.92)
+  \node[lbl, anchor=east] at (-0.15, -1.92) {\textbf{3.}};
+  \node[cell, fill=vvlogic!10, draw=vvlogic!70!black, minimum width=1.6cm] at (0.8, -1.92) {};
+  \node[cell, fill=vvteal!18,  draw=vvteal!80!black,  minimum width=0.55cm] at (1.875, -1.92) {$a$};
+  \node[cell, fill=vvorange!10, draw=vvorange!70!black, minimum width=1.6cm] at (2.95, -1.92) {};
+  \node[dot] (y3) at (0.85, -1.92) {};
+  \node[dot] (z3) at (2.90, -1.92) {};
+  \node[var] at (0.85, -1.67) {$y$};
+  \node[var] at (2.90, -1.67) {$z$};
+  \draw[vvorange!85!black, thin, dashed, -Stealth] (y3.south) to[bend right=24] (z3.south);
+  \node[res] at (4.05, -1.92) {$y < z \equiv \top \;\Rightarrow\;$ ($u_L$ has $a$) $\land$ ($u_R$ has $b$)};
+
+  % Row 4: y = x, z in u_R (y = -2.98)
+  \node[lbl, anchor=east] at (-0.15, -2.98) {\textbf{4.}};
+  \node[cell, fill=gray!5, minimum width=1.6cm] at (0.8, -2.98) {};
+  \node[cell, fill=vvteal!26,  draw=vvteal!85!black, line width=0.8pt, minimum width=0.55cm] (c4a) at (1.875, -2.98) {$a$};
+  \node[cell, fill=vvorange!10, draw=vvorange!70!black, minimum width=1.6cm] at (2.95, -2.98) {};
+  \node[dot, fill=vvteal!85!black] (y4) at (1.875, -2.75) {};
+  \node[var, text=vvteal!85!black] at (1.875, -2.69) {$y{=}x$};
+  \node[dot] (z4) at (2.95, -2.98) {};
+  \node[var] at (2.95, -2.73) {$z$};
+  \draw[vvorange!85!black, thin, dashed, -Stealth] (c4a.east) -- (z4.west);
+  \node[res] at (4.05, -2.98) {$Q_a(x),\; y < z \equiv \top \;\Rightarrow\;$ $u_R$ has $b$};
+\end{tikzpicture}%
+}
+\end{center}
 
 \paragraph{Step 1: Quantifier depth.}
-We measure the complexity of a formula by the deepest stack of nested quantifiers inside it.
+To turn the ``pin $x$ and split into $u_L, u_R$'' idea into a proof by induction, we need a counter that strictly drops every time we peel off a quantifier, until none remain. Boolean connectives ($\lor, \land, \neg$) are free for us because star-free languages are already closed under union, intersection, and complement, so they should not increase the counter. Only \emph{nesting} one quantifier inside another raises the difficulty: for instance, $ab$ and $ba$ cannot be separated with a single layer of quantifiers (both contain an $a$ and a $b$), whereas nesting two quantifiers ($\Phi_{\mathrm{ex}}$) immediately tells them apart. We therefore measure the complexity of a formula by the deepest stack of nested quantifiers inside it.
 
 \begin{definition}[Quantifier Depth]
 The \emph{quantifier depth} $qd(\phi)$ of an \mbox{$\text{FO-S1S}[<]$} formula $\phi$ (built from Boolean constants $\top, \bot$, atomic predicates $x < y$, $x = y$, $Q_a(x)$, and connectives $\lor, \neg, \exists$) is defined inductively:
@@ -2194,19 +2263,28 @@ Now plot those exact two tests as horizontal and vertical dividers (\cref{fig:co
     {Partition $\{a, b\}^* / {\equiv_1}$ (4 buckets)};
 
   % Column headers
-  \node[hdr] at (1.425, 1.62) {$\exists x\,Q_b(x) = 0$};
-  \node[hdr] at (4.275, 1.62) {$\exists x\,Q_b(x) = 1$};
+  \node[hdr] at (1.375, 1.62) {$\exists x\,Q_b(x) = 0$};
+  \node[hdr] at (4.325, 1.62) {$\exists x\,Q_b(x) = 1$};
   % Row headers (horizontal two-line labels for clean spacing)
-  \node[hdr, align=right, anchor=east] at (-0.12, 0.7) {$\exists x\,Q_a(x)$\\[-1pt]$= 0$};
-  \node[hdr, align=right, anchor=east] at (-0.12, -0.65) {$\exists x\,Q_a(x)$\\[-1pt]$= 1$};
+  \node[hdr, align=right, anchor=east] at (-0.24, 0.68) {$\exists x\,Q_a(x)$\\[-1pt]$= 0$};
+  \node[hdr, align=right, anchor=east] at (-0.24, -0.64) {$\exists x\,Q_a(x)$\\[-1pt]$= 1$};
 
-  \node[cell, fill=gray!5] (c00) at (1.425, 0.7)
+  % Exact 2x2 grid fills and single shared borders
+  \fill[gray!5]      (-0.10,  0.02) rectangle (2.85,  1.34);
+  \fill[vvorange!10] ( 2.85,  0.02) rectangle (5.80,  1.34);
+  \fill[vvlogic!10]  (-0.10, -1.30) rectangle (2.85,  0.02);
+  \fill[vvteal!14]   ( 2.85, -1.30) rectangle (5.80,  0.02);
+  \draw[graphite!65, thick] (-0.10, -1.30) rectangle (5.80, 1.34);
+  \draw[graphite!65, thick] (-0.10,  0.02) -- (5.80,  0.02);
+  \draw[graphite!65, thick] ( 2.85, -1.30) -- (2.85,  1.34);
+
+  \node[align=center, font=\scriptsize\sffamily] (c00) at (1.375, 0.68)
     {\textbf{$C_\emptyset$}\\[2pt]$\{\epsilon\}$};
-  \node[cell, fill=vvorange!10] (c01) at (4.275, 0.7)
+  \node[align=center, font=\scriptsize\sffamily] (c01) at (4.325, 0.68)
     {\textbf{$C_b$}\\[2pt]$b,\; bb,\; bbb,\; \dots$};
-  \node[cell, fill=vvlogic!10] (c10) at (1.425, -0.65)
+  \node[align=center, font=\scriptsize\sffamily] (c10) at (1.375, -0.64)
     {\textbf{$C_a$}\\[2pt]$a,\; aa,\; aaa,\; \dots$};
-  \node[cell, fill=vvteal!14] (c11) at (4.275, -0.65)
+  \node[align=center, font=\scriptsize\sffamily] (c11) at (4.325, -0.64)
     {\textbf{$C_{ab}$}\\[2pt]$ab,\; ba,\; aab,\; bba,\; \dots$};
 
   % Right: Pointed words (equiv_1^1)
