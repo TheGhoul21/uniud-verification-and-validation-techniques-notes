@@ -8,6 +8,10 @@
 #let vvgray = rgb(128, 134, 139)
 #let brightsky = rgb(48, 188, 237)
 
+#let align(alignment, body) = context {
+  if target() == "html" { body } else { std.align(alignment, body) }
+}
+
 #let book-mobile(title: "", chapter-num: none, body) = context {
   let is-html = target() == "html"
 
@@ -18,7 +22,7 @@
     margin: (x: 6.5mm, top: 9mm, bottom: 10mm),
     footer: context [
       #set text(size: 7.5pt, fill: vvgray, font: ("Cabin", "Helvetica Neue", "Arial"))
-      #align(right)[#counter(page).display("1 / 1", both: true)]
+      #std.align(right)[#counter(page).display("1 / 1", both: true)]
     ],
   )
 
@@ -130,7 +134,7 @@
 
   // Math & code
   show math.equation.where(block: true): it => {
-    set align(center)
+    set std.align(center)
     block(width: 100%, above: 6pt, below: 6pt, breakable: false)[#it]
   }
   show raw.where(block: false): set text(size: 8.5pt, fill: graphite)
@@ -141,7 +145,7 @@
 
   // Figures: always full width on mobile
   show figure: it => {
-    set align(center)
+    set std.align(center)
     block(width: 100%, above: 7pt, below: 8pt, breakable: false)[
       #it.body
       #if it.caption != none [
