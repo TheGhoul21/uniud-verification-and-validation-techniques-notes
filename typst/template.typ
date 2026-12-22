@@ -209,7 +209,7 @@
   accent: vvteal,
   bg: rgb(240, 250, 248),
   cls: "teal",
-  title: "Running Example — " + title,
+  title: [Running Example — #title],
   body,
 )
 
@@ -217,7 +217,7 @@
   accent: vvlogic,
   bg: rgb(248, 245, 253),
   cls: "",
-  title: if title != none { "Theorem (" + title + ")" } else { "Theorem" },
+  title: if title != none [Theorem (#title)] else [Theorem],
   body,
 )
 
@@ -225,7 +225,7 @@
   accent: vvlogic,
   bg: rgb(248, 245, 253),
   cls: "",
-  title: if title != none { "Lemma (" + title + ")" } else { "Lemma" },
+  title: if title != none [Lemma (#title)] else [Lemma],
   body,
 )
 
@@ -233,7 +233,7 @@
   accent: vvlogic,
   bg: rgb(248, 245, 253),
   cls: "",
-  title: if title != none { "Proposition (" + title + ")" } else { "Proposition" },
+  title: if title != none [Proposition (#title)] else [Proposition],
   body,
 )
 
@@ -241,7 +241,7 @@
   accent: vvteal,
   bg: rgb(242, 250, 249),
   cls: "teal",
-  title: if title != none { "Definition (" + title + ")" } else { "Definition" },
+  title: if title != none [Definition (#title)] else [Definition],
   body,
 )
 
@@ -249,7 +249,7 @@
   accent: vvteal,
   bg: rgb(246, 250, 249),
   cls: "teal",
-  title: if title != none { "Example (" + title + ")" } else { "Example" },
+  title: if title != none [Example (#title)] else [Example],
   body,
 )
 
@@ -257,7 +257,7 @@
   accent: vvgray,
   bg: rgb(247, 248, 249),
   cls: "gray",
-  title: if title != none { "Remark (" + title + ")" } else { "Remark" },
+  title: if title != none [Remark (#title)] else [Remark],
   body,
 )
 
@@ -265,7 +265,7 @@
   accent: vvlogic,
   bg: rgb(248, 245, 253),
   cls: "",
-  title: if title != none { "Corollary (" + title + ")" } else { "Corollary" },
+  title: if title != none [Corollary (#title)] else [Corollary],
   body,
 )
 
@@ -273,7 +273,7 @@
   accent: vvgray,
   bg: rgb(247, 248, 249),
   cls: "gray",
-  title: if title != none { "Note (" + title + ")" } else { "Note" },
+  title: if title != none [Note (#title)] else [Note],
   body,
 )
 
@@ -281,7 +281,7 @@
   accent: graphite,
   bg: rgb(245, 246, 248),
   cls: "gray",
-  title: if title != none and title != "" { "Formal Details — " + title } else { "Formal Details" },
+  title: if title != none and title != [] [Formal Details — #title] else [Formal Details],
   body,
 )
 
@@ -289,7 +289,7 @@
   accent: brightsky,
   bg: rgb(242, 250, 254),
   cls: "sky",
-  title: "Intermezzo — " + title,
+  title: [Intermezzo — #title],
   body,
 )
 
@@ -334,7 +334,7 @@
   accent: vvorange,
   bg: rgb(254, 248, 242),
   cls: "orange",
-  title: "Catalyst — " + title,
+  title: [Catalyst — #title],
   body,
 )
 
@@ -342,7 +342,7 @@
   accent: vvorange,
   bg: rgb(254, 247, 240),
   cls: "orange",
-  title: "Counterpoint: " + title,
+  title: [Counterpoint: #title],
   body,
 )
 
@@ -350,11 +350,11 @@
   accent: vvteal,
   bg: rgb(239, 249, 247),
   cls: "teal",
-  title: "Key Takeaway",
+  title: [Key Takeaway],
   body,
 )
 
-#let summarybox(title: "Summary", body) = vvcard(
+#let summarybox(title: [Summary], body) = vvcard(
   accent: graphite,
   bg: rgb(245, 246, 248),
   cls: "gray",
@@ -366,7 +366,7 @@
   accent: vvgray,
   bg: rgb(248, 248, 250),
   cls: "gray",
-  title: "Note",
+  title: [Note],
   [ #set text(size: 8.8pt); #body ],
 )
 
@@ -374,7 +374,7 @@
   accent: brightsky,
   bg: rgb(245, 250, 253),
   cls: "sky",
-  title: if title != none { "Exercise — " + title } else { "Exercise" },
+  title: if title != none [Exercise — #title] else [Exercise],
   body,
 )
 
@@ -382,7 +382,7 @@
   accent: vvlogic,
   bg: rgb(249, 247, 253),
   cls: "",
-  title: "Proof Map — " + title,
+  title: [Proof Map — #title],
   body,
 )
 
@@ -390,7 +390,7 @@
   accent: vvlogic,
   bg: rgb(249, 247, 253),
   cls: "",
-  title: "Proof Walkthrough — " + title,
+  title: [Proof Walkthrough — #title],
   body,
 )
 

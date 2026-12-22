@@ -578,7 +578,7 @@ def postprocess_typst(
         t = m.group(1).strip()
         f = m.group(2).strip()
         ex = m.group(3).strip()
-        return f'#wtstep("{escape_typst_str(t)}")[\n{f}\n][\n{ex}\n]'
+        return f'#wtstep([{t}])[\n{f}\n][\n{ex}\n]'
 
     typ = re.sub(
         r"VVWTSTEPSTART\s*(.*?)\s*VVWTSTEPSEP1\s*(.*?)\s*VVWTSTEPSEP2\s*(.*?)\s*VVWTSTEPEND",
@@ -594,10 +594,10 @@ def postprocess_typst(
         if arg_kind == "none":
             return f"#{fn}["
         elif arg_kind == "req":
-            return f'#{fn}("{escape_typst_str(title)}")['
+            return f"#{fn}([{title}])["
         else:
             if title:
-                return f'#{fn}(title: "{escape_typst_str(title)}")['
+                return f"#{fn}(title: [{title}])["
             return f"#{fn}["
 
     typ = re.sub(r"VVENVSTART([a-z]+)TT(.*?)TTENDHDR", repl_env_start, typ, flags=re.DOTALL)
