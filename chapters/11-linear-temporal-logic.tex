@@ -5,48 +5,51 @@
 \label{ch:ltl}
 \chaptermindmap{11}
 
-In Part~I and the opening chapters of Part~II, we established the mathematical theory of automata over infinite words, specifically non-deterministic B\"uchi automata (NBA), and logical systems like $S1S$ (Monadic Second-Order Logic of One Successor). We proved B\"uchi's Theorem: $S1S$ and B\"uchi automata are expressively equivalent, defining the class of $\omega$-regular languages. 
+In Part~I and the opening chapters of Part~II, we established the mathematical theory of automata over infinite words, specifically non-deterministic B\"uchi automata (NBA), and logical systems such as $S1S$ (Monadic Second-Order Logic of One Successor). We proved B\"uchi's Theorem: $S1S$ and B\"uchi automata are expressively equivalent, defining the class of $\omega$-regular languages.
 
-However, compiling specifications written in $S1S$ is practically intractable due to its non-elementary decision complexity (characterized by a tower of exponentials of unbounded height). Furthermore, writing specifications in $S1S$ is highly error-prone. 
+However, compiling specifications written in $S1S$ is practically intractable due to its non-elementary decision complexity, characterized by a tower of exponentials of unbounded height. Furthermore, writing specifications in $S1S$ with explicit second-order quantifiers over position sets is tedious and error-prone.
 
-To bridge the gap between declarative convenience and algorithmic efficiency, we introduce \emph{Linear Temporal Logic (LTL)}, proposed by Amir Pnueli in 1977. LTL is a modal logic designed to specify properties over linear, infinite paths. It serves as the standard specification language in industrial model checking. In this chapter, we develop the syntax and semantics of LTL, analyze its expressive boundaries (star-free languages), prove the exponential succinctness of past-time operators, and detail the graph-theoretic tableau decision procedure for LTL satisfiability.
+To bridge the gap between declarative convenience and algorithmic efficiency, we introduce \emph{Linear Temporal Logic (LTL)}, proposed by Amir Pnueli in 1977. LTL is a modal logic designed to specify properties over linear, infinite execution paths, and it serves as the standard specification language in industrial model checking. In this chapter, we develop the syntax and semantics of LTL, build visual intuition for its operators on infinite traces, locate its expressive boundary among star-free $\omega$-regular languages, prove the exponential succinctness of past-time operators, and construct the graph-theoretic tableau and automata-based decision procedures for LTL satisfiability.
 
 \begin{chapteropening}
-\textbf{Where we are.}  S1S and B\"uchi automata gave a complete theory of
+\textbf{Where we are.}  $S1S$ and B\"uchi automata gave a complete theory of
 $\omega$-regular specifications, and \cref{ch:deterministic-automata-star-free}
 showed how determinism and first-order restrictions shape that theory.
 
 \textbf{What this chapter adds.}  LTL keeps the infinite-trace viewpoint but
 replaces second-order quantification with temporal operators such as
 ``next'', ``until'', ``eventually'', and ``always''.  The result is a language
-that engineers can write and model checkers can compile.
+that engineers can write and model checkers can compile in single-exponential
+space.
 
-\textbf{Where it leads.}  The tableau and automata translation here are the
-input to the LTL model checking algorithm in \cref{ch:ltl-mc-fairness}.
+\textbf{Where it leads.}  The tableau and automata translation developed here are
+the direct input to the LTL model-checking algorithms in
+\cref{ch:ltl-mc-fairness}.
 
 \textbf{Chapter map.}
 \begin{itemize}[nosep]
   \item \Cref{sec:ltl-motivation,sec:ltl-formal} introduce linear time and the
-        syntax/semantics of LTL.
-  \item \Cref{sec:ltl-equivalences,sec:ltl-expressivity} develop useful
-        equivalences and locate LTL's expressive boundary.
-  \item \Cref{sec:ltl-past} studies past operators and their succinctness.
+        syntax and semantics of LTL.
+  \item \Cref{sec:ltl-equivalences,sec:ltl-expressivity} develop temporal
+        unrollings, trace intuition, and LTL's first-order expressive boundary.
+  \item \Cref{sec:ltl-past} studies past-time operators and proves their
+        exponential succinctness.
   \item \Cref{sec:ltl-tableau,sec:ltl-fulfilling} build the satisfiability
         tableau and reduce eventualities to graph search.
-  \item \Cref{sec:ltl-automata} turns the tableau view into an automata
-        translation.
+  \item \Cref{sec:ltl-automata} turns the tableau view into a single-exponential
+        automata translation.
 \end{itemize}
 \end{chapteropening}
 
 \constructionpipeline{4}
 
 \begin{runningexample}{request/acknowledgement specifications}
-The running liveness requirement is now written directly as a formula:
-$\mathbf{G}(r \rightarrow \mathbf{F}g)$.  It says that every request must be
-followed by some future grant along the same execution trace.
+The running liveness requirement is now written directly as an LTL formula:
+$\mathbf{G}(r \rightarrow \mathbf{F}g)$.  It says that every request $r$ must be
+followed by some future grant $g$ along the same execution trace.
 \end{runningexample}
 
-\begin{figure}[ht]
+\begin{figure}[H]
   \centering
   \resizebox{\textwidth}{!}{%
   \begin{tikzpicture}[
@@ -58,435 +61,738 @@ followed by some future grant along the same execution trace.
       arr/.style={vv edge}
     ]
     \node[logic] (formula) at (0,0) {LTL formula\\$\varphi$};
-    \node[logic] (closure) at (3.2,0) {closure\\$Cl(\varphi)$};
-    \node[logic] (atoms) at (6.4,0) {consistent\\atoms};
-    \node[logic] (tab) at (9.6,0) {tableau\\graph};
-    \node[aut] (buchi) at (12.8,0) {B\"uchi\\automaton};
+    \node[logic] (closure) at (3.6,0) {closure\\$Cl(\varphi)$};
+    \node[logic] (atoms) at (7.2,0) {consistent\\atoms};
+    \node[logic] (tab) at (11.1,0) {tableau\\graph};
+    \node[aut] (buchi) at (14.8,0) {B\"uchi\\automaton};
 
-    \draw[arr] (formula) -- node[above, font=\scriptsize] {subformulas} (closure);
-    \draw[arr] (closure) -- node[above, font=\scriptsize] {truth choices} (atoms);
-    \draw[arr] (atoms) -- node[above, font=\scriptsize] {next/until consistency} (tab);
-    \draw[arr] (tab) -- node[above, font=\scriptsize] {fulfilling paths} (buchi);
+    \draw[arr] (formula) -- node[above, font=\scriptsize, align=center] {sub-\\formulas} (closure);
+    \draw[arr] (closure) -- node[above, font=\scriptsize, align=center] {truth\\choices} (atoms);
+    \draw[arr] (atoms) -- node[above, font=\scriptsize, align=center] {next/until\\consistency} (tab);
+    \draw[arr] (tab) -- node[above, font=\scriptsize, align=center] {fulfilling\\paths} (buchi);
   \end{tikzpicture}%
   }
-  \caption{The tableau construction for LTL satisfiability.  The formula is
-           decomposed into closure formulas, atoms choose locally consistent
-           truth values, tableau edges enforce next-step consistency, and
-           B\"uchi acceptance checks eventualities.}
+  \caption{The tableau construction pipeline for LTL satisfiability. The formula
+           is decomposed into closure subformulas, atoms choose locally
+           consistent truth values, tableau edges enforce next-step consistency,
+           and B\"uchi acceptance filters out paths that postpone promises
+           forever.}
   \label{fig:ltl-tableau-roadmap}
 \end{figure}
 
 % =======================================================================
-% =======================================================================
 \section{The Logic of Linear Time}
 \label{sec:ltl-motivation}
 
-A temporal logic is characterized by how it represents the flow of time. In LTL, we assume a \emph{linear-time} model: at each moment, there is a single, unique future. This corresponds to evaluating formulas along a single execution path of a system.
+A temporal logic is characterized by how it represents the flow of time. In LTL, we adopt a \emph{linear-time} model: at each moment, there is a single, unique future, corresponding to evaluating properties along one execution trace of a system. Before formalizing the syntax and semantics of LTL, we look at its modal roots and its place among temporal logics.
 
-Before formalizing the syntax and semantics of LTL, we establish its place in the broader context of software and hardware verification.
+\subsection{From Branching Worlds to a Single Execution Timeline}
 
-\subsection{Modal Logic Foundations}
-Before we define the syntax of LTL, it is helpful to look at its roots. LTL is a specific flavor of \emph{modal logic}. Let's step up to the whiteboard and draw a Kripke structure: a graph of "multiple worlds." 
-Imagine a 3-node graph with states $s_0, s_1, s_2$ connected by directed edges representing an "accessibility relation" (which worlds are reachable in one time-step from another). In standard modal logic, we evaluate formulas at a specific state. We have two key operators:
-\begin{itemize}
-    \item \textbf{Necessity ($\Box P$):} $P$ is true in \emph{all} immediately accessible neighboring worlds.
-    \item \textbf{Possibility ($\Diamond P$):} $P$ is true in \emph{at least one} immediately accessible neighboring world.
-\end{itemize}
-This branching-world view is very expressive, but sometimes we want to study just a single execution trace of a system. What happens if we restrict our "multiple worlds" graph to be just an infinite linear chain of states ($s_0 \to s_1 \to s_2 \to \dots$)? On a linear chain, "all accessible worlds" and "some accessible world" collapse into exactly one world: the unique next state! This restriction gives birth to Linear Temporal Logic. The $\Box$ (always) and $\Diamond$ (eventually) operators are extended to evaluate properties over the entire infinite sequence rather than just the immediate neighbors.
+LTL is a specialized flavor of \emph{modal logic}. To see why, step up to the whiteboard and draw a Kripke structure: a directed graph of ``possible worlds'' connected by an accessibility relation that records which worlds are reachable in one step. In standard modal logic, formulas are evaluated at a state $s_0$ using two dual modalities: \emph{necessity} ($\Box P$), meaning that $P$ holds in \emph{all} immediately accessible neighbor worlds, and \emph{possibility} ($\Diamond P$), meaning that $P$ holds in \emph{at least one} immediately accessible neighbor world.
 
-\subsection{Verification vs. Validation}
-In formal methods, we distinguish between two fundamental activities:
-\begin{itemize}
-    \item \textbf{Verification} (``Are we building the product right?''): The process of proving that a system meets its formal specification. It compares the system model against a set of mathematically defined properties.
-    \item \textbf{Validation} (``Are we building the right product?''): The process of ensuring that the system meets the actual needs and expectations of the user. It checks the specifications themselves against the informal, real-world requirements.
-\end{itemize}
+This branching view is natural when multiple futures coexist, as in \cref{ch:tree-languages-automata} and later in CTL (\cref{ch:ctl-symbolic}). Suppose, however, that we want to reason about a single execution trace of a system. If we restrict the Kripke graph to an infinite linear chain $s_0 \to s_1 \to s_2 \to \cdots$, every state has exactly one immediate successor. On a linear chain, ``all accessible neighbors'' and ``at least one accessible neighbor'' collapse into the same unique next state—giving birth to the \emph{Next} operator ($X$). Meanwhile, the modal symbols $\Box$ and $\Diamond$ are stretched from immediate neighbors to the entire infinite future suffix: $\Box$ (written $G$ for \emph{Globally}) asserts that a property holds at every future position, and $\Diamond$ (written $F$ for \emph{Eventually}) asserts that it holds at some future position. \Cref{fig:modal-to-linear} illustrates this geometric collapse.
 
-\subsection{Historical Motivation: Classic Software and Hardware Bugs}
-The necessity of formal verification is underscored by high-profile software and hardware failures where testing failed to uncover critical, edge-case bugs:
-\begin{enumerate}
-    \item \textbf{Therac-25 (1985--1987)}: A computerized radiation therapy machine that, due to software race conditions and a lack of hardware interlocks, administered massive radiation overdoses to patients, resulting in severe injuries and deaths.
-    \item \textbf{AT\&T Network Outage (1990)}: A single buggy line of C code in a switch recovery routine caused a cascading crash, bringing down AT\&T's long-distance telephone network for 9 hours and disrupting 70 million calls.
-    \item \textbf{Ariane 5 Flight 501 (1996)}: The rocket self-destructed 37 seconds after launch due to an unhandled integer overflow. A 64-bit floating-point variable representing horizontal velocity was cast into a 16-bit signed integer, causing the guidance software to fail.
-\end{enumerate}
+\begin{figure}[H]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[
+      st/.style={vv state, minimum size=0.9cm, font=\small},
+      acc/.style={vv accepting, minimum size=0.9cm, font=\small},
+      arr/.style={vv edge}
+    ]
+    % Left: Modal Kripke worlds
+    \begin{scope}
+      \node[font=\small\sffamily\bfseries, color=graphite] at (1.5, 2.1) {Branching Modal Worlds};
+      \node[st, initial, initial where=left, initial text={}] (m0) at (0, 0) {$s_0$};
+      \node[acc] (m1) at (2.4, 0.95) {$s_1$};
+      \node[st] (m2) at (2.4, -0.95) {$s_1'$};
+      \node[font=\scriptsize, right=2pt of m1, color=vvaccept!80!black] {$P$};
+      \node[font=\scriptsize, right=2pt of m2, color=graphite] {$\neg P$};
 
-\subsection{Broader AI Applications of LTL}
-While software verification is the primary driver for LTL, the logic has deep roots in Artificial Intelligence. Because LTL can concisely describe sequences of events and eventual goals, it is widely used in:
-\begin{itemize}
-    \item \textbf{Automated Planning}: Finding a sequence of robot actions that satisfies an LTL goal specification.
-    \item \textbf{Automated Synthesis}: Compiling an LTL specification directly into a correct-by-construction reactive system.
-    \item \textbf{Reinforcement Learning}: Using LTL formulas as reward functions to train agents, or as "shields" to prevent agents from taking unsafe actions during exploration.
-\end{itemize}
+      \draw[arr] (m0) -- (m1);
+      \draw[arr] (m0) -- (m2);
 
-\subsection{Dimensions and Classification of Temporal Logics}
-Temporal logics can be classified along five main dimensions:
-\begin{enumerate}
-    \item \textbf{Qualitative Time vs. Real-Time}: 
-          \emph{Qualitative} logics focus on the relative order of events (e.g., ``event $P$ happens before $Q$'' or ``$P$ eventually holds''). LTL is qualitative. \emph{Real-time} logics associate a numerical timestamp $t_i \in \mathbb{R}$ with each state $s_i$. To be physically meaningful, timestamps must satisfy \emph{monotonicity} ($t_i \le t_{i+1}$) and \emph{progress} (ruling out Zeno behaviors where infinitely many events occur in a finite interval of time, e.g., timestamps $4.3, 4.33, 4.333, \dots$ converging to $4.\overline{3}$ seconds). Formally, progress is enforced by the non-Zeno condition: $\lim_{i\to\infty} t_i = \infty$.
-    \item \textbf{Discrete Time vs. Dense Time}:
-          In \emph{discrete} time, the state sequence is isomorphic to $\mathbb{N}$: every point has a unique, immediate successor ($+1$), making the Next operator ($X$) well-defined. In \emph{dense} time (isomorphic to $\mathbb{R}$ or $\mathbb{Q}$), the concept of a successor is meaningless. LTL assumes discrete time.
-    \item \textbf{Point-Based vs. Interval-Based}:
-          \emph{Point-based} logics evaluate formulas at individual states. LTL is point-based. \emph{Interval-based} logics evaluate formulas over durations (e.g., ``property $P$ holds throughout interval $I$'').
-    \item \textbf{Pure Future vs. Past and Future}:
-          \emph{Pure future} logics only refer to states ahead of the current evaluation point. Logics with past operators can look backward in time.
-    \item \textbf{Propositional vs. First-Order}:
-          \emph{Propositional} logics evaluate formulas over sets of boolean variables. LTL is propositional.
-\end{enumerate}
+      \node[font=\scriptsize\sffamily, align=center, color=graphite!85] at (1.4, -1.9)
+        {$s_0 \models \Diamond P$ (some neighbor)\\$s_0 \not\models \Box P$ (not all neighbors)};
+    \end{scope}
 
-\medskip\noindent
-\textbf{The $\omega$-Regular Connection.} 
-By Kamp's Theorem (1968), LTL corresponds precisely to the \emph{first-order fragment of S1S} ($FO(S1S)$). This fragment defines exactly the \emph{star-free} $\omega$-regular languages (languages definable by $\omega$-regular expressions without using the Kleene star). 
+    % Transition arrow
+    \draw[->, >=Stealth, line width=1.4pt, color=vvlogic] (4.1, 0) -- node[above, font=\scriptsize\sffamily, align=center] {restrict to\\single trace} (5.9, 0);
 
-\medskip\noindent
-\textbf{Fairness preview.}
-When LTL is used to describe executions of concurrent systems, it is common to talk about fair paths.  The two standard terms are \emph{justice} or weak fairness, for actions that stay enabled and should eventually occur, and \emph{compassion} or strong fairness, for actions that are enabled infinitely often and should also occur infinitely often.  Chapter~\ref{ch:ltl-mc-fairness} uses that terminology in the model-checking setting.
+    % Right: Linear timeline
+    \begin{scope}[xshift=6.8cm]
+      \node[font=\small\sffamily\bfseries, color=vvlogic!85!black] at (3.0, 2.1) {Linear Execution Chain (LTL)};
+      \node[st, initial, initial where=left, initial text={}] (l0) at (0, 0) {$s_0$};
+      \node[acc] (l1) at (1.8, 0) {$s_1$};
+      \node[st] (l2) at (3.6, 0) {$s_2$};
+      \node[st] (l3) at (5.4, 0) {$s_3$};
+      \node[font=\small] (dots) at (6.6, 0) {$\cdots$};
+
+      \node[font=\scriptsize, above=2pt of l1, color=vvaccept!80!black] {$P$};
+      \draw[arr] (l0) -- node[above, font=\scriptsize, color=vvlogic] {$X$} (l1);
+      \draw[arr] (l1) -- (l2);
+      \draw[arr] (l2) -- (l3);
+      \draw[arr, dashed] (l3) -- (dots);
+
+      % G/F brace below
+      \draw[decorate, decoration={brace, amplitude=5pt, mirror}, thick, color=vvaccept!80!black]
+        (0, -0.75) -- (6.3, -0.75)
+        node[midway, below=6pt, font=\scriptsize\sffamily, color=graphite!85]
+        {$G$ (all future positions) and $F$ (some future position)};
+    \end{scope}
+  \end{tikzpicture}%
+  }
+  \caption{From branching modal logic to LTL. Restricting a Kripke structure to
+           a single infinite chain collapses one-step necessity and possibility
+           into the unique Next operator ($X$), while $G$ ($\Box$) and $F$
+           ($\Diamond$) quantify over the entire suffix.}
+  \label{fig:modal-to-linear}
+\end{figure}
+
+\subsection{Why Verify? Motivation, Applications, and Temporal Dimensions}
+
+In formal methods, we separate two complementary questions. \textbf{Verification} asks ``Are we building the product right?'': given a mathematical model of a system and a formal specification, we prove that every execution satisfies the specification. \textbf{Validation} asks ``Are we building the right product?'': it checks that the formal specification faithfully reflects the user's real-world intent.
+
+The practical need for formal verification was underscored by high-profile failures where conventional testing missed subtle timing and boundary bugs. In the \textbf{Therac-25} radiation therapy machine (1985--1987), software race conditions combined with missing hardware interlocks led to fatal radiation overdoses. In the \textbf{AT\&T network outage} (1990), a single faulty recovery line in C switch code triggered a cascading failure that disrupted 70 million calls over nine hours. Six years later, \textbf{Ariane~5 Flight~501} (1996) self-destructed 37 seconds after launch because an unhandled conversion from a 64-bit floating-point horizontal velocity to a 16-bit signed integer caused an overflow in the guidance software. Beyond hardware and safety-critical software, LTL's ability to describe sequences of events and eventual goals also makes it a standard tool in Artificial Intelligence: it specifies temporally extended goals in automated planning, drives correct-by-construction reactive synthesis, and defines reward functions or safety ``shields'' in reinforcement learning.
+
+To place LTL precisely within the landscape of temporal formalisms, it helps to classify temporal logics along five design axes, summarized in \cref{tab:temporal-dimensions}.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    \textbf{Dimension} & \textbf{LTL Choice} & \textbf{Alternative} & \textbf{Key Operational Consequence} \\
+    \midrule
+    Time topology & Linear & Branching & Evaluates a single trace, not a tree \\
+    Trace length & Infinite ($\omega$) & Finite ($*$) & Models non-terminating reactive runs \\
+    Time measure & Qualitative & Real-time ($t_i \in \mathbb{R}$) & Tracks event order, not metric durations \\
+    Time structure & Discrete ($\mathbb{N}$) & Dense ($\mathbb{R}, \mathbb{Q}$) & Every state has a unique successor ($X$) \\
+    Evaluation domain & Point-based & Interval-based & Formulas are evaluated at states $s_i$ \\
+    Temporal direction & Pure future & Past + future & Pure future looks ahead; $\text{LTL}+\text{P}$ looks back \\
+    Expressive level & Propositional & First-order & Variables range over atomic bits $p \in AP$ \\
+    \bottomrule
+  \end{tabular}
+  \caption{The five classification dimensions of temporal logics and where standard LTL sits.}
+  \label{tab:temporal-dimensions}
+\end{table}
+
+Two of these choices deserve a closer look. First, in \emph{discrete} time, positions are indexed by $\mathbb{N}$, so each state $s_i$ has an unambiguous next state $s_{i+1}$ and the $X$ operator is well-defined; in \emph{dense} time ($\mathbb{Q}$ or $\mathbb{R}$), there is no ``next'' instant. Second, \emph{real-time} logics attach numerical timestamps $t_i \in \mathbb{R}$ to states. To remain physically meaningful, timestamps must be monotonic ($t_i \le t_{i+1}$) and satisfy \emph{progress} ($\lim_{i\to\infty} t_i = \infty$), which rules out \emph{Zeno behaviors}—pathological runs where infinitely many events occur in a finite time interval, such as $4.3, 4.33, 4.333, \dots$ converging to $4.\overline{3}$ seconds (\cref{fig:zeno-vs-discrete}). LTL avoids timestamps altogether by modeling only qualitative ordering over discrete steps.
+
+\begin{figure}[H]
+  \centering
+  \resizebox{0.92\textwidth}{!}{%
+  \begin{tikzpicture}[
+      st/.style={vv state, minimum size=0.65cm, font=\scriptsize},
+      arr/.style={vv edge}
+    ]
+    % Top: Discrete qualitative timeline
+    \begin{scope}
+      \node[anchor=west, font=\small\sffamily\bfseries, color=vvaccept!80!black] at (0, 1.15)
+        {Discrete Qualitative Time ($\mathbb{N}$): unambiguous $+1$ step};
+      \draw[->, >=Stealth, thick, color=graphite!60] (0, 0) -- (11.2, 0);
+      \foreach \x/\lbl in {0.6/s_0, 2.5/s_1, 4.4/s_2, 6.3/s_3, 8.2/s_4} {
+        \node[st, fill=vvaccept!10] (d\lbl) at (\x, 0) {$\lbl$};
+      }
+      \node[font=\small] at (9.8, 0) {$\cdots$};
+      \draw[->, >=Stealth, thick, color=vvlogic] (0.95, 0.25) to[bend left=25] node[above, font=\scriptsize] {$+1$ ($X$)} (2.15, 0.25);
+    \end{scope}
+
+    % Bottom: Zeno real-time timeline
+    \begin{scope}[yshift=-2.45cm]
+      \node[anchor=west, font=\small\sffamily\bfseries, color=vvcounter!85!black] at (0, 1.15)
+        {Zeno Real-Time Run: infinitely many events before $t = 4.\overline{3}$};
+      \draw[->, >=Stealth, thick, color=graphite!60] (0, 0) -- (11.2, 0);
+      \draw[line width=1.6pt, color=vvcounter!85!black] (8.6, -0.45) -- (8.6, 0.45)
+        node[above, font=\scriptsize\sffamily\bfseries, color=vvcounter!85!black] {limit $4.\overline{3}$};
+      \foreach \x/\t in {1.0/4.3, 4.5/4.33, 6.8/4.333, 7.8/, 8.2/, 8.45/} {
+        \fill[vvcounter!85!black] (\x, 0) circle (2.2pt);
+        \ifx\t\empty\else
+          \node[below=4pt, font=\scriptsize] at (\x, 0) {$t = \t$};
+        \fi
+      }
+    \end{scope}
+  \end{tikzpicture}%
+  }
+  \caption{Discrete qualitative time (top) indexes states by $\mathbb{N}$ so $X$ is always well-defined. Real-time models (bottom) must enforce $\lim_{i\to\infty} t_i = \infty$ to exclude Zeno runs that accumulate infinitely many steps before a finite deadline.}
+  \label{fig:zeno-vs-discrete}
+\end{figure}
+
+By Kamp's Theorem (1968), LTL corresponds precisely to the first-order fragment of $S1S$ ($FO(S1S)$), which defines the \emph{star-free} $\omega$-regular languages. When LTL is later used to model concurrent systems, we also speak of fair paths: \emph{justice} (weak fairness), which forbids an action $en$ from remaining enabled forever without being taken $tk$, written $\neg F(G\,en \land G\,\neg tk) \equiv G(G\,en \to F\,tk)$; and \emph{compassion} (strong fairness), which forbids an action from being enabled infinitely often while taken only finitely often, written $\neg(GF\,en \land FG\,\neg tk) \equiv GF\,en \to GF\,tk$. \Cref{ch:ltl-mc-fairness} develops both in the model-checking setting.
 
 % =======================================================================
 \section{Formal Syntax and Semantics of LTL}
 \label{sec:ltl-formal}
 
-Let $AP$ be a fixed, finite set of atomic propositions. The alphabet of our traces is $\Sigma = 2^{AP}$. 
+Fix a finite set $AP$ of \emph{atomic propositions}, which represent basic observable facts about a system state (such as ``request $r$ is active'' or ``grant $g$ is issued''). A state at a given instant is simply the subset of propositions that hold at that instant, so the trace alphabet is $\Sigma = 2^{AP}$. An infinite execution, or \emph{trace}, is an infinite word
+\[
+  \sigma = s_0 s_1 s_2 \dots \in (2^{AP})^\omega,
+\]
+where each $s_i \subseteq AP$ is the valuation at position $i \ge 0$. We write $\sigma[i..]$ for the infinite suffix $s_i s_{i+1} s_{i+2} \dots$ starting at position $i$.
 
 \begin{definition}[LTL Syntax]
 \label{def:ltl-syntax}
-The formulas of Linear Temporal Logic (LTL) are defined inductively by the grammar:
+The formulas of Linear Temporal Logic (LTL) over $AP$ are defined inductively by the grammar
 \[
   \phi ::= p \mid \neg \phi \mid \phi_1 \land \phi_2 \mid X \phi \mid \phi_1 U \phi_2
 \]
 where $p \in AP$.
 \end{definition}
 
-Other boolean connectives are derived as standard shortcuts: $\top \equiv p \lor \neg p$, $\bot \equiv \neg \top$, $\phi_1 \lor \phi_2 \equiv \neg(\neg\phi_1 \land \neg\phi_2)$, and $\phi_1 \implies \phi_2 \equiv \neg\phi_1 \lor \phi_2$.
+Standard boolean connectives are derived as syntactic shortcuts: $\top \equiv p \lor \neg p$, $\bot \equiv \neg \top$, $\phi_1 \lor \phi_2 \equiv \neg(\neg\phi_1 \land \neg\phi_2)$, and $\phi_1 \implies \phi_2 \equiv \neg\phi_1 \lor \phi_2$. The two primitive temporal operators are $X \phi$ (``Next'', requiring $\phi$ to hold in the immediate successor state) and $\phi_1 U \phi_2$ (``Until'', requiring $\phi_2$ to hold at some present or future position while $\phi_1$ holds continuously at every preceding step). Before stating the formal semantics, \cref{fig:ltl-operators-timeline} shows how $X$, $U$, and the derived operators $F$, $G$, and $R$ read a trace $\sigma$ from a current evaluation position $i$.
 
-The temporal operators are:
-\begin{itemize}
-    \item $X \phi$ (``Next'' or ``Tomorrow''): $\phi$ must hold in the immediate successor state.
-    \item $\phi_1 U \phi_2$ (``Until''): $\phi_2$ must eventually hold, and $\phi_1$ must hold continuously up to that point.
-\end{itemize}
+\begin{figure}[H]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[
+      cell/.style={draw=graphite!55, minimum width=1.15cm, minimum height=0.62cm, font=\scriptsize\sffamily, fill=gray!5},
+      ok/.style={cell, fill=vvaccept!18, draw=vvaccept!80!black, font=\scriptsize\sffamily\bfseries},
+      hold/.style={cell, fill=vvlogic!12, draw=vvlogic!75!black},
+      lbl/.style={anchor=east, font=\small\sffamily\bfseries, color=graphite}
+    ]
+    % Timeline header
+    \node[lbl] at (-0.3, 0.75) {Position};
+    \foreach \idx/\col in {0/i-1, 1/i, 2/i+1, 3/i+2, 4/i+3, 5/i+4, 6/\cdots} {
+      \node[font=\scriptsize] at (\idx*1.25 + 0.6, 0.75) {$\col$};
+    }
 
-An LTL formula is interpreted over an infinite sequence of states, called a \emph{trace}. A trace $\sigma$ is an infinite word over $\Sigma$:
-\[
-  \sigma = s_0 s_1 s_2 \dots \in (2^{AP})^\omega
-\]
-where $s_i \subseteq AP$ is the set of propositions true at step $i$. We denote the suffix $s_i s_{i+1} s_{i+2} \dots$ as $\sigma[i..]$.
+    % Row 1: X phi
+    \node[lbl] at (-0.3, 0) {$X\phi$};
+    \node[cell] at (0.6, 0) {$\cdot$};
+    \node[cell, draw=graphite, line width=1pt] (xcur) at (1.85, 0) {eval};
+    \node[ok] (xnxt) at (3.1, 0) {$\phi$};
+    \node[cell] at (4.35, 0) {$\cdot$};
+    \node[cell] at (5.6, 0) {$\cdot$};
+    \node[cell] at (6.85, 0) {$\cdot$};
+    \node[font=\small] at (8.1, 0) {$\cdots$};
+    \draw[->, >=Stealth, thick, color=vvaccept!80!black] (xcur.north) to[bend left=25] (xnxt.north);
+
+    % Row 2: phi1 U phi2
+    \node[lbl] at (-0.3, -0.9) {$\phi_1 U \phi_2$};
+    \node[cell] at (0.6, -0.9) {$\cdot$};
+    \node[hold] at (1.85, -0.9) {$\phi_1$};
+    \node[hold] at (3.1, -0.9) {$\phi_1$};
+    \node[hold] at (4.35, -0.9) {$\phi_1$};
+    \node[ok] at (5.6, -0.9) {$\phi_2$};
+    \node[cell] at (6.85, -0.9) {$\cdot$};
+    \node[font=\small] at (8.1, -0.9) {$\cdots$};
+
+    % Row 3: F phi
+    \node[lbl] at (-0.3, -1.8) {$F\phi$ ($\Diamond\phi$)};
+    \node[cell] at (0.6, -1.8) {$\cdot$};
+    \node[cell, draw=graphite, line width=1pt] (fcur) at (1.85, -1.8) {eval};
+    \node[cell] at (3.1, -1.8) {$\cdot$};
+    \node[cell] at (4.35, -1.8) {$\cdot$};
+    \node[ok] (fwit) at (5.6, -1.8) {$\phi$};
+    \node[cell] at (6.85, -1.8) {$\cdot$};
+    \node[font=\small] at (8.1, -1.8) {$\cdots$};
+    \draw[->, >=Stealth, thick, dashed, color=vvaccept!80!black] (fcur.south) to[bend right=18] (fwit.south);
+
+    % Row 4: G phi
+    \node[lbl] at (-0.3, -2.7) {$G\phi$ ($\Box\phi$)};
+    \node[cell] at (0.6, -2.7) {$\cdot$};
+    \node[ok] at (1.85, -2.7) {$\phi$};
+    \node[ok] at (3.1, -2.7) {$\phi$};
+    \node[ok] at (4.35, -2.7) {$\phi$};
+    \node[ok] at (5.6, -2.7) {$\phi$};
+    \node[ok] at (6.85, -2.7) {$\phi$};
+    \node[font=\small, color=vvaccept!80!black] at (8.1, -2.7) {$\cdots$};
+
+    % Row 5: phi1 R phi2
+    \node[lbl] at (-0.3, -3.6) {$\phi_1 R \phi_2$};
+    \node[cell] at (0.6, -3.6) {$\cdot$};
+    \node[hold] at (1.85, -3.6) {$\phi_2$};
+    \node[hold] at (3.1, -3.6) {$\phi_2$};
+    \node[ok] at (4.35, -3.6) {$\phi_1,\phi_2$};
+    \node[cell] at (5.6, -3.6) {$\cdot$};
+    \node[cell] at (6.85, -3.6) {$\cdot$};
+    \node[font=\small] at (8.1, -3.6) {$\cdots$};
+  \end{tikzpicture}%
+  }
+  \caption{Visual semantics of LTL operators evaluated at position $i$. Teal
+           cells mark the existential witness or universal invariant; violet
+           cells mark the continuous guard ($\phi_1$ in Until, $\phi_2$ up to
+           and including the release point in Release).}
+  \label{fig:ltl-operators-timeline}
+\end{figure}
 
 \begin{definition}[LTL Semantics]
 \label{def:ltl-semantics}
-The satisfaction relation $\sigma, i \models \phi$ (trace $\sigma$ satisfies $\phi$ at position $i \ge 0$) is defined inductively:
+Given a trace $\sigma = s_0 s_1 s_2 \dots \in (2^{AP})^\omega$ and a position $i \ge 0$, the satisfaction relation $\sigma, i \models \phi$ is defined inductively by:
 \begin{align*}
-  \sigma, i &\models p &&\iff p \in s_i \quad (\text{for } p \in AP) \\
-  \sigma, i &\models \neg \phi &&\iff \sigma, i \not\models \phi \\
-  \sigma, i &\models \phi_1 \land \phi_2 &&\iff \sigma, i \models \phi_1 \text{ and } \sigma, i \models \phi_2 \\
-  \sigma, i &\models X \phi &&\iff \sigma, i+1 \models \phi \\
-  \sigma, i &\models \phi_1 U \phi_2 &&\iff \exists j \ge i \text{ such that } \sigma, j \models \phi_2 \\
-            & && \quad\;\; \text{and } \forall k \in [i, j-1],\; \sigma, k \models \phi_1
+  \sigma, i &\models p &&\iff p \in s_i \quad (\text{for } p \in AP), \\
+  \sigma, i &\models \neg \phi &&\iff \sigma, i \not\models \phi, \\
+  \sigma, i &\models \phi_1 \land \phi_2 &&\iff \sigma, i \models \phi_1 \text{ and } \sigma, i \models \phi_2, \\
+  \sigma, i &\models X \phi &&\iff \sigma, i+1 \models \phi, \\
+  \sigma, i &\models \phi_1 U \phi_2 &&\iff \exists j \ge i \text{ such that } \sigma, j \models \phi_2
+            \text{ and } \forall k \in [i, j-1],\; \sigma, k \models \phi_1.
 \end{align*}
 \end{definition}
 
 \medskip\noindent
-\textbf{Operational meaning of Semantics.} Let's decode this operationally. Evaluating $p$, $\neg\phi$, or $\phi_1 \land \phi_2$ at position $i$ just means looking at the state $s_i$ in isolation. The temporal magic happens with $X$ and $U$. The $X \phi$ operator simply shifts the evaluation pointer one step into the future to $i+1$. The $\phi_1 U \phi_2$ operator is a search loop: it looks for a future position $j$ where the goal $\phi_2$ is met, while simultaneously checking that the condition $\phi_1$ is unbroken for every step between $i$ and $j-1$.
+\textbf{How to read it.} Evaluating $p$, $\neg\phi$, or $\phi_1 \land \phi_2$ at position $i$ inspects only the current state $s_i$. The temporal operators move the evaluation pointer forward: $X\phi$ shifts it by one step to $i+1$, whereas $\phi_1 U \phi_2$ acts as a bounded search loop—it looks for a future witness $j \ge i$ where the goal $\phi_2$ holds while verifying that the guard $\phi_1$ remains unbroken at every step $k \in [i, j-1]$ strictly before $j$. Notice that if $j = i$, the interval $[i, i-1]$ is empty, so $\phi_2$ holding right now immediately satisfies $\phi_1 U \phi_2$ regardless of $\phi_1$.
 
-\subsection{Derived Temporal Operators}
-We define three crucial temporal operators as syntactic sugar:
-\begin{itemize}
-    \item \textbf{Eventually} ($F$): $F \phi \equiv \top U \phi$.
-          \[
-            \sigma, i \models F \phi \iff \exists j \ge i \text{ such that } \sigma, j \models \phi
-          \]
-    \item \textbf{Globally} ($G$): $G \phi \equiv \neg F \neg \phi$.
-          \[
-            \sigma, i \models G \phi \iff \forall j \ge i, \sigma, j \models \phi
-          \]
-    \item \textbf{Release} ($R$): The dual of Until. $\phi_1 R \phi_2 \equiv \neg(\neg\phi_1 U \neg\phi_2)$.
-          \begin{align*}
-            \sigma, i \models \phi_1 R \phi_2 \iff \forall j \ge i,\;
-              &\bigl(\forall k \in [i, j],\; \sigma, k \not\models \phi_1\bigr) \\
-              &\implies \sigma, j \models \phi_2
-          \end{align*}
-          Release requires that $\phi_2$ holds up to and including the point where $\phi_1$ becomes true; if $\phi_1$ never becomes true, $\phi_2$ must hold forever.
-\end{itemize}
+\subsection{Derived Temporal Operators and Trace Satisfaction}
 
-A trace $\sigma$ satisfies $\phi$, written $\sigma \models \phi$, if and only if $\sigma, 0 \models \phi$. The language of $\phi$ is $\mathcal{L}(\phi) = \{ \sigma \in (2^{AP})^\omega \mid \sigma \models \phi \}$. 
-A formula $\phi$ is \emph{satisfiable} if $\mathcal{L}(\phi) \neq \emptyset$, and \emph{valid} (a tautology) if $\mathcal{L}(\phi) = (2^{AP})^\omega$.
+Three derived temporal operators capture the most common specification patterns and dualities. \textbf{Eventually} ($F \phi \equiv \top U \phi$, also written $\Diamond \phi$) requires $\phi$ to hold at some position $j \ge i$, because the guard $\top$ is trivially true at every intervening step:
+\[
+  \sigma, i \models F \phi \iff \exists j \ge i \text{ such that } \sigma, j \models \phi.
+\]
+\textbf{Globally} ($G \phi \equiv \neg F \neg \phi$, also written $\Box \phi$) is the dual of $F$ and requires $\phi$ to hold at every position from $i$ onward:
+\[
+  \sigma, i \models G \phi \iff \forall j \ge i,\; \sigma, j \models \phi.
+\]
+Finally, \textbf{Release} ($\phi_1 R \phi_2 \equiv \neg(\neg\phi_1 U \neg\phi_2)$) is the dual of Until:
+\[
+  \sigma, i \models \phi_1 R \phi_2 \iff \forall j \ge i,\;
+  \bigl(\forall k \in [i, j],\; \sigma, k \not\models \phi_1\bigr) \implies \sigma, j \models \phi_2.
+\]
+Operationally, $\phi_1 R \phi_2$ demands that $\phi_2$ stay true as a safety invariant up to and including the first step where $\phi_1$ becomes true (``releases'' the obligation); if $\phi_1$ never occurs, $\phi_2$ must hold forever.
+
+It is also possible to adopt a \emph{strict} version of Until, written $\phi_1 U^s \phi_2$, which excludes the current instant $i$: $\sigma, i \models \phi_1 U^s \phi_2$ iff $\exists j > i$ with $\sigma, j \models \phi_2$ and $\forall k \in (i, j),\; \sigma, k \models \phi_1$. With strict Until, Next becomes redundant because $X\phi \equiv \bot U^s \phi$, so $U^s$ alone suffices as the sole temporal operator of LTL; however, encoding standard non-strict Until requires $\phi_1 U \phi_2 \equiv \phi_2 \lor \bigl(\phi_1 \land (\phi_1 U^s \phi_2)\bigr)$, which duplicates $\phi_1$ and $\phi_2$ and can blow up formula size.
+
+A trace $\sigma$ \emph{satisfies} a formula $\phi$, written $\sigma \models \phi$, if and only if $\sigma, 0 \models \phi$. The \emph{language} of $\phi$ is $\mathcal{L}(\phi) = \{ \sigma \in (2^{AP})^\omega \mid \sigma \models \phi \}$. A formula $\phi$ is \emph{satisfiable} if $\mathcal{L}(\phi) \neq \emptyset$, and \emph{valid} (a tautology) if $\mathcal{L}(\phi) = (2^{AP})^\omega$.
 
 % =======================================================================
-\section{Equivalences and Temporal Expansions}
+\section{Equivalences, Trace Intuition, and the Operational Gap}
 \label{sec:ltl-equivalences}
 
-LTL formulas satisfy several algebraic dualities and expansion rules.
+Before building decision procedures for LTL, we need two things: algebraic laws that split a temporal formula into ``today'' and ``tomorrow'', and a solid intuition for how nested temporal operators behave on infinite traces.
 
-\subsection{Duality of Next and Eventually}
-The operators $F$ and $X$ commute:
-\[
-  F X \phi \equiv X F \phi
-\]
-\begin{proof}
-Let $\sigma \in \Sigma^\omega$ and $i \ge 0$.
+\subsection{Algebraic Dualities and Temporal Unrolling}
+
+Notice first that $F$ and $X$ commute: $F X \phi \equiv X F \phi$. Indeed, for any trace $\sigma$ and position $i \ge 0$,
 \begin{align*}
   \sigma, i \models F X \phi &\iff \exists j \ge i \text{ s.t. } \sigma, j \models X \phi \\
   &\iff \exists j \ge i \text{ s.t. } \sigma, j+1 \models \phi \\
-  &\iff \exists j' \ge i+1 \text{ s.t. } \sigma, j' \models \phi \quad (\text{letting } j' = j+1) \\
-  &\iff \sigma, i+1 \models F \phi \\
-  &\iff \sigma, i \models X F \phi. \qedhere
+  &\iff \exists j' \ge i+1 \text{ s.t. } \sigma, j' \models \phi \quad (\text{setting } j' = j+1) \\
+  &\iff \sigma, i+1 \models F \phi \iff \sigma, i \models X F \phi.
 \end{align*}
-\end{proof}
-
-\subsection{Expansion (Unrolling) Rules}
-The expansion rules decompose a temporal operator into its present constraint and its postponed future constraint. These rules are central to the tableau construction:
+More importantly for algorithmic compilation, every temporal operator satisfies an \emph{expansion (unrolling) rule} that separates its present-state constraint from its postponed future constraint:
 \begin{align*}
-  G \phi &\equiv \phi \land X G \phi \\
-  F \phi &\equiv \phi \lor X F \phi \\
-  \phi_1 U \phi_2 &\equiv \phi_2 \lor (\phi_1 \land X (\phi_1 U \phi_2))
+  G \phi &\equiv \phi \land X G \phi, \\
+  F \phi &\equiv \phi \lor X F \phi, \\
+  \phi_1 U \phi_2 &\equiv \phi_2 \lor \bigl(\phi_1 \land X (\phi_1 U \phi_2)\bigr).
 \end{align*}
+\Cref{fig:unrolling-split} shows the geometry of these laws: $G\phi$ forces a single deterministic requirement ($\phi$ now \emph{and} $G\phi$ tomorrow), whereas $F\phi$ and $\phi_1 U \phi_2$ offer a choice between fulfilling the goal immediately today or postponing it via $X$ to tomorrow. This ``now vs.\ tomorrow'' split is the engine behind the tableau construction in \cref{sec:ltl-tableau}.
 
-\subsection{Concrete Trace Evaluations}
-Let $AP = \{P, Q, R\}$. We evaluate LTL formulas over concrete traces.
+\begin{figure}[H]
+  \centering
+  \resizebox{0.92\textwidth}{!}{%
+  \begin{tikzpicture}[
+      box/.style={draw=graphite!60, rounded corners, align=center, font=\small, minimum height=0.72cm, fill=gray!5},
+      now/.style={box, vv accepting},
+      tom/.style={box, vv logic},
+      arr/.style={vv edge}
+    ]
+    % Left: G phi (conjunctive)
+    \begin{scope}
+      \node[font=\small\sffamily\bfseries, color=graphite] at (1.5, 1.35) {Globally: forced conjunction};
+      \node[box, minimum width=1.6cm] (g) at (0, 0) {$G\phi$};
+      \node[now, minimum width=2.7cm] (gnow) at (2.8, 0.55) {Today: $\phi$};
+      \node[tom, minimum width=2.7cm] (gtom) at (2.8, -0.55) {Tomorrow: $X G\phi$};
+      \draw[arr] (g.east) -- (gnow.west);
+      \draw[arr] (g.east) -- (gtom.west);
+      \node[font=\scriptsize\sffamily\bfseries, color=graphite] at (1.2, 0) {$\land$};
+    \end{scope}
+
+    % Right: U (disjunctive)
+    \begin{scope}[xshift=7.0cm]
+      \node[font=\small\sffamily\bfseries, color=graphite] at (2.0, 1.35) {Until: two-way choice};
+      \node[box, minimum width=1.8cm] (u) at (0, 0) {$\phi_1 U \phi_2$};
+      \node[now, minimum width=3.5cm] (unow) at (3.4, 0.55) {Fulfill now: $\phi_2$};
+      \node[tom, minimum width=3.5cm] (utom) at (3.4, -0.55) {Postpone: $\phi_1 \land X(\phi_1 U \phi_2)$};
+      \draw[arr] (u.east) -- (unow.west);
+      \draw[arr] (u.east) -- (utom.west);
+      \node[font=\scriptsize\sffamily\bfseries, color=vvcounter!85!black] at (1.25, 0) {$\lor$};
+    \end{scope}
+  \end{tikzpicture}%
+  }
+  \caption{Temporal unrolling splits a formula at position $i$ into a present
+           obligation at $s_i$ and a next-step obligation at $s_{i+1}$. Globally
+           ($G$) requires both; Until ($U$) and Eventually ($F$) allow a
+           disjunctive choice.}
+  \label{fig:unrolling-split}
+\end{figure}
+
+\subsection{Reading LTL Formulas on Concrete Traces}
+
+Let $AP = \{P, Q, R\}$. Walking through concrete traces reveals the subtle differences between nested operators.
 
 \begin{example}[Until Evaluation]
-Let $\phi = (P \lor Q) U R$. Consider the trace $\sigma = \{P\} \{Q\} \{P\} \{Q, R\} \emptyset^\omega$, illustrated in Figure~\ref{fig:until-trace-ex}.
+Let $\phi = (P \lor Q) U R$, and consider $\sigma = \{P\}\{Q\}\{P\}\{Q, R\}\emptyset^\omega$ (\cref{fig:until-trace-ex}). At step $j = 3$, $R \in s_3$, providing the existential witness for $R$. Checking all preceding steps $k \in \{0, 1, 2\}$, we find $P \in s_0$, $Q \in s_1$, and $P \in s_2$, so $P \lor Q$ holds throughout $[0, 2]$ and $\sigma \models (P \lor Q) U R$. By contrast, on $\sigma' = \{P\}\emptyset\{R\}\{P, R\}^\omega$, the first $R$ appears at $j = 2$, which forces $P \lor Q$ to hold at $k = 1$; since $s'_1 = \emptyset$, the guard fails at step~1 and $\sigma' \not\models (P \lor Q) U R$.
 
-\begin{center}
+\begin{figure}[H]
+  \centering
   \begin{tikzpicture}[
-      st/.style={draw, circle, minimum size=1.1cm, font=\small, align=center, thick},
-      arr/.style={->, >=stealth, thick}
+      st/.style={vv state, minimum size=1.05cm, font=\scriptsize, align=center},
+      hold/.style={st, fill=vvlogic!12, draw=vvlogic!80!black},
+      acc/.style={vv accepting, minimum size=1.05cm, font=\scriptsize, align=center},
+      arr/.style={vv edge}
     ]
-    \node[st] (s0) at (0, 0) {$s_0$\\$\{P\}$};
-    \node[st] (s1) at (2.2, 0) {$s_1$\\$\{Q\}$};
-    \node[st] (s2) at (4.4, 0) {$s_2$\\$\{P\}$};
-    \node[st] (s3) at (6.6, 0) {$s_3$\\$\{Q, R\}$};
-    \node[st] (s4) at (8.8, 0) {$s_4$\\$\dots$};
+    \node[hold] (s0) at (0, 0) {$s_0$\\$\{P\}$};
+    \node[hold] (s1) at (2.1, 0) {$s_1$\\$\{Q\}$};
+    \node[hold] (s2) at (4.2, 0) {$s_2$\\$\{P\}$};
+    \node[acc] (s3) at (6.3, 0) {$s_3$\\$\{Q, R\}$};
+    \node[st] (s4) at (8.4, 0) {$s_4$\\$\emptyset^\omega$};
 
-    \draw[arr] (s0) to (s1);
-    \draw[arr] (s1) to (s2);
-    \draw[arr] (s2) to (s3);
-    \draw[arr] (s3) to (s4);
+    \draw[arr] (s0) -- (s1);
+    \draw[arr] (s1) -- (s2);
+    \draw[arr] (s2) -- (s3);
+    \draw[arr] (s3) -- (s4);
   \end{tikzpicture}
-  \captionof{figure}{Trace $\sigma$ satisfying $(P \lor Q) U R$ with the existential witness at step 3.}
+  \caption{Trace $\sigma$ satisfying $(P \lor Q) U R$: the guard $P \lor Q$ holds across $s_0, s_1, s_2$ (violet) until the witness $R$ arrives at $s_3$ (teal).}
   \label{fig:until-trace-ex}
-\end{center}
-
-\begin{itemize}
-    \item For $j = 3$, $R \in s_3$, satisfying the existential part of Until.
-    \item For $k \in \{0, 1, 2\}$, we have $P \in s_0$ (so $P \lor Q$ holds), $Q \in s_1$ ($P \lor Q$ holds), and $P \in s_2$ ($P \lor Q$ holds).
-    \item Thus, $\sigma \models (P \lor Q) U R$ is \textbf{True}.
-\end{itemize}
-If we modify the trace to $\sigma' = \{P\} \emptyset \{R\} \{P, R\}^\omega$, evaluating at $j=2$ requires checking $k=1$. Since $s_1' = \emptyset$, $P \lor Q$ is false. Thus, $\sigma' \not\models (P \lor Q) U R$ due to a universal violation at step 1.
+\end{figure}
 \end{example}
 
 \begin{example}[Reactivity / Response]
-Let $\phi = G(r \implies F g)$, specifying that every request $r$ is eventually followed by a grant $g$ (where $AP = \{r, g\}$). Consider the trace $\sigma = \{r\} \{r\} \{r\} \{g\} \emptyset^\omega$, shown in Figure~\ref{fig:response-trace-ex}.
+Returning to our running example over $AP = \{r, g\}$, let $\phi = G(r \implies F g)$, which requires every request $r$ to be followed by a future grant $g$. On $\sigma = \{r\}\{r\}\{r\}\{g\}\emptyset^\omega$ (\cref{fig:response-trace-ex}), positions $i \in \{0, 1, 2\}$ each satisfy $r \in s_i$, and all three requests are answered by the single grant at $s_3$ (making $Fg$ true at $i=0,1,2$). For every $i \ge 3$, $r \notin s_i$, so the implication $r \implies Fg$ holds vacuously. Hence $\sigma \models G(r \implies F g)$.
 
-\begin{center}
+\begin{figure}[H]
+  \centering
   \begin{tikzpicture}[
-      st/.style={draw, circle, minimum size=1.1cm, font=\small, align=center, thick},
-      arr/.style={->, >=stealth, thick}
+      st/.style={vv state, minimum size=1.05cm, font=\scriptsize, align=center},
+      req/.style={st, fill=vvcounter!14, draw=vvcounter!85!black},
+      acc/.style={vv accepting, minimum size=1.05cm, font=\scriptsize, align=center},
+      arr/.style={vv edge}
     ]
-    \node[st] (s0) at (0, 0) {$s_0$\\$\{r\}$};
-    \node[st] (s1) at (2.2, 0) {$s_1$\\$\{r\}$};
-    \node[st] (s2) at (4.4, 0) {$s_2$\\$\{r\}$};
-    \node[st] (s3) at (6.6, 0) {$s_3$\\$\{g\}$};
-    \node[st] (s4) at (8.8, 0) {$s_4$\\$\dots$};
+    \node[req] (s0) at (0, 0) {$s_0$\\$\{r\}$};
+    \node[req] (s1) at (2.1, 0) {$s_1$\\$\{r\}$};
+    \node[req] (s2) at (4.2, 0) {$s_2$\\$\{r\}$};
+    \node[acc] (s3) at (6.3, 0) {$s_3$\\$\{g\}$};
+    \node[st] (s4) at (8.4, 0) {$s_4$\\$\emptyset^\omega$};
 
-    \draw[arr] (s0) to (s1);
-    \draw[arr] (s1) to (s2);
-    \draw[arr] (s2) to (s3);
-    \draw[arr] (s3) to (s4);
+    \draw[arr] (s0) -- (s1);
+    \draw[arr] (s1) -- (s2);
+    \draw[arr] (s2) -- (s3);
+    \draw[arr] (s3) -- (s4);
   \end{tikzpicture}
-  \captionof{figure}{Trace $\sigma$ satisfying $G(r \implies F g)$.}
+  \caption{Trace $\sigma$ satisfying $G(r \implies F g)$: every request state (orange) reaches the future grant at $s_3$ (teal).}
   \label{fig:response-trace-ex}
-\end{center}
-
-For $i \in \{0,1,2\}$, $r \in s_i$ and a grant occurs at $s_3$, so $F g$ holds. For $i \ge 3$, $r \notin s_i$, making the implication vacuously true. Hence, the trace satisfies $\phi$.
+\end{figure}
 \end{example}
 
 \begin{example}[Next-Step Formula]
-Let $\phi = P \land (X Q \lor X X \neg R)$ over $AP = \{P, Q, R\}$. This formula states that at the initial position 0, $P$ must be true, and in the next step $Q$ must hold, or two steps later $R$ must be false.
-We evaluate this formula over four distinct traces:
+Let $\phi = P \land (X Q \lor X X \neg R)$, which requires $P$ at step $0$ and either $Q$ at step $1$ or $\neg R$ at step $2$. On $\sigma_A = \{P\}^\omega$ (\cref{fig:next-trace-ex}), $P \in s_0$ holds, $X Q$ fails because $Q \notin s_1$, yet $X X \neg R$ holds because $R \notin s_2$; thus $\sigma_A \models \phi$. Similarly, $\sigma_B = \{P, Q\}^\omega$ satisfies $\phi$ via the first disjunct $XQ$ at $s_1$. By contrast, $\sigma_C = \{P, R\}^\omega$ fails both $XQ$ (since $Q \notin s_1$) and $XX\neg R$ (since $R \in s_2$), while $\sigma_D = \{Q, R\}^\omega$ fails immediately at $s_0$ because $P \notin s_0$.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+      st/.style={vv state, minimum size=0.95cm, font=\scriptsize, align=center},
+      acc/.style={vv accepting, minimum size=0.95cm, font=\scriptsize, align=center},
+      arr/.style={vv edge}
+    ]
+    \node[acc] (s0) at (0, 0) {$s_0$\\$\{P\}$};
+    \node[st] (s1) at (2.1, 0) {$s_1$\\$\{P\}$};
+    \node[acc] (s2) at (4.2, 0) {$s_2$\\$\{P\}$};
+    \node[font=\small] (s3) at (6.0, 0) {$\cdots$};
+    \draw[arr] (s0) -- node[above, font=\scriptsize] {$X$} (s1);
+    \draw[arr] (s1) -- node[above, font=\scriptsize] {$X$} (s2);
+    \draw[arr, dashed] (s2) -- (s3);
+  \end{tikzpicture}
+  \caption{Trace $\sigma_A = \{P\}^\omega$ satisfying $P \land (XQ \lor XX\neg R)$: $P$ holds at $s_0$ and $\neg R$ holds at $s_2$ (teal).}
+  \label{fig:next-trace-ex}
+\end{figure}
+\end{example}
+
+\begin{example}[Nested Eventually, Stabilization, and Liveness]
+Nesting $F$ and $G$ yields three classic temporal idioms over $AP = \{P, Q\}$, whose behavior on sample traces is summarized in \cref{tab:nested-fg-examples} and contrasted visually in \cref{fig:fg-vs-gf}.
+
 \begin{enumerate}
-    \item \textbf{Trace $\sigma_A = \{P\}^\omega$} (illustrated in Figure~\ref{fig:next-trace-ex}):
-          \begin{center}
-            \begin{tikzpicture}[
-                st/.style={draw, circle, minimum size=1.1cm, font=\small, align=center, thick},
-                arr/.style={->, >=stealth, thick}
-              ]
-              \node[st] (s0) at (0, 0) {$s_0$\\$\{P\}$};
-              \node[st] (s1) at (2.2, 0) {$s_1$\\$\{P\}$};
-              \node[st] (s2) at (4.4, 0) {$s_2$\\$\{P\}$};
-              \node[st] (s3) at (6.6, 0) {$\dots$};
-              \draw[arr] (s0) to (s1);
-              \draw[arr] (s1) to (s2);
-              \draw[arr] (s2) to (s3);
-            \end{tikzpicture}
-            \captionof{figure}{Trace $\sigma_A$ satisfying the next-step formula.}
-            \label{fig:next-trace-ex}
-          \end{center}
-          Evaluation at position 0:
-          \begin{itemize}
-              \item $P \in s_0 \implies$ True.
-              \item $\sigma_A, 1 \models Q \implies$ False (since $Q \notin s_1$). Thus, $\sigma_A, 0 \models X Q$ is False.
-              \item $\sigma_A, 2 \models \neg R \implies$ True (since $R \notin s_2$). Thus, $\sigma_A, 0 \models X X \neg R$ is True.
-              \item The disjunction is True, so $\sigma_A \models \phi$ is \textbf{True}.
-          \end{itemize}
-    \item \textbf{Trace $\sigma_B = \{P, Q\}^\omega$}:
-          Evaluation at position 0:
-          \begin{itemize}
-              \item $P \in s_0 \implies$ True.
-              \item $\sigma_B, 1 \models Q \implies$ True. Thus, $\sigma_B, 0 \models X Q$ is True.
-              \item The disjunction is True, so $\sigma_B \models \phi$ is \textbf{True}.
-          \end{itemize}
-    \item \textbf{Trace $\sigma_C = \{P, R\}^\omega$}:
-          Evaluation at position 0:
-          \begin{itemize}
-              \item $P \in s_0 \implies$ True.
-              \item $\sigma_C, 1 \models Q \implies$ False, so $\sigma_C, 0 \models X Q$ is False.
-              \item $\sigma_C, 2 \models \neg R \implies$ False (since $R \in s_2$), so $\sigma_C, 0 \models X X \neg R$ is False.
-              \item The disjunction is False, so $\sigma_C \not\models \phi$ (\textbf{False}).
-          \end{itemize}
-    \item \textbf{Trace $\sigma_D = \{Q, R\}^\omega$}:
-          Evaluation at position 0:
-          \begin{itemize}
-              \item $P \in s_0 \implies$ False (since $P \notin s_0$).
-              \item Thus, $\sigma_D \not\models \phi$ (\textbf{False}).
-          \end{itemize}
+  \item \textbf{Ordered occurrence ($F(P \land F Q)$)}: $P$ must occur at some step $j$, and $Q$ must occur at some step $k \ge j$ (possibly $k = j$, since the present is part of the future). Thus $\{P\}\{P\}\{P\}\{Q\}\{Q\}^\omega$ and $\emptyset\emptyset\{P,Q\}\emptyset^\omega$ satisfy the formula, whereas $\{Q\}\{Q\}\{Q\}\{P\}\{P\}^\omega$ fails because no $Q$ follows $P$ at step~3.
+  \item \textbf{Stabilization / Persistence ($F G Q$)}: $Q$ must eventually lock in and hold forever from some point onward. On $\{P\}\{Q\}\{P\}\{Q\}^\omega$, $GQ$ holds from index~3 onward, so $FGQ$ is true; on $(\{Q\}\{Q\}\{P\})^\omega$, $P$-states with $\neg Q$ keep recurring forever, so $GQ$ never holds at any index.
+  \item \textbf{Liveness / Infinitely Often ($G F P$)}: mirrors the $S1S$ formula $\forall x\,\exists y \ge x : P(y)$, requiring $P$ to recur without bound. On $\{P\}\{Q\}\{P\}\{Q\}^\omega$, $P$ stops after index~2, so $GFP$ fails; on $(\{Q\}\{Q\}\{P\})^\omega$, $P$ occurs at indices $2, 5, 8, \dots$ infinitely often, so $GFP$ holds.
 \end{enumerate}
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    \textbf{Trace} & $F(P \land F Q)$ & $F G Q$ & $G F P$ \\
+    \midrule
+    $\{P\}\{Q\}\{P\}\{Q\}^\omega$ & True & True & False \\
+    $(\{Q\}\{Q\}\{P\})^\omega$ & True & False & True \\
+    $\{Q\}\{Q\}\{Q\}\{P\}\{P\}^\omega$ & False & False & True \\
+    $\emptyset\,\emptyset\,\{P,Q\}\,\emptyset^\omega$ & True & False & False \\
+    \bottomrule
+  \end{tabular}
+  \caption{Evaluation of nested $F$ and $G$ patterns across four representative traces.}
+  \label{tab:nested-fg-examples}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[
+      cell/.style={draw=graphite!55, minimum width=0.95cm, minimum height=0.6cm, font=\scriptsize, fill=gray!5},
+      ok/.style={cell, fill=vvaccept!18, draw=vvaccept!80!black, font=\scriptsize\bfseries},
+      bad/.style={cell, fill=vvcounter!14, draw=vvcounter!85!black},
+      lbl/.style={anchor=east, font=\small\sffamily\bfseries}
+    ]
+    % Top: FG Q on {P}{Q}{P}{Q}^omega
+    \node[lbl, color=vvaccept!80!black] at (-0.2, 0) {$FG\,Q$ (True)};
+    \node[bad] at (0.6, 0) {$\{P\}$};
+    \node[cell] at (1.65, 0) {$\{Q\}$};
+    \node[bad] at (2.7, 0) {$\{P\}$};
+    \node[ok] at (3.75, 0) {$\{Q\}$};
+    \node[ok] at (4.8, 0) {$\{Q\}$};
+    \node[ok] at (5.85, 0) {$\{Q\}$};
+    \node[ok] at (6.9, 0) {$\{Q\}$};
+    \node[font=\small, color=vvaccept!80!black] at (7.95, 0) {$\cdots$};
+    \draw[decorate, decoration={brace, amplitude=4pt}, thick, color=vvaccept!80!black]
+      (3.3, 0.4) -- (7.35, 0.4) node[midway, above=4pt, font=\scriptsize\sffamily] {$GQ$ holds forever from index 3};
+
+    % Bottom: GF P on ({Q}{Q}{P})^omega
+    \node[lbl, color=vvlogic!85!black] at (-0.2, -1.25) {$GF\,P$ (True)};
+    \node[cell] at (0.6, -1.25) {$\{Q\}$};
+    \node[cell] at (1.65, -1.25) {$\{Q\}$};
+    \node[ok] at (2.7, -1.25) {$\{P\}$};
+    \node[cell] at (3.75, -1.25) {$\{Q\}$};
+    \node[cell] at (4.8, -1.25) {$\{Q\}$};
+    \node[ok] at (5.85, -1.25) {$\{P\}$};
+    \node[cell] at (6.9, -1.25) {$\{Q\}$};
+    \node[font=\small, color=vvlogic!85!black] at (7.95, -1.25) {$\cdots$};
+    \node[font=\scriptsize\sffamily, color=graphite!80, anchor=west] at (8.5, -1.25) {$P$ recurs every 3 steps};
+  \end{tikzpicture}%
+  }
+  \caption{Visual contrast between stabilization ($FG\,Q$, where a suffix locks in $Q$ permanently) and liveness ($GF\,P$, where $P$ recurs infinitely often despite intervening $\neg P$ states).}
+  \label{fig:fg-vs-gf}
+\end{figure}
 \end{example}
 
-\begin{example}[Nested Eventually]
-Let $\phi = F(P \land F Q)$ over $AP = \{P, Q\}$. This formula states that there is some state in the future (including the present) where $P$ holds, and from that state forward (including the same state), $Q$ eventually holds. Essentially, $P$ must be followed by $Q$.
-We evaluate this over four traces:
-\begin{enumerate}
-    \item \textbf{Trace $\sigma_1 = \{Q\}\{Q\}\{Q\}\{P\}\{P\}^\omega$}:
-          At index 3, $P$ holds. However, for any $j \ge 3$, $Q$ is never true. Thus, $F Q$ is false at index 3, and the formula is \textbf{False}.
-    \item \textbf{Trace $\sigma_2 = \{P\}\{P\}\{P\}\{Q\}\{Q\}^\omega$}:
-          At index 0, $P$ is true, and there is a future index (index 3) where $Q$ is true. Thus, the formula is \textbf{True}.
-    \item \textbf{Trace $\sigma_3 = \emptyset \emptyset \{P, Q\} \emptyset^\omega$}:
-          At index 2, both $P$ and $Q$ hold. Since the present is part of the future under the semantics of Eventually, $F Q$ is true at index 2, making $P \land F Q$ true at index 2. Since index 2 is reachable from index 0, the formula is \textbf{True}.
-    \item \textbf{Trace $\sigma_4 = \{P\}^\omega$}:
-          Since $Q$ never holds at any index, $F Q$ is always false. The formula is \textbf{False}.
-\end{enumerate}
-\end{example}
+\subsection{The Declarative-to-Operational Gap}
 
-\begin{example}[Stabilization / Persistence]
-Let $\phi = F G Q$ over $AP = \{P, Q\}$. This specifies that eventually $Q$ becomes true and remains true forever. This represents system stabilization.
-\begin{enumerate}
-    \item \textbf{Trace $\sigma_A = \{P\}\{Q\}\{P\}\{Q\}^\omega$}:
-          At index 3, $G Q$ holds because $Q$ is true at all $j \ge 3$. Thus, $F G Q$ holds at index 0. The formula is \textbf{True}.
-    \item \textbf{Trace $\sigma_B = \{P, Q\}^\omega$}:
-          Since $Q$ is true globally, $G Q$ holds at index 0, so $F G Q$ is \textbf{True}.
-    \item \textbf{Trace $\sigma_C = (\{Q\}\{Q\}\{P\})^\omega$}:
-          No matter how far we go, there is always a future state containing $\{P\}$ (where $Q$ is false). Thus, $G Q$ never holds at any index, so $F G Q$ is \textbf{False}.
-\end{enumerate}
-\end{example}
-
-\begin{example}[Liveness / Infinitely Many Times]
-Let $\phi = G F P$. This formula requires $P$ to hold infinitely many times.
-\begin{itemize}
-    \item \textbf{Connection to S1S}: In Monadic Second-Order Logic, this infinite visitation is written as:
-          \[
-            \forall x \, \exists y \ge x : P(y)
-          \]
-          In LTL, the combination $G F$ mirrors this: the outer $G$ acts as the universal quantifier $\forall x$, and the inner $F$ acts as the existential quantifier $\exists y \ge x$.
-    \item \textbf{Trace $\sigma_A = \{P\}\{Q\}\{P\}\{Q\}^\omega$}:
-          $P$ only holds at indices 0 and 2. It does not hold infinitely many times. The formula is \textbf{False}.
-    \item \textbf{Trace $\sigma_B = (\{Q\}\{Q\}\{P\})^\omega$}:
-          $P$ holds at indices $2, 5, 8, \dots$ which are infinitely many times. The formula is \textbf{True}.
-\end{itemize}
-\end{example}
-
-\subsection{Declarative vs. Operational Ordering Blow-Up}
-A key benefit of LTL is its declarative nature: it specifies \emph{what} properties must hold without describing the operational tracking of states. This allows for extremely compact formulas where ordering is left implicit. However, compiling these formulas to operational representations (such as automata) forces the explicit representation of all possible state interleavings, leading to exponential size blow-ups.
-
-Consider the formula:
+A central strength of LTL is its declarative compactness: it states \emph{what} must hold without prescribing how an automaton must track intermediate progress. Consider the conjunction
 \[
-  \psi = \bigwedge_{i=1}^n F P_i
+  \psi_n = \bigwedge_{i=1}^n F P_i,
 \]
-which requires that each atomic proposition $P_i$ (for $i \in \{1, \dots, n\}$) must eventually hold.
-\begin{itemize}
-    \item \textbf{LTL representation}: The size of $\psi$ is linear in $n$ ($\mathcal{O}(n)$).
-    \item \textbf{Automata representation}: A Büchi automaton recognizing the language of $\psi$ must explicitly keep track of which propositions have already been visited. It must branch to accommodate all $n!$ possible arrival orders of the events $P_i$. Thus, the state space of the automaton is of size $\mathcal{O}(2^n)$, representing the power set of $\{P_1, \dots, P_n\}$. This illustrates the declarative-to-operational gap.
-\end{itemize}
+which requires every proposition $P_1, \dots, P_n$ to hold at least once in arbitrary order. As an LTL formula, $\psi_n$ has linear size $\Oh{n}$. Yet any B\"uchi automaton recognizing $\mathcal{L}(\psi_n)$ must remember which subset $S \subseteq \{P_1, \dots, P_n\}$ has already been seen across all $n!$ possible arrival orders, forcing an operational state space of size $\Omega(2^n)$. \Cref{fig:declarative-blowup} illustrates this gap for $n = 2$: the tiny formula $F P_1 \land F P_2$ unfolds into a 4-state subset-tracking automaton.
+
+\begin{figure}[H]
+  \centering
+  \resizebox{0.92\textwidth}{!}{%
+  \begin{tikzpicture}[
+      st/.style={vv state, minimum size=1.05cm, font=\scriptsize, align=center},
+      acc/.style={vv accepting, minimum size=1.05cm, font=\scriptsize, align=center},
+      arr/.style={vv edge}
+    ]
+    % Left: Compact formula
+    \node[vv logic, rounded corners, minimum width=2.8cm, minimum height=1.1cm, align=center, font=\small\sffamily] (form) at (0, 0)
+      {$\psi_2 = F P_1 \land F P_2$\\[2pt]\scriptsize size $\Oh{2}$};
+
+    \draw[->, >=Stealth, line width=1.4pt, color=vvlogic] (1.8, 0) -- node[above, font=\scriptsize\sffamily] {compile} (3.4, 0);
+
+    % Right: 2^2 = 4-state automaton
+    \begin{scope}[xshift=5.2cm]
+      \node[st, initial, initial where=left, initial text={}] (s00) at (0, 0) {$\emptyset$};
+      \node[st] (s10) at (2.4, 1.0) {$\{P_1\}$};
+      \node[st] (s01) at (2.4, -1.0) {$\{P_2\}$};
+      \node[acc] (s11) at (4.8, 0) {$\{P_1, P_2\}$};
+
+      \draw[arr] (s00) edge[loop above] node[font=\scriptsize] {$\neg P_1 \land \neg P_2$} (s00);
+      \draw[arr] (s00) -- node[above left, font=\scriptsize] {$P_1$} (s10);
+      \draw[arr] (s00) -- node[below left, font=\scriptsize] {$P_2$} (s01);
+      \draw[arr] (s10) edge[loop above] node[font=\scriptsize] {$\neg P_2$} (s10);
+      \draw[arr] (s01) edge[loop below] node[font=\scriptsize] {$\neg P_1$} (s01);
+      \draw[arr] (s10) -- node[above right, font=\scriptsize] {$P_2$} (s11);
+      \draw[arr] (s01) -- node[below right, font=\scriptsize] {$P_1$} (s11);
+      \draw[arr] (s00) -- node[above, font=\scriptsize] {$P_1 \land P_2$} (s11);
+      \draw[arr] (s11) edge[loop right] node[font=\scriptsize] {$\top$} (s11);
+    \end{scope}
+  \end{tikzpicture}%
+  }
+  \caption{The declarative-to-operational gap for $n=2$: the linear formula
+           $F P_1 \land F P_2$ leaves arrival order implicit, while an
+           equivalent B\"uchi automaton must track all $2^n$ visited subsets.}
+  \label{fig:declarative-blowup}
+\end{figure}
 
 % =======================================================================
 \section{Expressive Power and Boundaries}
 \label{sec:ltl-expressivity}
 
-LTL is a powerful specification language, but it has strict expressive boundaries.
+LTL is expressive enough for nearly all practical hardware and protocol specifications, yet it is strictly weaker than $S1S$ and B\"uchi automata. Understanding this boundary clarifies what LTL can and cannot say.
 
-\subsection{Kamp's Theorem}
-Kamp's landmark theorem (1968) establishes the expressive equivalence of linear-time formalisms:
+\subsection{Kamp's Theorem: First-Order Logic on Infinite Traces}
+
+Kamp's landmark theorem (1968) pins down the exact expressive power of LTL by equating it with the first-order fragment of $S1S$ and with star-free $\omega$-regular languages.
+
 \begin{theorem}[Kamp]
 \label{thm:kamp}
 Let $L \subseteq \Sigma^\omega$ be an $\omega$-language. The following are equivalent:
-\begin{enumerate}
+\begin{enumerate}[nosep]
     \item $L$ is definable by an LTL formula.
     \item $L$ is definable by a first-order formula over the signature $(\mathbb{N}, 0, +1, <, \{Q_a\}_{a\in\Sigma})$.
     \item $L$ is a star-free $\omega$-regular language.
 \end{enumerate}
 \end{theorem}
 
-\subsection{The Modulo Counting Barrier}
-A key consequence of Kamp's Theorem is that LTL cannot perform modulo counting. 
+Operationally, every LTL formula compiles into a first-order sentence over time indices $\mathbb{N}$ equipped with order $<$ and unary predicates $p(x)$ for $p \in AP$. For example, our running response property $G(r \implies F g)$ translates directly to $\forall x\,\bigl(r(x) \implies \exists y \ge x.\, g(y)\bigr)$, and the next-step pattern $F(P \land X Q)$ translates to $\exists x\,\bigl(P(x) \land Q(x+1)\bigr)$. Conversely, Kamp's theorem guarantees that any first-order property over $(\mathbb{N}, <)$—no matter how deeply nested its quantifiers—can be rewritten using only temporal operators without explicit time variables.
+
+\subsection{The Modulo-Counting Barrier}
+
+Because star-free languages are exactly the \emph{counter-free} languages (\cref{ch:deterministic-automata-star-free}), a key consequence of Kamp's Theorem is that LTL cannot count modulo $k$ (for $k \ge 2$) when intermediate states are left unconstrained.
 
 \begin{proposition}[Non-LTL-Definable Language]
-The language $L = \{ \sigma \in (2^{\{P\}})^{\omega} \mid \forall i \ge 0, (i \text{ is even}) \implies P \in s_i \}$ is not definable in LTL.
+The language $L = \{ \sigma \in (2^{\{P\}})^\omega \mid \forall i \ge 0,\; (i \text{ is even}) \implies P \in s_i \}$ is not definable in LTL.
 \end{proposition}
 \begin{proof}[Intuition]
-To recognize $L$, an automaton must count modulo 2 (alternating between even and odd positions) while accepting any valuation on odd steps. This unconstrained modulo cycle prevents the language from being counter-free, placing it outside the star-free regular languages.
+To recognize $L$, an automaton must alternate between even and odd positions—a modulo-2 cycle—while allowing \emph{either} $\{P\}$ or $\emptyset$ on every odd step. That unconstrained 2-cycle is not counter-free (aperiodic), placing $L$ outside the star-free $\omega$-regular languages and hence outside LTL by \cref{thm:kamp}.
 \end{proof}
 
-Conversely, if the states at odd positions are also constrained, we can express the alternation locally:
+By contrast, if we also constrain the odd positions so that $P$ is \emph{forbidden} there, the alternation becomes locally detectable from the current truth value of $P$ alone, without an external parity counter.
+
 \begin{proposition}[LTL-Definable Alternation]
-The language $L' = \{ \sigma \in (2^{\{P\}})^{\omega} \mid \forall i \ge 0, P \in s_i \iff i \text{ is even} \}$ is definable in LTL by the formula:
+The language $L' = \{ \sigma \in (2^{\{P\}})^\omega \mid \forall i \ge 0,\; P \in s_i \iff i \text{ is even} \}$ is definable in LTL by
 \[
-  \phi_{L'} = P \land G (P \iff X \neg P)
+  \phi_{L'} = P \land G(P \iff X \neg P).
 \]
 \end{proposition}
+
+\begin{counterpoint}{Why constraining odd steps changes expressiveness}
+In $L$, seeing $P$ at position $i$ does not tell you whether $i$ is even or odd (because odd steps may also contain $P$), so an automaton must maintain a hidden parity bit. In $L'$, $P$ itself serves as the parity bit: $P$ holds if and only if the position is even, allowing $G(P \iff X\neg P)$ to enforce the cycle locally (\cref{fig:modulo-barrier}).
+\end{counterpoint}
+
+\begin{figure}[H]
+  \centering
+  \resizebox{0.92\textwidth}{!}{%
+  \begin{tikzpicture}[
+      st/.style={vv state, minimum size=1.0cm, font=\scriptsize},
+      bad/.style={vv counterexample, circle, minimum size=1.0cm, font=\scriptsize},
+      acc/.style={vv accepting, minimum size=1.0cm, font=\scriptsize},
+      arr/.style={vv edge}
+    ]
+    % Left: L (non-LTL)
+    \begin{scope}
+      \node[font=\small\sffamily\bfseries, color=vvcounter!85!black] at (1.5, 1.35)
+        {$L$: unconstrained odd step (not in LTL)};
+      \node[bad, initial, initial where=left, initial text={}] (e) at (0, 0) {even};
+      \node[bad] (o) at (3.0, 0) {odd};
+      \draw[arr] (e) to[bend left=22] node[above, font=\scriptsize] {$P$} (o);
+      \draw[arr] (o) to[bend left=22] node[below, font=\scriptsize] {$P \text{ or } \neg P$} (e);
+    \end{scope}
+
+    % Right: L' (LTL-definable)
+    \begin{scope}[xshift=6.8cm]
+      \node[font=\small\sffamily\bfseries, color=vvaccept!80!black] at (1.5, 1.35)
+        {$L'$: strict alternation (in LTL)};
+      \node[acc, initial, initial where=left, initial text={}] (e2) at (0, 0) {$P$};
+      \node[acc] (o2) at (3.0, 0) {$\neg P$};
+      \draw[arr] (e2) to[bend left=22] node[above, font=\scriptsize] {$P$} (o2);
+      \draw[arr] (o2) to[bend left=22] node[below, font=\scriptsize] {$\neg P$} (e2);
+    \end{scope}
+  \end{tikzpicture}%
+  }
+  \caption{The modulo-counting barrier. Allowing arbitrary valuations on odd
+           steps (left) creates an irreducible modulo-2 counter outside LTL;
+           forcing strict alternation (right) makes parity observable in the
+           state and expressible as $P \land G(P \iff X\neg P)$.}
+  \label{fig:modulo-barrier}
+\end{figure}
+
+To recover the full class of $\omega$-regular languages—including modulo counting—Wolper (1983) introduced \emph{Extended Linear Temporal Logic} ($\mathrm{ETL}$), which augments LTL with temporal operators defined by right-linear grammars (or equivalently, finite automata). As shown in \cref{fig:omega-reg-vs-sf}, $\mathrm{ETL}$ matches the full expressive power of $S1S$ and NBA, whereas standard LTL sits strictly inside as the first-order, counter-free, star-free fragment ($\omega$-SF $= S1S[\mathrm{FO}] = \text{cf-DRA} = \mathrm{LTL}$).
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+      box/.style={draw=graphite!75, rounded corners=6pt, thick},
+      sf/.style={draw=vvcounter!85!black, fill=vvcounter!6, rounded corners=5pt, thick}
+    ]
+    \draw[box, fill=gray!4] (0, 0) rectangle (8.4, 3.6);
+    \node[anchor=north west, font=\small\sffamily\bfseries, color=graphite, align=left] at (0.25, 3.4)
+      {$\omega$-REG $\;=\;$ $S1S$ $\;=\;$ $\mathrm{NBA}$ $\;=\;$ $\mathrm{ETL}$\\
+       \scriptsize (captures modulo counting, e.g.\ $P$ at even positions)};
+
+    \draw[sf] (1.0, 0.35) rectangle (7.4, 2.25);
+    \node[anchor=north west, font=\small\sffamily\bfseries, color=vvcounter!85!black, align=left] at (1.25, 2.05)
+      {$\omega$-SF $\;=\;$ $S1S[\mathrm{FO}]$ $\;=\;$ $\text{cf-DRA}$ $\;=\;$ $\mathrm{LTL}$\\
+       \scriptsize (star-free, counter-free, aperiodic finite monoids)};
+  \end{tikzpicture}
+  \caption{Set-theoretic inclusion between star-free $\omega$-languages ($\mathrm{LTL}$, first-order $S1S$, counter-free DRA) and all $\omega$-regular languages ($\mathrm{ETL}$, full $S1S$, NBA).}
+  \label{fig:omega-reg-vs-sf}
+\end{figure}
 
 % =======================================================================
 \section{Linear Temporal Logic with Past}
 \label{sec:ltl-past}
 
-To make specifications more compact, LTL can be extended with past-time operators, yielding $\text{LTL}+\text{P}$.
+Many specifications are far more natural when we can look backward in time—for instance, ``an alarm is raised only if a fault occurred earlier.'' Extending LTL with past-time operators produces $\text{LTL}+\text{P}$.
 
-\subsection{Syntax and Semantics}
-The past-time operators are \emph{Yesterday} ($Y_s$, strong previous; also written $Y$), \emph{Weak Yesterday} ($Y_w$, defined by $Y_w \phi \equiv \neg Y_s \neg \phi$ and also written $\widetilde{Y}$), and \emph{Since} ($S$, the past-time counterpart of Until):
+\subsection{Syntax, Semantics, and Backward Anchoring}
+
+We add three past operators mirroring $X$ and $U$: \emph{Strong Yesterday} ($Y_s$, also written $Y$), \emph{Weak Yesterday} ($Y_w \phi \equiv \neg Y_s \neg \phi$, also written $\widetilde{Y}$), and \emph{Since} ($S$, the past counterpart of Until). Their semantics at position $i \ge 0$ of $\sigma$ is:
 \begin{align*}
-  \sigma, i &\models Y_s \phi &&\iff i > 0 \text{ and } \sigma, i-1 \models \phi \\
-  \sigma, i &\models Y_w \phi &&\iff i = 0 \text{ or } (i > 0 \text{ and } \sigma, i-1 \models \phi) \\
-  \sigma, i &\models \phi_1 S \phi_2 &&\iff \exists j \in [0, i] \text{ s.t. } \sigma, j \models \phi_2 \\
-            & && \quad\;\; \text{and } \forall k \in [j+1, i],\; \sigma, k \models \phi_1
+  \sigma, i &\models Y_s \phi &&\iff i > 0 \text{ and } \sigma, i-1 \models \phi, \\
+  \sigma, i &\models Y_w \phi &&\iff i = 0 \text{ or } (i > 0 \text{ and } \sigma, i-1 \models \phi), \\
+  \sigma, i &\models \phi_1 S \phi_2 &&\iff \exists j \in [0, i] \text{ s.t. } \sigma, j \models \phi_2
+            \text{ and } \forall k \in [j+1, i],\; \sigma, k \models \phi_1.
 \end{align*}
-We derive \emph{Once} ($O \phi \equiv \top S \phi$) and \emph{Historically} ($H \phi \equiv \neg O \neg \phi$).
-
-\paragraph{Unrolling Rules for Past Operators.}
-Just like future temporal operators, past operators satisfy expansion recurrence relations looking backward in time:
-\begin{align*}
-  \phi_1 S \phi_2 &\equiv \phi_2 \lor (\phi_1 \land Y_s(\phi_1 S \phi_2)) \\
-  O \phi &\equiv \phi \lor Y_s(O \phi) \\
-  H \phi &\equiv \phi \land Y_w(H \phi)
-\end{align*}
-
-\paragraph{The Initial-State Anchor.}
-The weak yesterday operator applied to false acts as a unique filter identifying the start of time:
+Notice the boundary asymmetry at the origin $i = 0$ (\cref{fig:past-operators-timeline}): because there is no state before $s_0$, $Y_s \phi$ is always \emph{false} at $i = 0$, whereas $Y_w \phi$ is always \emph{true} at $i = 0$. In particular, applying $Y_w$ to $\bot$ creates an \emph{initial-state anchor} that holds exclusively at the start of the trace:
 \[
-  \sigma, i \models Y_w \bot \iff i = 0
+  \sigma, i \models Y_w \bot \iff i = 0.
 \]
-This allows formulas evaluating in the past to detect when they have reached the initial state, serving as a boundary anchor during backward unrolling.
+From Since, we derive \emph{Once} ($O \phi \equiv \top S \phi$, ``$\phi$ held at some $j \le i$'') and \emph{Historically} ($H \phi \equiv \neg O \neg \phi$, ``$\phi$ held at all $j \le i$'').
 
-\paragraph{Extended Closure for $\text{LTL}+\text{P}$.}
-To support the translation of formulas with past operators to automata, we define the \emph{extended closure} $Cl_{ex}(\psi)$ of an $\text{LTL}+\text{P}$ formula $\psi$ as the smallest set containing $\psi$ such that:
-\begin{enumerate}
-    \item If $\chi \in Cl_{ex}(\psi)$, then $\neg\chi \in Cl_{ex}(\psi)$ (with $\neg\neg\alpha \equiv \alpha$).
-    \item If $\chi_1 \land \chi_2$ or $\chi_1 \lor \chi_2 \in Cl_{ex}(\psi)$, then $\chi_1, \chi_2 \in Cl_{ex}(\psi)$.
-    \item If $X \chi \in Cl_{ex}(\psi)$, then $\chi \in Cl_{ex}(\psi)$.
-    \item If $Y_s \chi$ or $Y_w \chi \in Cl_{ex}(\psi)$, then $\chi \in Cl_{ex}(\psi)$.
-    \item If $\chi_1 U \chi_2 \in Cl_{ex}(\psi)$, then $\chi_1, \chi_2 \in Cl_{ex}(\psi)$ and $X(\chi_1 U \chi_2) \in Cl_{ex}(\psi)$.
-    \item If $\chi_1 R \chi_2 \in Cl_{ex}(\psi)$, then $\chi_1, \chi_2 \in Cl_{ex}(\psi)$ and $X(\chi_1 R \chi_2) \in Cl_{ex}(\psi)$.
-    \item If $\chi_1 S \chi_2 \in Cl_{ex}(\psi)$, then $\chi_1, \chi_2 \in Cl_{ex}(\psi)$ and $\{Y_s(\chi_1 S \chi_2),\, Y_w(\chi_1 S \chi_2)\} \subseteq Cl_{ex}(\psi)$.
-\end{enumerate}
+\begin{figure}[H]
+  \centering
+  \resizebox{0.92\textwidth}{!}{%
+  \begin{tikzpicture}[
+      cell/.style={draw=graphite!55, minimum width=1.1cm, minimum height=0.6cm, font=\scriptsize, fill=gray!5},
+      ok/.style={cell, fill=vvaccept!18, draw=vvaccept!80!black, font=\scriptsize\bfseries},
+      hold/.style={cell, fill=vvlogic!12, draw=vvlogic!75!black},
+      bad/.style={cell, fill=vvcounter!14, draw=vvcounter!85!black},
+      lbl/.style={anchor=east, font=\small\sffamily\bfseries}
+    ]
+    \node[lbl] at (-0.2, 0.7) {Position};
+    \foreach \idx/\col in {0/0, 1/1, 2/2, 3/3, 4/4} {
+      \node[font=\scriptsize] at (\idx*1.2 + 0.6, 0.7) {$s_\col$};
+    }
+
+    \node[lbl] at (-0.2, 0) {$Y_s \phi$};
+    \node[bad] at (0.6, 0) {False};
+    \node[cell] at (1.8, 0) {$\cdot$};
+    \node[ok] (ysp) at (3.0, 0) {$\phi$};
+    \node[cell, draw=graphite, line width=1pt] (ysc) at (4.2, 0) {eval};
+    \node[cell] at (5.4, 0) {$\cdot$};
+    \draw[->, >=Stealth, thick, color=vvaccept!80!black] (ysc.north) to[bend right=25] (ysp.north);
+
+    \node[lbl] at (-0.2, -0.9) {$Y_w \bot$};
+    \node[ok] at (0.6, -0.9) {True};
+    \node[bad] at (1.8, -0.9) {False};
+    \node[bad] at (3.0, -0.9) {False};
+    \node[bad] at (4.2, -0.9) {False};
+    \node[bad] at (5.4, -0.9) {False};
+
+    \node[lbl] at (-0.2, -1.8) {$\phi_1 S \phi_2$};
+    \node[cell] at (0.6, -1.8) {$\cdot$};
+    \node[ok] at (1.8, -1.8) {$\phi_2$};
+    \node[hold] at (3.0, -1.8) {$\phi_1$};
+    \node[hold] at (4.2, -1.8) {$\phi_1$ (eval)};
+    \node[cell] at (5.4, -1.8) {$\cdot$};
+  \end{tikzpicture}%
+  }
+  \caption{Past-time operators on a trace. $Y_s\phi$ fails at $s_0$ because no predecessor exists; conversely, $Y_w\bot$ holds exclusively at $s_0$, anchoring the origin. Since ($\phi_1 S \phi_2$) looks backward from the evaluation point to a past witness $\phi_2$.}
+  \label{fig:past-operators-timeline}
+\end{figure}
+
+Like future operators, past operators unroll backward in time:
+\begin{align*}
+  \phi_1 S \phi_2 &\equiv \phi_2 \lor \bigl(\phi_1 \land Y_s(\phi_1 S \phi_2)\bigr), \\
+  O \phi &\equiv \phi \lor Y_s(O \phi), \\
+  H \phi &\equiv \phi \land Y_w(H \phi).
+\end{align*}
+Notice that $H\phi$ uses $Y_w$ rather than $Y_s$ so that it remains true at the origin $i = 0$ whenever $\phi$ holds at $s_0$.
+
+To compile $\text{LTL}+\text{P}$ formulas into automata in \cref{sec:ltl-automata}, we define the \emph{extended closure} $Cl_{ex}(\psi)$ of an $\text{LTL}+\text{P}$ formula $\psi$ as the smallest set containing $\psi$ closed under negation (identifying $\neg\neg\alpha \equiv \alpha$), boolean subformulas, single-step unwrapping of $X\chi$, $Y_s\chi$, and $Y_w\chi$ (adding $\chi$), and temporal unrolling: for $\chi_1 U \chi_2$ or $\chi_1 R \chi_2$ in $Cl_{ex}(\psi)$, it includes $\chi_1, \chi_2$ and $X(\chi_1 U \chi_2)$ (resp.\ $X(\chi_1 R \chi_2)$); for $\chi_1 S \chi_2 \in Cl_{ex}(\psi)$, it includes $\chi_1, \chi_2$ and both $Y_s(\chi_1 S \chi_2)$ and $Y_w(\chi_1 S \chi_2)$.
 
 \subsection{Gabbay's Equivalence and Markey's Succinctness Theorem}
 \label{subsec:ltl-past-succinctness}
-Past operators do not increase the class of definable $\omega$-languages, as established by Gabbay's Separation Theorem.
+
+Adding past operators does not enlarge the class of definable $\omega$-languages, as established by Gabbay's Separation Theorem.
 
 \begin{theorem}[Gabbay's Separation Theorem]
 \label{thm:gabbay-separation}
@@ -497,18 +803,14 @@ $\text{LTL}+\text{P}$ is expressively equivalent to pure-future LTL: for every $
 \Cref{thm:gabbay-separation} tells us that past operators can always be eliminated in principle. Why, then, do specification languages and model checkers bother supporting $\text{LTL}+\text{P}$? The answer is \emph{succinctness}: eliminating past operators can incur an unavoidable exponential blow-up in formula size.
 \end{catalyst}
 
-To make succinctness precise, let $|\phi|$ denote the \emph{size} of a formula $\phi$, measured as the number of nodes in its parse tree. Saying that $\text{LTL}+\text{P}$ is \emph{exponentially more succinct} than pure-future LTL means that there exists a family of $\omega$-languages $\{L_n\}_{n \ge 1}$ over alphabets $2^{AP_n}$ such that:
-\begin{itemize}[nosep]
-  \item for every $n \ge 1$, $L_n$ is definable in $\text{LTL}+\text{P}$ by a formula of linear size $\Oh{n}$;
-  \item for every $n \ge 1$, every pure-future LTL formula $\psi$ with $\mathcal{L}(\psi) = L_n$ has size $|\psi| \in 2^{\Om{n}}$.
-\end{itemize}
+To make succinctness precise, let $|\phi|$ denote the \emph{size} of a formula $\phi$, measured as the number of nodes in its parse tree. Saying that $\text{LTL}+\text{P}$ is \emph{exponentially more succinct} than pure-future LTL means that there exists a family of $\omega$-languages $\{L_n\}_{n \ge 1}$ over alphabets $2^{AP_n}$ such that each $L_n$ is definable in $\text{LTL}+\text{P}$ by a formula of linear size $\Oh{n}$, whereas every pure-future LTL formula $\psi$ with $\mathcal{L}(\psi) = L_n$ has size $|\psi| \in 2^{\Om{n}}$.
 
 \begin{theorem}[Markey, 2003 --- Succinctness of $\text{LTL}+\text{P}$]
 \label{thm:succinctness}
 $\text{LTL}+\text{P}$ is exponentially more succinct than pure-future LTL.
 \end{theorem}
 
-Before diving into the technical lemmas, the proof map below outlines the four-step indirect strategy behind Markey's proof: we construct a family $A_n$ with a tiny $\Oh{n}$ $\text{LTL}+\text{P}$ formula, link it via a pure-future $G$-wrapper to a harder family $B_n$, and prove a doubly-exponential $2^{2^n}$ state lower bound on any NBA recognizing $B_n$.
+Before diving into the technical lemmas, the proof map below outlines Markey's four-step indirect strategy: we construct a family $A_n$ with a tiny $\Oh{n}$ $\text{LTL}+\text{P}$ formula, link it via a pure-future $G$-wrapper to a harder family $B_n$, and prove a doubly-exponential $2^{2^n}$ state lower bound on any NBA recognizing $B_n$.
 
 \begin{proofmap}{How Markey's succinctness proof fits together}
   \resizebox{\linewidth}{!}{%
@@ -536,18 +838,13 @@ Before diving into the technical lemmas, the proof map below outlines the four-s
 \end{proofmap}
 
 \paragraph{Step 1: The candidate family $A_n$ and its $\Oh{n}$ $\text{LTL}+\text{P}$ formula.}
-For each $n \ge 1$, fix the set of $n+1$ atomic propositions $AP_n = \{p_0, p_1, \dots, p_n\}$. Think of $p_1, \dots, p_n$ as an $n$-bit \emph{address} (or key) and $p_0$ as a single \emph{value} bit. We define the language $A_n \subseteq (2^{AP_n})^\omega$ as the set of infinite words in which every position $i$ that matches position $0$ on the address bits $p_1, \dots, p_n$ must also match position $0$ on the value bit $p_0$:
-\begin{align*}
+For each $n \ge 1$, fix $n+1$ atomic propositions $AP_n = \{p_0, p_1, \dots, p_n\}$. Think of $(p_1, \dots, p_n)$ as an $n$-bit \emph{address} and $p_0$ as a single \emph{value} bit. We define $A_n \subseteq (2^{AP_n})^\omega$ as the set of infinite traces in which every position $i$ that matches position $0$ on the address bits $p_1, \dots, p_n$ must also match position $0$ on the value bit $p_0$:
+\[
   A_n = \Bigl\{\, \sigma \in (2^{AP_n})^\omega \;\Big|\; \forall i \ge 0,\;
-    &\Bigl(\bigwedge_{j=1}^n (p_j \in \sigma_i \iff p_j \in \sigma_0)\Bigr) \\
-    &\implies (p_0 \in \sigma_i \iff p_0 \in \sigma_0) \,\Bigr\}.
-\end{align*}
-For example, when $n = 2$ ($AP_2 = \{p_0, p_1, p_2\}$):
-\begin{itemize}[nosep]
-  \item $\{p_0, p_2\} \cdot (\{p_1\} \cdot \{p_1, p_2\} \cdot \emptyset)^\omega \in A_2$ (no later position matches the address $\{p_2\}$ of position $0$, so the implication holds vacuously);
-  \item $\{p_0, p_2\} \cdot (\{p_1\} \cdot \{p_0, p_2\} \cdot \emptyset)^\omega \in A_2$ (every position with address $\{p_2\}$ also has $p_0$);
-  \item $\{p_0, p_1, p_2\} \cdot (\{p_1\} \cdot \{p_1, p_2\} \cdot \emptyset)^\omega \notin A_2$ (positions $0$ and $2$ both have address $\{p_1, p_2\}$, but $p_0$ holds at position $0$ and not at position $2$).
-\end{itemize}
+    \Bigl(\bigwedge_{j=1}^n (p_j \in \sigma_i \iff p_j \in \sigma_0)\Bigr)
+    \implies (p_0 \in \sigma_i \iff p_0 \in \sigma_0) \,\Bigr\}.
+\]
+For example, when $n = 2$ ($AP_2 = \{p_0, p_1, p_2\}$), the trace $\{p_0, p_2\} \cdot (\{p_1\} \cdot \{p_1, p_2\} \cdot \emptyset)^\omega$ belongs to $A_2$ vacuously (no later position has address $\{p_2\}$), and $\{p_0, p_2\} \cdot (\{p_1\} \cdot \{p_0, p_2\} \cdot \emptyset)^\omega \in A_2$ because every position with address $\{p_2\}$ also has $p_0$; however, $\{p_0, p_1, p_2\} \cdot (\{p_1\} \cdot \{p_1, p_2\} \cdot \emptyset)^\omega \notin A_2$ because positions $0$ and $2$ share address $\{p_1, p_2\}$ while $p_0$ holds at position $0$ and not at position $2$.
 
 \begin{proposition}[Linear $\text{LTL}+\text{P}$ Definition of $A_n$]
 \label{prop:an-succinct}
@@ -555,96 +852,104 @@ For every $n \ge 1$, the language $A_n$ is definable by an $\text{LTL}+\text{P}$
 \end{proposition}
 \begin{proof}
 Consider the $\text{LTL}+\text{P}$ formula
-\begin{align*}
+\[
   \phi_n = G\biggl(
-    &\Bigl(\bigwedge_{j=1}^n \bigl(p_j \leftrightarrow O(Y_w \bot \land p_j)\bigr)\Bigr) \\
-    &\implies \bigl(p_0 \leftrightarrow O(Y_w \bot \land p_0)\bigr)
+    \Bigl(\bigwedge_{j=1}^n \bigl(p_j \leftrightarrow O(Y_w \bot \land p_j)\bigr)\Bigr)
+    \implies \bigl(p_0 \leftrightarrow O(Y_w \bot \land p_0)\bigr)
   \biggr).
-\end{align*}
-Recall that $\sigma, k \models Y_w \bot$ if and only if $k = 0$. Therefore, at any position $i \ge 0$, the subformula $O(Y_w \bot \land p_j)$ holds if and only if there exists $k \le i$ with $k = 0$ and $p_j \in \sigma_k$, that is, if and only if $p_j \in \sigma_0$. Hence the biconditional $p_j \leftrightarrow O(Y_w \bot \land p_j)$ tests whether position $i$ agrees with position $0$ on $p_j$. Wrapping the implication in $G$ checks the condition at every position $i \ge 0$, so $\mathcal{L}(\phi_n) = A_n$. Since each proposition $p_0, \dots, p_n$ appears a constant number of times, $|\phi_n| \in \Oh{n}$.
+\]
+Since $\sigma, k \models Y_w \bot \iff k = 0$, the subformula $O(Y_w \bot \land p_j)$ holds at position $i$ if and only if $p_j \in \sigma_0$. Thus $p_j \leftrightarrow O(Y_w \bot \land p_j)$ tests bit-by-bit whether position $i$ agrees with position $0$ on $p_j$. Wrapping the implication in $G$ enforces the check at every $i \ge 0$, so $\mathcal{L}(\phi_n) = A_n$, and each proposition appears a constant number of times, giving $|\phi_n| \in \Oh{n}$.
 \end{proof}
 
 \medskip\noindent
-\textbf{Why past operators help.}
-The formula $\phi_n$ is linear because past operators give every position $i$ direct random access back to position $0$ via the anchor $Y_w \bot$: we compare $p_j$ at position $i$ against $p_j$ at position $0$ one bit at a time. A pure-future LTL formula cannot look backward to position $0$; to express $A_n$ without past operators, it would naively branch over all $2^n$ possible valuations of $\{p_1, \dots, p_n\}$ at position $0$ and record the corresponding truth value of $p_0$ inside a $G$-clause. We now prove that this exponential blow-up is unavoidable.
+\textbf{Why past operators help.} Using $Y_w \bot$, every position $i$ has direct random access back to position $0$ and can compare $(p_1, \dots, p_n)$ one bit at a time. A pure-future formula cannot look backward; to express $A_n$ without past operators, it must branch over all $2^n$ valuations of $(p_1, \dots, p_n)$ at position $0$.
 
 \paragraph{Step 2: Generalizing to $B_n$ and the Connection Lemma.}
-Define the family of languages $B_n \subseteq (2^{AP_n})^\omega$ by replacing ``position $0$'' with ``any two positions $i$ and $j$'':
-\begin{align*}
+Define $B_n \subseteq (2^{AP_n})^\omega$ by replacing ``position $0$'' with ``any two positions $i$ and $j$'':
+\[
   B_n = \Bigl\{\, \sigma \in (2^{AP_n})^\omega \;\Big|\; \forall i, j \ge 0,\;
-    &\Bigl(\bigwedge_{k=1}^n (p_k \in \sigma_i \iff p_k \in \sigma_j)\Bigr) \\
-    &\implies (p_0 \in \sigma_i \iff p_0 \in \sigma_j) \,\Bigr\}.
-\end{align*}
-In other words, $B_n$ requires that $p_0$ behave as a consistent function of the address bits $(p_1, \dots, p_n)$ across the entire trace. For $n = 2$:
-\begin{itemize}[nosep]
-  \item $\{p_0, p_2\} \cdot (\{p_1\} \cdot \{p_1, p_2\} \cdot \emptyset)^\omega \in B_2$;
-  \item $(\{p_0, p_2\} \cdot \{p_1\} \cdot \{p_0, p_2\} \cdot \emptyset \cdot \{p_1\})^\omega \in B_2$;
-  \item $(\{p_0, p_2\} \cdot \{p_1\} \cdot \{p_0, p_2\} \cdot \emptyset \cdot \{p_0, p_1\})^\omega \notin B_2$ (positions $1$ and $4$ both have address $\{p_1\}$, yet disagree on $p_0$).
-\end{itemize}
+    \Bigl(\bigwedge_{k=1}^n (p_k \in \sigma_i \iff p_k \in \sigma_j)\Bigr)
+    \implies (p_0 \in \sigma_i \iff p_0 \in \sigma_j) \,\Bigr\}.
+\]
+In other words, $B_n$ requires $p_0$ to behave as a consistent function of the address bits $(p_1, \dots, p_n)$ across the entire trace (\cref{fig:an-vs-bn-traces}). For instance, when $n = 2$, $(\{p_0, p_2\}\cdot\{p_1\}\cdot\{p_0, p_2\}\cdot\emptyset\cdot\{p_1\})^\omega \in B_2$, whereas changing the fifth letter to $\{p_0, p_1\}$ violates $B_2$ because positions $1$ and $4$ share address $\{p_1\}$ yet disagree on $p_0$.
+
+\begin{figure}[H]
+  \centering
+  \resizebox{0.92\textwidth}{!}{%
+  \begin{tikzpicture}[
+      cell/.style={draw=graphite!55, minimum width=1.15cm, minimum height=0.65cm, font=\scriptsize, fill=gray!5},
+      origin/.style={cell, fill=vvaccept!18, draw=vvaccept!80!black, font=\scriptsize\bfseries},
+      match/.style={cell, fill=vvlogic!14, draw=vvlogic!80!black},
+      arr/.style={vv edge}
+    ]
+    % Top: A_n
+    \node[anchor=east, font=\small\sffamily\bfseries, color=graphite] at (-0.2, 0) {$A_n$:};
+    \node[origin] (a0) at (0.6, 0) {$s_0$ (addr $x$)};
+    \node[cell] at (1.9, 0) {$\cdot$};
+    \node[match] (a2) at (3.2, 0) {$s_2$ (addr $x$)};
+    \node[cell] at (4.5, 0) {$\cdot$};
+    \node[match] (a4) at (5.8, 0) {$s_4$ (addr $x$)};
+    \node[font=\small] at (6.9, 0) {$\cdots$};
+    \draw[->, >=Stealth, thick, color=vvaccept!80!black] (a2.north) to[bend right=25] node[above, font=\scriptsize] {$O(Y_w\bot \land p_j)$} (a0.north);
+    \draw[->, >=Stealth, thick, color=vvaccept!80!black] (a4.north) to[bend right=22] (a0.north);
+
+    % Bottom: B_n
+    \node[anchor=east, font=\small\sffamily\bfseries, color=graphite] at (-0.2, -1.35) {$B_n$:};
+    \node[cell] at (0.6, -1.35) {$s_0$};
+    \node[match] (b1) at (1.9, -1.35) {$s_1$ (addr $y$)};
+    \node[cell] at (3.2, -1.35) {$s_2$};
+    \node[cell] at (4.5, -1.35) {$s_3$};
+    \node[match] (b4) at (5.8, -1.35) {$s_4$ (addr $y$)};
+    \node[font=\small] at (6.9, -1.35) {$\cdots$};
+    \draw[<->, >=Stealth, thick, color=vvlogic] (b1.south) to[bend right=20] node[below, font=\scriptsize] {any $i, j$ sharing address must agree on $p_0$} (b4.south);
+  \end{tikzpicture}%
+  }
+  \caption{Comparing $A_n$ and $B_n$. In $A_n$, every position compares its address against the fixed origin $s_0$; in $B_n$, any two positions $i, j$ sharing an address must agree on $p_0$.}
+  \label{fig:an-vs-bn-traces}
+\end{figure}
 
 \begin{lemma}[Connection between $A_n$ and $B_n$]
 \label{lem:an-to-bn}
-For every $n \ge 1$, if $A_n$ is definable by a pure-future LTL formula $\phi_n$, then $B_n$ is definable by the formula $\psi_n = G\phi_n$ (which is in LTL, and hence in $\text{LTL}+\text{P}$) of size $|\psi_n| = |\phi_n| + 1$.
+For every $n \ge 1$, if $A_n$ is definable by a pure-future LTL formula $\phi_n$, then $B_n$ is definable by $\psi_n = G\phi_n$ (in LTL, hence in $\text{LTL}+\text{P}$) of size $|\psi_n| = |\phi_n| + 1$.
 \end{lemma}
 \begin{proof}
-Because $\phi_n$ contains only future temporal operators, evaluating $\phi_n$ at position $i$ of $\sigma$ depends exclusively on the suffix $\sigma[i..]$:
+Because $\phi_n$ contains only future operators, evaluating $\phi_n$ at position $i$ of $\sigma$ depends exclusively on the suffix $\sigma[i..]$:
 \[
   \sigma \models G\phi_n \iff \forall i \ge 0,\; \sigma, i \models \phi_n \iff \forall i \ge 0,\; \sigma[i..] \models \phi_n.
 \]
-Since $\mathcal{L}(\phi_n) = A_n$, the condition $\sigma[i..] \models \phi_n$ states that every position $j \ge i$ agreeing with position $i$ on $p_1, \dots, p_n$ must also agree with position $i$ on $p_0$. Quantifying over all $i \ge 0$ covers every unordered pair $\{i, j\}$ of positions, so $\mathcal{L}(G\phi_n) = B_n$. Clearly $|\psi_n| = |\phi_n| + 1$.
+Since $\mathcal{L}(\phi_n) = A_n$, $\sigma[i..] \models \phi_n$ states that every $j \ge i$ agreeing with $i$ on $p_1, \dots, p_n$ agrees with $i$ on $p_0$. Quantifying over all $i \ge 0$ covers every pair $\{i, j\}$, so $\mathcal{L}(G\phi_n) = B_n$ and $|\psi_n| = |\phi_n| + 1$.
 \end{proof}
 
 \begin{counterpoint}{Why $\phi_n$ must be pure-future in \cref{lem:an-to-bn}}
-Why cannot we apply $G$ to the $\Oh{n}$ $\text{LTL}+\text{P}$ formula from \cref{prop:an-succinct} to obtain a linear formula for $B_n$? Because past operators break suffix invariance: evaluating $O(Y_w \bot \land p_j)$ at position $i$ inside $G(\dots)$ still reaches all the way back to the global initial position $0$, \emph{not} to the start of the suffix $\sigma[i..]$. Hence wrapping the past formula in $G$ still only compares against position $0$ and still defines $A_n$, not $B_n$.
+Why cannot we wrap the $\Oh{n}$ $\text{LTL}+\text{P}$ formula from \cref{prop:an-succinct} in $G$ to obtain a linear formula for $B_n$? Because past operators break suffix invariance: evaluating $O(Y_w \bot \land p_j)$ at position $i$ inside $G(\dots)$ still reaches all the way back to the global origin $0$, \emph{not} to the start of $\sigma[i..]$. Hence wrapping the past formula in $G$ still defines $A_n$, not $B_n$.
 \end{counterpoint}
 
 \paragraph{Step 3: Doubly-exponential NBA lower bound for $B_n$.}
-The heart of the lower bound is a state-counting (Myhill--Nerode style) argument due to Etessami, Vardi, and Wilke (2002): any NBA recognizing $B_n$ must remember the entire truth table mapping each of the $2^n$ addresses to a bit $p_0 \in \{0, 1\}$, and there are $2^{2^n}$ such truth tables.
+The heart of the lower bound is a state-counting argument due to Etessami, Vardi, and Wilke (2002): any NBA recognizing $B_n$ must remember the entire truth table mapping each of the $2^n$ addresses to a bit $p_0 \in \{0, 1\}$, and there are $2^{2^n}$ such truth tables.
 
 \begin{lemma}[Doubly-Exponential NBA Lower Bound for $B_n$]
 \label{lem:bn-nba-lower-bound}
 For every $n \ge 1$, any NBA $\mathcal{A}$ over $\Sigma_n = 2^{AP_n}$ recognizing $B_n$ has at least $2^{2^n}$ states.
 \end{lemma}
 \begin{proof}
-Fix an arbitrary enumeration $a = \langle a_0, a_1, \dots, a_{2^n - 1} \rangle$ of all $2^n$ subsets of $AP_n \setminus \{p_0\} = \{p_1, \dots, p_n\}$. For instance, for $n = 3$, one such enumeration is
-\begin{align*}
-  a = \langle &\{p_1\},\, \{p_1, p_2\},\, \emptyset,\, \{p_3\}, \\
-              &\{p_2, p_3\},\, \{p_1, p_2, p_3\},\, \{p_2\},\, \{p_1, p_3\} \rangle.
-\end{align*}
-For every subset $K \subseteq \{0, 1, \dots, 2^n - 1\}$, define a finite word $a_K = \langle a_0^K, \dots, a_{2^n - 1}^K \rangle$ of length $2^n$ over $2^{AP_n}$ by setting
+Fix an enumeration $a = \langle a_0, a_1, \dots, a_{2^n - 1} \rangle$ of all $2^n$ subsets of $\{p_1, \dots, p_n\}$. For instance, for $n = 3$, one such enumeration is
 \[
-  a_i^K =
-  \begin{cases}
-    a_i            & \text{if } i \notin K, \\
-    a_i \cup \{p_0\} & \text{if } i \in K.
-  \end{cases}
+  a = \langle \{p_1\},\, \{p_1, p_2\},\, \emptyset,\, \{p_3\},\, \{p_2, p_3\},\, \{p_1, p_2, p_3\},\, \{p_2\},\, \{p_1, p_3\} \rangle.
 \]
-Continuing the $n = 3$ example with $K = \{1, 7\}$, we attach $p_0$ precisely to indices $1$ and $7$:
-\begin{align*}
-  a_{\{1,7\}} = \langle &\{p_1\},\, \{p_0, p_1, p_2\},\, \emptyset,\, \{p_3\}, \\
-                        &\{p_2, p_3\},\, \{p_1, p_2, p_3\},\, \{p_2\},\, \{p_0, p_1, p_3\} \rangle.
-\end{align*}
-Distinct subsets $K \neq K'$ produce distinct blocks $a_K \neq a_{K'}$, so there are $2^{2^n}$ distinct finite words $a_K$.
+For every subset $K \subseteq \{0, 1, \dots, 2^n - 1\}$, define a finite block $a_K = \langle a_0^K, \dots, a_{2^n - 1}^K \rangle$ of length $2^n$ over $2^{AP_n}$ by setting $a_i^K = a_i \cup \{p_0\}$ if $i \in K$ and $a_i^K = a_i$ otherwise. For $n = 3$ and $K = \{1, 7\}$, $p_0$ is attached precisely at indices $1$ and $7$. Distinct subsets $K \neq K'$ produce distinct blocks $a_K \neq a_{K'}$, giving $2^{2^n}$ blocks.
 
-For each $K$, the infinite periodic word $(a_K)^\omega$ belongs to $B_n$: because $a$ lists each subset of $\{p_1, \dots, p_n\}$ exactly once, two positions in $(a_K)^\omega$ agree on $p_1, \dots, p_n$ if and only if they occupy the same offset $i \pmod{2^n}$ in different repetitions of $a_K$, where $p_0$ holds in both if $i \in K$ and in neither if $i \notin K$.
+For each $K$, the periodic word $(a_K)^\omega$ belongs to $B_n$: because $a$ lists each address once, two positions in $(a_K)^\omega$ share an address iff they occupy the same offset $i \pmod{2^n}$, where $p_0$ holds in both if $i \in K$ and in neither if $i \notin K$.
 
-Now let $\mathcal{A}$ be an NBA recognizing $B_n$. Since $(a_K)^\omega \in B_n$ for every $K \subseteq \{0, \dots, 2^n - 1\}$, we can pick an accepting run $\pi^K$ of $\mathcal{A}$ on $(a_K)^\omega$. Let $q^K$ denote the state reached by $\pi^K$ after reading the first block $a_K$ (i.e., the $2^n$-th state of $\pi^K$).
-
-Suppose for the sake of contradiction that $q^K = q^{K'}$ for two distinct subsets $K \neq K'$. Then we can splice the prefix of $\pi^{K'}$ reading $a_{K'}$ (ending at $q^{K'} = q^K$) with the infinite suffix of $\pi^K$ starting from $q^K$ (reading $(a_K)^\omega$), as illustrated in \cref{fig:run-merging-ex}. Because the suffix of $\pi^K$ visits accepting states infinitely often, this spliced run is an accepting run of $\mathcal{A}$ on the hybrid word $w^* = a_{K'} \cdot (a_K)^\omega$.
-
-However, since $K \neq K'$, there is at least one index $r \in \{0, \dots, 2^n - 1\}$ that belongs to exactly one of $K$ and $K'$. Comparing positions $r$ and $2^n + r$ in $w^*$: both positions share the same address $a_r \subseteq \{p_1, \dots, p_n\}$, yet one contains $p_0$ and the other does not. Thus $w^* \notin B_n$, contradicting $\mathcal{L}(\mathcal{A}) = B_n$.
-
-Consequently, $q^K \neq q^{K'}$ whenever $K \neq K'$. Since there are $2^{2^n}$ choices for $K$, the automaton $\mathcal{A}$ must have at least $2^{2^n}$ distinct states.
+Now let $\mathcal{A}$ be an NBA recognizing $B_n$. Pick an accepting run $\pi^K$ of $\mathcal{A}$ on $(a_K)^\omega$, and let $q^K$ be the state reached by $\pi^K$ immediately after reading the first block $a_K$. If $q^K = q^{K'}$ for two distinct $K \neq K'$, we can splice the prefix of $\pi^{K'}$ reading $a_{K'}$ (ending at $q^{K'} = q^K$) with the infinite accepting suffix of $\pi^K$ starting from $q^K$ (reading $(a_K)^\omega$), as shown in \cref{fig:run-merging-ex}. This spliced run accepts the hybrid word $w^* = a_{K'} \cdot (a_K)^\omega$. However, since $K \neq K'$, some index $r \in \{0, \dots, 2^n - 1\}$ belongs to exactly one of $K$ and $K'$, so positions $r$ and $2^n + r$ of $w^*$ share address $a_r$ while disagreeing on $p_0$. Thus $w^* \notin B_n$, contradicting $\mathcal{L}(\mathcal{A}) = B_n$. Hence all $2^{2^n}$ states $q^K$ are distinct.
 \end{proof}
 
-\begin{figure}[ht]
+\begin{figure}[H]
   \centering
   \resizebox{\textwidth}{!}{%
   \begin{tikzpicture}[
       st/.style={vv state, minimum size=1.15cm},
       arr/.style={vv edge}
     ]
-    % Separate runs diagram
     \begin{scope}
       \node[font=\scriptsize\sffamily\bfseries, color=graphite] at (1.5, 2.35) {Required: distinct states $q^K \neq q^{K'}$};
       \node[st, initial, initial where=left, initial text={}] (q0) at (0,0) {$q_0$};
@@ -657,7 +962,6 @@ Consequently, $q^K \neq q^{K'}$ whenever $K \neq K'$. Since there are $2^{2^n}$ 
       \draw[arr] (qkp) edge[loop right] node[font=\small] {$(a_{K'})^\omega$} (qkp);
     \end{scope}
 
-    % Merged runs diagram
     \begin{scope}[xshift=6.8cm]
       \node[font=\scriptsize\sffamily\bfseries, color=vvcounter!85!black] at (1.7, 2.35) {Collision $q^K = q^{K'}$ accepts $a_{K'}\cdot(a_K)^\omega \notin B_n$};
       \node[st, initial, initial where=left, initial text={}] (q0m) at (0,0) {$q_0$};
@@ -670,188 +974,243 @@ Consequently, $q^K \neq q^{K'}$ whenever $K \neq K'$. Since there are $2^{2^n}$ 
     \end{scope}
   \end{tikzpicture}%
   }
-  \caption{Run-splicing argument for \cref{lem:bn-nba-lower-bound}. If an NBA for $B_n$ has fewer than $2^{2^n}$ states, two runs on $(a_K)^\omega$ and $(a_{K'})^\omega$ must collide at $q^K = q^{K'}$ after the first block, forcing the automaton to accept the invalid hybrid word $a_{K'} \cdot (a_K)^\omega \notin B_n$ (highlighted in orange).}
+  \caption{Run-splicing argument for \cref{lem:bn-nba-lower-bound}. A collision $q^K = q^{K'}$ after the first block lets $\mathcal{A}$ accept the invalid hybrid word $a_{K'} \cdot (a_K)^\omega \notin B_n$ (orange).}
   \label{fig:run-merging-ex}
 \end{figure}
 
 \paragraph{Step 4: Closing the chain.}
-Combining \cref{lem:bn-nba-lower-bound} with the single-exponential $\text{LTL}+\text{P}$-to-NBA translation (\cref{thm:ltlp-to-nba} in \cref{sec:ltl-automata}) immediately yields an exponential formula-size lower bound for $B_n$, and hence for $A_n$ in pure-future LTL.
+Combining \cref{lem:bn-nba-lower-bound} with the single-exponential $\text{LTL}+\text{P}$-to-NBA translation (\cref{thm:ltlp-to-nba} in \cref{sec:ltl-automata}) closes the proof.
 
 \begin{lemma}[Exponential Lower Bound for $B_n$ in $\text{LTL}+\text{P}$]
 \label{lem:bn-ltlp-lower-bound}
 For every $n \ge 1$, any $\text{LTL}+\text{P}$ formula $\psi$ defining $B_n$ has size $|\psi| \in 2^{\Om{n}}$.
 \end{lemma}
 \begin{proof}
-By \cref{thm:ltlp-to-nba}, every $\text{LTL}+\text{P}$ formula $\psi$ can be translated into an equivalent NBA $\mathcal{A}_\psi$ with $2^{\Oh{|\psi|}}$ states, i.e., at most $2^{c|\psi|}$ states for a constant $c > 0$. By \cref{lem:bn-nba-lower-bound}, any NBA recognizing $B_n$ has at least $2^{2^n}$ states. Hence $2^{c|\psi|} \ge 2^{2^n}$, which implies $|\psi| \ge \frac{1}{c} 2^n \in 2^{\Om{n}}$.
+By \cref{thm:ltlp-to-nba}, $\psi$ compiles to an equivalent NBA $\mathcal{A}_\psi$ with at most $2^{c|\psi|}$ states for a constant $c > 0$. By \cref{lem:bn-nba-lower-bound}, any NBA for $B_n$ has at least $2^{2^n}$ states, so $2^{c|\psi|} \ge 2^{2^n}$ and hence $|\psi| \ge \frac{1}{c}2^n \in 2^{\Om{n}}$.
 \end{proof}
 
 \begin{proof}[Proof of \cref{thm:succinctness}]
-By \cref{prop:an-succinct}, each language $A_n$ is definable in $\text{LTL}+\text{P}$ by a formula of size $\Oh{n}$. Conversely, let $\phi_n$ be any pure-future LTL formula with $\mathcal{L}(\phi_n) = A_n$. By \cref{lem:an-to-bn}, the formula $\psi_n = G\phi_n$ defines $B_n$ in $\text{LTL}+\text{P}$ with $|\psi_n| = |\phi_n| + 1$. Applying \cref{lem:bn-ltlp-lower-bound} gives $|\phi_n| + 1 \in 2^{\Om{n}}$, and therefore $|\phi_n| \in 2^{\Om{n}}$. Thus $\text{LTL}+\text{P}$ is exponentially more succinct than pure-future LTL.
+By \cref{prop:an-succinct}, $A_n$ has an $\text{LTL}+\text{P}$ formula of size $\Oh{n}$. Conversely, if $\phi_n$ is any pure-future LTL formula with $\mathcal{L}(\phi_n) = A_n$, then $\psi_n = G\phi_n$ defines $B_n$ with $|\psi_n| = |\phi_n| + 1$ by \cref{lem:an-to-bn}. Applying \cref{lem:bn-ltlp-lower-bound} yields $|\phi_n| + 1 \in 2^{\Om{n}}$, so $|\phi_n| \in 2^{\Om{n}}$.
 \end{proof}
 
 \begin{takeaway}
-Past operators do not enlarge the class of expressible properties, but they can make specifications exponentially shorter---and because $\text{LTL}+\text{P}$ still compiles to an NBA in single-exponential size $2^{\Oh{|\phi|}}$, adding past operators gives this succinctness benefit without raising the asymptotic $\mathrm{PSPACE}$ complexity of satisfiability or model checking.
+Past operators do not enlarge the class of expressible properties, but they can make specifications exponentially shorter—and because $\text{LTL}+\text{P}$ still compiles to an NBA of single-exponential size $2^{\Oh{|\phi|}}$, adding past operators gives this succinctness benefit without raising the $\mathrm{PSPACE}$ complexity of satisfiability or model checking.
 \end{takeaway}
 
 % =======================================================================
 \section{LTL Satisfiability: The Tableau Construction}
 \label{sec:ltl-tableau}
 
-The LTL satisfiability problem is decided via a graph-based representation called the \emph{tableau}.
+We now turn to the algorithmic core of the chapter: given an LTL formula $\phi$, how do we decide whether $\phi$ is satisfiable? As outlined in \cref{fig:ltl-tableau-roadmap}, we build a finite directed graph called the \emph{tableau} $T(\phi)$. Each vertex—called an \emph{atom}—is a locally consistent snapshot of subformulas claimed to hold at one instant, and each directed edge connects two snapshots whose ``tomorrow'' promises ($X\chi$) match ``today's'' reality ($\chi$). Finding a model for $\phi$ then reduces to finding a valid infinite path through $T(\phi)$ starting from an atom containing $\phi$.
 
-\paragraph{Whiteboard intuition: What is a Tableau?}
-Imagine we are handed an LTL formula $\phi$ and asked: "Does there exist an infinite trace that satisfies this?" To answer this, we will build a massive state-space graph called the tableau. Every node in this graph will be a "candidate state" (called an atom) that contains a consistent set of formulas it claims are true. Edges will represent valid single-step time transitions.
-If we can find an infinite path through this graph starting from a state that claims $\phi$ is true, we have found our model! However, there is a trap: to handle "eventually" properties (Beta formulas), nodes are allowed to postpone their obligations to the future. This means our graph will contain "spurious" paths that endlessly postpone promises and lie about the future. Our final job will be to filter out those lying paths.
+\subsection{Negation Normal Form and Alpha--Beta Decomposition}
 
-\subsection{Negation Normal Form (NNF)}
-In NNF, negations are pushed inward to literals. To negate Until formulas, we introduce the \emph{Release} operator ($R$), the dual of Until:
-\[
-  \phi_1 R \phi_2 \equiv \neg(\neg\phi_1 U \neg\phi_2)
-\]
-Semantically, $\phi_1 R \phi_2$ requires $\phi_2$ to hold up to and including the point where $\phi_1$ becomes true; if $\phi_1$ never holds, $\phi_2$ must hold forever.
-The unrolling rule for Release is:
-\[
-  \phi_1 R \phi_2 \equiv \phi_2 \land (\phi_1 \lor X(\phi_1 R \phi_2))
-\]
+Before building the tableau, we rewrite $\phi$ in \emph{Negation Normal Form (NNF)}, pushing all negations inward to atomic propositions. To negate Until formulas without introducing external negations, we use the dual Release operator ($\neg(\psi_1 U \psi_2) \equiv \neg\psi_1 R \neg\psi_2$), whose unrolling rule is $\psi_1 R \psi_2 \equiv \psi_2 \land (\psi_1 \lor X(\psi_1 R \psi_2))$.
 
-\subsection{Classification of Formulas: Alpha and Beta Formulas}
-To systematically analyze formulas and build the tableau, we classify temporal and logical formulas in NNF into two categories based on their branching behavior: \textbf{Alpha} (universal/conjunctive) and \textbf{Beta} (existential/disjunctive) formulas.
+Once in NNF, every compound formula in the closure falls into one of two operational classes based on its unrolling behavior (\cref{fig:alpha-beta-branching}):
+\begin{itemize}[nosep]
+  \item \textbf{Alpha ($\alpha$) formulas} are \emph{conjunctive} and deterministic: if $\alpha$ holds today, \emph{every} formula in its constituent set $K(\alpha)$ must hold today.
+  \item \textbf{Beta ($\beta$) formulas} are \emph{disjunctive} and introduce branching: if $\beta$ holds today, \emph{at least one} of its two constituent sets $K_1(\beta)$ or $K_2(\beta)$ must hold today.
+\end{itemize}
+\Cref{tab:alpha-beta} lists the exact constituent sets for every NNF connective.
 
-\subsubsection{Alpha Formulas ($\alpha$)}
-An alpha formula behaves like a conjunction: if it is true, all of its constituents must be true in the same state.
-For each alpha formula $\alpha \in Cl(\phi)$, we define its constituent set $K(\alpha)$:
-\begin{center}
-\renewcommand{\arraystretch}{1.2}
-\begin{tabular}{l|l}
-Formula $\alpha$ & Constituent Set $K(\alpha)$ \\
-\hline
-$\psi_1 \land \psi_2$ & $\{\psi_1, \psi_2\}$ \\
-$G \psi$ & $\{\psi, X G \psi\}$ \\
-\end{tabular}
-\end{center}
-The semantic rule is that a state sequence $\sigma$ satisfies $\alpha$ at position $j$ if and only if it satisfies all formulas in $K(\alpha)$:
-\[
-  \sigma, j \models \alpha \iff \forall \chi \in K(\alpha), \; \sigma, j \models \chi
-\]
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    \textbf{Class} & \textbf{Formula} & \textbf{First Set $K(\alpha)$ / $K_1(\beta)$} & \textbf{Second Set $K_2(\beta)$} \\
+    \midrule
+    $\alpha$ & $\psi_1 \land \psi_2$ & $\{\psi_1, \psi_2\}$ & — \\
+    $\alpha$ & $G \psi$ & $\{\psi, X G \psi\}$ & — \\
+    \midrule
+    $\beta$ & $\psi_1 \lor \psi_2$ & $\{\psi_1\}$ & $\{\psi_2\}$ \\
+    $\beta$ & $F \psi$ & $\{\psi\}$ & $\{X F \psi\}$ \\
+    $\beta$ & $\psi_1 U \psi_2$ & $\{\psi_2\}$ & $\{\psi_1, X(\psi_1 U \psi_2)\}$ \\
+    $\beta$ & $\psi_1 R \psi_2$ & $\{\psi_1, \psi_2\}$ & $\{\psi_2, X(\psi_1 R \psi_2)\}$ \\
+    \bottomrule
+  \end{tabular}
+  \caption{Alpha (conjunctive) and Beta (disjunctive) decomposition rules for NNF formulas.}
+  \label{tab:alpha-beta}
+\end{table}
 
-\medskip\noindent
-\textbf{Operational meaning of Alpha.} Alpha formulas are deterministic enforcements. There is no choice here. If you claim $\alpha$ is true today, you are strictly forced to also claim everything in $K(\alpha)$ is true today.
+\begin{figure}[H]
+  \centering
+  \resizebox{0.9\textwidth}{!}{%
+  \begin{tikzpicture}[
+      box/.style={draw=graphite!60, rounded corners, align=center, font=\small, minimum height=0.72cm, fill=gray!5},
+      det/.style={box, vv accepting},
+      br/.style={box, vv logic},
+      arr/.style={vv edge}
+    ]
+    \begin{scope}
+      \node[font=\small\sffamily\bfseries, color=vvaccept!80!black] at (1.8, 1.25) {Alpha ($\alpha$): deterministic enforcement};
+      \node[box, minimum width=1.6cm] (a) at (0, 0) {$\alpha \in A$};
+      \node[det, minimum width=3.4cm] (ka) at (3.4, 0) {All of $K(\alpha) \subseteq A$};
+      \draw[arr] (a) -- (ka);
+    \end{scope}
 
-\subsubsection{Beta Formulas ($\beta$)}
-A beta formula behaves like a disjunction: it introduces branching (non-determinism). If a beta formula holds, at least one of its two constituent sets must hold.
-For each beta formula $\beta \in Cl(\phi)$, we define two constituent sets $K_1(\beta)$ and $K_2(\beta)$:
-\begin{center}
-\renewcommand{\arraystretch}{1.2}
-\begin{tabular}{l|l|l}
-Formula $\beta$ & First Set $K_1(\beta)$ & Second Set $K_2(\beta)$ \\
-\hline
-$\psi_1 \lor \psi_2$ & $\{\psi_1\}$ & $\{\psi_2\}$ \\
-$F \psi$ & $\{\psi\}$ & $\{X F \psi\}$ \\
-$\psi_1 U \psi_2$ & $\{\psi_2\}$ & $\{\psi_1, X(\psi_1 U \psi_2)\}$ \\
-$\psi_1 R \psi_2$ & $\{\psi_1, \psi_2\}$ & $\{\psi_2, X(\psi_1 R \psi_2)\}$ \\
-\end{tabular}
-\end{center}
-The semantic rule is that a state sequence $\sigma$ satisfies $\beta$ at position $j$ if and only if it satisfies all formulas in $K_1(\beta)$ or all formulas in $K_2(\beta)$:
-\[
-  \sigma, j \models \beta \iff \left( \forall \chi \in K_1(\beta), \; \sigma, j \models \chi \right) \lor \left( \forall \chi \in K_2(\beta), \; \sigma, j \models \chi \right)
-\]
+    \begin{scope}[xshift=7.2cm]
+      \node[font=\small\sffamily\bfseries, color=vvlogic!85!black] at (2.1, 1.25) {Beta ($\beta$): non-deterministic choice};
+      \node[box, minimum width=1.6cm] (b) at (0, 0) {$\beta \in A$};
+      \node[det, minimum width=2.8cm] (k1) at (3.5, 0.55) {$K_1(\beta) \subseteq A$ (now)};
+      \node[br, minimum width=2.8cm] (k2) at (3.5, -0.55) {$K_2(\beta) \subseteq A$ (via $X$)};
+      \draw[arr] (b.east) -- (k1.west);
+      \draw[arr] (b.east) -- (k2.west);
+    \end{scope}
+  \end{tikzpicture}%
+  }
+  \caption{Operational geometry of Alpha vs.\ Beta rules inside an atom $A$. Alpha forces a single set of obligations; Beta forks into fulfilling immediately ($K_1$) or postponing via $X$ ($K_2$).}
+  \label{fig:alpha-beta-branching}
+\end{figure}
 
-\medskip\noindent
-\textbf{Operational meaning of Beta.} Beta formulas represent non-deterministic choices. For example, if you claim $F \psi$ is true today, you must choose a path: either fulfill it today by claiming $\psi$ is true now (First Set), or postpone the obligation by claiming $X F \psi$ is true, kicking the can to tomorrow (Second Set).
+Semantically, $\sigma, j \models \alpha \iff \forall \chi \in K(\alpha),\; \sigma, j \models \chi$, and $\sigma, j \models \beta \iff (\forall \chi \in K_1(\beta),\; \sigma, j \models \chi) \lor (\forall \chi \in K_2(\beta),\; \sigma, j \models \chi)$.
 
-\subsection{Closure and Atoms}
+\subsection{Closure, Atoms, and the Tableau Graph}
+
+To build finite state cards, we first collect all subformulas—together with their negations and next-step unrollings—that can ever matter when evaluating $\phi$.
+
 \begin{definition}[Closure]
-The closure $Cl(\phi)$ of an LTL formula $\phi$ in NNF is the smallest set of formulas containing $\phi$ such that:
-\begin{enumerate}
-    \item If $\chi \in Cl(\phi)$, then $\neg\chi \in Cl(\phi)$ (with $\neg\neg\alpha \equiv \alpha$).
+The \emph{closure} $Cl(\phi)$ of an LTL formula $\phi$ in NNF is the smallest set containing $\phi$ such that:
+\begin{enumerate}[nosep]
+    \item If $\chi \in Cl(\phi)$, then $\neg\chi \in Cl(\phi)$ (identifying $\neg\neg\alpha \equiv \alpha$).
     \item If $\chi_1 \land \chi_2$ or $\chi_1 \lor \chi_2 \in Cl(\phi)$, then $\chi_1, \chi_2 \in Cl(\phi)$.
     \item If $X \chi \in Cl(\phi)$, then $\chi \in Cl(\phi)$.
     \item If $\chi_1 U \chi_2 \in Cl(\phi)$, then $\chi_1, \chi_2 \in Cl(\phi)$ and $X(\chi_1 U \chi_2) \in Cl(\phi)$.
     \item If $\chi_1 R \chi_2 \in Cl(\phi)$, then $\chi_1, \chi_2 \in Cl(\phi)$ and $X(\chi_1 R \chi_2) \in Cl(\phi)$.
 \end{enumerate}
 \end{definition}
-The size of $Cl(\phi)$ satisfies $|Cl(\phi)| \le 4|\phi|$.
+
+The closure has linear size $|Cl(\phi)| \le 4|\phi|$. A \emph{$\phi$-atom} is a maximal, locally consistent subset of $Cl(\phi)$ representing one candidate state.
+
 \begin{definition}[$\phi$-Atom]
-A $\phi$-atom is a subset $A \subseteq Cl(\phi)$ that satisfies the following three conditions:
-\begin{enumerate}
-    \item \textbf{Propositional completeness and consistency}: For every formula $\psi \in Cl(\phi)$, exactly one of $\{\psi, \neg \psi\}$ is in $A$. Moreover, $\top \in A$ and $\bot \notin A$.
-    \item \textbf{Alpha consistency}: For every alpha formula $\alpha \in Cl(\phi)$, if $\alpha \in A$ then $K(\alpha) \subseteq A$. If $\alpha \notin A$, then $K(\alpha) \not\subseteq A$ (meaning at least one constituent is missing from $A$).
-    \item \textbf{Beta consistency}: For every beta formula $\beta \in Cl(\phi)$, if $\beta \in A$ then $K_1(\beta) \subseteq A$ or $K_2(\beta) \subseteq A$. If $\beta \notin A$, then both $K_1(\beta) \not\subseteq A$ and $K_2(\beta) \not\subseteq A$.
+A $\phi$-atom is a subset $A \subseteq Cl(\phi)$ satisfying three consistency conditions:
+\begin{enumerate}[nosep]
+    \item \textbf{Propositional completeness and consistency}: For every $\psi \in Cl(\phi)$, exactly one of $\{\psi, \neg\psi\}$ belongs to $A$; moreover, $\top \in A$ and $\bot \notin A$.
+    \item \textbf{Alpha consistency}: For every $\alpha \in Cl(\phi)$, $\alpha \in A \iff K(\alpha) \subseteq A$.
+    \item \textbf{Beta consistency}: For every $\beta \in Cl(\phi)$, $\beta \in A \iff K_1(\beta) \subseteq A \text{ or } K_2(\beta) \subseteq A$.
 \end{enumerate}
 \end{definition}
 
-\paragraph{Basic Formulas.}
-A formula is called \emph{basic} if it is an atomic proposition $p \in AP$ or a next-step formula $X \psi$. An important algebraic property of the closure is that a $\phi$-atom is uniquely determined by the truth values of its basic formulas. All non-basic formulas are reconstructed bottom-up by propagating the alpha and beta consistency rules. This reduces the search space of possible atoms from $2^{|Cl(\phi)|}$ to the combinations of truth assignments to the basic formulas (at most $2^k$, where $k$ is the number of basic formulas in the closure).
+Call a formula \emph{basic} if it is an atomic proposition $p \in AP$ or a next-step formula $X\psi$. Because every alpha and beta formula is an equivalence over its constituent sets, a $\phi$-atom is \emph{uniquely determined} by the truth values of its basic formulas: all compound formulas in $Cl(\phi)$ are reconstructed bottom-up from the basic bits. This immediately bounds the number of atoms by $2^k$, where $k$ is the number of basic formulas in $Cl(\phi)$, rather than $2^{|Cl(\phi)|}$.
 
-\subsection{Tableau Graph}
 \begin{definition}[Tableau]
-The tableau $T(\phi)$ is a directed graph $(V, E)$ where:
-\begin{itemize}
-    \item $V$ is the set of all $\phi$-atoms.
-    \item $E \subseteq V \times V$ is the transition relation, defined as:
-          \[
-            (A, B) \in E \iff \forall X\chi \in Cl(\phi) : X\chi \in A \iff \chi \in B
-          \]
-\end{itemize}
+The \emph{tableau} $T(\phi)$ is the directed graph $(V, E)$ where $V$ is the set of all $\phi$-atoms and $(A, B) \in E$ if and only if
+\[
+  \forall X\chi \in Cl(\phi) : X\chi \in A \iff \chi \in B.
+\]
 \end{definition}
 
 \medskip\noindent
-\textbf{Operational meaning of the Tableau.} Operationally, the tableau is a massive graph where every node is a candidate state of our system (an atom), and edges represent valid single-step transitions forward in time. An edge exists from $A$ to $B$ if and only if all the "tomorrow" promises made in $A$ ($X\chi$) are kept "today" in $B$ ($\chi$). Finding a model for our formula reduces to finding a valid infinite path through this graph starting from an atom containing $\phi$.
+\textbf{How to read the tableau.} Think of each atom $A$ as a candidate system state together with its local temporal commitments. A directed edge $A \to B$ exists precisely when every ``tomorrow'' promise $X\chi$ made in $A$ is kept ``today'' in $B$ ($\chi \in B$), and conversely no unpromised $\chi \in B$ violates $\neg X\chi \in A$ (\cref{fig:tableau-edge-handoff}).
+
+\begin{figure}[H]
+  \centering
+  \resizebox{0.82\textwidth}{!}{%
+  \begin{tikzpicture}[
+      card/.style={draw=graphite!70, rounded corners, minimum width=3.1cm, minimum height=1.7cm, align=left, font=\small, fill=gray!5},
+      arr/.style={vv edge, line width=1.2pt}
+    ]
+    \node[card] (A) at (0, 0) {\textbf{Atom $A$}\\[4pt]
+      $\dots, \; p \in A$\\
+      \textcolor{vvlogic!85!black}{$X\chi \in A$}\\
+      \textcolor{vvcounter!85!black}{$\neg X\psi \in A$}};
+
+    \node[card] (B) at (5.8, 0) {\textbf{Atom $B$}\\[4pt]
+      $\dots, \; q \in B$\\
+      \textcolor{vvlogic!85!black}{$\chi \in B$}\\
+      \textcolor{vvcounter!85!black}{$\neg\psi \in B$}};
+
+    \draw[arr] (A) -- node[above, font=\scriptsize\sffamily] {$(A,B) \in E$} node[below, font=\scriptsize\sffamily, color=graphite!80] {tomorrow $\to$ today} (B);
+  \end{tikzpicture}%
+  }
+  \caption{The tableau edge condition: an edge $A \to B$ exists iff every $X\chi$ in $A$ is matched by $\chi$ in $B$, and every $\neg X\psi$ in $A$ is matched by $\neg\psi$ in $B$.}
+  \label{fig:tableau-edge-handoff}
+\end{figure}
 
 % =======================================================================
-\section{Fulfilling Paths and SCS Reduction}
+\section{Fulfilling Paths, SCS Reduction, and Case Study}
 \label{sec:ltl-fulfilling}
 
-An infinite path in $T(\phi)$ is a sequence of atoms $\pi = A_0 A_1 A_2 \dots$ with $(A_i, A_{i+1}) \in E$.
+An infinite path in $T(\phi)$ is a sequence of atoms $\pi = A_0 A_1 A_2 \dots$ with $(A_i, A_{i+1}) \in E$ for all $i \ge 0$. Every genuine model $\sigma$ of $\phi$ induces a valid path in $T(\phi)$ by collecting the closure formulas true at each step: $A_i = \{\psi \in Cl(\phi) \mid \sigma, i \models \psi\}$. Thus, the tableau never loses a real model.
 
-\subsection{Induced Paths and the Infinite Postponement Problem}
-Does every path in the tableau correspond to a real LTL model? To answer this, we look at the concept of an \emph{induced path}.
+\subsection{Induced Paths, Infinite Postponement, and Fulfilling Paths}
 
-If we are given an actual, true LTL model $\sigma = s_0 s_1 s_2 \dots$ that satisfies $\phi$, we can trace its exact footprint through the tableau. For each step $i$, we define an atom $A_i$ containing exactly the formulas that are true at step $i$: $A_i = \{ \psi \in Cl(\phi) \mid \sigma, i \models \psi \}$. Because $\sigma$ is a real model, this sequence of atoms $A_0 A_1 A_2 \dots$ is guaranteed to be a valid path in $T(\phi)$. We say the model $\sigma$ \emph{induces} this path. This proves a critical property: \textbf{the tableau does not lose anything.} Any valid model lives inside the tableau as an induced path.
+Unfortunately, the converse fails: not every infinite path in $T(\phi)$ corresponds to a real model. Consider the formula $F \neg P$ on a loop of atoms where $P$ holds at every step. Using the Beta unrolling $F\neg P \equiv \neg P \lor X F\neg P$, an atom can claim $F\neg P$ is true today by choosing the second branch $X F\neg P$, kicking the obligation to tomorrow. At the next step, it chooses $X F\neg P$ again, creating a self-loop that endlessly postpones $\neg P$ without ever delivering it (\cref{fig:infinite-postponement}). Local step-by-step edge consistency cannot catch this lie; we need a global acceptance filter.
 
-But the reverse is not true! There is an asymmetry. Consider the trace where $P$ is always true: $\sigma = \{P\}^\omega$. Now, let's try to evaluate the formula $F \neg P$. In the tableau, an atom might claim $F \neg P$ is true by using the Beta non-determinism to choose $X F \neg P$ (postponing the obligation to tomorrow). At the next step, it postpones again. And again. The tableau allows this infinite chain of postponements because it only enforces local step-by-step consistency. Thus, the tableau contains a "spurious" path that endlessly kicks the can down the road, claiming $F \neg P$ is true but never actually delivering $\neg P$. This is the \emph{infinite postponement problem}.
+\begin{figure}[H]
+  \centering
+  \resizebox{0.92\textwidth}{!}{%
+  \begin{tikzpicture}[
+      st/.style={vv state, minimum size=1.15cm, font=\scriptsize, align=center},
+      bad/.style={vv counterexample, circle, minimum size=1.15cm, font=\scriptsize, align=center},
+      acc/.style={vv accepting, minimum size=1.15cm, font=\scriptsize, align=center},
+      arr/.style={vv edge}
+    ]
+    \begin{scope}
+      \node[font=\small\sffamily\bfseries, color=vvcounter!85!black] at (0.8, 1.55) {Spurious loop (infinite postponement)};
+      \node[bad] (loop) at (0.8, 0) {$P, F\neg P$\\$XF\neg P$};
+      \draw[arr, draw=vvcounter!85!black] (loop) edge[loop right] node[right, font=\scriptsize, color=vvcounter!85!black] {never delivers $\neg P$} (loop);
+    \end{scope}
 
-Because of this asymmetry, we must filter the paths in the tableau. We only want paths that don't lie about the future.
-
-\subsection{Fulfilling Paths}
+    \begin{scope}[xshift=6.5cm]
+      \node[font=\small\sffamily\bfseries, color=vvaccept!80!black] at (1.8, 1.55) {Fulfilling path (promise kept)};
+      \node[st] (p0) at (0, 0) {$P, F\neg P$\\$XF\neg P$};
+      \node[acc] (p1) at (2.8, 0) {$\neg P$\\$F\neg P$};
+      \node[font=\small] (dots) at (4.5, 0) {$\cdots$};
+      \draw[arr] (p0) -- (p1);
+      \draw[arr, dashed] (p1) -- (dots);
+    \end{scope}
+  \end{tikzpicture}%
+  }
+  \caption{The infinite postponement problem. A local loop (left, orange) satisfies $X$-consistency by postponing $F\neg P$ forever; a fulfilling path (right, teal) eventually delivers $\neg P$.}
+  \label{fig:infinite-postponement}
+\end{figure}
 
 \begin{definition}[Promising Formulas and Fulfilling Paths]
-A formula $\psi \in Cl(\phi)$ is \emph{promising} if it is of the form $\alpha U \beta$. It promises $\beta$.
-An atom $A$ \emph{fulfills} $\psi$ if $\neg \psi \in A$ or $\beta \in A$.
-A path $\pi$ is \emph{fulfilling} if for every promising formula $\psi \in Cl(\phi)$, $\pi$ contains infinitely many atoms that fulfill $\psi$.
+A formula $\psi \in Cl(\phi)$ is \emph{promising} if it has the form $\alpha U \beta$ (it promises $\beta$). An atom $A$ \emph{fulfills} $\psi$ if $\neg \psi \in A$ or $\beta \in A$. A path $\pi$ is \emph{fulfilling} if for every promising formula $\psi \in Cl(\phi)$, $\pi$ visits infinitely many atoms that fulfill $\psi$.
 \end{definition}
+
+\begin{catalyst}{Closing the tableau soundness gap}
+Induced paths show that satisfiability implies a tableau path, but infinite postponement blocks the converse. Restricting to \emph{fulfilling} paths restores equivalence.
+\end{catalyst}
 
 \begin{theorem}[Fulfilling Path Theorem]
 \label{thm:fulfilling-path}
 An LTL formula $\phi$ is satisfiable if and only if there exists a fulfilling path $\pi = A_0 A_1 \dots$ in $T(\phi)$ such that $\phi \in A_0$.
 \end{theorem}
-\begin{proof}
-($\implies$) Let $\sigma = s_0 s_1 \dots$ be an LTL model satisfying $\phi$. Define the path $\pi = A_0 A_1 \dots$ by setting $A_i = \{ \chi \in Cl(\phi) \mid \sigma, i \models \chi \}$. 
-Propositional, local, and temporal consistency follow from LTL semantics, so each $A_i$ is an atom. Edge consistency holds because $X\chi \in A_i \iff \sigma, i \models X\chi \iff \sigma, i+1 \models \chi \iff \chi \in A_{i+1}$.
-If $\alpha U \beta \in A_i$, then $\sigma, i \models \alpha U \beta$, meaning there is some $j \ge i$ where $\sigma, j \models \beta$, so $\beta \in A_j$, which fulfills the promise. Thus, $\pi$ is fulfilling.
 
-\medskip\noindent
-($\impliedby$) Let $\pi = A_0 A_1 \dots$ be a fulfilling path with $\phi \in A_0$. Define the model $\sigma = s_0 s_1 \dots$ by setting $s_i = A_i \cap AP$. We prove by induction on the structure of $\psi \in Cl(\phi)$ that $\sigma, i \models \psi \iff \psi \in A_i$.
-The base case ($\psi = p \in AP$), negation, and conjunction steps follow immediately from the definition of $\sigma$ and propositional consistency of atoms.
-\begin{itemize}
-    \item \textbf{Next Step} ($\psi = X \chi$):
-          $\sigma, i \models X \chi \iff \sigma, i+1 \models \chi \iff \chi \in A_{i+1}$ (by induction hypothesis) $\iff X\chi \in A_i$ (by edge relation $A_i \to A_{i+1}$).
-    \item \textbf{Until Step} ($\psi = \alpha U \beta$):
-          \begin{itemize}
-              \item If $\alpha U \beta \in A_i$: since $\pi$ is fulfilling, there is a smallest index $j \ge i$ such that $A_j$ fulfills the promise. If $j=i$, we must have $\beta \in A_i$ (otherwise $\neg(\alpha U \beta) \in A_i$, a contradiction). By induction hypothesis, $\sigma, i \models \beta$, so $\sigma, i \models \alpha U \beta$.
-                    If $j > i$, then for all $k \in [i, j-1]$, $A_k$ does not fulfill the promise, so $\beta \notin A_k$, forcing $\alpha \in A_k$ and $X(\alpha U \beta) \in A_k$ by the temporal consistency rule. By edge transition, this propagates to $\alpha U \beta \in A_j$. Since $A_j$ is fulfilling, $\beta \in A_j$, meaning $\sigma, j \models \beta$. By induction hypothesis, $\sigma, k \models \alpha$ for all $k \in [i, j-1]$. Thus, $\sigma, i \models \alpha U \beta$.
-              \item If $\alpha U \beta \notin A_i$: then $\neg(\alpha U \beta) \in A_i$. By temporal consistency, $\neg \beta \in A_i$ and $\neg X(\alpha U \beta) \in A_i$. Inductively, this propagates: if $\beta$ were true at any future step $j \ge i$, we would have $\beta \in A_j$, contradicting the propagation of $\neg \beta$. Thus, $\sigma, i \not\models \alpha U \beta$. \qedhere
-          \end{itemize}
-\end{itemize}
-\end{proof}
+\begin{walkthrough}{Soundness and completeness of fulfilling tableau paths}
+  \wtstep{1. Model $\implies$ Fulfilling Path}{
+    Given a model $\sigma \models \phi$, define $A_i = \{\chi \in Cl(\phi) \mid \sigma, i \models \chi\}$. Propositional, Alpha, and Beta consistency hold by LTL semantics, and $(A_i, A_{i+1}) \in E$ because $X\chi \in A_i \iff \sigma, i+1 \models \chi \iff \chi \in A_{i+1}$. Moreover, if $\alpha U \beta \in A_i$, then $\sigma, j \models \beta$ for some $j \ge i$, so $\beta \in A_j$ fulfills the promise.
+  }{
+    For $\sigma = \{P\}\{\neg P\}^\omega$ and $F\neg P$, $A_0$ contains $F\neg P$ and $XF\neg P$, while $A_1$ contains $\neg P$ and fulfills $F\neg P$ at step~1.
+  }
+  \wtstep{2. Fulfilling Path $\implies$ Model (Base \& Next)}{
+    Conversely, given a fulfilling path $\pi = A_0 A_1 \dots$ with $\phi \in A_0$, define $\sigma = s_0 s_1 \dots$ by $s_i = A_i \cap AP$. We prove $\sigma, i \models \psi \iff \psi \in A_i$ by structural induction on $\psi \in Cl(\phi)$. Atomic propositions, negations, and conjunctions are immediate; for $\psi = X\chi$, $\sigma, i \models X\chi \iff \sigma, i+1 \models \chi \iff \chi \in A_{i+1} \iff X\chi \in A_i$ by $(A_i, A_{i+1}) \in E$.
+  }{
+    Every atom $A_i$ directly fixes $s_i$ via its atomic propositions, and edge consistency hands off every $X\chi$ one step forward.
+  }
+  \wtstep{3. Until Case (Fulfilling Guarantee)}{
+    If $\alpha U \beta \in A_i$, fulfillingness yields a smallest $j \ge i$ where $A_j$ fulfills $\alpha U \beta$. For every $k \in [i, j-1]$, $\beta \notin A_k$, forcing $\alpha \in A_k$ and $X(\alpha U \beta) \in A_k$, which propagates $\alpha U \beta$ to $A_j$ and forces $\beta \in A_j$. By induction, $\sigma, j \models \beta$ and $\sigma, k \models \alpha$ for $k < j$, so $\sigma, i \models \alpha U \beta$. Conversely, if $\alpha U \beta \notin A_i$, then $\neg\beta$ and $\neg X(\alpha U \beta)$ propagate forever, so $\beta$ never holds and $\sigma, i \not\models \alpha U \beta$.
+  }{
+    A finite prefix of postponement ($k < j$) is bounded by the first fulfilling state $A_j$, preventing any infinite lie.
+  }
+\end{walkthrough}
 
-\subsection{Reduction to Reachable Strongly Connected Subgraphs}
-Searching for infinite fulfilling paths on a finite graph reduces to strongly connected subgraphs (SCS).
+\begin{takeaway}
+A tableau path represents a true LTL model if and only if every promised Until formula is eventually discharged—turning satisfiability into a fairness-constrained graph search.
+\end{takeaway}
+
+\subsection{SCS Reduction and Tableau Pruning}
+
+On a finite graph $T(\phi)$, searching for an infinite fulfilling path reduces to finding a \emph{strongly connected subgraph (SCS)} that can be entered from a $\phi$-atom and visited forever.
 
 \begin{definition}[Fulfilling SCS]
-A strongly connected subgraph $S \subseteq T(\phi)$ is non-transient if it contains at least one cycle. A non-transient SCS $S$ is fulfilling if for every promising formula $\alpha U \beta \in Cl(\phi)$ and every node $u \in S$:
+A strongly connected subgraph $S \subseteq T(\phi)$ is \emph{non-transient} if it contains at least one cycle. A non-transient SCS $S$ is \emph{fulfilling} if for every promising formula $\alpha U \beta \in Cl(\phi)$ and every node $u \in S$,
 \[
-  \alpha U \beta \in u \implies \exists v \in S \text{ such that } \beta \in v
+  \alpha U \beta \in u \implies \exists v \in S \text{ such that } \beta \in v.
 \]
 \end{definition}
 
@@ -859,124 +1218,170 @@ A strongly connected subgraph $S \subseteq T(\phi)$ is non-transient if it conta
 An LTL formula $\phi$ is satisfiable if and only if the tableau $T(\phi)$ contains a fulfilling SCS $S$ reachable from some initial atom $A_0$ containing $\phi$.
 \end{theorem}
 
-If such an SCS exists, we can construct an \emph{ultimately periodic model} of the form $u \cdot v^\omega$.
+Whenever such a reachable fulfilling SCS $S$ exists, we can walk from $A_0$ into $S$ along a finite prefix $u$ and cycle through every node of $S$ along a loop $v$, producing an \emph{ultimately periodic model} of the form $u \cdot v^\omega$. In practice, instead of inspecting all subgraphs, we decompose $T(\phi)$ into Maximal Strongly Connected Subgraphs (MSCS) and apply two pruning rules (\cref{fig:scs-pruning}): first, \textbf{reachability pruning} deletes all atoms not reachable from any $\phi$-atom; second, \textbf{terminal MSCS pruning} deletes any terminal MSCS (one with no outgoing edges to other components) that is not fulfilling, since a path entering it can never leave and can never fulfill all promises inside it.
 
-\subsection{Tableau Pruning Rules}
-Instead of checking all SCSs, we partition the graph into Maximal Strongly Connected Subgraphs (MSCS) and apply two pruning rules:
-\begin{enumerate}
-    \item \textbf{Reachability Pruning}: Delete all states not reachable from a $\phi$-atom.
-    \item \textbf{Terminal MSCS Pruning}: An MSCS $S$ is terminal if it has no outgoing transitions to states outside $S$. If a terminal MSCS is not fulfilling, prune it entirely. Since it is terminal, a path cannot leave it, and since it is not fulfilling, it cannot contain any valid infinite path.
-\end{enumerate}
+\begin{figure}[H]
+  \centering
+  \resizebox{0.9\textwidth}{!}{%
+  \begin{tikzpicture}[
+      st/.style={vv state, minimum size=0.85cm, font=\scriptsize},
+      sink/.style={vv sink, minimum size=0.85cm, font=\scriptsize},
+      bad/.style={vv counterexample, circle, minimum size=0.85cm, font=\scriptsize},
+      acc/.style={vv accepting, minimum size=0.85cm, font=\scriptsize},
+      arr/.style={vv edge}
+    ]
+    \node[st, initial, initial where=left, initial text={}] (a0) at (0, 0) {$\phi \in A_0$};
+    \node[sink] (unr) at (0, -2.1) {unreach.};
+
+    % Fulfilling SCS
+    \node[acc] (f1) at (3.2, 0.7) {$v_1$};
+    \node[acc] (f2) at (5.0, 0.7) {$v_2$};
+    \draw[arr] (a0) -- node[above, font=\scriptsize] {prefix $u$} (f1);
+    \draw[arr] (f1) to[bend left=22] (f2);
+    \draw[arr] (f2) to[bend left=22] node[below, font=\scriptsize, color=vvaccept!80!black] {cycle $v$} (f1);
+
+    % Terminal non-fulfilling MSCS
+    \node[bad] (b1) at (3.2, -1.5) {$w_1$};
+    \node[bad] (b2) at (5.0, -1.5) {$w_2$};
+    \draw[arr] (a0) -- (b1);
+    \draw[arr] (b1) to[bend left=20] (b2);
+    \draw[arr] (b2) to[bend left=20] (b1);
+
+    \node[font=\scriptsize\sffamily, color=vvaccept!80!black, anchor=west] at (5.8, 0.7) {Fulfilling SCS $\implies$ model $u\cdot v^\omega$};
+    \node[font=\scriptsize\sffamily, color=vvcounter!85!black, anchor=west] at (5.8, -1.5) {Terminal non-fulfilling MSCS (pruned)};
+    \node[font=\scriptsize\sffamily, color=vvsink!85!black, anchor=west] at (1.0, -2.1) {Unreachable (pruned)};
+  \end{tikzpicture}%
+  }
+  \caption{SCS reduction and tableau pruning. Unreachable states (gray) and terminal non-fulfilling MSCSs (orange) are pruned; any reachable fulfilling SCS (teal) yields an ultimately periodic model $u \cdot v^\omega$.}
+  \label{fig:scs-pruning}
+\end{figure}
 
 \subsection{Detailed Case Study: $\phi = \Box P \land \Diamond \neg P$}
-We verify the unsatisfiability of $\phi = \Box P \land \Diamond \neg P$ (written in NNF).
-The closure is $Cl(\phi) = \{ \phi, \neg\phi, \Box P, \neg\Box P, \Diamond\neg P, \neg\Diamond\neg P, P, \neg P, X\Box P, \neg X\Box P, X\Diamond\neg P, \neg X\Diamond\neg P \}$.
-We identify the 8 atoms based on the basic formulas $P$, $X\Box P$, and $X\Diamond\neg P$:
 
-\begin{center}
-\renewcommand{\arraystretch}{1.2}
-\begin{tabular}{c|ccc|ccc|l}
-  Atom & $P$ & $X\Box P$ & $X\Diamond\neg P$ & $\Box P$ & $\Diamond\neg P$ & $\phi$ & Promises \\
-  \hline
-  $A_0$ & 0 & 0 & 0 & 0 & 1 & 0 & $\Diamond\neg P, \neg\Box P$ \\
-  $A_1$ & 0 & 0 & 1 & 0 & 1 & 0 & $\Diamond\neg P, \neg\Box P$ \\
-  $A_2$ & 0 & 1 & 0 & 0 & 1 & 0 & $\Diamond\neg P, \neg\Box P$ \\
-  $A_3$ & 0 & 1 & 1 & 0 & 1 & 0 & $\Diamond\neg P, \neg\Box P$ \\
-  $A_4$ & 1 & 0 & 0 & 0 & 0 & 0 & $\neg\Box P$ \\
-  $A_5$ & 1 & 0 & 1 & 0 & 1 & 0 & $\Diamond\neg P, \neg\Box P$ \\
-  $A_6$ & 1 & 1 & 0 & 1 & 0 & 0 & None \\
-  $A_7$ & 1 & 1 & 1 & 1 & 1 & 1 & $\Diamond\neg P$ \\
-\end{tabular}
-\end{center}
+To see the entire construction in action, we verify the unsatisfiability of $\phi = \Box P \land \Diamond \neg P$ (written with $\Box \equiv G$ and $\Diamond \equiv F$ in NNF). Its closure is
+\[
+  Cl(\phi) = \{ \phi, \neg\phi, \Box P, \neg\Box P, \Diamond\neg P, \neg\Diamond\neg P, P, \neg P, X\Box P, \neg X\Box P, X\Diamond\neg P, \neg X\Diamond\neg P \}.
+\]
+Because the three basic formulas are $P$, $X\Box P$, and $X\Diamond\neg P$, there are $2^3 = 8$ atoms $A_0, \dots, A_7$, listed in \cref{tab:case-study-atoms}.
 
-Applying the transition relation:
-\begin{itemize}[nosep]
-  \item From $\{A_0, A_4\}$, where $X\Box P=0$ and
-  $X\Diamond\neg P=0$, transitions go to $\{A_4\}$.
-  \item From $\{A_1, A_5\}$, where $X\Box P=0$ and
-  $X\Diamond\neg P=1$, transitions go to
-  $\{A_0, A_1, A_2, A_3, A_5\}$.
-  \item From $\{A_2, A_6\}$, where $X\Box P=1$ and
-  $X\Diamond\neg P=0$, transitions go to $\{A_6\}$.
-  \item From $\{A_3, A_7\}$, where $X\Box P=1$ and
-  $X\Diamond\neg P=1$, transitions go to $\{A_7\}$.
-\end{itemize}
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{}c|ccc|ccc|l@{}}
+    \toprule
+    Atom & $P$ & $X\Box P$ & $X\Diamond\neg P$ & $\Box P$ & $\Diamond\neg P$ & $\phi$ & Promises \\
+    \midrule
+    $A_0$ & 0 & 0 & 0 & 0 & 1 & 0 & $\Diamond\neg P, \neg\Box P$ \\
+    $A_1$ & 0 & 0 & 1 & 0 & 1 & 0 & $\Diamond\neg P, \neg\Box P$ \\
+    $A_2$ & 0 & 1 & 0 & 0 & 1 & 0 & $\Diamond\neg P, \neg\Box P$ \\
+    $A_3$ & 0 & 1 & 1 & 0 & 1 & 0 & $\Diamond\neg P, \neg\Box P$ \\
+    $A_4$ & 1 & 0 & 0 & 0 & 0 & 0 & $\neg\Box P$ \\
+    $A_5$ & 1 & 0 & 1 & 0 & 1 & 0 & $\Diamond\neg P, \neg\Box P$ \\
+    $A_6$ & 1 & 1 & 0 & 1 & 0 & 0 & None \\
+    $A_7$ & 1 & 1 & 1 & 1 & 1 & 1 & $\Diamond\neg P$ \\
+    \bottomrule
+  \end{tabular}
+  \caption{The 8 $\phi$-atoms for $\phi = \Box P \land \Diamond \neg P$, uniquely determined by the basic bits $(P, X\Box P, X\Diamond\neg P)$.}
+  \label{tab:case-study-atoms}
+\end{table}
 
-\begin{figure}[ht]
+Applying the transition rule $(A, B) \in E \iff (X\Box P \in A \iff \Box P \in B) \text{ and } (X\Diamond\neg P \in A \iff \Diamond\neg P \in B)$ partitions the outgoing edges by the two $X$-bits of the source atom: atoms $\{A_0, A_4\}$ (where $(X\Box P, X\Diamond\neg P) = (0,0)$) transition solely to $A_4$; atoms $\{A_2, A_6\}$ ($(1,0)$) transition solely to $A_6$; atoms $\{A_3, A_7\}$ ($(1,1)$) transition solely to $A_7$; and atoms $\{A_1, A_5\}$ ($(0,1)$) transition to every atom with $\Box P = 0$ and $\Diamond\neg P = 1$, namely $\{A_0, A_1, A_2, A_3, A_5\}$.
+
+\begin{figure}[H]
   \centering
   \begin{tikzpicture}[
-      st/.style={draw, circle, minimum size=1.5cm, font=\small, align=center},
-      arr/.style={->, >=stealth, thick}
+      st/.style={vv sink, minimum size=1.35cm, font=\scriptsize, align=center},
+      bad/.style={vv counterexample, circle, minimum size=1.35cm, font=\scriptsize, align=center},
+      arr/.style={vv edge}
     ]
-    \node[st] (A7) at (0, 0)   {$A_7$\\$(1,1,1)$};
-    \node[st] (A6) at (4, 0)   {$A_6$\\$(1,1,0)$};
-    \node[st] (A3) at (0,-3)   {$A_3$\\$(0,1,1)$};
-    \node[st] (A2) at (4,-3)   {$A_2$\\$(0,1,0)$};
-    \node[st] (A1) at (0,-6)   {$A_1$\\$(0,0,1)$};
-    \node[st] (A5) at (4,-6)   {$A_5$\\$(1,0,1)$};
-    \node[st] (A0) at (0,-9)   {$A_0$\\$(0,0,0)$};
-    \node[st] (A4) at (4,-9)   {$A_4$\\$(1,0,0)$};
+    \node[bad, initial, initial where=above, initial text={$\phi \in A_7$}] (A7) at (0, 0) {$A_7$\\$(1,1,1)$};
+    \node[st] (A6) at (4.2, 0) {$A_6$\\$(1,1,0)$};
+    \node[st] (A3) at (0, -2.7) {$A_3$\\$(0,1,1)$};
+    \node[st] (A2) at (4.2, -2.7) {$A_2$\\$(0,1,0)$};
+    \node[st] (A1) at (0, -5.4) {$A_1$\\$(0,0,1)$};
+    \node[st] (A5) at (4.2, -5.4) {$A_5$\\$(1,0,1)$};
+    \node[st] (A0) at (0, -8.1) {$A_0$\\$(0,0,0)$};
+    \node[st] (A4) at (4.2, -8.1) {$A_4$\\$(1,0,0)$};
 
-    \draw[arr] (A7) edge[loop left] (A7);
+    \draw[arr, draw=vvcounter!85!black] (A7) edge[loop left] node[left, font=\scriptsize, color=vvcounter!85!black] {never fulfills $\Diamond\neg P$} (A7);
     \draw[arr] (A6) edge[loop right] (A6);
     \draw[arr] (A4) edge[loop right] (A4);
-    \draw[arr] (A3) to (A7);
-    \draw[arr] (A2) to (A6);
-    \draw[arr] (A0) to (A4);
+    \draw[arr] (A3) -- (A7);
+    \draw[arr] (A2) -- (A6);
+    \draw[arr] (A0) -- (A4);
 
     \draw[arr] (A1) edge[loop left] (A1);
-    \draw[arr] (A1) to[bend left=15] (A5);
-    \draw[arr] (A1) to (A3);
-    \draw[arr] (A1) to (A2);
-    \draw[arr] (A1) to (A0);
+    \draw[arr] (A1) to[bend left=14] (A5);
+    \draw[arr] (A1) -- (A3);
+    \draw[arr] (A1) -- (A2);
+    \draw[arr] (A1) -- (A0);
 
     \draw[arr] (A5) edge[loop right] (A5);
-    \draw[arr] (A5) to[bend left=15] (A1);
-    \draw[arr] (A5) to (A3);
-    \draw[arr] (A5) to (A2);
-    \draw[arr] (A5) to (A0);
+    \draw[arr] (A5) to[bend left=14] (A1);
+    \draw[arr] (A5) -- (A3);
+    \draw[arr] (A5) -- (A2);
+    \draw[arr] (A5) -- (A0);
   \end{tikzpicture}
-  \caption{Tableau graph for $\phi = \Box P \land \Diamond \neg P$. The node labels represent the basic variables $(P, X\Box P, X\Diamond\neg P)$.}
+  \caption{Tableau graph for $\phi = \Box P \land \Diamond \neg P$, labeled by $(P, X\Box P, X\Diamond\neg P)$. All gray atoms are unreachable from the unique $\phi$-atom $A_7$, whose self-loop $A_7^\omega$ (orange) fails to fulfill $\Diamond\neg P$.}
   \label{fig:tableau-case-study}
 \end{figure}
 
-The only state containing $\phi$ is $A_7$. The only path starting from $A_7$ is $A_7^\omega$. However, $A_7^\omega$ contains the promising formula $\Diamond \neg P$, which is never fulfilled because $\neg P$ is false in $A_7$ (where $P=1$). Thus, no fulfilling path starting from a $\phi$-state exists: $\phi$ is unsatisfiable.
+As \cref{fig:tableau-case-study} shows, $A_7$ is the unique atom containing $\phi$, and every other atom is unreachable from $A_7$. The only infinite path starting at $A_7$ is the self-loop $A_7^\omega$. However, $A_7$ contains the promising formula $\Diamond\neg P$ while setting $P = 1$, so $\neg P \notin A_7$ and the promise is never fulfilled. Hence $\{A_7\}$ is a terminal non-fulfilling MSCS, it is pruned, and $\phi$ is unsatisfiable.
 
 % =======================================================================
 \section{Automata-Theoretic Translation}
 \label{sec:ltl-automata}
 
-We compile $\text{LTL}+\text{P}$ formulas directly into Generalized Nondeterministic B\"uchi Automata (GNBA), and from there into standard NBA.
+The tableau $T(\phi)$ already contains all the ingredients of an $\omega$-automaton. By labeling edges with the atomic propositions true in the source atom and turning each promising formula into a B\"uchi acceptance set, we compile any $\text{LTL}+\text{P}$ formula directly into a Generalized Nondeterministic B\"uchi Automaton (GNBA), and from there into a standard NBA.
 
 \begin{definition}[GNBA for $\text{LTL}+\text{P}$]
 \label{def:gnba-ltlp}
 Given an $\text{LTL}+\text{P}$ formula $\psi$, we define the GNBA $\mathcal{A}_\psi = (Q, \Sigma, I, \Delta, \mathcal{F})$:
-\begin{enumerate}
+\begin{enumerate}[nosep]
     \item $\Sigma = 2^{AP}$.
     \item $Q$ is the set of all propositionally, locally, and temporally consistent atoms over $Cl_{ex}(\psi)$.
-    \item $I = \{\, S \in Q \mid \psi \in S,\; \forall Y_s\alpha \in Cl_{ex}(\psi),\, Y_s\alpha \notin S, \text{ and } \forall Y_w\alpha \in Cl_{ex}(\psi),\, \neg Y_w\alpha \notin S \,\}$.
-    \item $(S, a, S') \in \Delta$ iff:
-          \begin{itemize}[nosep]
-              \item $p \in a \iff p \in S$ for all $p \in AP$;
-              \item $X \alpha \in S \iff \alpha \in S'$ for all $X\alpha \in Cl_{ex}(\psi)$;
-              \item $Y_s \alpha \in S' \iff \alpha \in S$ for all $Y_s\alpha \in Cl_{ex}(\psi)$;
-              \item $Y_w \alpha \in S' \iff \alpha \in S$ for all $Y_w\alpha \in Cl_{ex}(\psi)$.
-          \end{itemize}
+    \item $I = \{\, S \in Q \mid \psi \in S,\; \forall Y_s\alpha \in Cl_{ex}(\psi),\, Y_s\alpha \notin S,\\ \text{and } \forall Y_w\alpha \in Cl_{ex}(\psi),\, \neg Y_w\alpha \notin S \,\}$.
+    \item $(S, a, S') \in \Delta$ iff $p \in a \iff p \in S$ for all $p \in AP$, $X\alpha \in S \iff \alpha \in S'$ for all $X\alpha \in Cl_{ex}(\psi)$, and both $Y_s\alpha \in S' \iff \alpha \in S$ and $Y_w\alpha \in S' \iff \alpha \in S$ for all past-next formulas in $Cl_{ex}(\psi)$.
     \item For every until-formula $\alpha = \alpha_1 U \alpha_2 \in Cl_{ex}(\psi)$, a state $S \in Q$ is \emph{$\alpha$-fulfilling} if $\alpha \in S \implies \alpha_2 \in S$ (equivalently, $\alpha_2 \in S \lor \neg\alpha \in S$). The acceptance family is
-          \begin{align*}
-            \mathcal{F} &= \{\, F_\alpha \mid \alpha = (\alpha_1 U \alpha_2) \in Cl_{ex}(\psi) \,\}, \\
-            F_\alpha    &= \{\, S \in Q \mid S \text{ is } \alpha\text{-fulfilling} \,\}.
-          \end{align*}
+          \[
+            \mathcal{F} = \{\, F_\alpha \mid \alpha = (\alpha_1 U \alpha_2) \in Cl_{ex}(\psi) \,\}, \quad
+            F_\alpha    = \{\, S \in Q \mid S \text{ is } \alpha\text{-fulfilling} \,\}.
+          \]
 \end{enumerate}
 \end{definition}
 
-To translate a GNBA with acceptance sets $\{F_1, \dots, F_k\}$ into an equivalent standard NBA, we apply a counter construction (analogous to NBA intersection):
-\begin{align*}
-  Q' &= Q \times \{1, \dots, k\}, \\
-  I' &= I \times \{1\}, \\
-  F' &= Q \times \{k\}.
-\end{align*}
-The transition relation advances the counter from $i$ to $(i \bmod k) + 1$ whenever the current state belongs to $F_i$, and keeps it at $i$ otherwise.
+\medskip\noindent
+\textbf{How to read it.} The initial-state condition $I$ enforces the boundary semantics at position $0$: $\psi$ must hold at the start, every strong yesterday $Y_s\alpha$ is false at $0$, and every weak yesterday $Y_w\alpha$ is true at $0$ (so $\neg Y_w\alpha \notin S$). Transitions $\Delta$ read the current letter $a$ matching $S \cap AP$ and synchronize both forward ($X$) and backward ($Y_s, Y_w$) obligations between $S$ and $S'$. Finally, visiting each $F_\alpha \in \mathcal{F}$ infinitely often guarantees that no Until promise is postponed forever.
+
+To convert the GNBA with acceptance family $\{F_1, \dots, F_k\}$ into an equivalent standard NBA, we apply the standard counter (degeneralization) construction:
+\[
+  Q' = Q \times \{1, \dots, k\}, \qquad I' = I \times \{1\}, \qquad F' = Q \times \{k\}.
+\]
+As illustrated in \cref{fig:gnba-degeneralization}, the transition relation advances the layer counter from $i$ to $(i \bmod k) + 1$ whenever the current state belongs to $F_i$, and keeps it at $i$ otherwise, ensuring that every accepting run cycles through all $k$ acceptance sets infinitely often.
+
+\begin{figure}[H]
+  \centering
+  \resizebox{0.85\textwidth}{!}{%
+  \begin{tikzpicture}[
+      layer/.style={draw=graphite!55, rounded corners, minimum width=2.1cm, minimum height=1.15cm, align=center, font=\small, fill=gray!5},
+      acc/.style={layer, vv accepting},
+      arr/.style={vv edge}
+    ]
+    \node[layer] (L1) at (0, 0) {Layer $1$\\$Q \times \{1\}$};
+    \node[layer] (L2) at (3.6, 0) {Layer $2$\\$Q \times \{2\}$};
+    \node[font=\small] (dots) at (6.0, 0) {$\cdots$};
+    \node[acc] (Lk) at (8.4, 0) {Layer $k$\\$Q \times \{k\} = F'$};
+
+    \draw[arr] (L1) -- node[above, font=\scriptsize] {hit $F_1$} (L2);
+    \draw[arr] (L2) -- node[above, font=\scriptsize] {hit $F_2$} (dots);
+    \draw[arr] (dots) -- node[above, font=\scriptsize] {hit $F_{k-1}$} (Lk);
+    \draw[arr] (Lk.south) to[bend left=18] node[below, font=\scriptsize] {hit $F_k$: reset to $1$} (L1.south);
+  \end{tikzpicture}%
+  }
+  \caption{Degeneralizing a GNBA with $k$ acceptance sets into a standard NBA: the counter advances through layers $1 \to 2 \to \cdots \to k$ upon hitting each $F_i$, and $F' = Q \times \{k\}$ is the single B\"uchi accepting set.}
+  \label{fig:gnba-degeneralization}
+\end{figure}
 
 \begin{theorem}[Single-Exponential Translation from $\text{LTL}+\text{P}$ to NBA]
 \label{thm:ltlp-to-nba}
@@ -986,36 +1391,29 @@ Every $\text{LTL}+\text{P}$ formula $\psi$ of size $n$ can be translated into an
 The extended closure satisfies $|Cl_{ex}(\psi)| \in \Oh{n}$, so the GNBA of \cref{def:gnba-ltlp} has at most $2^{\Oh{n}}$ states and at most $k \in \Oh{n}$ acceptance sets (one per until-subformula). Degeneralization multiplies the state space by $k$, yielding at most $k \cdot 2^{\Oh{n}} = 2^{\Oh{n}}$ states.
 \end{proof}
 
-This translation immediately yields an automata-based decision procedure for $\text{LTL}+\text{P}$ satisfiability: build $\mathcal{A}_\psi$ and check whether $\mathcal{L}(\mathcal{A}_\psi) = \emptyset$. Because NBA non-emptiness runs in $\mathrm{NLOGSPACE}$ and the states of $\mathcal{A}_\psi$ can be generated on the fly, the combined procedure runs in $\mathrm{NPSPACE} = \mathrm{PSPACE}$ (by Savitch's Theorem).
+This translation yields an automata-based decision procedure for $\text{LTL}+\text{P}$ satisfiability: construct $\mathcal{A}_\psi$ on the fly and test whether $\mathcal{L}(\mathcal{A}_\psi) = \emptyset$. Because NBA non-emptiness runs in $\mathrm{NLOGSPACE}$ in the size of the automaton and states of $\mathcal{A}_\psi$ have polynomial description size $\Oh{n}$, the combined procedure runs in $\mathrm{NPSPACE} = \mathrm{PSPACE}$ by Savitch's Theorem.
 
 \subsection{Alternative M\"uller Acceptance View and Translation Tools}
 \label{subsec:ltl-muller-tools}
 
-Instead of degeneralizing the GNBA $\mathcal{A}_\psi$ with a counter, one can keep the state space $Q$ unchanged and replace the generalized B\"uchi condition with a \emph{M\"uller acceptance condition}. Recall that a M\"uller automaton $\mathcal{A} = (Q, \Sigma, I, \Delta, \mathcal{F})$ specifies a family $\mathcal{F} = \{F_1, \dots, F_m\}$ of subsets $F_i \subseteq Q$ and accepts a run $\pi$ if and only if the set of infinitely visited states matches one of them exactly: $\mathrm{Inf}(\pi) = F_i$ for some $1 \le i \le m$.
-
-For an $\text{LTL}+\text{P}$ formula $\psi$, we can equip the same states $Q$, initial states $I$, and transitions $\Delta$ of \cref{def:gnba-ltlp} with the M\"uller acceptance family
-\begin{align*}
+Instead of degeneralizing the GNBA $\mathcal{A}_\psi$ with a counter, one can keep the state space $Q$ unchanged and replace the generalized B\"uchi condition with a \emph{M\"uller acceptance condition}. Recall that a M\"uller automaton specifies a family $\mathcal{F}_{\mathrm{M}}$ of subsets of $Q$ and accepts a run $\pi$ iff $\mathrm{Inf}(\pi) \in \mathcal{F}_{\mathrm{M}}$. Equipping $(Q, \Sigma, I, \Delta)$ from \cref{def:gnba-ltlp} with
+\[
   \mathcal{F}_{\mathrm{M}} = \bigl\{\, F \subseteq Q \;\big|\;
-    &\forall \alpha = (\alpha_1 U \alpha_2) \in Cl_{ex}(\psi), \\
-    &\exists S_\alpha \in F \text{ such that } S_\alpha \text{ is } \alpha\text{-fulfilling} \,\bigr\}.
-\end{align*}
-Operationally, a run is accepted whenever its infinity set $\mathrm{Inf}(\pi)$ contains at least one $\alpha$-fulfilling state for every until-formula $\alpha \in Cl_{ex}(\psi)$---the exact same fairness requirement as the GNBA condition, expressed directly over $\mathrm{Inf}(\pi)$ rather than through counter copies.
+    \forall \alpha = (\alpha_1 U \alpha_2) \in Cl_{ex}(\psi),\;
+    \exists S_\alpha \in F \text{ such that } S_\alpha \text{ is } \alpha\text{-fulfilling} \,\bigr\}
+\]
+enforces the exact same fairness requirement directly over the infinity set $\mathrm{Inf}(\pi)$ without duplicating states.
 
 \begin{remark}[Practical LTL-to-Automata Translation Tools]
 \label{rem:ltl-tools}
-While \cref{def:gnba-ltlp} establishes the $2^{\Oh{n}}$ theoretical upper bound, practical verification tools avoid materializing the full closure automaton and instead rely on syntactic simplifications, alternating automata, and on-the-fly pruning. Widely used translators include:
-\begin{itemize}[nosep]
-  \item \textbf{LTL2BA} (P.\ Gastin and D.\ Oddoux): a compact, fast translator from LTL to NBA via very weak alternating automata; it is easy to experiment with (for example on $p \land G(p \leftrightarrow \neg X p)$ or $F p \land F q$), though its output is not always minimally pruned.
-  \item \textbf{Rabinizer~4} (J.\ K\v{r}et\'insk\'y, T.\ Meggendorfer, S.\ Sickert, et al.): translates LTL into deterministic Rabin/parity automata as well as generalized B\"uchi automata, supporting synthesis and probabilistic model checking.
-  \item \textbf{OWL} (J.\ K\v{r}et\'insk\'y, T.\ Meggendorfer, S.\ Sickert): a modern modular library and toolset for LTL-to-$\omega$-automata translation and manipulation.
-\end{itemize}
+While \cref{def:gnba-ltlp} establishes the $2^{\Oh{n}}$ theoretical upper bound, practical verification tools avoid materializing the full closure automaton and instead rely on syntactic simplifications, alternating automata, and on-the-fly pruning. Widely used translators include \textbf{LTL2BA} (Gastin and Oddoux), a fast translator to NBA via very weak alternating automata; \textbf{Rabinizer~4} (K\v{r}et\'insk\'y, Meggendorfer, Sickert, et al.), which targets deterministic Rabin/parity automata as well as GNBAs for synthesis and probabilistic model checking; and \textbf{OWL}, a modern modular library and toolset for LTL-to-$\omega$-automata manipulation.
 \end{remark}
 
 % =======================================================================
 \paragraph{Bridge to Chapter~\ref{ch:ltl-mc-fairness}.}
-This chapter stops at the specification side: syntax, semantics, expressiveness, past operators, satisfiability, and the automata viewpoint.  Chapter~\ref{ch:ltl-mc-fairness} takes the next step and uses those formulas for model checking over finite systems, with fairness handled there.
+This chapter stops at the specification side: syntax, semantics, expressiveness, past operators, satisfiability, and the automata viewpoint. \Cref{ch:ltl-mc-fairness} takes the next step and uses those formulas for model checking over finite-state programs, with fairness handled there. \Cref{fig:temporal-logic-expressiveness} summarizes the expressiveness map established across \cref{ch:s1s-buchi,ch:deterministic-automata-star-free,ch:ltl}.
 
-\begin{figure}[ht]
+\begin{figure}[H]
   \centering
   \resizebox{\textwidth}{!}{%
   \begin{tikzpicture}[
@@ -1039,30 +1437,38 @@ This chapter stops at the specification side: syntax, semantics, expressiveness,
     \draw[vv dashed edge] (fo) -- node[below, font=\scriptsize] {subset} (omega);
   \end{tikzpicture}%
   }
-  \caption{Expressiveness map for the temporal-logic part of the book.  S1S
-           captures all $\omega$-regular languages; LTL corresponds to the
-           first-order/star-free fragment; adding past operators improves
-           succinctness but not expressiveness.}
+  \caption{Expressiveness map for the temporal-logic part of the book. S1S captures all $\omega$-regular languages; LTL corresponds to the first-order/star-free fragment; adding past operators improves succinctness without enlarging expressiveness.}
   \label{fig:temporal-logic-expressiveness}
 \end{figure}
 
+\subsection*{Notation Recap}
+\addcontentsline{toc}{subsection}{Notation Recap}
+
+\begin{center}
+\begin{tabular}{@{}l l@{}}
+\toprule
+\textbf{Symbol} & \textbf{Meaning} \\
+\midrule
+$AP$, $\Sigma = 2^{AP}$ & Finite set of atomic propositions and trace alphabet \\
+$\sigma = s_0 s_1 \dots$, $\sigma[i..]$ & Infinite trace over $2^{AP}$ and its suffix from position $i$ \\
+$X\phi$, $\phi_1 U \phi_2$ & Next ($\phi$ at $i+1$) and Until ($\phi_2$ at $j \ge i$, $\phi_1$ on $[i, j-1]$) \\
+$F\phi$ ($\Diamond\phi$), $G\phi$ ($\Box\phi$) & Eventually ($\top U \phi$) and Globally ($\neg F\neg\phi$) \\
+$\phi_1 R \phi_2$ & Release: dual of Until, $\neg(\neg\phi_1 U \neg\phi_2)$ \\
+$Y_s, Y_w, S, O, H$ & Past operators: Strong/Weak Yesterday, Since, Once, Historically \\
+$Y_w \bot$ & Initial-state anchor (holds iff $i = 0$) \\
+$Cl(\phi)$, $Cl_{ex}(\psi)$ & Closure (NNF) and extended closure (for $\text{LTL}+\text{P}$) \\
+$T(\phi) = (V, E)$ & Tableau graph of $\phi$-atoms with next-step transitions \\
+\bottomrule
+\end{tabular}
+\end{center}
+
 \begin{summarybox}
 \begin{itemize}[nosep]
-  \item \emph{LTL} is evaluated on a single infinite path; its core
-    operators are $X$ (next) and $U$ (until), from which $F$
-    (eventually) and $G$ (always) are derived.
-  \item LTL corresponds to the \emph{first-order} fragment of S1S and
-    to star-free $\omega$-regular languages.  Some $\omega$-regular
-    properties (e.g., ``$a$ at every even position'') are not
-    LTL-expressible.
-  \item Common specification patterns: $GF\,p$ (infinitely often),
-    $FG\,p$ (eventually always), $G(p \to F\,q)$ (every $p$
-    triggers a future $q$).
-  \item Past-time operators ($Y$, $S$) add succinctness but not
-    expressive power; every past LTL formula has a pure-future
-    equivalent.
-  \item LTL model checking is \textbf{PSPACE-complete} in the formula
-    and polynomial in the model.
+  \item \emph{LTL} evaluates formulas on a single infinite path; its core operators are $X$ (next) and $U$ (until), from which $F$ (eventually), $G$ (always), and $R$ (release) are derived.
+  \item By Kamp's Theorem, LTL corresponds to $FO(S1S)$ and star-free $\omega$-regular languages; unconstrained modulo counting is outside LTL.
+  \item Common specification patterns include $GF\,p$ (infinitely often), $FG\,p$ (stabilization), and $G(p \to F\,q)$ (response).
+  \item Past-time operators ($Y_s, Y_w, S$) add exponential succinctness without enlarging expressiveness.
+  \item LTL and $\text{LTL}+\text{P}$ satisfiability are decided in $\mathrm{PSPACE}$ via fulfilling paths in the tableau or single-exponential ($2^{\Oh{n}}$) compilation to NBA.
 \end{itemize}
 \end{summarybox}
 
@@ -1070,8 +1476,8 @@ This chapter stops at the specification side: syntax, semantics, expressiveness,
 \addcontentsline{toc}{section}{Exercises}
 
 \begin{chapex}[Weak Yesterday Nesting]
-Let $\sigma$ be a state sequence.
-\begin{enumerate}
+Let $\sigma$ be a trace.
+\begin{enumerate}[nosep]
     \item Prove that $\sigma, i \models Y_w \bot \iff i = 0$.
     \item Show that $\sigma, i \models Y_w(Y_w(Y_w \bot)) \iff i \le 2$.
     \item Write an $\text{LTL}+\text{P}$ formula that holds at position $i$ if and only if $i > 2$.
@@ -1079,55 +1485,29 @@ Let $\sigma$ be a state sequence.
 \end{chapex}
 \begin{proof}[Solution]
 \begin{enumerate}
-    \item By the semantic definition of the weak yesterday operator:
-          \[
-            \sigma, i \models Y_w \bot \iff i = 0 \lor (i > 0 \text{ and } \sigma, i-1 \models \bot)
-          \]
-          Since $\sigma, i-1 \models \bot$ is false for any suffix position, the second disjunct is always false. Thus:
-          \[
-            \sigma, i \models Y_w \bot \iff i = 0
-          \]
-    \item Let $\psi_0 = \bot$ and $\psi_k = Y_w \psi_{k-1}$ for $k \ge 1$. We show by induction on $k$ that $\sigma, i \models \psi_k \iff i \le k - 1$.
-          \begin{itemize}
-              \item \textbf{Base Case} ($k=1$): $\sigma, i \models Y_w \bot \iff i \le 0 \iff i=0$, which is true by part 1.
-              \item \textbf{Inductive Step}: Assume the property holds for $k$, i.e., $\sigma, i \models \psi_k \iff i \le k - 1$. For $k+1$:
-                    \[
-                      \sigma, i \models Y_w \psi_k \iff i = 0 \lor (i > 0 \text{ and } \sigma, i-1 \models \psi_k)
-                    \]
-                    By the induction hypothesis, $\sigma, i-1 \models \psi_k \iff i-1 \le k - 1 \iff i \le k$.
-                    Therefore, the satisfaction condition becomes:
-                    \[
-                      i = 0 \lor (i > 0 \text{ and } i \le k) \iff i \le k
-                    \]
-                    which matches $i \le (k+1) - 1$. This completes the induction.
-          \end{itemize}
-          Setting $k=3$, we obtain $\sigma, i \models Y_w(Y_w(Y_w \bot)) \iff i \le 2$.
-    \item The condition $i > 2$ is the exact negation of the condition $i \le 2$. Using the formula derived in part 2, the desired formula is:
-          \[
-            \phi = \neg Y_w(Y_w(Y_w \bot))
-          \]
+    \item By definition, $\sigma, i \models Y_w \bot \iff i = 0 \lor (i > 0 \text{ and } \sigma, i-1 \models \bot)$. Since $\sigma, i-1 \models \bot$ is always false, $\sigma, i \models Y_w \bot \iff i = 0$.
+    \item Let $\psi_0 = \bot$ and $\psi_k = Y_w \psi_{k-1}$ for $k \ge 1$. We show by induction on $k$ that $\sigma, i \models \psi_k \iff i \le k - 1$. The base case $k = 1$ is part~(1). For the inductive step, assuming $\sigma, i-1 \models \psi_k \iff i-1 \le k-1 \iff i \le k$, we obtain
+    \[
+      \sigma, i \models Y_w \psi_k \iff i = 0 \lor (i > 0 \text{ and } i \le k) \iff i \le k = (k+1) - 1.
+    \]
+    Setting $k = 3$ yields $\sigma, i \models Y_w(Y_w(Y_w \bot)) \iff i \le 2$.
+    \item Negating the formula from part~(2) gives $\phi = \neg Y_w(Y_w(Y_w \bot))$.
 \end{enumerate}
 \end{proof}
 
 \begin{chapex}[Omega-Regular Conversion]
-Consider the LTL formula $\phi = P U G Q$ over $AP = \{P, Q\}$. Write the equivalent $\omega$-regular expression over $\Sigma = 2^{AP}$.
+Consider the LTL formula $\phi = P U G Q$ over $AP = \{P, Q\}$. Write an equivalent $\omega$-regular expression over $\Sigma = 2^{AP}$.
 \end{chapex}
 \begin{proof}[Solution]
-The alphabet is $\Sigma = \{\emptyset, \{P\}, \{Q\}, \{P,Q\}\}$. We partition $\Sigma$ as $\Sigma_P = \{\{P\}, \{P,Q\}\}$ and $\Sigma_Q = \{\{Q\}, \{P,Q\}\}$. 
-The Until requires a suffix where $G Q$ holds, meaning all states belong to $\Sigma_Q$. Before this suffix, $P$ must hold, meaning all states belong to $\Sigma_P$. 
-Thus, the equivalent expression is:
+Over $\Sigma = \{\emptyset, \{P\}, \{Q\}, \{P,Q\}\}$, define $\Sigma_P = \{\{P\}, \{P,Q\}\}$ and $\Sigma_Q = \{\{Q\}, \{P,Q\}\}$. Until requires a finite prefix in $\Sigma_P$ followed by a suffix where $G Q$ holds (all states in $\Sigma_Q$). Thus
 \[
-  L(\phi) = (\Sigma_P)^* (\Sigma_Q)^\omega = (\{P\} + \{P,Q\})^* (\{Q\} + \{P,Q\})^\omega
+  \mathcal{L}(\phi) = (\Sigma_P)^* (\Sigma_Q)^\omega = (\{P\} + \{P,Q\})^* (\{Q\} + \{P,Q\})^\omega.
 \]
 \end{proof}
 
 \begin{chapex}[LTL Rewrite]
-Rewrite $\phi = G (P U Q)$ using only boolean operators, $X$, $F$, and $G$, but without using $U$. Prove the equivalence.
+Rewrite $\phi = G (P U Q)$ using only boolean operators, $X$, $F$, and $G$, without using $U$. Prove the equivalence.
 \end{chapex}
 \begin{proof}[Solution]
-The equivalent formula is $\phi' = G(P \lor Q) \land G F Q$.
-\begin{itemize}
-    \item ($\implies$) Let $\sigma \models G(P U Q)$. Let $i \ge 0$. Since $\sigma, i \models P U Q$, there is $j \ge i$ where $Q \in s_j$, so $F Q$ holds. Since $i$ is arbitrary, $G F Q$ holds. By the unrolling rule, $\sigma, i \models Q \lor (P \land X(P U Q))$, which implies $P \lor Q$ holds. Thus, $G(P \lor Q)$ holds.
-    \item ($\impliedby$) Let $\sigma \models G(P \lor Q) \land G F Q$. Let $i \ge 0$. Since $G F Q$ holds, let $j \ge i$ be the first step where $Q$ holds. For all $k \in [i, j-1]$, $Q$ is false. Since $P \lor Q$ holds globally, we must have $P$ true at all $k \in [i, j-1]$. Thus, $\sigma, i \models P U Q$. Since $i$ is arbitrary, $G(P U Q)$ holds.
-\end{itemize}
+An equivalent formula is $\phi' = G(P \lor Q) \land G F Q$. If $\sigma \models G(P U Q)$, then at every $i \ge 0$, $\sigma, i \models P U Q$, so some $j \ge i$ satisfies $Q$ (giving $GF Q$), and unrolling $P U Q \equiv Q \lor (P \land X(P U Q))$ implies $P \lor Q$ at $i$ (giving $G(P \lor Q)$). Conversely, if $\sigma \models G(P \lor Q) \land G F Q$, then for any $i \ge 0$, $G F Q$ supplies a smallest $j \ge i$ with $Q \in s_j$; for all $k \in [i, j-1]$, $Q \notin s_k$ while $P \lor Q$ holds, forcing $P \in s_k$ and hence $\sigma, i \models P U Q$.
 \end{proof}
