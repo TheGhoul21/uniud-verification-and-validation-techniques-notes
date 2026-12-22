@@ -527,6 +527,10 @@ def protect_custom_envs(tex: str) -> str:
     tex = replace_command_1arg(tex, "Oh", lambda a, _o: f"\\mathcal{{O}}({a})")
     tex = replace_command_1arg(tex, "Om", lambda a, _o: f"\\Omega({a})")
     tex = replace_command_1arg(tex, "Th", lambda a, _o: f"\\Theta({a})")
+    tex = replace_command_1arg(tex, "tto", lambda a, _o: f"\\xrightarrow{{{a}}}")
+    tex = replace_command_1arg(tex, "posmerge", lambda a, _o: f"\\mathrel{{\\overset{{\\sim}}{{=}}_{{{a}}}}}")
+    tex = replace_command_1arg(tex, "textsc", lambda a, _o: f"\\text{{{a}}}")
+    tex = tex.replace("\\protect", "")
     tex = re.sub(r"\\begin\{itemize\}\[[^\]]*\]", r"\\begin{itemize}", tex)
     tex = re.sub(r"\\begin\{enumerate\}\[[^\]]*\]", r"\\begin{enumerate}", tex)
     tex = re.sub(r"\\renewcommand\{\\arraystretch\}\{[^}]+\}", "", tex)
@@ -616,8 +620,8 @@ def postprocess_typst(
 
     typ = re.sub(r"(\[\s*)((?:<[a-zA-Z0-9_:-]+>\s*)+)", _box_labels, typ)
     typ = re.sub(r"(?m)^()((?:<[a-zA-Z0-9_:-]+>\s*)+)", _box_labels, typ)
-    # Ensure Typst headings always start on their own line
-    typ = re.sub(r"([^\n])(={1,6}\s+)", r"\1\n\n\2", typ)
+    # Only ensure heading newlines right after #box() <label>
+    typ = re.sub(r"(#box\(\)\s*<[a-zA-Z0-9_:-]+>)[ \t]+(={1,6}\s+)", r"\1\n\n\2", typ)
 
     defined_labels = set(re.findall(r"<([a-zA-Z0-9_:-]+)>", typ))
 
