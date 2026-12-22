@@ -1833,21 +1833,21 @@ Let us see how Rabin pairs allow us to bypass the Büchi complementation barrier
 \begin{example}[RTA for ``Every Path Finitely Many $a$'s'']
 \label{ex:rta-finitely-many-a}
 Let $\Sigma = \{a, b\}$. We want to design a deterministic Rabin tree automaton (DRTA) for the language $T_{co\text{-}\exists}$ where every path contains only finitely many $a$'s.
-We construct the DRTA as follows:
+We reuse the exact same transition structure as \cref{ex:buchi-infinitely-many-universal} and simply replace the Büchi acceptance set with a single Rabin pair:
 \begin{itemize}
-    \item States: $Q = \{q_0, q_a\}$, with initial state $q_0$.
-    \item Transitions: For each state $q \in Q$:
+    \item \textbf{States}: $Q = \{q_0, q_a, q_b\}$, with initial state $q_0$.
+    \item \textbf{Transitions}: Identical to \cref{ex:buchi-infinitely-many-universal}; for each state $q \in Q$:
     \begin{align*}
         (q, a, q_a, q_a) &\in \Delta \\
-        (q, b, q_0, q_0) &\in \Delta
+        (q, b, q_b, q_b) &\in \Delta
     \end{align*}
-    \item Rabin pairs: $\Omega = \{ (L_1, U_1) \}$ where $L_1 = \{q_a\}$ and $U_1 = \{q_0\}$.
+    \item \textbf{Rabin pairs}: $\Omega = \{ (L_1, U_1) \}$ where $L_1 = \{q_a\}$ and $U_1 = Q$.
 \end{itemize}
 Let us trace the Rabin condition on any path $\pi$ of the unique run tree:
 \begin{itemize}
-    \item At the root, $R(\epsilon) = q_0$; for every non-root node $wd$ ($d \in \{0,1\}$), the state is $R(wd) = q_a$ if and only if its \emph{parent} $w$ is labeled $a$, and $R(wd) = q_0$ if and only if its parent $w$ is labeled $b$.
-    \item If $\pi$ contains only finitely many $a$'s, then $q_a$ is visited only finitely many times ($In(R|_\pi) \cap L_1 = \emptyset$). Since $\pi$ is infinite, it contains infinitely many $b$'s, so $q_0$ is visited infinitely often ($In(R|_\pi) \cap U_1 \neq \emptyset$). Thus $(L_1, U_1)$ holds.
-    \item If $\pi$ contains infinitely many $a$'s, then $q_a$ is visited infinitely often ($In(R|_\pi) \cap L_1 \neq \emptyset$), violating $(L_1, U_1)$.
+    \item At the root, $R(\epsilon) = q_0$; for every non-root node $wd$ ($d \in \{0,1\}$), the state is $R(wd) = q_a$ if its \emph{parent} $w$ is labeled $a$, and $R(wd) = q_b$ if its parent $w$ is labeled $b$.
+    \item Since $Q$ is finite and $\pi$ is infinite, $In(R|_\pi) \cap Q \neq \emptyset$ holds automatically for every path---setting $U_1 = Q$ simply makes the positive requirement trivial (one could equally set $U_1 = \{q_b\}$).
+    \item Thus $(L_1, U_1)$ reduces to $In(R|_\pi) \cap \{q_a\} = \emptyset$: $q_a$ is visited only finitely many times along $\pi$, which holds if and only if $\pi$ contains only finitely many $a$'s.
 \end{itemize}
 Since the condition is checked universally for all paths, the automaton accepts the tree if and only if every path contains only finitely many $a$'s. This deterministic RTA recognizes $T_{co\text{-}\exists}$ using a single Rabin pair, as illustrated in \cref{fig:rabin-tree-acceptance}.
 \end{example}
@@ -1868,26 +1868,26 @@ Since the condition is checked universally for all paths, the automaton accepts 
   \node[ucol] (r) at (0, 0) {$q_0$};
   \node[lbl, above=2pt of r] {$\epsilon\,(b)$};
 
-  % Depth 1: both receive q_0 from eps(b)
-  \node[ucol] (n0) at (-2.4, -1.25) {$q_0$};
+  % Depth 1: both receive q_b from eps(b)
+  \node[ucol] (n0) at (-2.4, -1.25) {$q_b$};
   \node[lbl, left=3pt of n0] {$0\,(a)$};
-  \node[ucol] (n1) at (2.4, -1.25) {$q_0$};
+  \node[ucol] (n1) at (2.4, -1.25) {$q_b$};
   \node[lbl, right=3pt of n1] {$1\,(b)$};
 
-  % Depth 2: children of 0(a) receive q_a; children of 1(b) receive q_0
+  % Depth 2: children of 0(a) receive q_a; children of 1(b) receive q_b
   \node[lcol] (n00) at (-3.6, -2.55) {$q_a$};
   \node[lbl, left=3pt of n00] {$00\,(b)$};
   \node[lcol] (n01) at (-1.2, -2.55) {$q_a$};
   \node[lbl, left=3pt of n01] {$01\,(b)$};
-  \node[ucol] (n10) at (1.2, -2.55) {$q_0$};
+  \node[ucol] (n10) at (1.2, -2.55) {$q_b$};
   \node[lbl, right=3pt of n10] {$10\,(a)$};
-  \node[ucol] (n11) at (3.6, -2.55) {$q_0$};
+  \node[ucol] (n11) at (3.6, -2.55) {$q_b$};
   \node[lbl, right=3pt of n11] {$11\,(b)$};
 
-  % Depth 3: children of 00(b) receive q_0; children of 10(a) receive q_a
-  \node[ucol] (n000) at (-4.2, -3.85) {$q_0$};
+  % Depth 3: children of 00(b) receive q_b; children of 10(a) receive q_a
+  \node[ucol] (n000) at (-4.2, -3.85) {$q_b$};
   \node[lbl, left=3pt of n000] {$000\,(b)$};
-  \node[ucol] (n001) at (-2.8, -3.85) {$q_0$};
+  \node[ucol] (n001) at (-2.8, -3.85) {$q_b$};
   \node[lcol] (n100) at (0.6, -3.85) {$q_a$};
   \node[lbl, left=2pt of n100] {$100\,(b)$};
   \node[lcol] (n101) at (2.0, -3.85) {$q_a$};
@@ -1909,7 +1909,7 @@ Since the condition is checked universally for all paths, the automaton accepts 
   % Infinite continuations
   \draw[good, dotted] (n000) -- (-4.5, -4.65);
   \node[lbl, text=vvteal!85!black, align=center] at (-4.1, -5.25)
-    {$\pi_1$: only $b$'s below $0$, so $q_0^\omega$ from $000$\\$In(R|_{\pi_1}) \cap L_1 = \emptyset$, $U_1 \neq \emptyset$ (\checkmark)};
+    {$\pi_1$: only $b$'s below $0$, so $q_b^\omega$ from $000$\\$In(R|_{\pi_1}) \cap L_1 = \emptyset$, $In \cap Q \neq \emptyset$ (\checkmark)};
 
   \draw[arr, dotted] (n001) -- (-2.8, -4.5);
   \draw[arr, dotted] (n01) -- (-1.2, -3.2);
@@ -1925,11 +1925,11 @@ Since the condition is checked universally for all paths, the automaton accepts 
         align=left, inner sep=5pt] at (0, -6.3)
     {Rabin pair $(L_1, U_1)$ (also written $(E_1, F_1)$): \quad
      \textcolor{vvorange!85!black}{\textbf{orange}} $L_1 = \{q_a\}$ (finite) \quad $\cdot$ \quad
-     \textcolor{vvteal!85!black}{\textbf{teal}} $U_1 = \{q_0\}$ (infinite).\\
-     Note the 1-step transition lag: each child receives $q_a$ iff its \emph{parent} reads $a$, and $q_0$ iff its parent reads $b$.};
+     \textcolor{vvteal!85!black}{\textbf{teal}} $U_1 = Q$ (trivial: always $\neq \emptyset$).\\
+     Note the 1-step transition lag: each child receives $q_a$ iff its \emph{parent} reads $a$, and $q_b$ iff its parent reads $b$.};
 \end{tikzpicture}%
 }
-\caption{Exact run of the DRTA in \cref{ex:rta-finitely-many-a} with $(L_1, U_1) = (\{q_a\}, \{q_0\})$. Every child state reflects its parent's input symbol: $0(a)$ sends $q_a$ to $00$ and $01$, while $10(a)$ sends $q_a$ to $100$ and $101$. Path $\pi_1$ visits $L_1$ once and $U_1$ infinitely often (accepting); if any path like $\pi_2$ continues seeing $a$ infinitely often, it violates $(L_1, U_1)$ and rejects the whole tree.}
+\caption{Exact run of the DRTA in \cref{ex:rta-finitely-many-a} with $(L_1, U_1) = (\{q_a\}, Q)$. Every child state reflects its parent's input symbol: $0(a)$ sends $q_a$ to $00$ and $01$, while $10(a)$ sends $q_a$ to $100$ and $101$. Path $\pi_1$ visits $L_1$ once and $Q$ infinitely often (accepting); if any path like $\pi_2$ continues seeing $a$ infinitely often, it violates $(L_1, U_1)$ and rejects the whole tree.}
 \label{fig:rabin-tree-acceptance}
 \end{figure}
 
@@ -1950,6 +1950,21 @@ The logic \emph{S2S} is the monadic second-order theory of two successors. The l
     \item Standard logical connectives ($\lor, \land, \neg$) and quantifiers ($\exists x, \forall x, \exists X, \forall X$).
 \end{itemize}
 \end{definition}
+
+\begin{formaldetails}[At a glance: S1S vs.\ S2S]
+Comparing the two monadic second-order structures side by side makes the jump from linear time to branching time immediate:
+\begin{center}
+\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Logic} & \textbf{Structure / Signature} & \textbf{Automata} & \textbf{Temporal fragment} \\
+\midrule
+S1S & $(\mathbb{N},\, 0,\, +1,\, \{P_a\}_{a \in \Sigma})$ & Büchi on $\omega$-words (NBA) & Linear-time (LTL) \\
+S2S & $(\{0,1\}^*,\, \epsilon,\, \mathrm{succ}_0,\, \mathrm{succ}_1,\, \{P_a\}_{a \in \Sigma})$ & Rabin on $\omega$-trees (RTA) & Branching-time (CTL) \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{formaldetails}
 
 S2S is extremely powerful. We can express ordering relations ($x < y$, meaning $x$ is a prefix of $y$), check if a set of nodes is a path, and reason about properties of infinite branching computations.
 
