@@ -674,6 +674,7 @@ def build_chapter(
     nav: dict | None = None,
     aux_labels: dict[str, str] | None = None,
     label_to_ch: dict[str, str] | None = None,
+    chapter_num: int | str | None = None,
 ) -> None:
     raw_tex = chapter_tex.read_text(encoding="utf-8")
     m_title = re.search(r"\\chapter\*?\{([^}]+)\}", raw_tex)
@@ -703,9 +704,14 @@ def build_chapter(
         nav_bot = f"\n\n#booknav({arg_str}{', ' if arg_str else ''}bottom: true)\n"
 
     typ_file = TYPST_DIR / f"{chapter_tex.stem}.typ"
+    ch_arg = ""
+    if isinstance(chapter_num, int):
+        ch_arg = f", chapter-num: {chapter_num}"
+    elif isinstance(chapter_num, str):
+        ch_arg = f', chapter-num: "{chapter_num}"'
     header = (
         '#import "template.typ": *\n'
-        f'#show: book-mobile.with(title: "{escape_typst_str(title)}")\n\n'
+        f'#show: book-mobile.with(title: "{escape_typst_str(title)}"{ch_arg})\n\n'
         + nav_top
         + '#outline(title: "In this chapter", depth: 2)\n\n'
     )
@@ -800,9 +806,20 @@ def build_all(fmt: str = "html", only_chapters: list[str] | None = None) -> None
             next_rel, next_short, _, _ = CHAPTERS[idx + 1]
             nav["next_href"] = f"{Path(next_rel).stem}.html"
             nav["next_label"] = next_short
+        ch_num: int | str = (
+            idx + 1 if idx < 15 else ("A" if idx == 15 else "B")
+        )
         out = BOOK_DIR / f"{p.stem}.{fmt}"
         print(f"[{idx+1}/{len(CHAPTERS)}] Building {p.stem}.{fmt}...")
-        build_chapter(p, out, fmt=fmt, nav=nav, aux_labels=aux_labels, label_to_ch=label_to_ch)
+        build_chapter(
+            p,
+            out,
+            fmt=fmt,
+            nav=nav,
+            aux_labels=aux_labels,
+            label_to_ch=label_to_ch,
+            chapter_num=ch_num,
+        )
         built += 1
     if fmt == "html":
         write_book_index()

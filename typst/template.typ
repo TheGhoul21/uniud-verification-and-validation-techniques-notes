@@ -8,7 +8,7 @@
 #let vvgray = rgb(128, 134, 139)
 #let brightsky = rgb(48, 188, 237)
 
-#let book-mobile(title: "", body) = context {
+#let book-mobile(title: "", chapter-num: none, body) = context {
   let is-html = target() == "html"
 
   set document(title: title)
@@ -72,7 +72,14 @@
   }
 
   // Headings
-  set heading(numbering: "1.1")
+  set heading(numbering: if chapter-num == "A" or chapter-num == "B" { "A.1" } else { "1.1" })
+  if type(chapter-num) == int {
+    counter(heading).update(chapter-num - 1)
+  } else if chapter-num == "A" {
+    counter(heading).update(0)
+  } else if chapter-num == "B" {
+    counter(heading).update(1)
+  }
   show heading.where(level: 1): it => {
     v(4pt)
     block(
