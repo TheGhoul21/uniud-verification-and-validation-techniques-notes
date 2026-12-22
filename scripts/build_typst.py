@@ -768,7 +768,10 @@ def write_book_index() -> None:
 <body>
   <div class="top-bar">
     <a href="../index.html">← Course Home</a>
-    <a href="../main.pdf">Download Full PDF</a>
+    <span>
+      <a href="../main-mobile.pdf">Mobile PDF</a> ·
+      <a href="../main.pdf">Full PDF</a>
+    </span>
   </div>
   <h1>Verification &amp; Validation Techniques</h1>
   <p class="sub">Mobile-friendly HTML chapters generated from the LaTeX lecture notes via Typst.</p>
@@ -806,15 +809,64 @@ def build_all(fmt: str = "html", only_chapters: list[str] | None = None) -> None
     print(f"Built {built} chapter(s) in {BOOK_DIR}!")
 
 
+def build_book_pdf(out_pdf: Path) -> None:
+    """Combine all chapters into a single mobile-formatted Typst PDF."""
+    aux_labels = parse_aux_labels()
+    label_to_ch = build_label_to_chapter_map()
+
+    parts = [
+        '#import "template.typ": *\n',
+        '#show: book-mobile.with(title: "Verification and Validation Techniques — Mobile Edition")\n\n',
+        '#outline(title: "Table of Contents", depth: 2)\n#pagebreak()\n\n',
+    ]
+
+    for idx, (rel, _short, _title, _part) in enumerate(CHAPTERS):
+        p = ROOT / rel
+        print(f"[{idx+1}/{len(CHAPTERS)}] Preparing {p.name} for mobile PDF...")
+        raw_tex = p.read_text(encoding="utf-8")
+        tex = expand_chapter_macros(raw_tex)
+        tex = extract_visual_blocks(tex)
+        tex = protect_custom_envs(tex)
+        typ_body = run_pandoc_to_typst(tex)
+        typ_body = postprocess_typst(
+            typ_body,
+            f"{p.stem}.html",
+            aux_labels,
+            label_to_ch,
+        )
+        # In combined book PDF, turn cross-chapter .html links into plain text (internal links already use <label>)
+        typ_body = re.sub(r'#link\("[^"]+\.html"\)\[([^\]]+)\]', r"\1", typ_body)
+        if idx > 0:
+            parts.append("\n#pagebreak(weak: true)\n")
+        parts.append(typ_body)
+
+    typ_file = TYPST_DIR / "main-mobile.typ"
+    typ_file.write_text("".join(parts), encoding="utf-8")
+    print(f"Compiling {typ_file.name} -> {out_pdf.name}...")
+    res = subprocess.run(
+        ["typst", "compile", str(typ_file), str(out_pdf)],
+        cwd=TYPST_DIR,
+        capture_output=True,
+        text=True,
+    )
+    if res.returncode != 0:
+        raise RuntimeError(f"Typst compile failed for {out_pdf.name}:\n{res.stderr}")
+    print(f"Done! Output: {out_pdf}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("chapter", nargs="?", help="Path to single chapter .tex file")
     parser.add_argument("--all", action="store_true", help="Build all chapters into book/")
+    parser.add_argument("--book-pdf", action="store_true", help="Build combined main-mobile.pdf")
     parser.add_argument("--chapters", nargs="+", help="Build only specific chapters into book/ (preserving nav)")
     parser.add_argument("--format", choices=["html", "pdf"], default="html")
     parser.add_argument("-o", "--output", help="Output path for single-chapter build")
     args = parser.parse_args()
-    if args.all or args.chapters:
+    if args.book_pdf:
+        out = ROOT / (args.output or "main-mobile.pdf")
+        build_book_pdf(out)
+    elif args.all or args.chapters:
         build_all(fmt=args.format, only_chapters=args.chapters)
     else:
         ch = ROOT / (args.chapter or "chapters/11-linear-temporal-logic.tex")
