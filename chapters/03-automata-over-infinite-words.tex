@@ -114,52 +114,6 @@ by lifting familiar finite-word operations to the infinite setting.
 \label{sec:omega-language-ops}
 % ============================================================
 
-Cut the editor trace just after each \texttt{save}. After the initial
-\texttt{open}, we might get a block \texttt{edit save}, then a block
-\texttt{idle edit save}, then a block consisting of \texttt{save} alone.
-To describe all such traces at once, we need an operation that keeps
-choosing and concatenating finite blocks forever.
-
-\begin{definition}[$\omega$-power]
-\label{def:omega-power}
-If $W\subseteq\Sigma^*$, then
-\[
-  W^\omega =
-  \{w_0w_1w_2\cdots : w_i\in W\text{ for every }i\geq 0\}
-\]
-is the set of concatenations that produce infinite words. If $W$
-contains $\varepsilon$, the chosen sequence must contain infinitely
-many non-empty blocks.
-\end{definition}
-
-The block choices can vary. For $W=\{a,bb\}$, both $a^\omega$ and
-$(abb)^\omega$ are in $W^\omega$. To explain why, give the sequence
-of block choices in each case.
-
-\paragraph{Running example: recurring saves in the active editor.}
-With the $\omega$-power defined, we can now express the intended infinite
-behaviour of our active editor.  Let
-\[
-  U = \{\texttt{open}\} \quad\text{and}\quad
-  V = (\texttt{edit}+\texttt{idle}+\texttt{save})^*\texttt{save}.
-\]
-The concatenated language $UV^\omega$ contains exactly the well-formed infinite
-traces that start by opening the editor and subsequently save infinitely often.
-In other words, every block drawn from $V$ culminates in a \texttt{save}, ensuring
-that no matter how far along the execution we look, another save is guaranteed
-to occur in the future.
-
-To explain the equality, argue in both directions. If a trace is
-built from these blocks, each block contributes a save. If a
-well-formed trace saves infinitely often, cut just after every save
-to get the required blocks. Try the same cuts on
-$\texttt{open}\ \texttt{save}\,(\texttt{edit}\ \texttt{idle})^\omega$.
-You can cut after the first save, but there is no second cut.
-
-The vectorial closure, which we define at the end of this section, will
-ask whether infinitely many finite \emph{prefixes} of $\alpha$ belong to $W$.
-To express this precisely, we first introduce notation for those prefixes.
-
 \begin{definition}[Segments and suffixes]
 \label{def:omega-segments}
 For an $\omega$-word $\alpha$ and $n\leq m$, the finite segment
@@ -202,9 +156,31 @@ at some position $n\geq m$. If the answer is yes for every $m$, there
 are infinitely many saves. If the saves are finite, choose $m$ after
 the last one. This is how to explain the quantifier in words.
 
-Now keep a record of the lengths at which the editor has just saved.
-Each recorded length gives a whole prefix starting at \texttt{open}.
-Vectorial closure asks whether this list of lengths is infinite.
+\paragraph{Two ways to obtain languages of infinite words.}
+Start with a language $W$ of finite words. In the first construction,
+choose blocks from $W$ and place them end to end forever. In the second,
+take an infinite word and look for infinitely many cuts at which the
+whole prefix belongs to $W$.
+
+\begin{definition}[$\omega$-power]
+\label{def:omega-power}
+For $W\subseteq\Sigma^*$, the \textbf{$\omega$-power}, also called the \textbf{$\omega$-closure},
+\[
+  W^\omega =
+  \{w_0w_1w_2\cdots : w_i\in W\text{ for every }i\geq 0\}
+\]
+is the set of concatenations that produce infinite words. If $W$
+contains $\varepsilon$, the chosen sequence must contain infinitely
+many non-empty blocks.
+\end{definition}
+
+The block choices can vary. For $W=\{a,bb\}$, both $a^\omega$ and
+$(abb)^\omega$ are in $W^\omega$. To explain why, give the sequence
+of block choices in each case.
+
+Now keep the starting point fixed at zero and let the end of the
+prefix move to the right. Each longer prefix includes all the letters
+of the shorter one.
 
 \begin{definition}[Vectorial closure]
 \label{def:vectorial-closure}
@@ -219,6 +195,67 @@ In $W^\omega$ we take successive blocks and each starts where the
 previous one ends. In $\overrightarrow{W}$ every piece we check starts
 at position zero. For the editor, the second prefix includes the
 first save as well as the second.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  x=1cm,y=1cm,
+  cut/.style={densely dotted,gray},
+  prefix arrow/.style={-Stealth,thick,teal!65!black}
+]
+  \node[anchor=west,font=\small\bfseries] at (0,2.55) {$\omega$-power};
+  \node[left] at (0,1.6) {$\alpha$};
+  \draw[prefix arrow] (0,1.6) -- node[below,black] {$w_0\in W$} (2.35,1.6);
+  \draw[prefix arrow] (2.35,1.6) -- node[below,black] {$w_1\in W$} (4.45,1.6);
+  \draw[prefix arrow] (4.45,1.6) -- node[below,black] {$w_2\in W$} (6.95,1.6);
+  \draw[thick,-Stealth] (6.95,1.6) -- (9,1.6);
+  \foreach \x/\lab in {0/0,2.35/n_1,4.45/n_2,6.95/n_3} {
+    \node[above] at (\x,1.6) {$\lab$};
+    \fill (\x,1.6) circle[radius=1.3pt];
+  }
+  \node[anchor=west,font=\small\bfseries] at (0,.65) {Vectorial closure};
+  \node[left] at (0,0) {$\alpha$};
+  \draw[thick,-Stealth] (0,0) -- (9,0);
+  \node[above] at (0,0) {$0$};
+  \foreach \x/\i in {2.35/1,4.45/2,6.95/3} {
+    \node[above] at (\x,0) {$n_{\i}$};
+    \fill (\x,0) circle[radius=1.3pt];
+  }
+  \fill (0,0) circle[radius=1.3pt];
+  \draw[cut] (0,0) -- (0,-2.15);
+  \foreach \x/\y/\i in {2.35/-.65/1,4.45/-1.35/2,6.95/-2.05/3} {
+    \draw[cut] (\x,0) -- (\x,\y);
+    \draw[prefix arrow] (0,\y) -- node[midway,below,black]
+      {$\alpha(0,n_{\i})\in W$} (\x,\y);
+  }
+  \node at (4.3,-2.6) {$\vdots$};
+\end{tikzpicture}
+\caption{The cuts illustrate two different tests. Above, each block
+starts where the preceding block ends. Below, each prefix starts
+at $0$. In each panel, the indicated memberships must continue
+at infinitely many cuts.}
+\label{fig:vectorial-closure-prefixes}
+\end{figure}
+
+\paragraph{Running example: recurring saves in the active editor.}
+With the $\omega$-power defined, we can now express the intended infinite
+behaviour of our active editor.  Let
+\[
+  U = \{\texttt{open}\} \quad\text{and}\quad
+  V = (\texttt{edit}+\texttt{idle}+\texttt{save})^*\texttt{save}.
+\]
+The concatenated language $UV^\omega$ contains exactly the well-formed infinite
+traces that start by opening the editor and subsequently save infinitely often.
+In other words, every block drawn from $V$ culminates in a \texttt{save}, ensuring
+that no matter how far along the execution we look, another save is guaranteed
+to occur in the future.
+
+To explain the equality, argue in both directions. If a trace is
+built from these blocks, each block contributes a save. If a
+well-formed trace saves infinitely often, cut just after every save
+to get the required blocks. Try the same cuts on
+$\texttt{open}\ \texttt{save}\,(\texttt{edit}\ \texttt{idle})^\omega$.
+You can cut after the first save, but there is no second cut.
 
 \begin{example}[Vectorial closure on the running example]
 \label{ex:vectorial-closure-save}
@@ -406,6 +443,44 @@ The word $\alpha$ is accepted if there exists at least one accepting run
 on $\alpha$.
 \end{definition}
 
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  state/.style={circle,draw,minimum size=6mm,inner sep=1pt},
+  accepting/.style={state,double,fill=teal!10},
+  transition/.style={-Stealth,thick},
+  event/.style={font=\scriptsize\ttfamily,above}
+]
+  \foreach \y/\row in {1.35/top,0/bottom} {
+    \node[state] (start-\row) at (0,\y) {$q_{\mathrm{before}}$};
+    \node[state] (active-\row) at (1.55,\y) {$q$};
+    \node[accepting] (saved-\row) at (3.1,\y) {$f$};
+    \node[state] (idle-\row) at (4.65,\y) {$q$};
+    \draw[transition] (start-\row) -- node[event] {open} (active-\row);
+    \draw[transition] (active-\row) -- node[event] {save} (saved-\row);
+    \draw[transition] (saved-\row) -- node[event] {idle} (idle-\row);
+  }
+  \node[accepting] (next-top) at (6.2,1.35) {$f$};
+  \node[state] (next-bottom) at (6.2,0) {$q$};
+  \draw[transition] (idle-top) -- node[event] {save} (next-top);
+  \draw[transition] (idle-bottom) -- node[event] {idle} (next-bottom);
+  \node[anchor=west,font=\small] at (6.65,1.52)
+    {$\cdots$ repeat \texttt{idle save}};
+  \node[anchor=west,font=\small] at (6.65,.17)
+    {$\cdots$ repeat \texttt{idle}};
+  \node[anchor=west,rounded corners=2pt,fill=green!13,
+        text=green!25!black,font=\scriptsize\bfseries,inner sep=3pt,
+        minimum width=15mm] at (6.75,1.03) {accepts};
+  \node[anchor=west,rounded corners=2pt,fill=red!11,
+        text=red!35!black,font=\scriptsize\bfseries,inner sep=3pt,
+        minimum width=15mm] at (6.75,-.32) {rejects};
+\end{tikzpicture}
+\caption{Two runs share the prefix labelled \texttt{open save idle}.
+The upper run visits $f$ infinitely often. The lower run visits $f$
+once and then stays in $q$.}
+\label{fig:buchi-run-comparison}
+\end{figure}
+
 The editor can idle for one step before the next save, then for ten,
 then for a hundred. Even if the gaps keep growing, each new save
 brings the run back to $f$. Idling forever after a save leaves only
@@ -471,6 +546,27 @@ $b$ and $c$ count as one letter. For instance, the gap in $a\,bc\,a$
 has length two, the gap in $a\,bbb\,a$ has length three, and the
 gap in $aa$ has length zero.
 
+Here is how to mark up a single prefix as we read it. The first
+two $a$'s enclose no letters, and the next pair encloses $bc$.
+The cross marks the letter that closes the first odd gap.
+\begin{center}
+\begin{tikzpicture}[letter/.style={font=\large},note/.style={font=\small}]
+  \foreach \x/\symbol in {0/a,1/a,2/b,3/c,4/a,5/b,6/b,7/b,8/a} {
+    \node[letter] at (\x,0) {$\symbol$};
+  }
+  \node at (8.65,0) {$\cdots$};
+  \draw[green!35!black,thick] (0,-.25) -- (0,-.43) -- (1,-.43) -- (1,-.25);
+  \draw[green!35!black,thick] (1,-.25) -- (1,-.43) -- (4,-.43) -- (4,-.25);
+  \draw[red!65!black,thick] (4,-.25) -- (4,-.43) -- (8,-.43) -- (8,-.25);
+  \node[note,text=green!35!black,below] at (.5,-.43) {0: even};
+  \node[note,text=green!35!black,below] at (2.5,-.43) {2: even};
+  \node[note,text=red!65!black,below] at (6,-.43) {3: odd};
+  \node[text=red!65!black] at (8,.38) {$\times$};
+\end{tikzpicture}
+\end{center}
+Up to the third $a$, all closed gaps satisfy the rule. Once the
+last displayed $a$ closes the odd gap, no continuation can undo it.
+
 How much does the automaton need to remember while the gap is still
 open? In the construction adapted from Wolfgang Thomas
 (\cref{fig:buchi-parity}), $q_0$ means we are still waiting for the
@@ -503,38 +599,51 @@ In each case the run visits a double-circled state infinitely often.
 Every word that does close an odd gap loses its run at the offending
 $a$.
 
+\begin{center}
+\begin{minipage}{\linewidth}
+\centering
+\begin{tikzpicture}[
+  state/.style={circle,draw,thick,minimum size=7mm,inner sep=1pt,fill=blue!10},
+  accepting/.style={state,double,fill=teal!12},
+  arr/.style={-Stealth,thick}
+]
+  \foreach \step/\x/\y in {1/0/0,2/5.4/0,3/0/-2.35,4/5.4/-2.35} {
+    \begin{scope}[shift={(\x,\y)}]
+      \node[font=\small\bfseries,anchor=west] at (-.55,1.15) {(\step)};
+      \node[accepting] (q0) at (.55,0) {$q_0$};
+      \draw[arr] ([xshift=-6mm]q0.west) -- (q0);
+      \draw[arr] (q0) edge[loop above] node {$b,c$} (q0);
+      \ifnum\step>1
+        \node[accepting] (q1) at (2.15,0) {$q_1$};
+        \draw[arr] (q0) -- node[above] {$a$} (q1);
+        \draw[arr] (q1) edge[loop above] node {$a$} (q1);
+      \fi
+      \ifnum\step>2
+        \node[state] (q2) at (3.75,0) {$q_2$};
+        \draw[arr] (q1) to[bend left=18] node[above] {$b,c$} (q2);
+      \fi
+      \ifnum\step=4
+        \draw[arr] (q2) to[bend left=18] node[below] {$b,c$} (q1);
+      \fi
+    \end{scope}
+  }
+\end{tikzpicture}
+\captionof{figure}{Building the parity automaton. (1)~Stay in $q_0$ while waiting
+for the first $a$. (2)~Read that $a$ into $q_1$, where another $a$ closes
+a gap of length zero. (3)~The first $b$ or $c$ takes the run to $q_2$,
+so the gap is odd. (4)~Another $b$ or $c$ returns the run to $q_1$.
+There is no $a$-arrow from $q_2$, since an $a$ would close an odd gap.}
+\label{fig:buchi-parity}
+\end{minipage}
+\end{center}
+
 \end{example}
 
 \aside{This automaton is deterministic: from each state, each symbol leads to
 at most one successor.  Most B\"uchi automata constructed here are
 nondeterministic; deterministic ones form a special case.}
 
-\Cref{fig:buchi-parity} makes the memory explicit: after the first $a$,
-the automaton only needs to remember whether the current block length is
-even or odd.
-
-\begin{figure}[ht]
-\centering
-\begin{tikzpicture}[
-  node distance=3.2cm,
-  state/.style={circle, draw, thick, minimum size=11mm, fill=blue!10},
-  accepting/.style={circle, draw, double, thick, minimum size=11mm, fill=teal!10},
-  arr/.style={-Stealth, thick},
-]
-  \node[accepting] (q0) {$q_0$};
-  \node[accepting, right=of q0] (q1) {$q_1$};
-  \node[state, right=of q1] (q2) {$q_2$};
-  \draw[arr] ([xshift=-1.0cm]q0.west) -- (q0);
-  \draw[arr] (q0) edge[loop above] node {$b,c$} (q0);
-  \draw[arr] (q0) -- node[above] {$a$} (q1);
-  \draw[arr] (q1) edge[loop above] node {$a$} (q1);
-  \draw[arr, bend left=18] (q1) to node[above] {$b,c$} (q2);
-  \draw[arr, bend left=18] (q2) to node[below] {$b,c$} (q1);
-\end{tikzpicture}
-\caption{A B\"uchi automaton verifying the parity of $\{b,c\}$ blocks between occurrences of $a$.}
-\label{fig:buchi-parity}
-\end{figure}
-
+\clearpage
 \begin{example}[Complement of a B\"uchi language]
 \label{ex:buchi-complement-thomas}
 This example, taken from Thomas (\emph{Formal Models and Semantics}), shows how to build the complement of a B\"uchi language via a concrete automaton.  Over the alphabet $\Sigma=\{a,b,c\}$, let
@@ -800,12 +909,49 @@ arrow on its last letter. This gives infinitely many visits to
 the start, so the B\"uchi automaton accepts.
 
 \paragraph{Property (2) --- Concatenation ($V\cdot L$).}
-A run reads a finite prefix with the automaton for $V$, then reads
-the remaining infinite word with the automaton for $L$. The switch
-must consume the last letter of the prefix. For example, if the
-prefix is $ba$, the $b$ is processed in the first automaton and the
-$a$ lands at the start of the second.
+Let's concatenate $V=\{ba\}$ and $L=\{c^\omega\}$ (the language
+containing only $c^\omega$).
 
+\medskip
+\noindent\textbf{Step 1. Draw the two automata.}
+The finite-word automaton reads $b$ and then $a$. The B\"uchi
+automaton reads $c$ forever.
+\[
+\underbrace{s\xrightarrow{b}p\xrightarrow{a}g}_{\text{finish the finite word at }g}
+\qquad
+\underbrace{q_L\xrightarrow{c}q_L\xrightarrow{c}\cdots}_{\text{return to the accepting state }q_L}
+\]
+
+\noindent\textbf{Step 2. Copy the arrow that finishes the prefix.}
+Keep $p\xrightarrow{a}g$ and draw a second arrow on $a$ from
+$p$ to $q_L$. Both arrows read the last letter of $ba$. The dashed
+one lands at the start of the second automaton, ready for its first
+$c$. Only $q_L$ is double-circled in the combined automaton.
+
+\begin{center}
+\begin{tikzpicture}[
+  st/.style={circle,draw,thick,minimum size=7mm},
+  arr/.style={-Stealth,thick}
+]
+  \node[st] (s) at (0,0) {$s$};
+  \node[st] (p) at (2,0) {$p$};
+  \node[st] (g) at (4,0) {$g$};
+  \node[st,double,fill=teal!10] (l) at (6,0) {$q_L$};
+  \draw[arr] ([xshift=-6mm]s.west) -- (s);
+  \draw[arr] (s) -- node[above] {$b$} (p);
+  \draw[arr] (p) -- node[above] {$a$} (g);
+  \draw[arr,dashed,teal!65!black] (p) to[bend right=32] node[below] {$a$} (l);
+  \draw[arr] (l) edge[loop above] node {$c$} (l);
+\end{tikzpicture}
+\end{center}
+
+\noindent\textbf{Step 3. Follow the two branches on $ba\,c^\omega$.}
+After $ba$, the branch in $g$ stops on the first $c$. The branch
+in $q_L$ loops on every $c$ and accepts. The $a$ that took it to
+$q_L$ belongs to the prefix $ba$.
+
+\medskip
+\noindent\textbf{Why this works in general.}
 Take disjoint state sets and keep all transitions of both automata.
 Use the start of the $V$-automaton as the combined start. For every
 transition $p\xrightarrow{x}g$ entering a finite-word accepting
@@ -814,16 +960,6 @@ the B\"uchi automaton for $L$. If $\varepsilon\in V$, also copy
 each outgoing transition of $q_L$ at the combined start. This lets
 the second automaton process the first letter. The accepting states
 of the combined automaton are exactly the accepting states for $L$.
-
-\begin{center}
-\begin{tikzpicture}[arr/.style={-Stealth,thick}]
-  \node[draw,rounded corners] (p) at (0,0) {$p$ in the automaton for $V$};
-  \node[draw,rounded corners] (g) at (6,0) {$g$ in the automaton for $V$};
-  \node[draw,rounded corners,fill=teal!10] (l) at (6,-1.4) {$q_L$ in the automaton for $L$};
-  \draw[arr] (p) -- node[above] {$x$} (g);
-  \draw[arr,dashed,teal!65!black] (p) -- node[below,sloped] {$x$ ends the prefix} (l);
-\end{tikzpicture}
-\end{center}
 
 If a word is $u\beta$ with $u\in V$ and $\beta\in L$, take an
 accepting finite run on $u$. Use the added transition on its last
@@ -842,37 +978,130 @@ membership in $L$, restoring $q_L$ as the initial state when the
 first transition was copied.
 
 \paragraph{Property (3) --- Union ($L_1\cup L_2$).}
-Take disjoint copies of the two B\"uchi automata, with starts
-$s_1,s_2$ and accepting sets $F_1,F_2$. Add a fresh start $s$.
-For each arrow $s_i\xrightarrow{x}t_i$, give $s$ an arrow
-$s\xrightarrow{x}t_i$. Keep the arrows within each copy and
-take $F_1\cup F_2$ as the accepting set.
+Let's build an automaton that accepts $xa^\omega$ or $xb^\omega$.
+Both words start with $x$. The first letter alone leaves both
+possibilities open.
+
+\medskip
+\noindent\textbf{Step 1. Draw the two automata.}
+In the first, $x$ takes us from $s_1$ to $p$, where only $a$
+can be read. In the second, $x$ takes us from $s_2$ to $r$,
+where only $b$ can be read. Both $p$ and $r$ are accepting.
+
+\begingroup
+\tikzset{
+  union state/.style={circle,draw,thick,minimum size=7mm,inner sep=1pt},
+  union final/.style={union state,double,fill=teal!10},
+  union arrow/.style={-Stealth,thick},
+  union copy/.style={union arrow,dashed,teal!65!black}
+}
 
 \begin{center}
-\begin{tikzpicture}[box/.style={draw,rounded corners,align=center,minimum width=35mm},
-                    arr/.style={-Stealth,thick}]
-  \node[draw,circle] (s) at (0,0) {$s$};
-  \node[box,fill=blue!8] (t1) at (5,1) {$t_1$ in the first copy};
-  \node[box,fill=teal!10] (t2) at (5,-1) {$t_2$ in the second copy};
-  \draw[arr] (s) -- node[above,sloped] {$x$ from $s_1$} (t1);
-  \draw[arr] (s) -- node[below,sloped] {$x$ from $s_2$} (t2);
+\begin{tikzpicture}
+  \node[union state] (s1) at (0,0) {$s_1$};
+  \node[union final] (p) at (2,0) {$p$};
+  \node[union state] (s2) at (4,0) {$s_2$};
+  \node[union final] (r) at (6,0) {$r$};
+  \draw[union arrow] ([xshift=-7mm]s1.west) -- (s1);
+  \draw[union arrow] ([xshift=-7mm]s2.west) -- (s2);
+  \draw[union arrow] (s1) -- node[above] {$x$} (p);
+  \draw[union arrow] (s2) -- node[above] {$x$} (r);
+  \draw[union arrow] (p) edge[loop above] node {$a$} (p);
+  \draw[union arrow] (r) edge[loop above] node {$b$} (r);
 \end{tikzpicture}
 \end{center}
 
-When both copies can read the first letter $x$, trace both
-branches. Each stays in its own copy after that. An accepting
-run in either original automaton gives an accepting run in the
-union by taking its copied first arrow. Conversely, replace $s$
-in any accepting union run with the original start of the copy
-it enters. This restores a run of that automaton on the entire
-word. In both directions only the initial state changes, so the
-infinitely recurring visits are the same.
+\medskip
+\noindent\textbf{Step 2. Copy the first moves at a common start.}
+Add a new initial state $s$. From $s_1$, reading $x$ lands at $p$,
+so draw an $x$-arrow from $s$ straight to $p$. From $s_2$, reading
+$x$ lands at $r$, so draw an $x$-arrow from $s$ straight to $r$.
+The dashed arrows are these copies. The one initial marker now
+points to $s$.
+
+\begin{center}
+\begin{tikzpicture}
+  \node[union state] (s) at (0,0) {$s$};
+  \node[union state] (s1) at (2,1.05) {$s_1$};
+  \node[union state] (s2) at (2,-1.05) {$s_2$};
+  \node[union final] (p) at (5.65,1.05) {$p$};
+  \node[union final] (r) at (5.65,-1.05) {$r$};
+  \draw[union arrow] ([xshift=-7mm]s.west) -- (s);
+  \draw[union arrow] (s1) -- node[above] {$x$} (p);
+  \draw[union arrow] (s2) -- node[below] {$x$} (r);
+  \draw[union arrow] (p) edge[loop above] node {$a$} (p);
+  \draw[union arrow] (r) edge[loop below] node {$b$} (r);
+  \draw[union copy] (s) -- node[pos=.5,above] {$x$} (p);
+  \draw[union copy] (s) -- node[pos=.5,below] {$x$} (r);
+\end{tikzpicture}
+\end{center}
+\endgroup
+
+\medskip
+\noindent\textbf{Step 3. Follow both branches on the same word.}
+On $xa^\omega$, both branches read the first $x$. One is now in $p$,
+the other in $r$. The next letter is $a$, so the branch in $r$
+stops and the branch in $p$ can keep reading forever.
+\[
+\begin{aligned}
+s &\xrightarrow{x}p\xrightarrow{a}p\xrightarrow{a}p\xrightarrow{a}\cdots\\
+s &\xrightarrow{x}r
+   &&\text{stops on the first }a.
+\end{aligned}
+\]
+On $xb^\omega$, which branch can keep reading?
+
+\medskip
+\noindent\textbf{Why this works in general.}
+Take disjoint copies of the two B\"uchi automata. Give the new start
+one extra arrow for each arrow leaving either original start.
+The extra arrow reads the same letter and lands in the same state.
+Keep all the arrows and accepting states inside both copies.
+
+An accepting run of either original automaton becomes an accepting
+run of the union when we take its copied first arrow. Conversely,
+the first arrow of an accepting run in the union is a copy of a
+first arrow in one of the original automata. Replace it with that
+original arrow. The run then starts in the original automaton and
+reads the same word. After the first letter the states coincide,
+so the infinitely recurring visits coincide as well.
 
 \paragraph{Property (3, cont.) --- Intersection ($L_1\cap L_2$).}
-Suppose the two runs hit their accepting states on alternating
-steps. Both may accept even though the pair never enters
-$F_1\times F_2$. The alternating product, due to Thomas, records
-which visit we are waiting for.
+Take one automaton that checks for infinitely many $a$'s and
+another that checks for infinitely many $b$'s. We want to accept
+words satisfying both conditions.
+
+\medskip
+\noindent\textbf{Step 1. Draw the two monitors.}
+The first enters its accepting state $f_1$ on every $a$ and returns
+to $p_1$ on every $b$. The second enters $f_2$ on every $b$ and
+returns to $p_2$ on every $a$.
+
+\begin{center}
+\begin{tikzpicture}[
+  st/.style={circle,draw,thick,minimum size=7mm},
+  arr/.style={-Stealth,thick}
+]
+  \foreach \shift/\i/\hit/\miss in {0/1/a/b,5/2/b/a} {
+    \begin{scope}[xshift=\shift cm]
+      \node[st] (p) at (0,0) {$p_\i$};
+      \node[st,double,fill=teal!10] (f) at (2.5,0) {$f_\i$};
+      \draw[arr] ([xshift=-6mm]p.west) -- (p);
+      \draw[arr] (p) edge[loop above] node {$\miss$} (p);
+      \draw[arr] (f) edge[loop above] node {$\hit$} (f);
+      \draw[arr] (p) to[bend left=16] node[above] {$\hit$} (f);
+      \draw[arr] (f) to[bend left=16] node[below] {$\miss$} (p);
+    \end{scope}
+  }
+\end{tikzpicture}
+\end{center}
+
+\noindent\textbf{Step 2. Pair the states and add a phase.}
+On $(ab)^\omega$, the product alternates between $(f_1,p_2)$
+and $(p_1,f_2)$. The pair never reaches $(f_1,f_2)$, even though
+both runs accept. Add a phase to remember which accepting visit
+we are waiting for. Phase $0$ waits for $F_1$, phase $1$ waits
+for $F_2$, and phase $2$ marks a completed round.
 
 Let the component automata have states $Q_1,Q_2$, starts $s_1,s_2$,
 and accepting sets $F_1,F_2$ over the common alphabet $\Sigma$.
@@ -880,8 +1109,10 @@ Use states $(p_1,p_2,c)$ with $p_i\in Q_i$ and $c\in\{0,1,2\}$,
 start at $(s_1,s_2,0)$, and mark exactly the states with $c=2$.
 On each letter, take one transition in each component on that
 letter. Let $t_1,t_2$ be their destinations. Update $c$ using
-\cref{fig:buchi-intersection-phases}. In state $2$ the next
-input letter resets the phase to $0$.
+\cref{fig:buchi-intersection-phases}. From phase $2$, the next
+letter starts a new round. Go straight to phase $1$ if
+$t_1\in F_1$, since that step already supplies the first visit.
+Otherwise go to phase $0$ and wait for it.
 
 \begin{figure}[ht]
 \centering
@@ -896,34 +1127,48 @@ input letter resets the phase to $0$.
   \draw[arr] (p1) -- node[above] {$t_2\in F_2$} (p2);
   \draw[arr] (p0) edge[loop above] node {$t_1\notin F_1$} (p0);
   \draw[arr] (p1) edge[loop above] node {$t_2\notin F_2$} (p1);
-  \draw[arr] (p2) to[bend left=25] node[below] {on the next letter} (p0);
+  \draw[arr] (p2) to[bend left=24] node[below] {$t_1\in F_1$} (p1);
+  \draw[arr] (p2.south) to[out=-105,in=-75,looseness=.76]
+    node[below] {$t_1\notin F_1$} (p0.south);
 \end{tikzpicture}
 \caption{The controller updates on each input letter using the
 destinations of the two component transitions.}
 \label{fig:buchi-intersection-phases}
 \end{figure}
 
-For example, suppose the first component visits $F_1$ on odd
-steps and the second visits $F_2$ on even steps. The first visit
-to $F_1$ moves the phase to $1$ and the first visit to $F_2$
-moves it to $2$. The third step resets to $0$. The controller
-then waits for the next visit to $F_1$. Both components keep
-visiting their accepting states, so the wait in each phase ends.
+\noindent\textbf{Step 3. Follow one word through the product.}
+On $(ab)^\omega$, read the columns left to right. The first $a$
+takes the phase to $1$ and the first $b$ completes the round.
+The next $a$ starts a new round and already reaches $f_1$,
+so the phase goes directly from $2$ to $1$.
+\[
+\begin{array}{c|ccccccc}
+\text{letter just read}& - & a & b & a & b & a & b\\ \hline
+\text{first state}&p_1&f_1&p_1&f_1&p_1&f_1&p_1\\
+\text{second state}&p_2&p_2&f_2&p_2&f_2&p_2&f_2\\
+\text{phase}&0&1&\mathbf{2}&1&\mathbf{2}&1&\mathbf{2}
+\end{array}
+\]
+The bold entries mark the completed rounds. Every $ab$ completes
+one round, so the product visits accepting states infinitely often.
 
+\medskip
+\noindent\textbf{Why this works in general.}
 To prove correctness, first take an accepting product run.
 Projecting onto either component gives a run on the same input.
 Between successive visits to phase $2$, the controller must
-go through $0$ and $1$, witnessing a visit to $F_1$ and a later
-visit to $F_2$. Infinitely many rounds therefore make both
+enter phase $1$ on a visit to $F_1$, then enter phase $2$ on
+a later visit to $F_2$. Infinitely many rounds therefore make both
 projections accepting.
 
 Conversely, take an accepting run of each component on the same
 word. Pair their transitions and update the phase as shown.
-Whenever phase $0$ starts, a later visit to $F_1$ takes it to $1$.
-A later visit to $F_2$ then takes it to $2$. After the reset
-there are still infinitely many visits available in each
-component. The paired run reaches $2$ infinitely often and
-is therefore accepting.
+From the initial phase $0$, a visit to $F_1$ takes the product
+to $1$, and a later visit to $F_2$ takes it to $2$. At the start
+of the next round, either the first step supplies a visit to
+$F_1$ or phase $0$ waits for the next such visit. In both cases
+infinitely many visits to $F_2$ remain, so the round completes.
+Repeating the argument gives infinitely many visits to phase $2$.
 \end{proof}
 
 \begin{corollary}[Vectorial closure of a regular language]
@@ -1081,34 +1326,32 @@ and the right-hand side has exactly the shape $\bigcup_i U_i V_i^\omega$
 demanded of an $\omega$-regular expression, with $U_f=W_{q_0,f}$ and
 $V_f=W_{f,f}\setminus\{\varepsilon\}$.
 
-This finite prefix into $f$ followed by an infinite sequence of
-non-empty loops back to $f$ is usually called a lasso.
+For a fixed $f$, the two factors tell us which words can label
+the path into $f$ and which words can label each return to $f$.
+The return paths can vary from block to block.
 
 \begin{center}
 \begin{tikzpicture}[
-  st/.style={circle, draw, thick, minimum size=9mm, fill=blue!8},
-  acc/.style={circle, draw, double, thick, minimum size=9mm, fill=teal!12},
-  pth/.style={-Stealth, thick, decorate,
-              decoration={snake, amplitude=0.55mm, segment length=3.2mm, post length=2mm}},
-  arr/.style={-Stealth, thick},
+  st/.style={circle,draw,thick,minimum size=9mm,fill=blue!8},
+  acc/.style={st,double,fill=teal!12},
+  pth/.style={-Stealth,thick,decorate,
+              decoration={snake,amplitude=.55mm,segment length=3.2mm,post length=2mm}},
+  callout/.style={-Stealth,thin,densely dashed,teal!65!black}
 ]
-  \node[st] (q0) {$q_0$};
-  \node[acc, right=4.2cm of q0] (f) {$f$};
+  \node[st] (q0) at (0,0) {$q_0$};
+  \node[acc] (f) at (5.4,0) {$f$};
+  \node[inner sep=0pt] (first) at (2.15,2.7) {$W_{q_0,f}$};
+  \node[right=3mm of first,inner sep=0pt] (rest)
+    {$\bigl(W_{f,f}\setminus\{\varepsilon\}\bigr)^\omega$};
 
-  % prefix u from q0 to f
-  \draw[pth] (q0) -- node[above=1mm, font=\small] {$u$} (f);
-  \draw[decorate, decoration={brace, amplitude=5pt, mirror}, color=graphite!55]
-    ([yshift=-7mm]q0.south) -- ([yshift=-7mm]f.south)
-    node[midway, below=3pt, font=\footnotesize\itshape, color=graphite!75]
-    {prefix, $u\in W_{q_0,f}$};
+  \draw[pth] (q0) -- node[pos=.38,below=1mm] {$u$} (f);
+  \draw[-Stealth,thick] (f) to[out=55,in=125,looseness=7]
+    node[midway,right=1mm] {$v_i$} (f);
 
-  % repeated loop at f
-  \draw[arr] (f) to[out=55, in=125, looseness=7]
-     node[above=0.5mm, font=\small] {$v_i$} (f);
-  \node[right=1.5cm of f, font=\footnotesize, align=left, color=graphite!80]
-    {each loop $v_i\in W_{f,f}\setminus\{\varepsilon\}$,\\[2pt]
-     repeated forever:\\[3pt]
-     \normalsize$\alpha = u\,v_1 v_2 v_3\cdots$};
+  \draw[callout] (first.south) -- (2.15,.14);
+  \draw[callout] (rest.south) -- (5.4,1.25);
+  \node[anchor=north] at (2.7,-.55)
+    {$\alpha=u\,v_1v_2v_3\cdots$};
 \end{tikzpicture}
 \end{center}
 
@@ -1188,25 +1431,78 @@ for a B\"uchi automaton $A=(Q,\Sigma,\Delta,q_0,F)$,
 Reduce infinite-word acceptance to reachable cycles through $F$ (the lasso witness $u\cdot v^\omega$).}
 
 \begin{proof}
-If an accepting state $f$ is reachable and lies on a cycle, follow the
-path to $f$ once and then repeat the cycle forever.  This produces an
-infinite run that visits $f$ infinitely often.
+\textbf{From a cycle to an accepted word.}
+Suppose we can reach an accepting state $f$ and walk around a
+directed cycle that brings us back to $f$. Call the word on the
+way to $f$ $u$, and the word on one trip around the cycle $v$.
+The cycle uses at least one transition, so $v$ is non-empty.
+On input $uv^\omega$, take the path labelled $u$ once. Every
+time we finish reading a copy of $v$, we are back at $f$,
+ready to read the next copy by taking the same transitions.
+This run visits $f$ infinitely often, so $uv^\omega\in L(A)$.
 
-For the other direction, start with any accepting run. Pick an
-accepting state $f$ that occurs infinitely often, and circle its
-first two occurrences in the run. The part before the first circle
-reaches $f$. The part between the circles uses at least one edge
-and brings us back to $f$. We can repeat the latter part because
-each repetition starts at the same state. The path from $f$ back
-to $f$ also contains a directed cycle through $f$: remove any
-detours that repeat an intermediate state.
+\medskip
+\noindent\textbf{From an accepted word to a cycle.}
+Take an accepting run on any word $\alpha$. By the B\"uchi
+condition, some particular $f\in F$ appears infinitely often.
+Mark its first two occurrences in the run. The first mark
+shows that $f$ is reachable from $q_0$. The segment between
+the marks gives a non-empty walk from $f$ back to $f$.
+In the figure, the original walk reads $abcd$. It is in $p$
+after reading $a$ and again after reading $abc$. The arrow
+$p\xrightarrow{d}f$ is available at either visit, because an
+arrow depends only on the current state and the next letter.
+To build a shorter return, stop copying the original walk at
+the first $p$ and take that $d$-arrow immediately. This gives
+a walk reading $ad$. We are free to use this new word because
+the theorem asks whether \emph{some} word is accepted.
 
-This characterization gives a decision procedure on the finite transition
-graph.  First compute the states reachable from $q_0$, then compute its
-strongly connected components.  The language is non-empty exactly when a
-reachable component contains a state of $F$ and also contains a directed
-cycle (either at least two states or a state with a self-loop).  Reachability
-and strongly connected components can both be computed in
+Each such deletion shortens the walk and keeps its endpoints
+at $f$. It also preserves the first and last edges, since we
+delete only between repeated intermediate states. When no
+intermediate state repeats, the walk is a directed cycle
+through $f$.
+
+\begin{center}
+\begin{tikzpicture}[
+  st/.style={circle,draw,minimum size=7mm,inner sep=1pt},
+  mark visit/.style={st,double,fill=teal!12},
+  arr/.style={-Stealth,thick},
+  detour/.style={arr,dashed,orange!65!black}
+]
+  \node[anchor=east,font=\small] at (0,0) {Between the marks};
+  \node[mark visit] (f1) at (.7,0) {$f$};
+  \node[st] (p1) at (2,0) {$p$};
+  \node[st] (r) at (3.3,0) {$r$};
+  \node[st] (p2) at (4.6,0) {$p$};
+  \node[mark visit] (f2) at (5.9,0) {$f$};
+  \draw[arr] (f1) -- node[above,font=\small] {$a$} (p1);
+  \draw[detour] (p1) -- node[above,font=\small] {$b$} (r);
+  \draw[detour] (r) -- node[above,font=\small] {$c$} (p2);
+  \draw[arr] (p2) -- node[above,font=\small] {$d$} (f2);
+
+  \node[anchor=east,font=\small] at (0,-1.15) {After removing the detour};
+  \node[mark visit] (g1) at (.7,-1.15) {$f$};
+  \node[st] (p) at (3.3,-1.15) {$p$};
+  \node[mark visit] (g2) at (5.9,-1.15) {$f$};
+  \draw[arr] (g1) -- node[above,font=\small] {$a$} (p);
+  \draw[arr] (p) -- node[above,font=\small] {$d$} (g2);
+\end{tikzpicture}
+\end{center}
+
+\medskip
+\noindent\textbf{How to find the cycle.}
+Keep just the states reachable from $q_0$, and compute their
+strongly connected components. If a component contains an
+accepting state $f$ and another state $p$, there is a path
+from $f$ to $p$ and another from $p$ back to $f$. Joining
+them gives a non-empty return walk, from which we can extract
+a cycle through $f$ as above. If the component contains only
+$f$, a return is possible exactly when $f$ has a self-loop.
+Conversely, every cycle through $f$ lies in its component,
+since its states can all reach each other. Thus we need only
+check these two cases for components containing accepting
+states. Reachability and the component computation take
 $\Oh(|Q|+|\Delta|)$ time.
 \end{proof}
 
@@ -1223,13 +1519,30 @@ An $\omega$-word is \textbf{ultimately periodic} if it has the form
 for finite words $u\in\Sigma^*$ and non-empty $v\in\Sigma^*$.
 \end{definition}
 
+\begin{center}
+\begin{tikzpicture}[
+  block label/.style={decorate,decoration={brace,amplitude=4pt},thick},
+]
+  \node[left] at (0,0) {$\alpha$};
+  \draw[thick,-Stealth] (0,0) -- (8.6,0);
+  \foreach \x in {0,2.4,3.8,5.2,6.6} {
+    \draw[thick] (\x,-.11) -- (\x,.11);
+  }
+  \draw[block label,blue!65!black] (0,.28) -- node[above=5pt,black] {$u$} (2.4,.28);
+  \foreach \leftcut/\rightcut in {2.4/3.8,3.8/5.2,5.2/6.6} {
+    \draw[block label,teal!65!black] (\leftcut,.28) --
+      node[above=5pt,black] {$v$} (\rightcut,.28);
+  }
+  \node at (7.35,.53) {$\cdots$};
+\end{tikzpicture}
+\end{center}
+
 \aside{In Italian: \emph{definitivamente periodico}.}
 
-The letters $u$ and $v$ are not arbitrary: they are exactly the two
-labels already used in \Cref{fig:buchi-lasso}.  The finite path into the
-accepting cycle spells $u$, and the cycle itself, read once, spells $v$;
-repeating that same cycle forever produces $u\,v^\omega$.  An ultimately
-periodic word is thus nothing but the word read off a lasso.
+Read $u$ once. From the first cut onward, read the same non-empty
+block $v$ over and over. The prefix $u$ can be empty. On the lasso
+in \Cref{fig:buchi-lasso}, the stem spells $u$ and one trip around
+the cycle spells $v$.
 
 An ultimately periodic word is also \emph{finitely describable}: the two
 finite words $u$ and $v$ determine the entire infinite sequence.  A
@@ -1334,8 +1647,9 @@ ultimately periodic word.
   \node[note, right=8pt of pd] {$\beta = u\,v_k^\omega\ \in L$};
 
   % collapse the varying tail to repetitions of the selected block
-  \draw[-Stealth, thick, color=graphite!65] (gk.south) to[out=260,in=70]
-     node[right=3pt, note] {select non-empty $v_k$ and repeat it} (p2.north);
+  \draw[-Stealth, thick, color=graphite!65] (gk.south) to[out=260,in=70] (p2.north);
+  \node[note,anchor=west] at ([xshift=4pt,yshift=-6.5mm]gk.south east)
+    {select non-empty $v_k$ and repeat it};
 \end{tikzpicture}
 \caption{The collapse behind \cref{cor:ultimately-periodic-witness}, seen
 on the word itself.  A general accepted word splits as a prefix $u$
