@@ -1363,19 +1363,115 @@ The tree $t$ is accepted by $A$ if there exists a successful run of $A$ on $t$. 
 To understand the interaction between non-determinism and path quantification, let us look at two classical examples at the blackboard.
 
 \begin{example}[Universal Property: Every Path Infinitely Many $a$'s]
+\label{ex:buchi-infinitely-many-universal}
 Let $\Sigma = \{a, b\}$. We want to recognize the tree language $T_{\forall, \infty, a}$ of all infinite binary trees where every path contains infinitely many nodes labeled $a$.
-We can construct a deterministic BTA for this language as follows:
+We construct a \textbf{deterministic} BTA $A = (Q, \Sigma, q_0, \Delta, F)$ for this language as follows:
 \begin{itemize}
-    \item States: $Q = \{q_0, q_a\}$, with initial state $q_0$.
-    \item Accepting states: $F = \{q_a\}$.
-    \item Transitions: For each state $q \in Q$:
-    \begin{align*}
-        (q, a, q_a, q_a) &\in \Delta \\
-        (q, b, q_0, q_0) &\in \Delta
-    \end{align*}
+    \item \textbf{States}: $Q = \{q_0, q_a, q_b\}$, with initial state $q_0$ ($q_a$ records that the parent node read $a$, while $q_b$ records that it read $b$).
+    \item \textbf{Accepting states}: $F = \{q_a\}$.
+    \item \textbf{Transitions}: For every $(q, \sigma) \in Q \times \Sigma$, there is a single transition in $\Delta$:
+    $$\Delta = \left\{\begin{array}{l@{\qquad}l}
+        (q_0, a, q_a, q_a), & (q_0, b, q_b, q_b), \\[2pt]
+        (q_a, a, q_a, q_a), & (q_a, b, q_b, q_b), \\[2pt]
+        (q_b, a, q_a, q_a), & (q_b, b, q_b, q_b)
+    \end{array}\right\}$$
 \end{itemize}
-Since the transitions are deterministic, for any input tree $t$ there is a unique run $R$. Because $(q, a, q_a, q_a)$ and $(q, b, q_0, q_0)$ send the recorded state to the \emph{children} of the current node, a child node carries $q_a$ if and only if its \emph{parent} along the path is labeled $a$ (a harmless one-step lag). Thus, the run visits $q_a$ infinitely often along a path $\pi$ if and only if $\pi$ contains infinitely many $a$'s. Since acceptance requires this for all paths, $A$ recognizes $T_{\forall, \infty, a}$.
+Because every pair $(q, \sigma) \in Q \times \Sigma$ determines a unique pair of child states, $A$ is deterministic: on any input tree $t$, it admits a unique run $R$. At the root, $R(\epsilon) = q_0$; for every non-root node $wd$ ($d \in \{0,1\}$), we have $R(wd) = q_a \in F$ if $t(w) = a$ and $R(wd) = q_b \notin F$ if $t(w) = b$ (a harmless one-step lag, illustrated in \cref{fig:buchi-universal-run}). Thus, $R|_\pi$ visits $q_a$ infinitely often along a path $\pi$ if and only if $\pi$ contains infinitely many $a$'s. Since Büchi acceptance quantifies universally over all paths, $L(A) = T_{\forall, \infty, a}$. (Note that $q_0$ and $q_b$ have identical outgoing transitions and could be merged into two states, but keeping $q_0$ separate highlights the initial step at the root.)
 \end{example}
+
+\begin{figure}[H]
+\centering
+\resizebox{0.94\linewidth}{!}{%
+\begin{tikzpicture}[
+    x=1cm, y=1cm,
+    innode/.style={draw=graphite!75, circle, thick, minimum size=0.62cm, font=\scriptsize, fill=white},
+    ina/.style={innode, fill=vvlogic!12, draw=vvlogic!80!black},
+    st/.style={draw=graphite!75, circle, thick, minimum size=0.66cm, font=\scriptsize, fill=white},
+    initst/.style={st, fill=gray!10, draw=graphite!80},
+    acc/.style={st, fill=vvteal!16, draw=vvteal!85!black, line width=1.1pt},
+    rej/.style={st, fill=vvorange!12, draw=vvorange!75!black},
+    arr/.style={-Stealth, thick, draw=graphite!70},
+    aarr/.style={-Stealth, thick, draw=vvteal!80!black},
+    barr/.style={-Stealth, thick, draw=vvorange!75!black},
+    lbl/.style={font=\tiny\sffamily, text=graphite!80},
+    hdr/.style={font=\footnotesize\sffamily\bfseries, text=graphite},
+]
+  % ---- Left panel: Input tree t (matching blackboard: root a, children b, ...) ----
+  \node[hdr] at (0, 1.02) {Input tree $t \in T_\omega(\{a,b\})$};
+
+  \node[ina]    (ir)  at ( 0.0,  0.00) {$a$};
+  \node[lbl, above=2pt of ir] {$\epsilon$};
+
+  \node[innode] (i0)  at (-1.2, -1.05) {$b$};
+  \node[lbl, left=2pt of i0] {$0$};
+  \node[innode] (i1)  at ( 1.2, -1.05) {$b$};
+  \node[lbl, right=2pt of i1] {$1$};
+
+  \node[ina]    (i00) at (-1.85, -2.10) {$a$};
+  \node[ina]    (i01) at (-0.55, -2.10) {$a$};
+  \node[ina]    (i10) at ( 0.55, -2.10) {$a$};
+  \node[innode] (i11) at ( 1.85, -2.10) {$b$};
+
+  \draw[arr] (ir) -- (i0);
+  \draw[arr] (ir) -- (i1);
+  \draw[arr] (i0) -- (i00);
+  \draw[arr] (i0) -- (i01);
+  \draw[arr] (i1) -- (i10);
+  \draw[arr] (i1) -- (i11);
+
+  \foreach \nd in {i00, i01, i10, i11} {
+    \draw[arr, dotted] (\nd) -- ++(-0.24, -0.62);
+    \draw[arr, dotted] (\nd) -- ++( 0.24, -0.62);
+  }
+
+  % ---- Transformation arrow ----
+  \draw[-Stealth, very thick, draw=vvlogic!80!black]
+    (2.55, -1.05) -- node[above=2pt, font=\scriptsize\sffamily, text=vvlogic!85!black] {unique run $R$} (4.15, -1.05);
+
+  % ---- Right panel: Run tree R ----
+  \node[hdr] at (6.7, 1.02) {Deterministic BTA run $R$ ($F = \{q_a\}$)};
+
+  \node[initst] (rr)  at ( 6.7,  0.00) {$q_0$};
+  \node[lbl, above=2pt of rr] {$\epsilon\,(a)$};
+
+  \node[acc] (r0)  at ( 5.5, -1.05) {$q_a$};
+  \node[lbl, left=2pt of r0] {$0\,(b)$};
+  \node[acc] (r1)  at ( 7.9, -1.05) {$q_a$};
+  \node[lbl, right=2pt of r1] {$1\,(b)$};
+
+  \node[rej] (r00) at ( 4.85, -2.10) {$q_b$};
+  \node[rej] (r01) at ( 6.15, -2.10) {$q_b$};
+  \node[rej] (r10) at ( 7.30, -2.10) {$q_b$};
+  \node[rej] (r11) at ( 8.55, -2.10) {$q_b$};
+
+  \draw[aarr] (rr) -- (r0);
+  \draw[aarr] (rr) -- (r1);
+  \draw[barr] (r0) -- (r00);
+  \draw[barr] (r0) -- (r01);
+  \draw[barr] (r1) -- (r10);
+  \draw[barr] (r1) -- (r11);
+
+  % Depth 3 children showing 1-step lag after 00(a), 01(a), 10(a), 11(b)
+  \node[lbl, text=vvteal!85!black, font=\tiny\sffamily\bfseries] (r00d) at (4.85, -2.95) {$q_a, q_a$};
+  \node[lbl, text=vvteal!85!black, font=\tiny\sffamily\bfseries] (r01d) at (6.15, -2.95) {$q_a, q_a$};
+  \node[lbl, text=vvteal!85!black, font=\tiny\sffamily\bfseries] (r10d) at (7.30, -2.95) {$q_a, q_a$};
+  \node[lbl, text=vvorange!85!black] (r11d) at (8.55, -2.95) {$q_b, q_b$};
+
+  \draw[aarr, dotted] (r00) -- (r00d);
+  \draw[aarr, dotted] (r01) -- (r01d);
+  \draw[aarr, dotted] (r10) -- (r10d);
+  \draw[barr, dotted] (r11) -- (r11d);
+
+  % Legend / summary bar
+  \node[draw=graphite!35, rounded corners=3pt, fill=gray!4, font=\scriptsize\sffamily,
+        align=center, inner sep=4pt] at (3.35, -3.72)
+    {One-step lag: a child receives \textcolor{vvteal!85!black}{\textbf{$q_a \in F$}} iff its \emph{parent} reads $a$, and \textcolor{vvorange!85!black}{\textbf{$q_b \notin F$}} iff its parent reads $b$.\\
+     Acceptance is universal: \emph{every} path $\pi \in \{0,1\}^\omega$ must visit $q_a$ infinitely often.};
+\end{tikzpicture}%
+}
+\caption{Deterministic BTA run for $T_{\forall, \infty, a}$ (\cref{ex:buchi-infinitely-many-universal}). Left: an input tree $t$ over $\{a, b\}$. Right: the unique run tree $R$ starting at $q_0$, where reading $a$ sends $q_a \in F$ (teal) to both children and reading $b$ sends $q_b \notin F$ (orange) to both children.}
+\label{fig:buchi-universal-run}
+\end{figure}
 
 \begin{example}[Existential Property: At Least One Path Infinitely Many $a$'s]
 \label{ex:buchi-infinitely-many-existential}
@@ -1383,91 +1479,127 @@ Let $\Sigma = \{a, b\}$. We want to recognize the tree language $T_{\exists, \in
 
 Notice the fundamental mismatch here: our language asks an \emph{existential} question (``at least one path''), but the Büchi acceptance condition is inherently \emph{universal} (``every path''). How can a universal machine check an existential property?
 
-The solution relies on non-deterministic guessing. The automaton guesses which path is the ``good'' one and sends the real state machine down that path. But what about all the other paths? We cannot just ignore them; the Büchi condition will check them anyway. So we route all those uninteresting paths into a dummy accepting state $q_T \in F$ that trivially accepts everything. In this way, the universal check on the dummy paths automatically passes, leaving only the guessed path to do the real work.
+The solution relies on non-deterministic guessing. The automaton guesses which path is the ``good'' one and sends the real state machine down that path. But what about all the other paths? We cannot just ignore them; the Büchi condition will check them anyway. So we route all those uninteresting paths into a dummy accepting state $q_F \in F$ that trivially accepts everything. In this way, the universal check on the dummy paths automatically passes, leaving only the guessed path to do the real work.
 \end{example}
 
-Let us build the BTA for $T_{\exists, \infty, a}$:
+Let us build the non-deterministic BTA for $T_{\exists, \infty, a}$:
 \begin{itemize}
-    \item States: $Q = \{q_0, q_a, q_T\}$, with initial state $q_0$.
-    \item Accepting states: $F = \{q_a, q_T\}$.
-    \item Transitions:
+    \item \textbf{States}: $Q = \{q_0, q_a, q_b, q_F\}$, with initial state $q_0$. Here $q_a$ and $q_b$ track the last symbol read along the guessed path (as in \cref{ex:buchi-infinitely-many-universal}), while $q_F$ is the dummy accepting sink for all off-path subtrees.
+    \item \textbf{Accepting states}: $F = \{q_a, q_F\}$. Notice that \emph{both} states must be accepting: $q_F$ makes every off-path subtree pass trivially, while $q_a$ is needed so that the guessed path itself visits $F$ whenever it reads $a$.
+    \item \textbf{Transitions}:
     \begin{itemize}
-        \item For the dummy state $q_T$, we accept everything:
-        $$(q_T, \sigma, q_T, q_T) \in \Delta \quad \text{for all } \sigma \in \{a, b\}$$
-        \item For $q \in \{q_0, q_a\}$:
+        \item For the dummy sink $q_F$, accept everything:
+        $$(q_F, \sigma, q_F, q_F) \in \Delta \quad \text{for all } \sigma \in \{a, b\}.$$
+        \item For every active-path state $q \in \{q_0, q_a, q_b\}$:
         \begin{align*}
-            \text{If label is } a: \quad & (q, a, q_a, q_T) \in \Delta \quad \text{(guess left is good)} \\
-                                       & (q, a, q_T, q_a) \in \Delta \quad \text{(guess right is good)} \\
-            \text{If label is } b: \quad & (q, b, q_0, q_T) \in \Delta \quad \text{(guess left is good)} \\
-                                       & (q, b, q_T, q_0) \in \Delta \quad \text{(guess right is good)}
+            \text{If label is } a: \quad & (q, a, q_a, q_F) \in \Delta \quad \text{(guess left is good)} \\
+                                       & (q, a, q_F, q_a) \in \Delta \quad \text{(guess right is good)} \\
+            \text{If label is } b: \quad & (q, b, q_b, q_F) \in \Delta \quad \text{(guess left is good)} \\
+                                       & (q, b, q_F, q_b) \in \Delta \quad \text{(guess right is good)}
         \end{align*}
     \end{itemize}
 \end{itemize}
 
-\paragraph{Whiteboard Trace of the Guessing Mechanism.}
-Let us trace how this automaton evaluates a run on a tree $t$ (\cref{fig:buchi-existential-run}):
+\begin{formaldetails}[Why must we guess even when reading $b$?]
+One might wonder whether reading $b$ could avoid non-determinism by sending $q_b$ to both children, $(q, b, q_b, q_b)$, or $q_F$ to both children, $(q, b, q_F, q_F)$. Neither works:
 \begin{itemize}
-    \item Starting at the root in $q_0$, at each step along the guessed path the automaton forwards a checking state in $\{q_0, q_a\}$ to one child and routes the other child to $q_T$.
-    \item Any path routed to $q_T$ stays in $q_T \in F$ forever, so it trivially satisfies $In(R|_\pi) \cap F \neq \emptyset$.
-    \item Along the single checked path, a node carries $q_a \in F$ iff its \emph{parent} on that path was labeled $a$ (again shifted down by one edge). Hence the checked path visits $q_a$ infinitely often iff it contains infinitely many $a$'s.
-    \item If some path has infinitely many $a$'s, the automaton can guess it and succeed everywhere; if no such path exists, every run's checked path visits $q_a$ only finitely often and fails.
+    \item Sending $(q, b, q_b, q_b)$ forces \emph{both} subtrees to be checked simultaneously; if the left subtree has only $b$'s while the right subtree has infinitely many $a$'s, the left subtree stays in $q_b \notin F$ forever and rejects a valid tree.
+    \item Sending $(q, b, q_F, q_F)$ would mark both subtrees as trivially accepting, allowing a tree with zero $a$'s to be accepted.
 \end{itemize}
+Therefore, the automaton must guess a single continuation child at \emph{every} step along the active path, regardless of whether the current node is labeled $a$ or $b$.
+\end{formaldetails}
+
+\paragraph{Whiteboard Trace: Wrong Guess vs.\ Correct Guess.}
+Non-determinism acts \emph{a posteriori}: a tree is accepted iff \emph{at least one} run is successful. Consider a tree $t \in T_{\exists, \infty, a}$ whose root reads $b$, whose left subtree $t|_0$ contains only $b$'s, and whose right subtree $t|_1$ contains a path with infinitely many $a$'s (\cref{fig:buchi-existential-run}):
+\begin{itemize}
+    \item \textbf{Wrong guess (rejected run)}: If at the root $\epsilon(b)$ the automaton picks $(q_0, b, q_b, q_F)$---guessing left---then the active state $q_b$ enters $t|_0$ (which has no $a$'s). That path remains in $q_b \notin F$ forever, so the run fails and is discarded.
+    \item \textbf{Correct guess (accepted run)}: If instead the automaton picks $(q_0, b, q_F, q_b)$ at the root and continues choosing the child that stays on the good path, every off-path subtree is routed to $q_F^\omega$ (satisfying $In(R|_\pi) \cap F \neq \emptyset$ trivially) while the active path visits $q_a \in F$ one step after each $a$, hence infinitely often.
+\end{itemize}
+Conversely, if $t \notin T_{\exists, \infty, a}$, every path has only finitely many $a$'s, so no matter which path a run guesses, its active branch visits $q_a$ only finitely often and the run is rejected.
 
 \begin{figure}[H]
 \centering
-\resizebox{0.92\linewidth}{!}{%
+\resizebox{0.96\linewidth}{!}{%
 \begin{tikzpicture}[
     x=1cm, y=1cm,
-    st/.style={draw=graphite!75, circle, thick, minimum size=0.68cm, font=\scriptsize, fill=white},
-    acc/.style={st, fill=vvteal!16, draw=vvteal!85!black, line width=1pt},
+    st/.style={draw=graphite!75, circle, thick, minimum size=0.62cm, font=\scriptsize, fill=white},
+    acc/.style={st, fill=vvteal!16, draw=vvteal!85!black, line width=1.1pt},
+    bad/.style={st, fill=vvorange!14, draw=vvorange!85!black, line width=1pt},
     dum/.style={st, fill=gray!10, draw=vvgray!80, dashed, text=graphite!80},
     tri/.style={draw=vvgray!70, fill=gray!8, dashed, isosceles triangle,
-                shape border rotate=90, minimum width=0.85cm, minimum height=0.72cm,
+                shape border rotate=90, minimum width=0.76cm, minimum height=0.64cm,
                 inner sep=1pt, font=\tiny\sffamily, text=graphite!75},
     parr/.style={-Stealth, very thick, draw=vvteal!85!black},
+    barr/.style={-Stealth, very thick, draw=vvorange!85!black},
     darr/.style={-Stealth, thick, dashed, draw=vvgray},
     lbl/.style={font=\tiny\sffamily, text=graphite!85},
+    hdr/.style={font=\footnotesize\sffamily\bfseries, text=graphite},
 ]
-  \node[st] (r) at (0, 0) {$q_0$};
-  \node[lbl, left=3pt of r] {$\epsilon\,(a)$};
+  % ---- Left panel: Wrong guess (rejected) ----
+  \node[hdr, text=vvorange!85!black] at (-0.15, 1.05) {1.\ Wrong guess at root (run rejected)};
 
-  \node[acc] (n0) at (-1.1, -1.1) {$q_a$};
-  \node[lbl, left=3pt of n0, text=vvteal!85!black] {$0\,(b)$};
-  \node[dum] (n1) at (1.1, -1.1) {$q_T$};
-  \node[tri] (t1) at (1.1, -2.05) {$q_T^\omega$};
+  \node[st]  (wr)   at ( 0.0,  0.00) {$q_0$};
+  \node[lbl, above=2pt of wr] {$\epsilon\,(b)$};
 
-  \node[st] (n00) at (-2.1, -2.2) {$q_0$};
-  \node[lbl, left=3pt of n00] {$00\,(a)$};
-  \node[dum] (n01) at (-0.1, -2.2) {$q_T$};
-  \node[tri] (t01) at (-0.1, -3.15) {$q_T^\omega$};
+  \node[bad] (w0)   at (-1.1, -1.05) {$q_b$};
+  \node[lbl, left=2pt of w0, text=vvorange!85!black] {$0\,(b)$};
+  \node[dum] (w1)   at ( 1.1, -1.05) {$q_F$};
+  \node[tri] (wt1)  at ( 1.1, -1.95) {$q_F^\omega$};
 
-  \node[acc] (n000) at (-3.0, -3.3) {$q_a$};
-  \node[lbl, left=3pt of n000, text=vvteal!85!black] {$000\,(b)$};
-  \node[dum] (n001) at (-1.2, -3.3) {$q_T$};
-  \node[tri] (t001) at (-1.2, -4.25) {$q_T^\omega$};
+  \node[bad] (w00)  at (-1.9, -2.10) {$q_b$};
+  \node[lbl, left=2pt of w00, text=vvorange!85!black] {$00\,(b)$};
+  \node[dum] (w01)  at (-0.3, -2.10) {$q_F$};
+  \node[tri] (wt01) at (-0.3, -3.00) {$q_F^\omega$};
 
-  \draw[parr] (r) -- (n0);
-  \draw[darr] (r) -- (n1);
-  \draw[darr] (n1) -- (t1.apex);
-  \draw[parr] (n0) -- (n00);
-  \draw[darr] (n0) -- (n01);
-  \draw[darr] (n01) -- (t01.apex);
-  \draw[parr] (n00) -- (n000);
-  \draw[darr] (n00) -- (n001);
-  \draw[darr] (n001) -- (t001.apex);
-  \draw[parr, dotted] (n000) -- (-3.4, -4.05);
+  \draw[barr] (wr) -- (w0);
+  \draw[darr] (wr) -- (w1);
+  \draw[darr] (w1) -- (wt1.apex);
+  \draw[barr] (w0) -- (w00);
+  \draw[darr] (w0) -- (w01);
+  \draw[darr] (w01) -- (wt01.apex);
+  \draw[barr, dotted] (w00) -- (-2.3, -2.85);
+  \node[font=\tiny\sffamily, text=vvorange!85!black, align=center] at (-1.55, -3.45)
+    {all-$b$ subtree: $q_b^\omega \notin F$ ($\times$)};
 
-  \node[draw=graphite!40, rounded corners=3pt, fill=gray!4, font=\scriptsize\sffamily,
-        align=left, inner sep=6pt, anchor=west] at (2.25, -2.1)
-    {\textbf{Reading the run ($F = \{q_a, q_T\}$):}\\[3pt]
-     $\bullet$ Left path $0^\omega$ reads $(ab)^\omega$:\\
-     \quad visits $q_a \in F$ one step after each $a$.\\[2pt]
-     $\bullet$ Every off-path subtree is routed\\
-     \quad into $q_T \in F$ and passes trivially.\\[2pt]
-     $\bullet$ Hence $\forall \pi,\; In(R|_\pi) \cap F \neq \emptyset$.};
+  % ---- Divider ----
+  \draw[dashed, graphite!35, thick] (2.45, 1.15) -- (2.45, -4.15);
+
+  % ---- Right panel: Correct guess (accepted) ----
+  \node[hdr, text=vvteal!85!black] at (5.95, 1.05) {2.\ Correct guess along good path (run accepted)};
+
+  \node[st]  (gr)   at ( 5.4,  0.00) {$q_0$};
+  \node[lbl, above=2pt of gr] {$\epsilon\,(b)$};
+
+  \node[dum] (g0)   at ( 4.0, -1.05) {$q_F$};
+  \node[tri] (gt0)  at ( 4.0, -1.95) {$q_F^\omega$};
+  \node[bad] (g1)   at ( 6.5, -1.05) {$q_b$};
+  \node[lbl, right=2pt of g1] {$1\,(a)$};
+
+  \node[acc] (g10)  at ( 5.5, -2.10) {$q_a$};
+  \node[lbl, left=2pt of g10, text=vvteal!85!black] {$10\,(b)$};
+  \node[dum] (g11)  at ( 7.5, -2.10) {$q_F$};
+  \node[tri] (gt11) at ( 7.5, -3.00) {$q_F^\omega$};
+
+  \node[dum] (g100) at ( 4.6, -3.15) {$q_F$};
+  \node[tri] (gt100) at (4.6, -4.05) {$q_F^\omega$};
+  \node[bad] (g101) at ( 6.4, -3.15) {$q_b$};
+  \node[lbl, left=2pt of g101] {$101\,(a)$};
+
+  \draw[darr] (gr) -- (g0);
+  \draw[darr] (g0) -- (gt0.apex);
+  \draw[parr] (gr) -- (g1);
+  \draw[parr] (g1) -- (g10);
+  \draw[darr] (g1) -- (g11);
+  \draw[darr] (g11) -- (gt11.apex);
+  \draw[darr] (g10) -- (g100);
+  \draw[darr] (g100) -- (gt100.apex);
+  \draw[parr] (g10) -- (g101);
+  \draw[parr, dotted] (g101) -- (6.8, -3.90);
+  \node[font=\tiny\sffamily, text=vvteal!85!black, align=center] at (7.0, -4.20)
+    {$\infty$ many $a$'s $\implies q_a \in F$ $\infty$ often (\checkmark)};
 \end{tikzpicture}%
 }
-\caption{Accepting run of the BTA from \cref{ex:buchi-infinitely-many-existential} on a tree whose leftmost branch $0^\omega$ carries $(ab)^\omega$. Non-determinism guesses the single active branch (solid teal) and discharges every other branch into the accepting sink $q_T$ (dashed gray).}
+\caption{Two runs of the non-deterministic BTA from \cref{ex:buchi-infinitely-many-existential} on a tree whose left subtree $0$ has only $b$'s and whose right subtree $1$ contains a path with infinitely many $a$'s. Left: guessing the left child at $\epsilon(b)$ sends $q_b$ into an all-$b$ subtree, producing a rejecting run that is discarded. Right: guessing the good path (solid teal) visits $q_a \in F$ infinitely often while every off-path subtree is discharged into $q_F \in F$ (dashed gray).}
 \label{fig:buchi-existential-run}
 \end{figure}
 
@@ -1475,7 +1607,7 @@ Let us trace how this automaton evaluates a run on a tree $t$ (\cref{fig:buchi-e
 In the case of infinite words, non-deterministic Büchi automata (NBAs) are closed under complementation. However, this closure property fails dramatically for tree automata.
 
 \begin{catalyst}{Why B\"uchi tree automata hit a wall}
-In \cref{ex:buchi-infinitely-many-existential}, a BTA recognized $T_{\exists, \infty, a}$ by guessing one ``good'' path and routing all other branches into a trivially accepting sink $q_T$. What happens when we negate the property and ask that \emph{every} path contain only finitely many $a$'s? No single path can be singled out, and on a suitably nested family of trees $s_n \in T_{co\text{-}\exists}$, any $n$-state BTA is forced to repeat an accepting state across an $a$-labeled node---allowing us to graft a loop that keeps all transitions valid while creating infinitely many $a$'s.
+In \cref{ex:buchi-infinitely-many-existential}, a BTA recognized $T_{\exists, \infty, a}$ by guessing one ``good'' path and routing all other branches into a trivially accepting sink $q_F$. What happens when we negate the property and ask that \emph{every} path contain only finitely many $a$'s? No single path can be singled out, and on a suitably nested family of trees $s_n \in T_{co\text{-}\exists}$, any $n$-state BTA is forced to repeat an accepting state across an $a$-labeled node---allowing us to graft a loop that keeps all transitions valid while creating infinitely many $a$'s.
 \end{catalyst}
 
 \begin{theorem}[Büchi Non-closure under Complementation]
@@ -1638,6 +1770,64 @@ $$\forall \pi \in \{0,1\}^\omega, \quad \exists i \in \{1, \dots, k\} \text{ s.t
 In words, for every path $\pi$, there must exist some pair $(L_i, U_i)$ such that the path visits states in $L_i$ only finitely many times, and visits states in $U_i$ infinitely many times.
 \end{definition}
 
+\cref{fig:rabin-pair-timeline} illustrates this condition along a single infinite path $\pi$: after some finite cutoff, states from the forbidden set $L_i$ never appear again, while states from the required set $U_i$ keep appearing indefinitely.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.92\linewidth}{!}{%
+\begin{tikzpicture}[
+    x=1cm, y=1cm,
+    st/.style={circle, thick, minimum size=0.46cm, inner sep=0pt, font=\tiny},
+    neut/.style={st, draw=graphite!60, fill=gray!8},
+    bad/.style={st, draw=vvorange!85!black, fill=vvorange!18},
+    good/.style={st, draw=vvteal!85!black, fill=vvteal!18},
+    lbl/.style={font=\scriptsize\sffamily, text=graphite!85},
+]
+  % Timeline arrow
+  \draw[-Stealth, thick, draw=graphite!60] (-0.35, 0) -- (8.85, 0);
+  \node[lbl, left=2pt] at (-0.35, 0) {$\pi$:};
+
+  % Finite prefix with both L_i and U_i visits
+  \node[neut] (s0) at (0.25, 0) {};
+  \node[bad]  (s1) at (1.05, 0) {$L_i$};
+  \node[good] (s2) at (1.85, 0) {$U_i$};
+  \node[bad]  (s3) at (2.65, 0) {$L_i$};
+  \node[neut] (s4) at (3.45, 0) {};
+
+  % Cutoff divider
+  \draw[dashed, thick, vvorange!80!black] (4.05, 0.72) -- (4.05, -0.78);
+  \node[font=\tiny\sffamily\bfseries, text=vvorange!85!black, align=center]
+    at (4.05, 1.00) {last visit to $L_i$};
+
+  % Infinite tail: no L_i, infinitely many U_i
+  \node[good] (s5) at (4.75, 0) {$U_i$};
+  \node[neut] (s6) at (5.55, 0) {};
+  \node[good] (s7) at (6.35, 0) {$U_i$};
+  \node[neut] (s8) at (7.15, 0) {};
+  \node[good] (s9) at (7.95, 0) {$U_i$};
+  \node[font=\scriptsize, text=graphite!80] at (8.55, 0) {$\cdots$};
+
+  % Braces below
+  \draw[decorate, decoration={brace, amplitude=4pt, mirror}, thick, vvorange!80!black]
+    (0.05, -0.45) -- (3.85, -0.45)
+    node[midway, below=5pt, align=center, font=\scriptsize\sffamily, text=vvorange!85!black]
+    {finitely many visits to $L_i$\\[-1pt]\tiny$In(R|_\pi) \cap L_i = \emptyset$};
+
+  \draw[decorate, decoration={brace, amplitude=4pt, mirror}, thick, vvteal!80!black]
+    (4.30, -0.45) -- (8.35, -0.45)
+    node[midway, below=5pt, align=center, font=\scriptsize\sffamily, text=vvteal!85!black]
+    {infinitely many visits to $U_i$ (no $L_i$)\\[-1pt]\tiny$In(R|_\pi) \cap U_i \neq \emptyset$};
+
+  % Quantifier reminder above
+  \node[draw=graphite!35, rounded corners=3pt, fill=gray!4, font=\scriptsize\sffamily,
+        inner sep=4pt] at (4.25, -1.62)
+    {Different paths $\pi \in \{0,1\}^\omega$ may satisfy \emph{different} pairs $(L_i, U_i) \in \Omega$ ($\forall \pi\,\exists i$).};
+\end{tikzpicture}%
+}
+\caption{Visual meaning of a Rabin pair $(L_i, U_i)$ along a single infinite path $\pi$. The run may visit the forbidden set $L_i$ (orange) finitely often in a finite prefix, but after some cutoff it must avoid $L_i$ forever while visiting the accepting set $U_i$ (teal) infinitely often.}
+\label{fig:rabin-pair-timeline}
+\end{figure}
+
 Let us see how Rabin pairs allow us to bypass the Büchi complementation barrier by recognizing the language $T_{co\text{-}\exists}$ of infinite binary trees where every path contains only finitely many $a$'s.
 
 \begin{example}[RTA for ``Every Path Finitely Many $a$'s'']
@@ -1783,6 +1973,42 @@ The proof of Rabin's theorem follows the same automata-theoretic pipeline we saw
     \item Once a sentence (no free variables) is compiled, checking its validity reduces to checking the emptiness of the compiled Rabin tree automaton.
 \end{enumerate}
 
+\cref{fig:rabin-s2s-pipeline} summarizes this compilation pipeline, highlighting where Rabin complementation enters to handle negation.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.96\linewidth}{!}{%
+\begin{tikzpicture}[
+    x=1cm, y=1cm,
+    box/.style={draw=graphite!70, rounded corners=4pt, thick, fill=white,
+                minimum height=1.22cm, minimum width=2.05cm, align=center,
+                font=\scriptsize\sffamily, inner sep=4pt},
+    keybox/.style={box, draw=vvorange!85!black, fill=vvorange!10},
+    logicbox/.style={box, draw=vvlogic!80!black, fill=vvlogic!8},
+    outbox/.style={box, draw=vvteal!85!black, fill=vvteal!10},
+    arr/.style={-Stealth, thick, draw=graphite!75},
+]
+  \node[logicbox] (s1) at (0, 0) {\textbf{S2S sentence}\\$\phi$};
+  \node[box] (s2) at (2.75, 0) {\textbf{Eliminate FO}\\$x \mapsto X = \{x\}$\\[-1pt]\tiny set vars only};
+  \node[keybox] (s3) at (5.75, 0) {\textbf{Compile to RTA $A_\phi$}\\$\lor \mapsto \cup,\ \exists X \mapsto \mathrm{proj}$\\[-1pt]\textcolor{vvorange!85!black}{$\neg \mapsto A^C$ (Rabin)}};
+  \node[box] (s4) at (8.75, 0) {\textbf{Emptiness check}\\$L(A_\phi) \stackrel{?}{=} \emptyset$\\[-1pt]\tiny regular witness};
+  \node[outbox] (s5) at (11.25, 0) {\textbf{Decidable}\\YES / NO};
+
+  \draw[arr] (s1) -- (s2);
+  \draw[arr] (s2) -- (s3);
+  \draw[arr] (s3) -- (s4);
+  \draw[arr] (s4) -- (s5);
+
+  % Key hurdle callout
+  \node[font=\tiny\sffamily, text=vvorange!85!black] (hurdle) at (5.75, -1.12)
+    {hardest step: \cref{thm:rabin-complementation}};
+  \draw[-Stealth, thin, vvorange!80!black] (hurdle.north) -- (s3.south);
+\end{tikzpicture}%
+}
+\caption{The automata-theoretic decision procedure for S2S (\cref{thm:rabin-decidability}). Every formula is compiled inductively into a Rabin tree automaton; negation requires complementation (\cref{thm:rabin-complementation}), and final validity reduces to emptiness (whose non-empty witnesses include a finite-memory regular tree).}
+\label{fig:rabin-s2s-pipeline}
+\end{figure}
+
 \begin{formaldetails}[Regular witnesses for non-emptiness]
 The emptiness step for infinite tree automata has its own tree analogue of the finite small-model property. Rabin's basis theorem says that if a Rabin-recognizable language of infinite trees is non-empty, then it contains a \emph{regular tree}: an infinite tree with only finitely many distinct subtrees, equivalently the unfolding of a finite directed graph with labels. Intuitively, an accepting run that succeeds somewhere can be regularized because the automaton has finitely many states and the Rabin condition depends only on which states occur infinitely often along paths. In the game view, a winning strategy can be chosen with finite memory; unfolding the finite strategy graph gives the required regular witness. Thus non-emptiness never requires searching arbitrary infinite branching objects one by one: if there is a witness, there is one with a finite description.
 \end{formaldetails}
@@ -1800,7 +2026,7 @@ The class of languages recognized by Rabin tree automata is closed under complem
 
 \begin{proof}[Proof idea and road map]
 Let $A$ be an RTA. To construct an automaton recognizing $L(A)^C$, we must verify that no successful run of $A$ exists on an input tree $t$.
-Rabin formulated the search for a successful run as a game played between two players on an infinite arena:
+Rabin formulated the search for a successful run as a game played between two players on an infinite arena (\cref{fig:rabin-game}):
 \begin{itemize}
     \item \textbf{Player 1 (Automaton)} tries to choose transitions that build a successful run,
     \item \textbf{Player 2 (Path-Finder)} tries to select a path $\pi$ that violates the Rabin acceptance condition.
@@ -1810,6 +2036,61 @@ By the \textbf{Borel Determinacy Theorem} (proved by Donald A. Martin), since th
 Therefore, $t$ is in the complement if and only if Player 2 has a winning strategy.
 The construction of $A^C$ then follows this road map: enrich the input with a finite description of Player 2's choices, let another Rabin tree automaton check locally that the description is a valid strategy, and use the Rabin condition to verify that every play compatible with it defeats every attempted run of $A$. This paragraph deliberately suppresses the technical encoding of strategies and ranks; it should be read as the proof idea, not as the full complementation construction.
 \end{proof}
+
+\begin{figure}[H]
+\centering
+\resizebox{0.92\linewidth}{!}{%
+\begin{tikzpicture}[
+    x=1cm, y=1cm,
+    p1/.style={circle, draw=vvteal!85!black, fill=vvteal!14, thick, minimum size=0.82cm,
+               font=\scriptsize, inner sep=1pt},
+    p2/.style={diamond, aspect=1.15, draw=vvorange!85!black, fill=vvorange!16, thick,
+               minimum size=0.92cm, font=\scriptsize, inner sep=1pt},
+    arr/.style={-Stealth, thick, draw=graphite!75},
+    lbl/.style={font=\tiny\sffamily, fill=white, inner sep=1pt, text=graphite!85},
+]
+  % Round 1: Player 1 at root w
+  \node[p1] (q) at (0, 0) {$q$};
+  \node[font=\scriptsize\sffamily, above=2pt of q, text=vvteal!85!black]
+    {P1 (Automaton) at $w$, letter $a = t(w)$};
+
+  % Transition choices
+  \node[p2] (t1) at (-2.0, -1.55) {$q_L,q_R$};
+  \node[p2] (t2) at ( 2.0, -1.55) {$q'_L,q'_R$};
+  \draw[arr, vvteal!80!black] (q) -- node[lbl, left=2pt] {$(q,a,q_L,q_R)\in\Delta$} (t1);
+  \draw[arr, vvteal!80!black] (q) -- node[lbl, right=2pt] {$(q,a,q'_L,q'_R)\in\Delta$} (t2);
+
+  % Player 2 chooses branch 0 or 1
+  \node[p1] (w0) at (-3.1, -3.1) {$q_L$};
+  \node[p1] (w1) at (-0.9, -3.1) {$q_R$};
+  \node[p1] (w2) at ( 0.9, -3.1) {$q'_L$};
+  \node[p1] (w3) at ( 3.1, -3.1) {$q'_R$};
+
+  \draw[arr, vvorange!80!black] (t1) -- node[lbl, left=1pt] {$0$} (w0);
+  \draw[arr, vvorange!80!black] (t1) -- node[lbl, right=1pt] {$1$} (w1);
+  \draw[arr, vvorange!80!black] (t2) -- node[lbl, left=1pt] {$0$} (w2);
+  \draw[arr, vvorange!80!black] (t2) -- node[lbl, right=1pt] {$1$} (w3);
+
+  \draw[arr, dotted] (w0) -- (-3.1, -3.75);
+  \draw[arr, dotted] (w1) -- (-0.9, -3.75);
+  \draw[arr, dotted] (w2) -- ( 0.9, -3.75);
+  \draw[arr, dotted] (w3) -- ( 3.1, -3.75);
+
+  % Outcome summary box on the right
+  \node[draw=graphite!35, rounded corners=4pt, fill=gray!4, font=\scriptsize\sffamily,
+        align=left, inner sep=6pt, anchor=west] at (4.0, -1.75)
+    {\textbf{Play = infinite path $\pi$}\\[3pt]
+     \textcolor{vvteal!85!black}{\textbf{P1 wins}} $\iff \pi$ satisfies $\Omega$\\
+     \quad $\iff t \in L(A)$\\[4pt]
+     \textcolor{vvorange!85!black}{\textbf{P2 wins}} $\iff \pi$ violates $\Omega$\\
+     \quad $\iff t \in L(A)^C$\\[4pt]
+     \tiny Borel determinacy: exactly one\\[-1pt]
+     \tiny player has a winning strategy.};
+\end{tikzpicture}%
+}
+\caption{The two-player run-construction game behind Rabin's complementation theorem (\cref{thm:rabin-complementation}). Player~1 (Automaton, teal circles) picks a valid transition at the current node; Player~2 (Path-Finder, orange diamonds) chooses either the left ($0$) or right ($1$) child. Repeating forever traces one infinite path $\pi$ evaluated against $\Omega$.}
+\label{fig:rabin-game}
+\end{figure}
 
 \subsection{Weak S2S Characterization}
 The jump from S1S to S2S is enormous --- we went from a single linear future to an entire binary bundle of futures. A natural temptation is to ask whether we can recover some of the algorithmic tameness of the linear world by restricting the second-order quantification. This is precisely what the \emph{weak} fragment does. Just as for S1S, the weak version of S2S is denoted \textbf{WS2S}, and its second-order variables range over finite sets of nodes only.
