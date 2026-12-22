@@ -612,10 +612,12 @@ def postprocess_typst(
     def _box_labels(m: re.Match) -> str:
         prefix = m.group(1)
         keys = re.findall(r"<([a-zA-Z0-9_:-]+)>", m.group(2))
-        return prefix + " ".join(f"#box() <{k}>" for k in keys) + " "
+        return prefix + " ".join(f"#box() <{k}>" for k in keys) + "\n\n"
 
     typ = re.sub(r"(\[\s*)((?:<[a-zA-Z0-9_:-]+>\s*)+)", _box_labels, typ)
     typ = re.sub(r"(?m)^()((?:<[a-zA-Z0-9_:-]+>\s*)+)", _box_labels, typ)
+    # Ensure Typst headings always start on their own line
+    typ = re.sub(r"([^\n])(={1,6}\s+)", r"\1\n\n\2", typ)
 
     defined_labels = set(re.findall(r"<([a-zA-Z0-9_:-]+)>", typ))
 
