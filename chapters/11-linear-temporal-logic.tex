@@ -155,7 +155,7 @@ In formal methods, we separate two complementary questions. \textbf{Verification
 
 The practical need for formal verification was underscored by high-profile failures where conventional testing missed subtle timing and boundary bugs. In the \textbf{Therac-25} radiation therapy machine (1985--1987), software race conditions combined with missing hardware interlocks led to fatal radiation overdoses. In the \textbf{AT\&T network outage} (1990), a single faulty recovery line in C switch code triggered a cascading failure that disrupted 70 million calls over nine hours. Six years later, \textbf{Ariane~5 Flight~501} (1996) self-destructed 37 seconds after launch because an unhandled conversion from a 64-bit floating-point horizontal velocity to a 16-bit signed integer caused an overflow in the guidance software. Beyond hardware and safety-critical software, LTL's ability to describe sequences of events and eventual goals also makes it a standard tool in Artificial Intelligence: it specifies temporally extended goals in automated planning, drives correct-by-construction reactive synthesis, and defines reward functions or safety ``shields'' in reinforcement learning.
 
-To place LTL precisely within the landscape of temporal formalisms, it helps to classify temporal logics along five design axes, summarized in \cref{tab:temporal-dimensions}.
+To place LTL precisely within the landscape of temporal formalisms, it helps to classify temporal logics along seven design axes, summarized in \cref{tab:temporal-dimensions}.
 
 \begin{table}[H]
   \centering
@@ -174,11 +174,11 @@ To place LTL precisely within the landscape of temporal formalisms, it helps to 
     Expressive level & Propositional & First-order & Variables range over atomic bits $p \in AP$ \\
     \bottomrule
   \end{tabular}
-  \caption{The five classification dimensions of temporal logics and where standard LTL sits.}
+  \caption{The seven classification dimensions of temporal logics and where standard LTL sits.}
   \label{tab:temporal-dimensions}
 \end{table}
 
-Two of these choices deserve a closer look. First, in \emph{discrete} time, positions are indexed by $\mathbb{N}$, so each state $s_i$ has an unambiguous next state $s_{i+1}$ and the $X$ operator is well-defined; in \emph{dense} time ($\mathbb{Q}$ or $\mathbb{R}$), there is no ``next'' instant. Second, \emph{real-time} logics attach numerical timestamps $t_i \in \mathbb{R}$ to states. To remain physically meaningful, timestamps must be monotonic ($t_i \le t_{i+1}$) and satisfy \emph{progress} ($\lim_{i\to\infty} t_i = \infty$), which rules out \emph{Zeno behaviors}—pathological runs where infinitely many events occur in a finite time interval, such as $4.3, 4.33, 4.333, \dots$ converging to $4.\overline{3}$ seconds (\cref{fig:zeno-vs-discrete}). LTL avoids timestamps altogether by modeling only qualitative ordering over discrete steps.
+Three of these choices deserve a closer look. First, in \emph{discrete} time, positions are indexed by $\mathbb{N}$, so each state $s_i$ has an unambiguous next state $s_{i+1}$ and the $X$ operator is well-defined; in \emph{dense} time ($\mathbb{Q}$ or $\mathbb{R}$), there is no ``next'' instant. Second, \emph{real-time} logics attach numerical timestamps $t_i \in \mathbb{R}$ to states. To remain physically meaningful, timestamps must be monotonic ($t_i \le t_{i+1}$) and satisfy \emph{progress} ($\lim_{i\to\infty} t_i = \infty$), which rules out \emph{Zeno behaviors}—pathological runs where infinitely many events occur in a finite time interval, such as $4.3, 4.33, 4.333, \dots$ converging to $4.\overline{3}$ seconds (\cref{fig:zeno-vs-discrete}). LTL avoids timestamps altogether by modeling only qualitative ordering over discrete steps. Third, LTL is \emph{point-based}: formulas are evaluated at individual instants (which may be seen as degenerate intervals of length~1), whereas \emph{interval temporal logics} treat intervals as first-class citizens and relate them via overlap, containment, or precedence.
 
 \begin{figure}[H]
   \centering
@@ -219,7 +219,7 @@ Two of these choices deserve a closer look. First, in \emph{discrete} time, posi
   \label{fig:zeno-vs-discrete}
 \end{figure}
 
-By Kamp's Theorem (1968), LTL corresponds precisely to the first-order fragment of $S1S$ ($FO(S1S)$), which defines the \emph{star-free} $\omega$-regular languages. When LTL is later used to model concurrent systems, we also speak of fair paths: \emph{justice} (weak fairness), which forbids an action $en$ from remaining enabled forever without being taken $tk$, written $\neg F(G\,en \land G\,\neg tk) \equiv G(G\,en \to F\,tk)$; and \emph{compassion} (strong fairness), which forbids an action from being enabled infinitely often while taken only finitely often, written $\neg(GF\,en \land FG\,\neg tk) \equiv GF\,en \to GF\,tk$. \Cref{ch:ltl-mc-fairness} develops both in the model-checking setting.
+By Kamp's Theorem (1968), LTL corresponds precisely to the first-order fragment of $S1S$ ($FO(S1S)$), which defines the \emph{star-free} $\omega$-regular languages. When LTL is later used to model concurrent systems, we also speak of fair paths: \emph{justice} (weak fairness), which forbids an action $en$ from remaining enabled forever without being taken $tk$, written $\neg F G(en \land \neg tk) \equiv G(G\,en \implies F\,tk)$; and \emph{compassion} (strong fairness), which forbids an action from being enabled infinitely often while taken only finitely often, written $\neg(GF\,en \land FG\,\neg tk) \equiv GF\,en \implies GF\,tk$ (derived and contrasted with response in \cref{ex:fairness-encoding}). \Cref{ch:ltl-mc-fairness} develops both in the model-checking setting.
 
 % =======================================================================
 \section{Formal Syntax and Semantics of LTL}
@@ -352,7 +352,10 @@ Operationally, $\phi_1 R \phi_2$ demands that $\phi_2$ stay true as a safety inv
 
 It is also possible to adopt a \emph{strict} version of Until, written $\phi_1 U^s \phi_2$, which excludes the current instant $i$: $\sigma, i \models \phi_1 U^s \phi_2$ iff $\exists j > i$ with $\sigma, j \models \phi_2$ and $\forall k \in (i, j),\; \sigma, k \models \phi_1$. With strict Until, Next becomes redundant because $X\phi \equiv \bot U^s \phi$, so $U^s$ alone suffices as the sole temporal operator of LTL; however, encoding standard non-strict Until requires $\phi_1 U \phi_2 \equiv \phi_2 \lor \bigl(\phi_1 \land (\phi_1 U^s \phi_2)\bigr)$, which duplicates $\phi_1$ and $\phi_2$ and can blow up formula size.
 
-A trace $\sigma$ \emph{satisfies} a formula $\phi$, written $\sigma \models \phi$, if and only if $\sigma, 0 \models \phi$. The \emph{language} of $\phi$ is $\mathcal{L}(\phi) = \{ \sigma \in (2^{AP})^\omega \mid \sigma \models \phi \}$. A formula $\phi$ is \emph{satisfiable} if $\mathcal{L}(\phi) \neq \emptyset$, and \emph{valid} (a tautology) if $\mathcal{L}(\phi) = (2^{AP})^\omega$.
+A trace $\sigma$ \emph{satisfies} a formula $\phi$, written $\sigma \models \phi$, if and only if $\sigma, 0 \models \phi$. The \emph{language} of $\phi$ is $\mathcal{L}(\phi) = \{ \sigma \in (2^{AP})^\omega \mid \sigma \models \phi \}$. Two formulas $\phi$ and $\psi$ are \emph{equivalent}, written $\phi \equiv \psi$, if $\mathcal{L}(\phi) = \mathcal{L}(\psi)$. A formula $\phi$ is \emph{satisfiable} if $\mathcal{L}(\phi) \neq \emptyset$, and \emph{valid} (a tautology) if $\mathcal{L}(\phi) = (2^{AP})^\omega$—for example, both the propositional tautology $P \lor \neg P$ and the temporal tautology $FP \lor G\neg P$ (``either $P$ holds at least once or it never holds'') are valid.
+
+\paragraph{Why specification sanity-checking matters.}
+In automata-theoretic model checking, verifying a system $\mathcal{M}$ against an LTL specification $\phi$ asks whether every system trace satisfies $\phi$, i.e., whether $\mathcal{L}(\mathcal{A}_{\mathcal{M}}) \subseteq \mathcal{L}(\phi)$ (equivalently, \emph{validity of $\phi$ over the structure $\mathcal{M}$}). If a poorly written specification $\phi$ happens to be a \emph{tautology}, then $\mathcal{L}(\phi) = (2^{AP})^\omega$ makes $\mathcal{L}(\mathcal{A}_{\mathcal{M}}) \subseteq \mathcal{L}(\phi)$ pass automatically for \emph{every} system $\mathcal{M}$—creating dangerous false confidence that a safety-critical design is bug-free when the flaw lies in an empty specification. Symmetrically, an unsatisfiable specification ($\mathcal{L}(\phi) = \emptyset$) flags contradictory requirements before any model is checked. Because $\phi$ is valid if and only if $\neg\phi$ is unsatisfiable, a single satisfiability procedure (\cref{sec:ltl-tableau}) serves as a quality check for both problems.
 
 % =======================================================================
 \section{Equivalences, Trace Intuition, and the Operational Gap}
@@ -421,7 +424,31 @@ More importantly for algorithmic compilation, every temporal operator satisfies 
 Let $AP = \{P, Q, R\}$. Walking through concrete traces reveals the subtle differences between nested operators.
 
 \begin{example}[Until Evaluation]
-Let $\phi = (P \lor Q) U R$, and consider $\sigma = \{P\}\{Q\}\{P\}\{Q, R\}\emptyset^\omega$ (\cref{fig:until-trace-ex}). At step $j = 3$, $R \in s_3$, providing the existential witness for $R$. Checking all preceding steps $k \in \{0, 1, 2\}$, we find $P \in s_0$, $Q \in s_1$, and $P \in s_2$, so $P \lor Q$ holds throughout $[0, 2]$ and $\sigma \models (P \lor Q) U R$. By contrast, on $\sigma' = \{P\}\emptyset\{R\}\{P, R\}^\omega$, the first $R$ appears at $j = 2$, which forces $P \lor Q$ to hold at $k = 1$; since $s'_1 = \emptyset$, the guard fails at step~1 and $\sigma' \not\models (P \lor Q) U R$.
+Let $\phi = (P \lor Q) U R$. Checking $\phi$ across four representative traces exposes every boundary of Until semantics (\cref{tab:until-4traces}, \cref{fig:until-trace-ex}):
+\begin{enumerate}[nosep]
+  \item $\sigma_1 = \{P\}\{Q\}\{P\}\{Q, R\}\emptyset^\omega \models \phi$: at $j = 3$, $R \in s_3$ provides the existential witness, and $P \lor Q$ holds at every preceding step $k \in \{0, 1, 2\}$.
+  \item $\sigma_2 = \{R\}\{P\}^\omega \models \phi$: because the present is part of the future, $R \in s_0$ fulfills the existential requirement immediately at $j = 0$; the guard interval $[0, -1]$ is empty, so the universal clause holds vacuously.
+  \item $\sigma_3 = \{P\}\emptyset\{Q\}^\omega \not\models \phi$: $R$ never appears anywhere along the trace (\emph{existential violation}).
+  \item $\sigma_4 = \{P\}\emptyset\{P\}\{R\}^\omega \not\models \phi$: the earliest $R$ arrives at $j = 3$, forcing $P \lor Q$ on $[0, 2]$; since $s_1 = \emptyset$, the guard fails at step~1 (\emph{universal violation}).
+\end{enumerate}
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{}l c p{0.46\linewidth}@{}}
+    \toprule
+    \textbf{Trace} & $(P \lor Q) U R$ & \textbf{Reason} \\
+    \midrule
+    $\{P\}\{Q\}\{P\}\{Q, R\}\emptyset^\omega$ & True & Witness $R$ at $j = 3$; guard $P \lor Q$ holds on $[0, 2]$ \\
+    $\{R\}\{P\}^\omega$ & True & Witness $R$ at $j = 0$ (present $\subseteq$ future); vacuous guard \\
+    $\{P\}\emptyset\{Q\}^\omega$ & False & Existential violation: $R$ never occurs \\
+    $\{P\}\emptyset\{P\}\{R\}^\omega$ & False & Universal violation: $s_1 = \emptyset$ fails $P \lor Q$ before $j = 3$ \\
+    \bottomrule
+  \end{tabular}
+  \caption{All four evaluation outcomes of $(P \lor Q) U R$: delayed witness, immediate witness, existential failure, and guard failure.}
+  \label{tab:until-4traces}
+\end{table}
 
 \begin{figure}[H]
   \centering
@@ -442,13 +469,37 @@ Let $\phi = (P \lor Q) U R$, and consider $\sigma = \{P\}\{Q\}\{P\}\{Q, R\}\empt
     \draw[arr] (s2) -- (s3);
     \draw[arr] (s3) -- (s4);
   \end{tikzpicture}
-  \caption{Trace $\sigma$ satisfying $(P \lor Q) U R$: the guard $P \lor Q$ holds across $s_0, s_1, s_2$ (violet) until the witness $R$ arrives at $s_3$ (teal).}
+  \caption{Trace $\sigma_1$ satisfying $(P \lor Q) U R$: the guard $P \lor Q$ holds across $s_0, s_1, s_2$ (violet) until the witness $R$ arrives at $s_3$ (teal).}
   \label{fig:until-trace-ex}
 \end{figure}
 \end{example}
 
 \begin{example}[Reactivity / Response]
-Returning to our running example over $AP = \{r, g\}$, let $\phi = G(r \implies F g)$, which requires every request $r$ to be followed by a future grant $g$. On $\sigma = \{r\}\{r\}\{r\}\{g\}\emptyset^\omega$ (\cref{fig:response-trace-ex}), positions $i \in \{0, 1, 2\}$ each satisfy $r \in s_i$, and all three requests are answered by the single grant at $s_3$ (making $Fg$ true at $i=0,1,2$). For every $i \ge 3$, $r \notin s_i$, so the implication $r \implies Fg$ holds vacuously. Hence $\sigma \models G(r \implies F g)$.
+Returning to our running example over $AP = \{r, g\}$, let $\phi = G(r \implies F g)$, which requires every request $r$ to be followed by a future grant $g$. Evaluating $\phi$ across four traces highlights vacuous truth, unanswered finite requests, single-grant discharge, and periodic response (\cref{tab:response-4traces}):
+\begin{enumerate}[nosep]
+  \item $\sigma_1 = \emptyset^\omega \models \phi$: because $r$ never holds at any position, the antecedent of $r \implies F g$ is always false and the implication holds vacuously everywhere.
+  \item $\sigma_2 = \{r\}\{r\}\{r\}\emptyset^\omega \not\models \phi$: the three requests at $s_0, s_1, s_2$ are never followed by any grant $g$, so $Fg$ fails at each of those positions.
+  \item $\sigma_3 = \{r\}\{r\}\{r\}\{g\}\emptyset^\omega \models \phi$ (\cref{fig:response-trace-ex}): positions $i \in \{0, 1, 2\}$ each satisfy $r \in s_i$, and all three requests are discharged by the single grant at $s_3$; for every $i \ge 3$, $r \notin s_i$, so the implication holds vacuously.
+  \item $\sigma_4 = (\{r\}\emptyset\emptyset\{g\})^\omega \models \phi$: every $r$ at index $4k$ is answered three steps later at index $4k+3$.
+\end{enumerate}
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{}l c p{0.46\linewidth}@{}}
+    \toprule
+    \textbf{Trace} & $G(r \implies Fg)$ & \textbf{Reason} \\
+    \midrule
+    $\emptyset^\omega$ & True & Vacuous truth: no request $r$ ever occurs \\
+    $\{r\}\{r\}\{r\}\emptyset^\omega$ & False & Unanswered requests: the three $r$'s receive no grant $g$ \\
+    $\{r\}\{r\}\{r\}\{g\}\emptyset^\omega$ & True & Single grant at $s_3$ satisfies $s_0, s_1, s_2$; no $r$ for $i \ge 3$ \\
+    $(\{r\}\emptyset\emptyset\{g\})^\omega$ & True & Periodic response: every $r$ reaches $g$ three steps later \\
+    \bottomrule
+  \end{tabular}
+  \caption{Evaluation of the reactivity specification $G(r \implies F g)$ across four traces.}
+  \label{tab:response-4traces}
+\end{table}
 
 \begin{figure}[H]
   \centering
@@ -469,8 +520,81 @@ Returning to our running example over $AP = \{r, g\}$, let $\phi = G(r \implies 
     \draw[arr] (s2) -- (s3);
     \draw[arr] (s3) -- (s4);
   \end{tikzpicture}
-  \caption{Trace $\sigma$ satisfying $G(r \implies F g)$: every request state (orange) reaches the future grant at $s_3$ (teal).}
+  \caption{Trace $\sigma_3$ satisfying $G(r \implies F g)$: every request state (orange) reaches the future grant at $s_3$ (teal).}
   \label{fig:response-trace-ex}
+\end{figure}
+\end{example}
+
+\begin{example}[Encoding Fairness and the Response Trap]
+\label{ex:fairness-encoding}
+In SMV and Kripke semantics (\cref{ch:reactive-smv,ch:ltl-mc-fairness}), let atomic propositions $en$ and $tk$ indicate that a transition or fair state is \emph{enabled} and \emph{taken}, respectively. Because LTL closely mirrors natural language, both standard fairness assumptions translate directly:
+\begin{itemize}[nosep]
+  \item \textbf{Compassion (strong fairness)}: ``It is not possible that $s$ is enabled infinitely often while taken only finitely many times.'' Notice how ``$tk$ occurs finitely many times'' is expressed in LTL: there exists a \emph{last} occurrence of $tk$, after which $\neg tk$ holds forever—precisely $FG\,\neg tk$. Negating the forbidden combination yields
+  \[
+    \neg(GF\,en \land FG\,\neg tk) \;\equiv\; GF\,en \implies GF\,tk.
+  \]
+  \item \textbf{Justice (weak fairness)}: ``It is never the case that, from some time point onward, $s$ remains continuously enabled without ever being taken,'' which translates directly to
+  \[
+    \neg FG(en \land \neg tk) \;\equiv\; G(G\,en \implies F\,tk).
+  \]
+\end{itemize}
+
+\begin{counterpoint}{Common mistakes: confusing compassion with $G(en \implies F\,tk)$ or $GF(en \implies tk)$}
+Compassion ($GF\,en \implies GF\,tk$) is strictly between two tempting but inequivalent formulas (\cref{fig:compassion-vs-response}):
+\begin{itemize}[nosep]
+  \item \textbf{Too strong --- $G(en \implies F\,tk)$}: differs when $en$ holds only \emph{finitely many times}. On $\sigma_{\mathrm{fin}} = \{en\}\{en\}\emptyset^\omega$, $en$ stops after $s_1$ and $tk$ never happens: compassion holds vacuously (since $GF\,en$ is false), whereas $G(en \implies F\,tk)$ fails at $s_0$ and $s_1$.
+  \item \textbf{Too weak --- $GF(en \implies tk)$}: holds whenever $en$ is false infinitely often! On $\sigma_{\mathrm{alt}} = (\{en\}\emptyset)^\omega$, $en$ holds at every even step and $tk$ \emph{never} occurs, violating compassion; yet $en \implies tk$ holds vacuously at every odd step, making $GF(en \implies tk)$ true.
+\end{itemize}
+\end{counterpoint}
+
+\begin{figure}[H]
+  \centering
+  \resizebox{0.92\textwidth}{!}{%
+  \begin{tikzpicture}[
+      st/.style={vv state, minimum size=0.88cm, font=\scriptsize, align=center},
+      req/.style={st, fill=vvcounter!14, draw=vvcounter!85!black},
+      acc/.style={vv accepting, minimum size=0.88cm, font=\scriptsize, align=center},
+      arr/.style={vv edge}
+    ]
+    % Top trace: {en}{en}0^w
+    \begin{scope}
+      \node[req] (s0) at (0, 0) {$s_0$\\$\{en\}$};
+      \node[req] (s1) at (1.8, 0) {$s_1$\\$\{en\}$};
+      \node[st] (s2) at (3.6, 0) {$s_2$\\$\emptyset$};
+      \node[st] (s3) at (5.4, 0) {$s_3$\\$\emptyset$};
+      \node[font=\small] (dots) at (6.7, 0) {$\cdots$};
+      \draw[arr] (s0) -- (s1);
+      \draw[arr] (s1) -- (s2);
+      \draw[arr] (s2) -- (s3);
+      \draw[arr, dashed] (s3) -- (dots);
+
+      \node[font=\scriptsize\sffamily, color=vvaccept!80!black, anchor=west] at (7.4, 0.25)
+        {$GF\,en \implies GF\,tk$: \textbf{True} ($GF\,en$ false)};
+      \node[font=\scriptsize\sffamily, color=vvcounter!85!black, anchor=west] at (7.4, -0.25)
+        {$G(en \implies F\,tk)$: \textbf{False} (no $tk$ follows $s_0, s_1$)};
+    \end{scope}
+
+    % Bottom trace: ({en}0)^w
+    \begin{scope}[yshift=-1.7cm]
+      \node[req] (t0) at (0, 0) {$s_0$\\$\{en\}$};
+      \node[acc] (t1) at (1.8, 0) {$s_1$\\$\emptyset$};
+      \node[req] (t2) at (3.6, 0) {$s_2$\\$\{en\}$};
+      \node[acc] (t3) at (5.4, 0) {$s_3$\\$\emptyset$};
+      \node[font=\small] (dots2) at (6.7, 0) {$\cdots$};
+      \draw[arr] (t0) -- (t1);
+      \draw[arr] (t1) -- (t2);
+      \draw[arr] (t2) -- (t3);
+      \draw[arr, dashed] (t3) -- (dots2);
+
+      \node[font=\scriptsize\sffamily, color=vvcounter!85!black, anchor=west] at (7.4, 0.25)
+        {$GF\,en \implies GF\,tk$: \textbf{False} ($en$ i.o., no $tk$)};
+      \node[font=\scriptsize\sffamily, color=vvaccept!80!black, anchor=west] at (7.4, -0.25)
+        {$GF(en \implies tk)$: \textbf{True} ($\neg en$ at odd steps)};
+    \end{scope}
+  \end{tikzpicture}%
+  }
+  \caption{Separating traces around compassion ($GF\,en \implies GF\,tk$). Top: finite $en$ without $tk$ satisfies compassion vacuously but violates $G(en \implies F\,tk)$. Bottom: alternating $en$ without $tk$ violates compassion yet satisfies $GF(en \implies tk)$.}
+  \label{fig:compassion-vs-response}
 \end{figure}
 \end{example}
 
@@ -497,13 +621,90 @@ Let $\phi = P \land (X Q \lor X X \neg R)$, which requires $P$ at step $0$ and e
 \end{figure}
 \end{example}
 
+\begin{example}[Immediate Next After Eventually: $F(P \land X Q)$]
+Over $AP = \{P, Q\}$, the formula $\phi = F(P \land X Q)$ demands an index $i \ge 0$ where $P \in s_i$ and, at the very next instant, $Q \in s_{i+1}$. Using $\emptyset^*$ to allow any finite leading prefix $\emptyset^m$ ($m \ge 0$), compare four trace classes:
+\begin{itemize}[nosep]
+  \item $\emptyset^\omega \not\models \phi$ and $\{Q\}^\omega \not\models \phi$, because $P$ never occurs;
+  \item $\emptyset^* \cdot \{P\}\emptyset\{Q\}\emptyset^\omega \not\models \phi$, because at the unique step where $P$ holds, $Q$ arrives \emph{two} steps later rather than immediately at the next state;
+  \item $\emptyset^* \cdot \{P\}\{Q\}\emptyset^\omega \models \phi$, because $Q$ immediately follows $P$ at the very next step.
+\end{itemize}
+\end{example}
+
+\begin{example}[Unordered, Ordered, and Simultaneous Occurrence]
+Three deceptively similar formulas over $AP = \{P, Q\}$ capture distinct timing relationships (\cref{tab:fp-fq-variants}, \cref{fig:fp-fq-variants}):
+\begin{itemize}[nosep]
+  \item $FP \land FQ$: both $P$ and $Q$ appear somewhere along the trace, in \emph{arbitrary order} (possibly $Q$ before $P$).
+  \item $F(P \land FQ)$: $P$ appears at some $j \ge 0$ and $Q$ appears at some $k \ge j$ (\emph{ordered}, allowing $k = j$).
+  \item $F(P \land Q)$: $P$ and $Q$ hold \emph{simultaneously} in the very same state $s_j$.
+\end{itemize}
+Notice the strict implication chain $F(P \land Q) \implies F(P \land FQ) \implies FP \land FQ$, whose reverse implications are separated by $\emptyset^* \{P\}\emptyset\{Q\}\emptyset^\omega$ and $\emptyset^* \{Q\}\emptyset\{P\}\emptyset^\omega$.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    \textbf{Trace Pattern} & $FP \land FQ$ & $F(P \land FQ)$ & $F(P \land Q)$ \\
+    \midrule
+    $\emptyset^\omega$ & False & False & False \\
+    $\emptyset^* \cdot \{P\} \cdot \emptyset \cdot \{Q\} \cdot \emptyset^\omega$ & True & True & False \\
+    $\emptyset^* \cdot \{Q\} \cdot \emptyset \cdot \{P\} \cdot \emptyset^\omega$ & True & False & False \\
+    $\emptyset^* \cdot \{P, Q\} \cdot \emptyset^\omega$ & True & True & True \\
+    \bottomrule
+  \end{tabular}
+  \caption{Separating unordered ($FP \land FQ$), ordered ($F(P \land FQ)$), and simultaneous ($F(P \land Q)$) eventualities across four trace patterns.}
+  \label{tab:fp-fq-variants}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \resizebox{0.94\textwidth}{!}{%
+  \begin{tikzpicture}[
+      cell/.style={draw=graphite!55, minimum width=0.95cm, minimum height=0.58cm, font=\scriptsize, fill=gray!5},
+      pcell/.style={cell, fill=vvlogic!14, draw=vvlogic!80!black, font=\scriptsize\bfseries},
+      qcell/.style={cell, fill=vvaccept!18, draw=vvaccept!80!black, font=\scriptsize\bfseries},
+      pqcell/.style={cell, fill=vvcounter!16, draw=vvcounter!85!black, font=\scriptsize\bfseries},
+      lbl/.style={anchor=east, font=\scriptsize\sffamily\bfseries, color=graphite}
+    ]
+    % Trace 1: 0* {P} 0 {Q} 0^w
+    \node[lbl] at (-0.2, 0) {$\emptyset^*\{P\}\emptyset\{Q\}\emptyset^\omega$};
+    \node[cell] at (0.55, 0) {$\emptyset^*$};
+    \node[pcell] at (1.6, 0) {$\{P\}$};
+    \node[cell] at (2.65, 0) {$\emptyset$};
+    \node[qcell] at (3.7, 0) {$\{Q\}$};
+    \node[cell] at (4.75, 0) {$\emptyset^\omega$};
+    \node[anchor=west, font=\scriptsize\sffamily] at (5.45, 0) {satisfies $FP \land FQ$ and $F(P \land FQ)$, not $F(P \land Q)$};
+
+    % Trace 2: 0* {Q} 0 {P} 0^w
+    \node[lbl] at (-0.2, -0.85) {$\emptyset^*\{Q\}\emptyset\{P\}\emptyset^\omega$};
+    \node[cell] at (0.55, -0.85) {$\emptyset^*$};
+    \node[qcell] at (1.6, -0.85) {$\{Q\}$};
+    \node[cell] at (2.65, -0.85) {$\emptyset$};
+    \node[pcell] at (3.7, -0.85) {$\{P\}$};
+    \node[cell] at (4.75, -0.85) {$\emptyset^\omega$};
+    \node[anchor=west, font=\scriptsize\sffamily] at (5.45, -0.85) {satisfies only $FP \land FQ$ ($Q$ precedes $P$)};
+
+    % Trace 3: 0* {P,Q} 0^w
+    \node[lbl] at (-0.2, -1.7) {$\emptyset^*\{P,Q\}\emptyset^\omega$};
+    \node[cell] at (0.55, -1.7) {$\emptyset^*$};
+    \node[pqcell] at (1.6, -1.7) {$\{P,Q\}$};
+    \node[cell] at (2.65, -1.7) {$\emptyset^\omega$};
+    \node[anchor=west, font=\scriptsize\sffamily] at (5.45, -1.7) {satisfies all three (simultaneous $\{P,Q\}$)};
+  \end{tikzpicture}%
+  }
+  \caption{Visual separation of $FP \land FQ$, $F(P \land FQ)$, and $F(P \land Q)$: timing order and coincidence shrink the set of models.}
+  \label{fig:fp-fq-variants}
+\end{figure}
+\end{example}
+
 \begin{example}[Nested Eventually, Stabilization, and Liveness]
 Nesting $F$ and $G$ yields three classic temporal idioms over $AP = \{P, Q\}$, whose behavior on sample traces is summarized in \cref{tab:nested-fg-examples} and contrasted visually in \cref{fig:fg-vs-gf}.
 
 \begin{enumerate}
-  \item \textbf{Ordered occurrence ($F(P \land F Q)$)}: $P$ must occur at some step $j$, and $Q$ must occur at some step $k \ge j$ (possibly $k = j$, since the present is part of the future). Thus $\{P\}\{P\}\{P\}\{Q\}\{Q\}^\omega$ and $\emptyset\emptyset\{P,Q\}\emptyset^\omega$ satisfy the formula, whereas $\{Q\}\{Q\}\{Q\}\{P\}\{P\}^\omega$ fails because no $Q$ follows $P$ at step~3.
-  \item \textbf{Stabilization / Persistence ($F G Q$)}: $Q$ must eventually lock in and hold forever from some point onward. On $\{P\}\{Q\}\{P\}\{Q\}^\omega$, $GQ$ holds from index~3 onward, so $FGQ$ is true; on $(\{Q\}\{Q\}\{P\})^\omega$, $P$-states with $\neg Q$ keep recurring forever, so $GQ$ never holds at any index.
-  \item \textbf{Liveness / Infinitely Often ($G F P$)}: mirrors the $S1S$ formula $\forall x\,\exists y \ge x : P(y)$, requiring $P$ to recur without bound. On $\{P\}\{Q\}\{P\}\{Q\}^\omega$, $P$ stops after index~2, so $GFP$ fails; on $(\{Q\}\{Q\}\{P\})^\omega$, $P$ occurs at indices $2, 5, 8, \dots$ infinitely often, so $GFP$ holds.
+  \item \textbf{Ordered occurrence ($F(P \land F Q)$)}: $P$ must occur at some step $j$, and $Q$ must occur at some step $k \ge j$ (possibly $k = j$, since the present is part of the future). Thus $\emptyset\{P\}\emptyset\{Q\}\emptyset^\omega$ and $\emptyset\emptyset\{P,Q\}\emptyset^\omega$ satisfy the formula, whereas $\{Q\}\{Q\}\{Q\}\{P\}^\omega$ and $\{P\}^\omega$ fail because no $Q$ ever follows $P$.
+  \item \textbf{Stabilization / Persistence ($F G Q$)}: $Q$ must eventually lock in and hold forever from some point onward—expressing, for example, that after an initialization phase an avionics controller permanently maintains a safe invariant $Q$. On $\{P\}\{Q\}\{P\}\{Q\}^\omega$, $\{P, Q\}^\omega$, and every trace in $\{P\}^* \{Q\}^\omega$, $GQ$ holds from some suffix onward; on $(\{Q\}\{Q\}\{P\}\{Q\})^\omega$ and $(\{Q\}\{Q\}\{P\})^\omega$, $P$-states with $\neg Q$ recur forever, so $FGQ$ is false.
+  \item \textbf{Liveness / Infinitely Often ($G F P$)}: mirrors the $S1S$ formula $\forall x\,\exists y \ge x : P(y)$, requiring $P$ to recur without bound. On $\{P\}\{Q\}\{P\}\{Q\}^\omega$ and $\{P\}^* \{Q\}^\omega$, $P$ occurs only finitely often, so $GFP$ fails; on $\{P, Q\}^\omega$, $(\{Q\}\{Q\}\{P\}\{Q\})^\omega$, and $(\{Q\}\{Q\}\{P\})^\omega$, $P$ recurs infinitely often, so $GFP$ holds.
 \end{enumerate}
 
 \begin{table}[H]
@@ -515,12 +716,13 @@ Nesting $F$ and $G$ yields three classic temporal idioms over $AP = \{P, Q\}$, w
     \textbf{Trace} & $F(P \land F Q)$ & $F G Q$ & $G F P$ \\
     \midrule
     $\{P\}\{Q\}\{P\}\{Q\}^\omega$ & True & True & False \\
-    $(\{Q\}\{Q\}\{P\})^\omega$ & True & False & True \\
-    $\{Q\}\{Q\}\{Q\}\{P\}\{P\}^\omega$ & False & False & True \\
+    $\{P, Q\}^\omega$ & True & True & True \\
+    $(\{Q\}\{Q\}\{P\}\{Q\})^\omega$ & True & False & True \\
+    $\{Q\}\{Q\}\{Q\}\{P\}^\omega$ & False & False & True \\
     $\emptyset\,\emptyset\,\{P,Q\}\,\emptyset^\omega$ & True & False & False \\
     \bottomrule
   \end{tabular}
-  \caption{Evaluation of nested $F$ and $G$ patterns across four representative traces.}
+  \caption{Evaluation of nested $F$ and $G$ patterns across five representative traces.}
   \label{tab:nested-fg-examples}
 \end{table}
 
@@ -720,7 +922,7 @@ To recover the full class of $\omega$-regular languages—including modulo count
 \section{Linear Temporal Logic with Past}
 \label{sec:ltl-past}
 
-Many specifications are far more natural when we can look backward in time—for instance, ``an alarm is raised only if a fault occurred earlier.'' Extending LTL with past-time operators produces $\text{LTL}+\text{P}$.
+Many specifications are far more natural when we can look backward in time—for instance, ``an alarm is raised only if a fault occurred earlier,'' written directly as $G(\mathit{alarm} \implies O\,\mathit{fault})$ (or ``a printer prints only after a request'': $G(\mathit{print} \implies O\,\mathit{req})$). Extending LTL with past-time operators produces $\text{LTL}+\text{P}$.
 
 \subsection{Syntax, Semantics, and Backward Anchoring}
 
@@ -1001,11 +1203,57 @@ Past operators do not enlarge the class of expressible properties, but they can 
 \section{LTL Satisfiability: The Tableau Construction}
 \label{sec:ltl-tableau}
 
-We now turn to the algorithmic core of the chapter: given an LTL formula $\phi$, how do we decide whether $\phi$ is satisfiable? As outlined in \cref{fig:ltl-tableau-roadmap}, we build a finite directed graph called the \emph{tableau} $T(\phi)$. Each vertex—called an \emph{atom}—is a locally consistent snapshot of subformulas claimed to hold at one instant, and each directed edge connects two snapshots whose ``tomorrow'' promises ($X\chi$) match ``today's'' reality ($\chi$). Finding a model for $\phi$ then reduces to finding a valid infinite path through $T(\phi)$ starting from an atom containing $\phi$.
+We now turn to the algorithmic core of the chapter: given an LTL formula $\phi$, how do we decide whether $\phi$ is satisfiable (or valid, by testing unsatisfiability of $\neg\phi$)? As outlined in \cref{fig:ltl-tableau-roadmap}, we build a finite directed graph called the \emph{tableau} $T(\phi)$. Each vertex—called an \emph{atom}—is a locally consistent snapshot of subformulas claimed to hold at one instant, and each directed edge connects two snapshots whose ``tomorrow'' promises ($X\chi$) match ``today's'' reality ($\chi$). Finding a model for $\phi$ then reduces to finding a valid infinite path through $T(\phi)$ starting from an atom containing $\phi$.
+
+\paragraph{Taxonomy of tableau procedures and complexity landscape.}
+Unlike tree-shaped tableaux for propositional SAT, LTL satisfiability procedures construct graphs and are classified along two orthogonal axes:
+\begin{itemize}[nosep]
+  \item \textbf{Implicit vs.\ explicit}: in an \emph{implicit} tableau (our construction below), the temporal step relation is encoded directly as directed edges in the graph; in an \emph{explicit} tableau (used, for example, for interval temporal logics), temporal accessibility must be tracked by an external structure.
+  \item \textbf{Declarative vs.\ incremental}: a \emph{declarative} algorithm first materializes the candidate universe of consistent atoms and iteratively prunes dead or unfulfilling components; an \emph{incremental} algorithm lazily expands only promising, reachable fragments on demand.
+\end{itemize}
+Switching from first-order logic over $(\mathbb{N}, <)$ to modal LTL yields a dramatic algorithmic payoff despite identical expressive power (\cref{tab:ltl-complexity}): deciding validity in $S1S$ or $FO(S1S)$ is non-elementary (an unbounded tower of exponentials), whereas LTL and $\text{LTL}+\text{P}$ satisfiability and model checking drop to $\mathrm{PSPACE}$-complete. For comparison, branching-time CTL (\cref{ch:ctl-symbolic}) raises satisfiability to $\mathrm{EXPTIME}$-complete while lowering model checking to polynomial time $\mathrm{P}$.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.18}
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    \textbf{Logic} & \textbf{Satisfiability / Validity} & \textbf{Model Checking} \\
+    \midrule
+    $S1S$ and $FO(S1S)$ & Non-elementary & Non-elementary \\
+    $\mathrm{LTL}$ and $\text{LTL}+\text{P}$ & $\mathrm{PSPACE}$-complete & $\mathrm{PSPACE}$-complete \\
+    $\mathrm{CTL}$ & $\mathrm{EXPTIME}$-complete & $\mathrm{P}$ (polynomial time) \\
+    \bottomrule
+  \end{tabular}
+  \caption{Complexity landscape of temporal logics: moving from $FO(S1S)$ to LTL eliminates the non-elementary blowup while keeping full first-order expressiveness.}
+  \label{tab:ltl-complexity}
+\end{table}
 
 \subsection{Negation Normal Form and Alpha--Beta Decomposition}
 
 Before building the tableau, we rewrite $\phi$ in \emph{Negation Normal Form (NNF)}, pushing all negations inward to atomic propositions. To negate Until formulas without introducing external negations, we use the dual Release operator ($\neg(\psi_1 U \psi_2) \equiv \neg\psi_1 R \neg\psi_2$), whose unrolling rule is $\psi_1 R \psi_2 \equiv \psi_2 \land (\psi_1 \lor X(\psi_1 R \psi_2))$.
+
+\begin{definition}[Negation Normal Form]
+\label{def:ltl-nnf}
+The recursive translation $\mathrm{nnf}(\cdot)$ maps every LTL formula to an equivalent formula in which $\neg$ appears only directly in front of atomic propositions:
+\begin{align*}
+  \mathrm{nnf}(p) &= p, &
+  \mathrm{nnf}(\neg p) &= \neg p, \\
+  \mathrm{nnf}(\psi_1 \land \psi_2) &= \mathrm{nnf}(\psi_1) \land \mathrm{nnf}(\psi_2), &
+  \mathrm{nnf}(\neg(\psi_1 \land \psi_2)) &= \mathrm{nnf}(\neg\psi_1) \lor \mathrm{nnf}(\neg\psi_2), \\
+  \mathrm{nnf}(\psi_1 \lor \psi_2) &= \mathrm{nnf}(\psi_1) \lor \mathrm{nnf}(\psi_2), &
+  \mathrm{nnf}(\neg(\psi_1 \lor \psi_2)) &= \mathrm{nnf}(\neg\psi_1) \land \mathrm{nnf}(\neg\psi_2), \\
+  \mathrm{nnf}(X\psi) &= X\,\mathrm{nnf}(\psi), &
+  \mathrm{nnf}(\neg X\psi) &= X\,\mathrm{nnf}(\neg\psi), \\
+  \mathrm{nnf}(\psi_1 U \psi_2) &= \mathrm{nnf}(\psi_1) U \mathrm{nnf}(\psi_2), &
+  \mathrm{nnf}(\neg(\psi_1 U \psi_2)) &= \mathrm{nnf}(\neg\psi_1) R \mathrm{nnf}(\neg\psi_2), \\
+  \mathrm{nnf}(\psi_1 R \psi_2) &= \mathrm{nnf}(\psi_1) R \mathrm{nnf}(\psi_2), &
+  \mathrm{nnf}(\neg(\psi_1 R \psi_2)) &= \mathrm{nnf}(\neg\psi_1) U \mathrm{nnf}(\neg\psi_2), \\
+  \mathrm{nnf}(\neg\neg\psi) &= \mathrm{nnf}(\psi). & &
+\end{align*}
+On derived modalities $F$ and $G$, pushing negation inward swaps them via $\mathrm{nnf}(\neg G\psi) = F\,\mathrm{nnf}(\neg\psi)$ and $\mathrm{nnf}(\neg F\psi) = G\,\mathrm{nnf}(\neg\psi)$. For instance, $\mathrm{nnf}(\neg G F P) = F G \neg P$ (``not infinitely often $P$'' means ``eventually always $\neg P$'').
+\end{definition}
 
 Once in NNF, every compound formula in the closure falls into one of two operational classes based on its unrolling behavior (\cref{fig:alpha-beta-branching}):
 \begin{itemize}[nosep]
@@ -1082,7 +1330,12 @@ The \emph{closure} $Cl(\phi)$ of an LTL formula $\phi$ in NNF is the smallest se
 \end{enumerate}
 \end{definition}
 
-The closure has linear size $|Cl(\phi)| \le 4|\phi|$. A \emph{$\phi$-atom} is a maximal, locally consistent subset of $Cl(\phi)$ representing one candidate state.
+The closure has linear size $|Cl(\phi)| \le 4|\phi|$ (with the factor of~$4$ accounting for subformulas, their negations, and the $X$-unrollings of temporal operators; note that in rules like $G\chi \equiv \chi \land X G\chi$, $\chi$ ranges over arbitrary subformulas, not only atomic propositions). For clarity, one often partitions $Cl(\phi) = Cl^+(\phi) \cup Cl^-(\phi)$ into positive formulas and their negations: for $\phi = G P \land F \neg P$,
+\begin{align*}
+  Cl^+(\phi) &= \{\phi,\; GP,\; F\neg P,\; P,\; X GP,\; X F\neg P\}, \\
+  Cl^-(\phi) &= \{\neg\phi,\; \neg GP,\; \neg F\neg P,\; \neg P,\; \neg X GP,\; \neg X F\neg P\}
+\end{align*}
+(a complete 8-atom worked example appears in \cref{sec:ltl-fulfilling}). While $Cl(\phi)$ itself stays linear, forming consistent subsets is the source of the exponential state space. A \emph{$\phi$-atom} is a maximal, locally consistent subset of $Cl(\phi)$ representing one candidate state.
 
 \begin{definition}[$\phi$-Atom]
 A $\phi$-atom is a subset $A \subseteq Cl(\phi)$ satisfying three consistency conditions:
@@ -1505,7 +1758,14 @@ Over $\Sigma = \{\emptyset, \{P\}, \{Q\}, \{P,Q\}\}$, define $\Sigma_P = \{\{P\}
 \]
 \end{proof}
 
-\begin{chapex}[LTL Rewrite]
+\begin{chapex}[Rewriting $(GP) U Q$ without Until]
+Consider $AP = \{P, Q\}$. Rewrite $\phi = (GP) U Q$ using only $F$, $G$, and boolean connectives, without using $U$. Prove the equivalence.
+\end{chapex}
+\begin{proof}[Solution]
+An equivalent formula is $\phi' = Q \lor (G P \land F Q)$. If $\sigma \models (GP) U Q$, then there exists $j \ge 0$ with $\sigma, j \models Q$ and $\sigma, k \models GP$ for all $k \in [0, j-1]$. If $j = 0$, then $\sigma, 0 \models Q$; if $j > 0$, then taking $k = 0$ yields $\sigma, 0 \models GP$ while $j \ge 0$ witnesses $\sigma, 0 \models FQ$, so $\sigma \models GP \land FQ$. Conversely, if $\sigma \models Q$, choosing $j = 0$ satisfies $(GP) U Q$ with an empty guard interval; if $\sigma \models GP \land FQ$, then some $j \ge 0$ satisfies $Q$ while $\sigma, 0 \models GP$ forces $\sigma, k \models GP$ for every $k \ge 0$ (and hence on $[0, j-1]$), giving $\sigma \models (GP) U Q$.
+\end{proof}
+
+\begin{chapex}[LTL Rewrite: $G(P U Q)$]
 Rewrite $\phi = G (P U Q)$ using only boolean operators, $X$, $F$, and $G$, without using $U$. Prove the equivalence.
 \end{chapex}
 \begin{proof}[Solution]

@@ -82,8 +82,8 @@ asynchronous modelling together with the introductory fairness material.
 | L10 | 672 | present | McNaughton--Papert proof ($\equiv_n$, $\equiv_n^1$, finite index, concatenation congruence, separation, Krohn--Rhodes remark); introduction to trees ($k$-ary trees, frontier, outer frontier, subtrees, binary encoding) |
 | L11 | 673 | present | finite trees and tree automata (top-down/bottom-up, closure under Boolean ops and projection) |
 | L12 | 674 | present | infinite tree automata (Büchi/Rabin examples, $T_3$: finitely many $a$'s per path); end of tree theory |
-| L13 | 675 | present | LTL syntax/semantics and linear time (local `.md` transcript not in `.transcriptions/course_89/`) |
-| L14 | 676 | present | LTL next/until and derived temporal operators (local `.md` transcript not in `.transcriptions/course_89/`) |
+| L13 | 675 | present | LTL syntax/semantics and linear time |
+| L14 | 676 | present | LTL next/until and derived temporal operators |
 | L15 | 677 | present | LTL satisfiability: tableau graph (atoms), promising formulas, fulfilling paths, on-the-fly reachability (Savitch) |
 | L16 | 678 | present | LTL tableau recap, generalized Büchi automata and de-generalization, LTL-to-NBA translation, LTL with past setup |
 | L17 | 679 | present | LTL with past succinctness / doubly-exponential NBA lower bound; LTL model checking setup and counterexamples |
