@@ -1845,38 +1845,28 @@ Unfortunately, the converse fails: not every infinite path in $T(\phi)$ correspo
 A formula $\psi \in Cl(\phi)$ is \emph{promising} if it has the form $\alpha U \beta$ (it promises $\beta$). An atom $A$ \emph{fulfills} $\psi$ if $\neg \psi \in A$ or $\beta \in A$. A path $\pi$ is \emph{fulfilling} if for every promising formula $\psi \in Cl(\phi)$, $\pi$ visits infinitely many atoms that fulfill $\psi$.
 \end{definition}
 
-\begin{catalyst}{Closing the tableau soundness gap}
-Induced paths show that satisfiability implies a tableau path, but infinite postponement blocks the converse. Restricting to \emph{fulfilling} paths restores equivalence.
-\end{catalyst}
+Induced paths show that satisfiability always yields a tableau path, while the infinite postponement loop of \cref{fig:infinite-postponement} blocks the converse. Restricting attention to fulfilling paths closes that soundness gap.
 
 \begin{theorem}[Fulfilling Path Theorem]
 \label{thm:fulfilling-path}
 An LTL formula $\phi$ is satisfiable if and only if there exists a fulfilling path $\pi = A_0 A_1 \dots$ in $T(\phi)$ such that $\phi \in A_0$.
 \end{theorem}
 
-\begin{walkthrough}{Soundness and completeness of fulfilling tableau paths}
-  \wtstep{1. Model $\implies$ Fulfilling Path}{
-    Given a model $\sigma \models \phi$, define $A_i = \{\chi \in Cl(\phi) \mid \sigma, i \models \chi\}$. Propositional, Alpha, and Beta consistency hold by LTL semantics, and $(A_i, A_{i+1}) \in E$ because $X\chi \in A_i \iff \sigma, i+1 \models \chi \iff \chi \in A_{i+1}$. Moreover, if $\alpha U \beta \in A_i$, then $\sigma, j \models \beta$ for some $j \ge i$, so $\beta \in A_j$ fulfills the promise.
-  }{
-    For $\sigma = \{P\}\{\neg P\}^\omega$ and $F\neg P$, $A_0$ contains $F\neg P$ and $XF\neg P$, while $A_1$ contains $\neg P$ and fulfills $F\neg P$ at step~1.
-  }
-  \wtstep{2. Fulfilling Path $\implies$ Model (Base \& Next)}{
-    Conversely, given a fulfilling path $\pi = A_0 A_1 \dots$ with $\phi \in A_0$, define $\sigma = s_0 s_1 \dots$ by $s_i = A_i \cap AP$. We prove $\sigma, i \models \psi \iff \psi \in A_i$ by structural induction on $\psi \in Cl(\phi)$. Atomic propositions, negations, and conjunctions are immediate; for $\psi = X\chi$, $\sigma, i \models X\chi \iff \sigma, i+1 \models \chi \iff \chi \in A_{i+1} \iff X\chi \in A_i$ by $(A_i, A_{i+1}) \in E$.
-  }{
-    Every atom $A_i$ directly fixes $s_i$ via its atomic propositions, and edge consistency hands off every $X\chi$ one step forward.
-  }
-  \wtstep{3. Until Case (Fulfilling Guarantee)}{
-    If $\alpha U \beta \in A_i$, fulfillingness yields a smallest $j \ge i$ where $A_j$ fulfills $\alpha U \beta$. For every $k \in [i, j-1]$, $\beta \notin A_k$, forcing $\alpha \in A_k$ and $X(\alpha U \beta) \in A_k$, which propagates $\alpha U \beta$ to $A_j$ and forces $\beta \in A_j$. By induction, $\sigma, j \models \beta$ and $\sigma, k \models \alpha$ for $k < j$, so $\sigma, i \models \alpha U \beta$. Conversely, if $\alpha U \beta \notin A_i$, then $\neg\beta$ and $\neg X(\alpha U \beta)$ propagate forever, so $\beta$ never holds and $\sigma, i \not\models \alpha U \beta$.
-  }{
-    A finite prefix of postponement ($k < j$) is bounded by the first fulfilling state $A_j$, preventing any infinite lie.
-  }
-\end{walkthrough}
+\begin{proof}
+We establish the equivalence in three stages:
+\begin{enumerate}[nosep]
+  \item \textbf{Model $\implies$ Fulfilling Path.} Given a model $\sigma \models \phi$, define $A_i = \{\chi \in Cl(\phi) \mid \sigma, i \models \chi\}$. Propositional, Alpha, and Beta consistency hold by LTL semantics, and $(A_i, A_{i+1}) \in E$ because $X\chi \in A_i \iff \sigma, i+1 \models \chi \iff \chi \in A_{i+1}$. Moreover, if $\alpha U \beta \in A_i$, then $\sigma, j \models \beta$ for some $j \ge i$, so $\beta \in A_j$ fulfills the promise (for example, on $\sigma = \{P\}\{\neg P\}^\omega$ and $F\neg P$, $A_0$ contains $F\neg P$ and $XF\neg P$, while $A_1$ contains $\neg P$ and fulfills $F\neg P$ at step~$1$).
 
-\begin{takeaway}
-A tableau path represents a true LTL model if and only if every promised Until formula is eventually discharged—turning satisfiability into a fairness-constrained graph search.
-\end{takeaway}
+  \item \textbf{Fulfilling Path $\implies$ Model (Base and Next).} Conversely, given a fulfilling path $\pi = A_0 A_1 \dots$ with $\phi \in A_0$, define $\sigma = s_0 s_1 \dots$ by $s_i = A_i \cap AP$. We prove $\sigma, i \models \psi \iff \psi \in A_i$ by structural induction on $\psi \in Cl(\phi)$. Atomic propositions, negations, and boolean connectives follow directly from atom consistency and the definition of $s_i$. For $\psi = X\chi$, edge consistency $(A_i, A_{i+1}) \in E$ gives
+  \[
+    \sigma, i \models X\chi \iff \sigma, i+1 \models \chi \iff \chi \in A_{i+1} \iff X\chi \in A_i.
+  \]
 
-\Cref{fig:until-propagation-lemma} traces Step~3 of \cref{thm:fulfilling-path} visually: fulfillingness bounds postponement by an earliest witness atom $A_j$, whereas $\neg(\alpha U \beta)$ locks $\neg\beta$ forever.
+  \item \textbf{Until Case (Fulfilling Guarantee).} If $\alpha U \beta \in A_i$, fulfillingness yields a smallest $j \ge i$ where $A_j$ fulfills $\alpha U \beta$ (\cref{fig:until-propagation-lemma}, top). For every $k \in [i, j-1]$, we have $\beta \notin A_k$, forcing $\alpha \in A_k$ and $X(\alpha U \beta) \in A_k$; edge consistency propagates $\alpha U \beta$ along the prefix to $A_j$, ruling out $\neg(\alpha U \beta) \in A_j$ and forcing $\beta \in A_j$. By induction, $\sigma, j \models \beta$ and $\sigma, k \models \alpha$ for $k < j$, so $\sigma, i \models \alpha U \beta$. Conversely, if $\alpha U \beta \notin A_i$, then $\neg\beta$ and $\neg X(\alpha U \beta)$ propagate forever (\cref{fig:until-propagation-lemma}, bottom), so $\beta$ never holds and $\sigma, i \not\models \alpha U \beta$.
+\end{enumerate}
+\end{proof}
+
+In short, a tableau path represents a true LTL model if and only if every promised Until formula is eventually discharged—turning satisfiability into a fairness-constrained graph search.
 
 \begin{figure}[H]
   \centering
