@@ -47,6 +47,7 @@
       h1 { font-size: 1.65rem; border-bottom: 2.5px solid var(--teal); padding-bottom: 0.3rem; margin-top: 0.4rem; }
       h2 { font-size: 1.25rem; margin-top: 1.8rem; color: var(--graphite); }
       h3 { font-size: 1.08rem; margin-top: 1.4rem; color: #5e35b1; }
+      h4, h5 { font-size: 1rem; font-weight: 700; margin: 1.15rem 0 0.35rem; color: var(--graphite); }
       a { color: #00796b; text-decoration: none; border-bottom: 1px dotted rgba(0,121,107,0.45); }
       a:hover { border-bottom-style: solid; }
       img { max-width: 100%; height: auto; display: block; margin: 0.5rem auto; }
@@ -68,15 +69,23 @@
       .vvproof { border-left: 2px solid #d0d4d9; padding-left: 10px; margin: 10px 0; }
       .vvwtex { border-left: 3px solid var(--teal); background: #f0faf8; padding: 8px 10px; margin-top: 6px; border-radius: 4px; font-size: 0.94em; }
       .vvwtex-lbl { font-weight: 700; font-size: 0.8rem; color: var(--teal); letter-spacing: 0.03em; margin-bottom: 2px; }
-      nav.vvtoc { background: #f7f9fa; border: 1px solid #e5e8ec; border-radius: 6px; padding: 10px 14px; margin: 14px 0; font-size: 0.92rem; }
+      nav.vvtoc, nav[role='doc-toc'] { background: #f7f9fa; border: 1px solid #e5e8ec; border-radius: 6px; padding: 10px 14px; margin: 14px 0; font-size: 0.92rem; }
+      nav[role='doc-toc'] h1 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--gray); border-bottom: none; margin: 0 0 6px; padding-bottom: 0; }
+      nav[role='doc-toc'] ol { padding-left: 1.1rem; margin: 4px 0; }
       .vvnav { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 0; margin: 6px 0 14px; border-bottom: 1px solid #e5e8ec; font-size: 0.88rem; }
       .vvnav-bot { border-bottom: none; border-top: 1px solid #e5e8ec; margin: 24px 0 6px; padding-top: 12px; }
       math[display='block'] { overflow-x: auto; max-width: 100%; padding: 4px 0; }
     ")
   }
 
-  // Headings
-  set heading(numbering: if chapter-num == "A" or chapter-num == "B" { "A.1" } else { "1.1" })
+  // Headings (suppress numbering on level >= 4 so \subsubsection and \paragraph never emit x.y.0.0.1)
+  let base-num-fmt = if chapter-num == "A" or chapter-num == "B" { "A.1" } else { "1.1" }
+  set heading(numbering: (..nums) => {
+    let vals = nums.pos()
+    if vals.len() <= 3 {
+      numbering(base-num-fmt, ..vals)
+    }
+  })
   if type(chapter-num) == int {
     counter(heading).update(chapter-num - 1)
   } else if chapter-num == "A" {
@@ -85,51 +94,84 @@
     counter(heading).update(1)
   }
   show heading.where(level: 1): it => {
-    v(4pt)
-    block(
-      width: 100%,
-      below: 10pt,
-      stroke: (bottom: 1.5pt + vvteal),
-      inset: (bottom: 5pt),
-    )[
-      #text(
-        font: ("Cabin", "Helvetica Neue", "Arial"),
-        size: 16pt,
-        weight: "bold",
-        fill: graphite,
-      )[#it.body]
-    ]
+    if is-html {
+      html.elem("h1", it.body)
+    } else {
+      v(4pt)
+      block(
+        width: 100%,
+        below: 10pt,
+        stroke: (bottom: 1.5pt + vvteal),
+        inset: (bottom: 5pt),
+      )[
+        #text(
+          font: ("Cabin", "Helvetica Neue", "Arial"),
+          size: 16pt,
+          weight: "bold",
+          fill: graphite,
+        )[#it.body]
+      ]
+    }
   }
   show heading.where(level: 2): it => {
-    v(8pt)
-    block(below: 5pt)[
-      #text(
-        font: ("Cabin", "Helvetica Neue", "Arial"),
-        size: 12pt,
-        weight: "bold",
-        fill: graphite,
-      )[#counter(heading).display() #it.body]
-    ]
+    if is-html {
+      html.elem("h2", [#counter(heading).display() #it.body])
+    } else {
+      v(8pt)
+      block(below: 5pt)[
+        #text(
+          font: ("Cabin", "Helvetica Neue", "Arial"),
+          size: 12pt,
+          weight: "bold",
+          fill: graphite,
+        )[#counter(heading).display() #it.body]
+      ]
+    }
   }
   show heading.where(level: 3): it => {
-    v(6pt)
-    block(below: 4pt)[
-      #text(
-        font: ("Cabin", "Helvetica Neue", "Arial"),
-        size: 10.5pt,
-        weight: "bold",
-        fill: vvlogic.darken(15%),
-      )[#counter(heading).display() #it.body]
-    ]
+    if is-html {
+      html.elem("h3", [#counter(heading).display() #it.body])
+    } else {
+      v(6pt)
+      block(below: 4pt)[
+        #text(
+          font: ("Cabin", "Helvetica Neue", "Arial"),
+          size: 10.5pt,
+          weight: "bold",
+          fill: vvlogic.darken(15%),
+        )[#counter(heading).display() #it.body]
+      ]
+    }
   }
   show heading.where(level: 4): it => {
-    v(4pt)
-    text(
-      font: ("Cabin", "Helvetica Neue", "Arial"),
-      size: 9.6pt,
-      weight: "bold",
-      fill: graphite,
-    )[#it.body]
+    if is-html {
+      html.elem("h4", it.body)
+    } else {
+      v(4pt)
+      block(below: 3pt)[
+        #text(
+          font: ("Cabin", "Helvetica Neue", "Arial"),
+          size: 9.6pt,
+          weight: "bold",
+          fill: graphite,
+        )[#it.body]
+      ]
+    }
+  }
+  show heading.where(level: 5): it => {
+    if is-html {
+      html.elem("h5", it.body)
+    } else {
+      v(4pt)
+      block(below: 3pt)[
+        #text(
+          font: ("Cabin", "Helvetica Neue", "Arial"),
+          size: 9.6pt,
+          weight: "bold",
+          fill: graphite,
+        )[#it.body]
+      ]
+    }
   }
 
   // Math & code
