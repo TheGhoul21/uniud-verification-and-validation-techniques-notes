@@ -57,19 +57,19 @@ followed by some future grant $g$ along the same execution trace.
         minimum width=2.45cm, minimum height=0.88cm, font=\small\sffamily,
         fill=gray!6},
       logic/.style={box, vv logic},
-      aut/.style={box, vv accepting},
+      aut/.style={box, draw=vvaccept!80!black, fill=vvaccept!14, line width=1.1pt},
       arr/.style={vv edge}
     ]
     \node[logic] (formula) at (0,0) {LTL formula\\$\varphi$};
-    \node[logic] (closure) at (3.6,0) {closure\\$Cl(\varphi)$};
-    \node[logic] (atoms) at (7.2,0) {consistent\\atoms};
-    \node[logic] (tab) at (11.1,0) {tableau\\graph};
-    \node[aut] (buchi) at (14.8,0) {B\"uchi\\automaton};
+    \node[logic] (closure) at (3.8,0) {closure\\$Cl(\varphi)$};
+    \node[logic] (atoms) at (7.6,0) {consistent\\atoms};
+    \node[logic] (tab) at (11.5,0) {tableau\\graph};
+    \node[aut] (buchi) at (15.4,0) {B\"uchi\\automaton};
 
-    \draw[arr] (formula) -- node[above, font=\scriptsize, align=center] {sub-\\formulas} (closure);
-    \draw[arr] (closure) -- node[above, font=\scriptsize, align=center] {truth\\choices} (atoms);
-    \draw[arr] (atoms) -- node[above, font=\scriptsize, align=center] {next/until\\consistency} (tab);
-    \draw[arr] (tab) -- node[above, font=\scriptsize, align=center] {fulfilling\\paths} (buchi);
+    \draw[arr] (formula) -- node[above=2pt, font=\scriptsize, align=center] {sub-\\formulas} (closure);
+    \draw[arr] (closure) -- node[above=2pt, font=\scriptsize, align=center] {truth\\choices} (atoms);
+    \draw[arr] (atoms) -- node[above=2pt, font=\scriptsize, align=center] {next/until\\consistency} (tab);
+    \draw[arr] (tab) -- node[above=2pt, font=\scriptsize, align=center] {fulfilling\\paths} (buchi);
   \end{tikzpicture}%
   }
   \caption{The tableau construction pipeline for LTL satisfiability. The formula
@@ -219,7 +219,7 @@ Three of these choices deserve a closer look. First, in \emph{discrete} time, po
   \label{fig:zeno-vs-discrete}
 \end{figure}
 
-By Kamp's Theorem (1968), LTL corresponds precisely to the first-order fragment of $S1S$ ($FO(S1S)$), which defines the \emph{star-free} $\omega$-regular languages. When LTL is later used to model concurrent systems, we also speak of fair paths: \emph{justice} (weak fairness), which forbids an action $en$ from remaining enabled forever without being taken $tk$, written $\neg F G(en \land \neg tk) \equiv G(G\,en \implies F\,tk)$; and \emph{compassion} (strong fairness), which forbids an action from being enabled infinitely often while taken only finitely often, written $\neg(GF\,en \land FG\,\neg tk) \equiv GF\,en \implies GF\,tk$ (derived and contrasted with response in \cref{ex:fairness-encoding}). \Cref{ch:ltl-mc-fairness} develops both in the model-checking setting.
+By Kamp's Theorem (1968), LTL corresponds precisely to the first-order fragment of $S1S$ ($FO(S1S)$), which defines the \emph{star-free} $\omega$-regular languages. When LTL is later used to model concurrent systems, we also speak of fair paths: \emph{justice} (weak fairness), which forbids an action $en$ from remaining enabled forever without being taken $tk$, written $\neg F G(en \land \neg tk) \equiv G(G\,en \to F\,tk)$; and \emph{compassion} (strong fairness), which forbids an action from being enabled infinitely often while taken only finitely often, written $\neg(GF\,en \land FG\,\neg tk) \equiv GF\,en \to GF\,tk$ (derived and contrasted with response in \cref{ex:fairness-encoding}). \Cref{ch:ltl-mc-fairness} develops both in the model-checking setting.
 
 % =======================================================================
 \section{Formal Syntax and Semantics of LTL}
@@ -385,27 +385,27 @@ More importantly for algorithmic compilation, every temporal operator satisfies 
   \resizebox{0.92\textwidth}{!}{%
   \begin{tikzpicture}[
       box/.style={draw=graphite!60, rounded corners, align=center, font=\small, minimum height=0.72cm, fill=gray!5},
-      now/.style={box, vv accepting},
+      now/.style={box, draw=vvaccept!80!black, fill=vvaccept!14, line width=1.1pt},
       tom/.style={box, vv logic},
       arr/.style={vv edge}
     ]
     % Left: G phi (conjunctive)
     \begin{scope}
-      \node[font=\small\sffamily\bfseries, color=graphite] at (1.5, 1.35) {Globally: forced conjunction};
+      \node[font=\small\sffamily\bfseries, color=graphite] at (1.6, 1.4) {Globally: forced conjunction};
       \node[box, minimum width=1.6cm] (g) at (0, 0) {$G\phi$};
-      \node[now, minimum width=2.7cm] (gnow) at (2.8, 0.55) {Today: $\phi$};
-      \node[tom, minimum width=2.7cm] (gtom) at (2.8, -0.55) {Tomorrow: $X G\phi$};
+      \node[now, minimum width=2.8cm] (gnow) at (2.9, 0.58) {Today: $\phi$};
+      \node[tom, minimum width=2.8cm] (gtom) at (2.9, -0.58) {Tomorrow: $X G\phi$};
       \draw[arr] (g.east) -- (gnow.west);
       \draw[arr] (g.east) -- (gtom.west);
       \node[font=\scriptsize\sffamily\bfseries, color=graphite] at (1.2, 0) {$\land$};
     \end{scope}
 
     % Right: U (disjunctive)
-    \begin{scope}[xshift=7.0cm]
-      \node[font=\small\sffamily\bfseries, color=graphite] at (2.0, 1.35) {Until: two-way choice};
+    \begin{scope}[xshift=7.2cm]
+      \node[font=\small\sffamily\bfseries, color=graphite] at (2.1, 1.4) {Until: two-way choice};
       \node[box, minimum width=1.8cm] (u) at (0, 0) {$\phi_1 U \phi_2$};
-      \node[now, minimum width=3.5cm] (unow) at (3.4, 0.55) {Fulfill now: $\phi_2$};
-      \node[tom, minimum width=3.5cm] (utom) at (3.4, -0.55) {Postpone: $\phi_1 \land X(\phi_1 U \phi_2)$};
+      \node[now, minimum width=3.6cm] (unow) at (3.5, 0.58) {Fulfill now: $\phi_2$};
+      \node[tom, minimum width=3.6cm] (utom) at (3.5, -0.58) {Postpone: $\phi_1 \land X(\phi_1 U \phi_2)$};
       \draw[arr] (u.east) -- (unow.west);
       \draw[arr] (u.east) -- (utom.west);
       \node[font=\scriptsize\sffamily\bfseries, color=vvcounter!85!black] at (1.25, 0) {$\lor$};
@@ -531,72 +531,72 @@ In SMV and Kripke semantics (\cref{ch:reactive-smv,ch:ltl-mc-fairness}), let ato
 \begin{itemize}[nosep]
   \item \textbf{Compassion (strong fairness)}: ``It is not possible that $s$ is enabled infinitely often while taken only finitely many times.'' Notice how ``$tk$ occurs finitely many times'' is expressed in LTL: there exists a \emph{last} occurrence of $tk$, after which $\neg tk$ holds forever—precisely $FG\,\neg tk$. Negating the forbidden combination yields
   \[
-    \neg(GF\,en \land FG\,\neg tk) \;\equiv\; GF\,en \implies GF\,tk.
+    \neg(GF\,en \land FG\,\neg tk) \;\equiv\; GF\,en \to GF\,tk.
   \]
   \item \textbf{Justice (weak fairness)}: ``It is never the case that, from some time point onward, $s$ remains continuously enabled without ever being taken,'' which translates directly to
   \[
-    \neg FG(en \land \neg tk) \;\equiv\; G(G\,en \implies F\,tk).
+    \neg FG(en \land \neg tk) \;\equiv\; G(G\,en \to F\,tk).
   \]
 \end{itemize}
+\end{example}
 
-\begin{counterpoint}{Common mistakes: confusing compassion with $G(en \implies F\,tk)$ or $GF(en \implies tk)$}
-Compassion ($GF\,en \implies GF\,tk$) is strictly between two tempting but inequivalent formulas (\cref{fig:compassion-vs-response}):
-\begin{itemize}[nosep]
-  \item \textbf{Too strong --- $G(en \implies F\,tk)$}: differs when $en$ holds only \emph{finitely many times}. On $\sigma_{\mathrm{fin}} = \{en\}\{en\}\emptyset^\omega$, $en$ stops after $s_1$ and $tk$ never happens: compassion holds vacuously (since $GF\,en$ is false), whereas $G(en \implies F\,tk)$ fails at $s_0$ and $s_1$.
-  \item \textbf{Too weak --- $GF(en \implies tk)$}: holds whenever $en$ is false infinitely often! On $\sigma_{\mathrm{alt}} = (\{en\}\emptyset)^\omega$, $en$ holds at every even step and $tk$ \emph{never} occurs, violating compassion; yet $en \implies tk$ holds vacuously at every odd step, making $GF(en \implies tk)$ true.
+\begin{counterpoint}{Confusing compassion with $G(en \to F\,tk)$ or $GF(en \to tk)$}
+\noindent Compassion ($GF\,en \to GF\,tk$) sits strictly between two tempting but inequivalent formulas (\cref{fig:compassion-vs-response}):
+\begin{itemize}[nosep, leftmargin=1.4em]
+  \item \textbf{Too strong --- $G(en \to F\,tk)$}: differs when $en$ holds only \emph{finitely many times}. On $\sigma_{\mathrm{fin}} = \{en\}\{en\}\emptyset^\omega$, $en$ stops after $s_1$ and $tk$ never happens: compassion holds vacuously (since $GF\,en$ is false), whereas $G(en \to F\,tk)$ fails at $s_0$ and $s_1$.
+  \item \textbf{Too weak --- $GF(en \to tk)$}: holds whenever $en$ is false infinitely often! On $\sigma_{\mathrm{alt}} = (\{en\}\emptyset)^\omega$, $en$ holds at every even step and $tk$ \emph{never} occurs, violating compassion; yet $en \to tk$ holds vacuously at every odd step, making $GF(en \to tk)$ true.
 \end{itemize}
 \end{counterpoint}
 
 \begin{figure}[H]
   \centering
-  \resizebox{0.92\textwidth}{!}{%
+  \resizebox{0.94\textwidth}{!}{%
   \begin{tikzpicture}[
-      st/.style={vv state, minimum size=0.88cm, font=\scriptsize, align=center},
+      st/.style={vv state, minimum size=0.92cm, font=\scriptsize, align=center},
       req/.style={st, fill=vvcounter!14, draw=vvcounter!85!black},
-      acc/.style={vv accepting, minimum size=0.88cm, font=\scriptsize, align=center},
+      acc/.style={vv accepting, minimum size=0.92cm, font=\scriptsize, align=center},
       arr/.style={vv edge}
     ]
     % Top trace: {en}{en}0^w
     \begin{scope}
       \node[req] (s0) at (0, 0) {$s_0$\\$\{en\}$};
-      \node[req] (s1) at (1.8, 0) {$s_1$\\$\{en\}$};
-      \node[st] (s2) at (3.6, 0) {$s_2$\\$\emptyset$};
-      \node[st] (s3) at (5.4, 0) {$s_3$\\$\emptyset$};
-      \node[font=\small] (dots) at (6.7, 0) {$\cdots$};
+      \node[req] (s1) at (1.85, 0) {$s_1$\\$\{en\}$};
+      \node[st] (s2) at (3.7, 0) {$s_2$\\$\emptyset$};
+      \node[st] (s3) at (5.55, 0) {$s_3$\\$\emptyset$};
+      \node[font=\small] (dots) at (6.9, 0) {$\cdots$};
       \draw[arr] (s0) -- (s1);
       \draw[arr] (s1) -- (s2);
       \draw[arr] (s2) -- (s3);
       \draw[arr, dashed] (s3) -- (dots);
 
-      \node[font=\scriptsize\sffamily, color=vvaccept!80!black, anchor=west] at (7.4, 0.25)
-        {$GF\,en \implies GF\,tk$: \textbf{True} ($GF\,en$ false)};
-      \node[font=\scriptsize\sffamily, color=vvcounter!85!black, anchor=west] at (7.4, -0.25)
-        {$G(en \implies F\,tk)$: \textbf{False} (no $tk$ follows $s_0, s_1$)};
+      \node[font=\footnotesize\sffamily, color=vvaccept!80!black, anchor=west] at (7.6, 0.28)
+        {$GF\,en \to GF\,tk$: \textbf{True} ($GF\,en$ false)};
+      \node[font=\footnotesize\sffamily, color=vvcounter!85!black, anchor=west] at (7.6, -0.28)
+        {$G(en \to F\,tk)$: \textbf{False} (no $tk$ follows $s_0, s_1$)};
     \end{scope}
 
     % Bottom trace: ({en}0)^w
-    \begin{scope}[yshift=-1.7cm]
+    \begin{scope}[yshift=-1.8cm]
       \node[req] (t0) at (0, 0) {$s_0$\\$\{en\}$};
-      \node[acc] (t1) at (1.8, 0) {$s_1$\\$\emptyset$};
-      \node[req] (t2) at (3.6, 0) {$s_2$\\$\{en\}$};
-      \node[acc] (t3) at (5.4, 0) {$s_3$\\$\emptyset$};
-      \node[font=\small] (dots2) at (6.7, 0) {$\cdots$};
+      \node[acc] (t1) at (1.85, 0) {$s_1$\\$\emptyset$};
+      \node[req] (t2) at (3.7, 0) {$s_2$\\$\{en\}$};
+      \node[acc] (t3) at (5.55, 0) {$s_3$\\$\emptyset$};
+      \node[font=\small] (dots2) at (6.9, 0) {$\cdots$};
       \draw[arr] (t0) -- (t1);
       \draw[arr] (t1) -- (t2);
       \draw[arr] (t2) -- (t3);
       \draw[arr, dashed] (t3) -- (dots2);
 
-      \node[font=\scriptsize\sffamily, color=vvcounter!85!black, anchor=west] at (7.4, 0.25)
-        {$GF\,en \implies GF\,tk$: \textbf{False} ($en$ i.o., no $tk$)};
-      \node[font=\scriptsize\sffamily, color=vvaccept!80!black, anchor=west] at (7.4, -0.25)
-        {$GF(en \implies tk)$: \textbf{True} ($\neg en$ at odd steps)};
+      \node[font=\footnotesize\sffamily, color=vvcounter!85!black, anchor=west] at (7.6, 0.28)
+        {$GF\,en \to GF\,tk$: \textbf{False} ($en$ i.o., no $tk$)};
+      \node[font=\footnotesize\sffamily, color=vvaccept!80!black, anchor=west] at (7.6, -0.28)
+        {$GF(en \to tk)$: \textbf{True} ($\neg en$ at odd steps)};
     \end{scope}
   \end{tikzpicture}%
   }
-  \caption{Separating traces around compassion ($GF\,en \implies GF\,tk$). Top: finite $en$ without $tk$ satisfies compassion vacuously but violates $G(en \implies F\,tk)$. Bottom: alternating $en$ without $tk$ violates compassion yet satisfies $GF(en \implies tk)$.}
+  \caption{Separating traces around compassion ($GF\,en \to GF\,tk$). Top: finite $en$ without $tk$ satisfies compassion vacuously but violates $G(en \to F\,tk)$. Bottom: alternating $en$ without $tk$ violates compassion yet satisfies $GF(en \to tk)$.}
   \label{fig:compassion-vs-response}
 \end{figure}
-\end{example}
 
 \begin{example}[Next-Step Formula]
 Let $\phi = P \land (X Q \lor X X \neg R)$, which requires $P$ at step $0$ and either $Q$ at step $1$ or $\neg R$ at step $2$. On $\sigma_A = \{P\}^\omega$ (\cref{fig:next-trace-ex}), $P \in s_0$ holds, $X Q$ fails because $Q \notin s_1$, yet $X X \neg R$ holds because $R \notin s_2$; thus $\sigma_A \models \phi$. Similarly, $\sigma_B = \{P, Q\}^\omega$ satisfies $\phi$ via the first disjunct $XQ$ at $s_1$. By contrast, $\sigma_C = \{P, R\}^\omega$ fails both $XQ$ (since $Q \notin s_1$) and $XX\neg R$ (since $R \in s_2$), while $\sigma_D = \{Q, R\}^\omega$ fails immediately at $s_0$ because $P \notin s_0$.
@@ -1021,15 +1021,15 @@ Before diving into the technical lemmas, the proof map below outlines Markey's f
         minimum width=3.1cm, minimum height=1.0cm, font=\scriptsize\sffamily,
         fill=gray!6},
       logic/.style={box, vv logic},
-      aut/.style={box, vv accepting},
+      aut/.style={box, draw=vvaccept!80!black, fill=vvaccept!14, line width=1.1pt},
       contra/.style={box, vv counterexample},
       arr/.style={vv edge}
     ]
     \node[logic] (an) at (0, 0) {\Cref{prop:an-succinct}\\$A_n$ has an $\Oh{n}$\\$\text{LTL}+\text{P}$ formula};
     \node[logic] (conn) at (4.1, 0) {\Cref{lem:an-to-bn}\\Sub-exp LTL for $A_n$\\$\Rightarrow$ sub-exp $G\phi_n$ for $B_n$};
-    \node[aut] (nba) at (8.2, 0.9) {\Cref{thm:ltlp-to-nba}\\$\text{LTL}+\text{P} \to \text{NBA}$\\is $2^{\Oh{|\psi|}}$};
-    \node[aut] (evw) at (8.2, -0.9) {\Cref{lem:bn-nba-lower-bound}\\Any NBA for $B_n$\\has $\ge 2^{2^n}$ states};
-    \node[contra] (final) at (12.4, 0) {\Cref{thm:succinctness}\\Any LTL formula for $A_n$\\has size $2^{\Om{n}}$};
+    \node[aut] (nba) at (8.3, 1.1) {\Cref{thm:ltlp-to-nba}\\$\text{LTL}+\text{P} \to \text{NBA}$\\is $2^{\Oh{|\psi|}}$};
+    \node[aut] (evw) at (8.3, -1.1) {\Cref{lem:bn-nba-lower-bound}\\Any NBA for $B_n$\\has $\ge 2^{2^n}$ states};
+    \node[contra] (final) at (12.6, 0) {\Cref{thm:succinctness}\\Any LTL formula for $A_n$\\has size $2^{\Om{n}}$};
 
     \draw[arr] (an) -- (conn);
     \draw[arr] (conn) -- (final);
@@ -1092,8 +1092,8 @@ In other words, $B_n$ requires $p_0$ to behave as a consistent function of the a
     \node[cell] at (4.5, 0) {$\cdot$};
     \node[match] (a4) at (5.8, 0) {$s_4$ (addr $x$)};
     \node[font=\small] at (6.9, 0) {$\cdots$};
-    \draw[->, >=Stealth, thick, color=vvaccept!80!black] (a2.north) to[bend right=25] node[above, font=\scriptsize] {$O(Y_w\bot \land p_j)$} (a0.north);
-    \draw[->, >=Stealth, thick, color=vvaccept!80!black] (a4.north) to[bend right=22] (a0.north);
+    \draw[->, >=Stealth, thick, color=vvaccept!80!black] (a2.north) to[bend right=20] (a0.north);
+    \draw[->, >=Stealth, thick, color=vvaccept!80!black] (a4.north) to[bend right=30] node[above=2pt, font=\scriptsize] {$O(Y_w\bot \land p_j)$} (a0.north);
 
     % Bottom: B_n
     \node[anchor=east, font=\small\sffamily\bfseries, color=graphite] at (-0.2, -1.35) {$B_n$:};
@@ -1153,7 +1153,7 @@ Now let $\mathcal{A}$ be an NBA recognizing $B_n$. Pick an accepting run $\pi^K$
       arr/.style={vv edge}
     ]
     \begin{scope}
-      \node[font=\scriptsize\sffamily\bfseries, color=graphite] at (1.5, 2.35) {Required: distinct states $q^K \neq q^{K'}$};
+      \node[font=\scriptsize\sffamily\bfseries, color=graphite] at (1.5, 2.6) {Required: distinct states $q^K \neq q^{K'}$};
       \node[st, initial, initial where=left, initial text={}] (q0) at (0,0) {$q_0$};
       \node[st] (qk) at (2.4, 0.85) {$q^K$};
       \node[st] (qkp) at (2.4, -0.85) {$q^{K'}$};
@@ -1165,7 +1165,7 @@ Now let $\mathcal{A}$ be an NBA recognizing $B_n$. Pick an accepting run $\pi^K$
     \end{scope}
 
     \begin{scope}[xshift=6.8cm]
-      \node[font=\scriptsize\sffamily\bfseries, color=vvcounter!85!black] at (1.7, 2.35) {Collision $q^K = q^{K'}$ accepts $a_{K'}\cdot(a_K)^\omega \notin B_n$};
+      \node[font=\scriptsize\sffamily\bfseries, color=vvcounter!85!black] at (1.7, 2.6) {Collision $q^K = q^{K'}$ accepts $a_{K'}\cdot(a_K)^\omega \notin B_n$};
       \node[st, initial, initial where=left, initial text={}] (q0m) at (0,0) {$q_0$};
       \node[st, vv counterexample] (qm) at (2.7, 0) {$q^K{=}q^{K'}$};
 
@@ -1288,22 +1288,22 @@ Once in NNF, every compound formula in the closure falls into one of two operati
   \resizebox{0.9\textwidth}{!}{%
   \begin{tikzpicture}[
       box/.style={draw=graphite!60, rounded corners, align=center, font=\small, minimum height=0.72cm, fill=gray!5},
-      det/.style={box, vv accepting},
+      det/.style={box, draw=vvaccept!80!black, fill=vvaccept!14, line width=1.1pt},
       br/.style={box, vv logic},
       arr/.style={vv edge}
     ]
     \begin{scope}
-      \node[font=\small\sffamily\bfseries, color=vvaccept!80!black] at (1.8, 1.25) {Alpha ($\alpha$): deterministic enforcement};
+      \node[font=\small\sffamily\bfseries, color=vvaccept!80!black] at (1.9, 1.35) {Alpha ($\alpha$): deterministic enforcement};
       \node[box, minimum width=1.6cm] (a) at (0, 0) {$\alpha \in A$};
-      \node[det, minimum width=3.4cm] (ka) at (3.4, 0) {All of $K(\alpha) \subseteq A$};
+      \node[det, minimum width=3.5cm] (ka) at (3.5, 0) {All of $K(\alpha) \subseteq A$};
       \draw[arr] (a) -- (ka);
     \end{scope}
 
-    \begin{scope}[xshift=7.2cm]
-      \node[font=\small\sffamily\bfseries, color=vvlogic!85!black] at (2.1, 1.25) {Beta ($\beta$): non-deterministic choice};
+    \begin{scope}[xshift=7.4cm]
+      \node[font=\small\sffamily\bfseries, color=vvlogic!85!black] at (2.1, 1.35) {Beta ($\beta$): non-deterministic choice};
       \node[box, minimum width=1.6cm] (b) at (0, 0) {$\beta \in A$};
-      \node[det, minimum width=2.8cm] (k1) at (3.5, 0.55) {$K_1(\beta) \subseteq A$ (now)};
-      \node[br, minimum width=2.8cm] (k2) at (3.5, -0.55) {$K_2(\beta) \subseteq A$ (via $X$)};
+      \node[det, minimum width=3.0cm] (k1) at (3.6, 0.58) {$K_1(\beta) \subseteq A$ (now)};
+      \node[br, minimum width=3.0cm] (k2) at (3.6, -0.58) {$K_2(\beta) \subseteq A$ (via $X$)};
       \draw[arr] (b.east) -- (k1.west);
       \draw[arr] (b.east) -- (k2.west);
     \end{scope}
@@ -1615,21 +1615,21 @@ As illustrated in \cref{fig:gnba-degeneralization}, the transition relation adva
 
 \begin{figure}[H]
   \centering
-  \resizebox{0.85\textwidth}{!}{%
+  \resizebox{0.9\textwidth}{!}{%
   \begin{tikzpicture}[
-      layer/.style={draw=graphite!55, rounded corners, minimum width=2.1cm, minimum height=1.15cm, align=center, font=\small, fill=gray!5},
-      acc/.style={layer, vv accepting},
+      layer/.style={draw=graphite!55, rounded corners, minimum width=2.2cm, minimum height=1.15cm, align=center, font=\small, fill=gray!5},
+      acc/.style={layer, draw=vvaccept!80!black, fill=vvaccept!14, line width=1.1pt},
       arr/.style={vv edge}
     ]
     \node[layer] (L1) at (0, 0) {Layer $1$\\$Q \times \{1\}$};
-    \node[layer] (L2) at (3.6, 0) {Layer $2$\\$Q \times \{2\}$};
-    \node[font=\small] (dots) at (6.0, 0) {$\cdots$};
-    \node[acc] (Lk) at (8.4, 0) {Layer $k$\\$Q \times \{k\} = F'$};
+    \node[layer] (L2) at (3.8, 0) {Layer $2$\\$Q \times \{2\}$};
+    \node[font=\small] (dots) at (6.5, 0) {$\cdots$};
+    \node[acc] (Lk) at (9.2, 0) {Layer $k$\\$Q \times \{k\} = F'$};
 
-    \draw[arr] (L1) -- node[above, font=\scriptsize] {hit $F_1$} (L2);
-    \draw[arr] (L2) -- node[above, font=\scriptsize] {hit $F_2$} (dots);
-    \draw[arr] (dots) -- node[above, font=\scriptsize] {hit $F_{k-1}$} (Lk);
-    \draw[arr] (Lk.south) to[bend left=18] node[below, font=\scriptsize] {hit $F_k$: reset to $1$} (L1.south);
+    \draw[arr] (L1) -- node[above=2pt, font=\scriptsize] {hit $F_1$} (L2);
+    \draw[arr] (L2) -- node[above=2pt, font=\scriptsize] {hit $F_2$} (dots);
+    \draw[arr] (dots) -- node[above=2pt, font=\scriptsize] {hit $F_{k-1}$} (Lk);
+    \draw[arr] (Lk.south) to[bend left=18] node[below=2pt, font=\scriptsize] {hit $F_k$: reset to $1$} (L1.south);
   \end{tikzpicture}%
   }
   \caption{Degeneralizing a GNBA with $k$ acceptance sets into a standard NBA: the counter advances through layers $1 \to 2 \to \cdots \to k$ upon hitting each $F_i$, and $F' = Q \times \{k\}$ is the single B\"uchi accepting set.}
@@ -1671,23 +1671,23 @@ This chapter stops at the specification side: syntax, semantics, expressiveness,
   \resizebox{\textwidth}{!}{%
   \begin{tikzpicture}[
       box/.style={draw=graphite!60, rounded corners, align=center,
-        minimum width=3.1cm, minimum height=0.9cm, font=\small\sffamily,
+        minimum width=3.1cm, minimum height=0.95cm, font=\small\sffamily,
         fill=gray!6},
       logic/.style={box, vv logic},
-      aut/.style={box, vv accepting},
+      aut/.style={box, draw=vvaccept!80!black, fill=vvaccept!14, line width=1.1pt},
       arr/.style={vv edge}
     ]
     \node[aut] (omega) at (0,0) {$\omega$-regular\\languages};
-    \node[logic] (s1s) at (4.2,0.9) {S1S\\full MSO};
-    \node[logic] (fo) at (4.2,-0.9) {FO(S1S)\\star-free};
-    \node[logic] (ltl) at (8.4,-0.9) {LTL\\future operators};
-    \node[logic] (ltlp) at (12.6,-0.9) {LTL+past\\same expressiveness};
+    \node[logic] (s1s) at (4.9,1.0) {S1S\\full MSO};
+    \node[logic] (fo) at (4.9,-1.0) {FO(S1S)\\star-free};
+    \node[logic] (ltl) at (9.6,-1.0) {LTL\\future operators};
+    \node[logic] (ltlp) at (14.4,-1.0) {LTL+past\\same expressiveness};
 
-    \draw[arr] (s1s) -- node[above, font=\scriptsize] {B\"uchi theorem} (omega);
-    \draw[arr] (ltl) -- node[above, font=\scriptsize] {Kamp} (fo);
-    \draw[arr] (ltlp) -- node[above, font=\scriptsize] {separation} (ltl);
-    \draw[vv dashed edge] (fo) -- node[left, font=\scriptsize] {proper fragment} (s1s);
-    \draw[vv dashed edge] (fo) -- node[below, font=\scriptsize] {subset} (omega);
+    \draw[arr] (s1s) -- node[above=2pt, sloped, font=\scriptsize] {B\"uchi theorem} (omega);
+    \draw[arr] (ltl) -- node[above=2pt, font=\scriptsize] {Kamp} (fo);
+    \draw[arr] (ltlp) -- node[above=2pt, font=\scriptsize] {separation} (ltl);
+    \draw[vv dashed edge] (fo) -- node[left=2pt, font=\scriptsize] {proper fragment} (s1s);
+    \draw[vv dashed edge] (fo) -- node[below=2pt, sloped, font=\scriptsize] {subset} (omega);
   \end{tikzpicture}%
   }
   \caption{Expressiveness map for the temporal-logic part of the book. S1S captures all $\omega$-regular languages; LTL corresponds to the first-order/star-free fragment; adding past operators improves succinctness without enlarging expressiveness.}
