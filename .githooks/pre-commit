@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Rebuild Typst HTML chapters for any staged chapters/*.tex edits
+staged_chapters=$(git diff --cached --name-only --diff-filter=ACM -- 'chapters/*.tex' || true)
+if [ -z "$staged_chapters" ]; then
+  exit 0
+fi
+
+if ! command -v typst >/dev/null 2>&1 || ! command -v pandoc >/dev/null 2>&1; then
+  echo "[pre-commit] Skipping Typst HTML rebuild (typst or pandoc not found)." >&2
+  exit 0
+fi
+
+echo "[pre-commit] Rebuilding mobile HTML for modified chapters..."
+python3 scripts/build_typst.py --chapters $staged_chapters --format html
+
+for f in $staged_chapters; do
+  stem=$(basename "$f" .tex)
+  if [ -f "book/${stem}.html" ]; then
+    git add "book/${stem}.html"
+    if [ -d "_site/book" ]; then
+      cp "book/${stem}.html" "_site/book/${stem}.html"
+      git add "_site/book/${stem}.html"
+    fi
+  fi
+done
+
+if [ -f "book/index.html" ]; then
+  git add "book/index.html"
+  if [ -d "_site/book" ]; then
+    cp "book/index.html" "_site/book/index.html"
+    git add "_site/book/index.html"
+  fi
+fi
