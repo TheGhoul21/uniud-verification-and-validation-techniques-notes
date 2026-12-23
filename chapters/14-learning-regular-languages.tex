@@ -5,307 +5,390 @@
 \label{ch:learning-languages}
 \chaptermindmap{14}
 
-\aside{Chapter~\ref{ch:ctl-symbolic} ended our exploration of verification over known state sets. This chapter turns the question around: what if the state machine is a black box, and we must construct its model from external observations? We show how automata theory and machine learning meet via active learning.}
-
-Up to this point, our verification algorithms assumed that the model of the system was given. We had a Kripke structure, an SMV file, or a set of multiset rewriting rules, and our task was to verify that it met a temporal logic specification or trace property. In practice, however, a complete model of a complex software system is rarely available. Often, we are confronted with a legacy implementation, a black-box hardware controller, or a third-party protocol whose internal state transitions are hidden.
-
-This chapter introduces the technique of \emph{learning regular languages} (or automata learning). We bridge the gap between machine learning and formal language theory. Instead of learning continuous functions over fixed-dimensional real vectors (as in modern neural networks), our goal is to reconstruct the discrete structure of a finite-state machine by observing its input-output behavior. While this chapter focuses on deterministic finite automata, these active learning techniques have been successfully extended to probabilistic automata (e.g., for user profiling in systems like Amazon), tree automata for XML schema extraction, and tree transformations for modeling Linux package managers.
-
-We follow the progression of the lecture block. We begin with the mathematical foundations of the Myhill--Nerode theorem, which guarantees that a regular language has a unique minimal representation. Then we transition to the active learning paradigm, explaining how a learner can reconstruct this minimal representation by asking targeted questions to a teacher. We describe Angluin's $L^*$ active-learning algorithm in detail, complete with a step-by-step trace on a concrete language and a formal proof of its correctness and complexity.
-
 \begin{chapteropening}
-\textbf{Where we are.}  The model-checking chapters assumed that the model was
-available: as an automaton, a Kripke structure, an SMV program, or a symbolic
-transition relation.
-
-\textbf{What this chapter adds.}  Automata learning asks how to recover a
-finite-state model from observations.  Myhill--Nerode provides the semantic
-target, and active learning provides the algorithmic protocol for finding it.
-
-\textbf{Where it leads.}  This changes verification from analysing a known
-model to constructing one.  That perspective is useful whenever the system is
-legacy, black-box, or too poorly documented to model by hand.
-
-\textbf{Chapter map.}
-\begin{itemize}[nosep]
-  \item \Cref{sec:myhill-nerode-learning} recalls the equivalence classes that
-        define the minimal DFA.
-  \item \Cref{sec:active-learning} introduces membership and equivalence
-        queries.
-  \item \Cref{sec:lstar-algorithm} gives Angluin's $L^*$ algorithm.
-  \item \Cref{sec:lstar-walkthrough} traces the algorithm on a concrete
-        language.
-  \item \Cref{sec:lstar-correctness} proves correctness, termination, and
-        complexity bounds.
-\end{itemize}
+  \textbf{Where we are.}  The model-checking chapters assumed that the system model was already given upfront as a Kripke structure, an SMV program, or a symbolic transition relation.\\
+  \textbf{What this chapter adds.}  Automata learning turns the table around: given only black-box query access to an unknown system, how can we infer its exact finite-state machine?  Myhill--Nerode provides the canonical minimal target, the Hankel matrix organizes observations, Angluin's $L^*$ learns regular languages in polynomial time via a Minimally Adequate Teacher (MAT), and residual equivalence extends $L^*$ from Boolean languages to sequential string-to-string transducers.\\
+  \textbf{Where it leads.}  Combined with white-box verification, active learning recovers formal models of undocumented legacy protocols, while Chapter~\ref{ch:tamarin} shifts to verifying infinite-state cryptographic protocols where attackers and sessions are unbounded.\\[4pt]
+  \textbf{Chapter map.}
+  Section~\ref{sec:myhill-nerode-learning}: Myhill--Nerode equivalence and minimal DFAs $\;\to\;$
+  Section~\ref{sec:active-learning}: passive hardness vs.\ active MAT learning $\;\to\;$
+  Section~\ref{sec:lstar-algorithm}: Hankel matrices and Angluin's $L^*$ $\;\to\;$
+  Section~\ref{sec:lstar-walkthrough}: step-by-step trace on $(ab)^*$ $\;\to\;$
+  Section~\ref{sec:lstar-correctness}: counterexample split proof and complexity $\;\to\;$
+  Section~\ref{sec:learning-transducers}: beyond languages to sequential transducers.
 \end{chapteropening}
+
+\aside{Chapter~\ref{ch:ctl-symbolic} ended our exploration of verification over known state sets.  This chapter turns the question around: what if the state machine is a black box, and we must reconstruct its exact model from external observations alone?}
+
+Up to this point, our verification algorithms assumed that the model of the system was given.  We had a Kripke structure, an SMV file, or a symbolic transition relation, and our task was to verify that it met a specification.  In practice, however, a complete formal model of a software system is rarely available.  Often we face a legacy implementation, a black-box hardware controller, or a third-party network protocol whose internal transition graph is hidden.
+
+This problem dates back to Edward Moore's 1956 paper \emph{Gedanken-experiments on Sequential Machines}, later formalized through E.~Mark Gold's passive learning framework (1967/1978) and Dana Angluin's breakthrough active-learning $L^*$ algorithm (1987) and PAC-learning model (1988).  Unlike statistical machine learning over continuous real vectors, \emph{grammatical inference} reconstructs an exact, human-readable discrete state machine.  Its extensions power real systems today: inferring probabilistic automata for user profiling (such as e-commerce navigation models at Amazon), learning tree automata for XML schema extraction and XSLT tree transformations, modeling Linux package-manager dependencies, and black-box state fuzzing of security protocols (TLS, SSH, TCP).  \Cref{tab:nn-vs-automata} summarizes the contrast with modern neural approaches.
+
+\begin{table}[H]
+  \centering
+  \renewcommand{\arraystretch}{1.18}
+  \begin{tabular}{@{}p{0.20\linewidth} p{0.37\linewidth} p{0.37\linewidth}@{}}
+    \toprule
+    \textbf{Dimension} & \textbf{Deep Neural Networks} & \textbf{Automata Learning ($L^*$)} \\
+    \midrule
+    Representation & Continuous real weights over fixed-size vectors & Discrete finite-state graph ($Q, \Sigma, \delta, q_0, F$) \\
+    Input lengths & Typically bounded window or approximate recurrence & Unbounded strings $w \in \Sigma^*$ with exact memory \\
+    Interaction & Passive training batches; statistical loss & Active queries (MQ + EQ) to a teacher / black box \\
+    Guarantee & Empirical generalization; opaque internals & Exact canonical minimal model; interpretable \& verifiable \\
+    \bottomrule
+  \end{tabular}
+  \caption{Statistical machine learning vs.\ active automata learning.}
+  \label{tab:nn-vs-automata}
+\end{table}
+
+\constructionpipeline{7}
+
+\begin{runningexample}{$(ab)^*$ and sequential transducers}
+We track $L = (ab)^*$ through a full four-iteration execution of $L^*$---watching the observation table refine from two states to the minimal three-state DFA after counterexample $bb$---and then adapt the same table machinery to learn the sequential transducer that inserts $c$ after every two input letters ($abaab \mapsto abcaacb$).
+\end{runningexample}
 
 % =======================================================================
 \section{The Myhill--Nerode Foundation}
 \label{sec:myhill-nerode-learning}
 
-The mathematical bridge that enables regular language learning is the Myhill--Nerode theorem. It provides a purely language-theoretic characterization of regular languages, independent of any automaton structure. This characterization is essential because a learner does not initially have access to states or transitions; it only observes whether specific strings belong to the target language.
+The mathematical bridge that enables regular language learning is the Myhill--Nerode theorem.  It characterizes regularity purely in terms of observable input--output behavior, without mentioning states or transition graphs---crucial when the internal automaton is a black box.
 
 \subsection{The equivalence relation}
 
-Given a language $L \subseteq \Sigma^*$ over a finite alphabet $\Sigma$, we want to determine when two prefix strings $x$ and $y$ are ``equivalent'' from the perspective of $L$. Two prefixes are equivalent if they cannot be distinguished by any suffix extension.
+Given a target language $L \subseteq \Sigma^*$ over a finite alphabet $\Sigma$, the coarsest partition of $\Sigma^*$ is the two-class relation $=_L$ that only checks whether two strings have the same membership status ($x =_L y \iff (x \in L \iff y \in L)$).  That is too coarse to serve as DFA states, because two strings both outside $L$ (like $\epsilon$ and $b$ for $L = ab^*$) might behave completely differently when extended by $a$.  We therefore refine $=_L$ by requiring identical behavior under \emph{every} possible future suffix.
 
 \begin{definition}[Myhill--Nerode equivalence]
 \label{def:myhill-nerode-equiv}
-Let $L \subseteq \Sigma^*$ be a language. The Myhill--Nerode equivalence relation $\sim_L \subseteq \Sigma^* \times \Sigma^*$ is defined as:
+Let $L \subseteq \Sigma^*$ be a language.  The \emph{Myhill--Nerode equivalence relation} $\sim_L \subseteq \Sigma^* \times \Sigma^*$ is defined as:
 \[
-  x \sim_L y \iff \forall z \in \Sigma^*, (xz \in L \iff yz \in L)
+  x \sim_L y \iff \forall z \in \Sigma^*,\; \bigl(xz \in L \iff yz \in L\bigr).
 \]
-If $x \sim_L y$, we say that $x$ and $y$ behave identically with respect to completions in $L$. We denote the equivalence class of a string $x$ by $[x]_L = \{y \in \Sigma^* \mid x \sim_L y\}$.
+Equivalently, $x \sim_L y \iff \forall z \in \Sigma^*,\; xz =_L yz$.  We denote the equivalence class of $x$ by $[x]_L = \{y \in \Sigma^* \mid x \sim_L y\}$.
 \end{definition}
 
-To simplify notation, we write $xz =_L yz$ to denote that $xz$ and $yz$ have the same membership status in $L$ (both inside or both outside). The relation $\sim_L$ is an equivalence relation: it is reflexive, symmetric, and transitive. 
-
 \begin{intermezzo}{The Puzzle Piece Analogy}
-Imagine the universe of all strings $\Sigma^*$ painted on a canvas. The simplest classification is the trivial two-class equivalence: a blue region (strings inside $L$) and a gray region (strings outside $L$). The Myhill--Nerode equivalence classes act as \emph{puzzle pieces} that tile this canvas. 
-
-Two critical properties govern these puzzle pieces:
-\begin{enumerate}
-    \item \textbf{Saturation}: A single puzzle piece cannot cross the blue/gray boundary. Every string in a piece must share the same membership status.
-    \item \textbf{Right-invariance}: If you take all the strings in one puzzle piece and append the same letter $a$, they must all land squarely inside a \emph{single target puzzle piece}. You cannot split a puzzle piece by taking a step.
+Imagine the infinite universe of all strings $\Sigma^*$ painted on a canvas divided into a teal region ($L$) and a gray region ($\overline{L}$, strings outside $L$).  The Myhill--Nerode equivalence classes are \emph{puzzle pieces} tiling this canvas (\cref{fig:puzzle-pieces-mn}):
+\begin{enumerate}[nosep]
+    \item \textbf{Saturation:} Every puzzle piece stays strictly on one side of the $L / \overline{L}$ boundary---testing $z = \epsilon$ guarantees that if $x \sim_L y$, then $x \in L \iff y \in L$.
+    \item \textbf{Right-invariance:} If you take all strings in one puzzle piece $[x]_L$ and append any letter $a \in \Sigma$, every resulting string lands inside the \emph{same} target puzzle piece $[xa]_L$.  One-letter steps never tear a puzzle piece apart.
 \end{enumerate}
 \end{intermezzo}
 
-Crucially, $\sim_L$ is right invariant, perfectly matching our puzzle piece intuition.
+\begin{figure}[H]
+  \centering
+  \resizebox{0.96\linewidth}{!}{%
+  \begin{tikzpicture}[
+      lbl/.style={font=\scriptsize\sffamily, align=center, text=graphite!85},
+      hdr/.style={font=\footnotesize\sffamily\bfseries, text=graphite},
+      arr/.style={-Stealth, thick, draw=accent!85!black}
+    ]
+    % Left: Valid Myhill-Nerode tiling of Sigma*
+    \node[hdr, text=vvteal!80!black] at (3.1, 3.05) {1.\ Valid Myhill--Nerode tiling ($\epsilon \in T$)};
+
+    % L region (top) and ~L region (bottom)
+    \draw[rounded corners=6pt, draw=vvteal!75!black, fill=vvteal!8] (0, 1.35) rectangle (6.3, 2.55);
+    \draw[rounded corners=6pt, draw=graphite!55, fill=gray!8] (0, 0.0) rectangle (6.3, 1.25);
+    \node[lbl, font=\scriptsize\sffamily\bfseries, text=vvteal!80!black] at (0.52, 2.25) {$L$};
+    \node[lbl, font=\scriptsize\sffamily\bfseries, text=graphite!75]   at (0.52, 0.3)  {$\overline{L}$};
+
+    % Three puzzle pieces for ab*
+    \draw[rounded corners=4pt, draw=vvteal!85!black, fill=vvteal!18, thick]
+      (1.2, 1.48) rectangle (3.55, 2.38) node[midway, lbl, text=vvteal!85!black] {$[a]_L = \{a, ab, \dots\}$};
+    \draw[rounded corners=4pt, draw=accent!85!black, fill=accent!14, thick]
+      (1.15, 0.18) rectangle (2.95, 1.08) node[midway, lbl, text=accent!85!black] {$[\epsilon]_L = \{\epsilon\}$};
+    \draw[rounded corners=4pt, draw=vvcounter!80!black, fill=vvcounter!12, thick]
+      (3.8, 0.18) rectangle (6.05, 1.08) node[midway, lbl, text=vvcounter!85!black] {$[b]_L = \{b, aa, \dots\}$};
+
+    \draw[arr] (2.05, 1.08) -- node[lbl, left=2pt] {$\cdot a$} (2.05, 1.48);
+    \draw[arr] (2.95, 0.63) -- node[lbl, above=1pt] {$\cdot b$} (3.8, 0.63);
+    \draw[arr] (3.55, 1.93) to[out=-15, in=80] node[lbl, right=2pt] {$\cdot a$} (4.85, 1.08);
+
+    % Separator
+    \draw[dashed, graphite!30, thick] (6.9, 3.2) -- (6.9, -0.35);
+
+    % Right: Counterpoint if epsilon is NOT in T (non-saturated class)
+    \node[hdr, text=vvcounter!85!black] at (10.5, 3.05) {2.\ Counterpoint: non-saturated class ($\epsilon \notin T$)};
+    \draw[rounded corners=6pt, draw=vvteal!75!black, fill=vvteal!8] (7.5, 1.35) rectangle (13.5, 2.55);
+    \draw[rounded corners=6pt, draw=graphite!55, fill=gray!8] (7.5, 0.0) rectangle (13.5, 1.25);
+    \node[lbl, font=\scriptsize\sffamily\bfseries, text=vvteal!80!black] at (8.05, 2.25) {$L$};
+    \node[lbl, font=\scriptsize\sffamily\bfseries, text=graphite!75]   at (8.05, 0.3)  {$\overline{L}$};
+
+    % A bad equivalence block straddling L and ~L
+    \draw[rounded corners=4pt, draw=vvcounter!90!black, fill=vvcounter!18, dashed, very thick]
+      (8.8, 0.45) rectangle (12.6, 2.15);
+    \node[lbl, text=vvcounter!85!black, align=center] at (10.7, 1.72) {$x \in L$ \quad vs.\ \quad $y \notin L$};
+    \node[lbl, text=vvcounter!85!black, align=center] at (10.7, 0.85)
+      {Class straddles the $L / \overline{L}$ boundary:\\cannot decide accepting state $F$!};
+  \end{tikzpicture}%
+  }
+  \caption{Left: Myhill--Nerode equivalence classes partition $\Sigma^*$ into saturated puzzle pieces (never crossing the $L/\overline{L}$ boundary) that transform deterministically under right-extension.  Right: omitting $\epsilon$ from the test set $T$ allows a class to straddle $L$ and $\overline{L}$, making $F$ ill-defined.}
+  \label{fig:puzzle-pieces-mn}
+\end{figure}
+
+Crucially, $\sim_L$ is right invariant, matching our puzzle-piece intuition.
 
 \begin{lemma}[Right invariance]
 \label{lem:right-invariance}
-The equivalence relation $\sim_L$ is right invariant. That is, for all $x, y \in \Sigma^*$ and all $a \in \Sigma$:
+The equivalence relation $\sim_L$ is right invariant.  That is, for all $x, y \in \Sigma^*$ and all $a \in \Sigma$:
 \[
-  x \sim_L y \implies xa \sim_L ya
+  x \sim_L y \implies xa \sim_L ya.
 \]
 \end{lemma}
 
 \begin{proof}
-Assume $x \sim_L y$. By Definition~\ref{def:myhill-nerode-equiv}, this means that for all $z' \in \Sigma^*$, we have $xz' \in L \iff yz' \in L$. To show $xa \sim_L ya$, we must show that for any suffix $z \in \Sigma^*$, $xaz \in L \iff yaz \in L$. This follows immediately by choosing $z' = az$ in the assumption.
+Assume $x \sim_L y$.  By Definition~\ref{def:myhill-nerode-equiv}, for all $z' \in \Sigma^*$, $xz' \in L \iff yz' \in L$.  To show $xa \sim_L ya$, let $z \in \Sigma^*$ be arbitrary and take $z' = az$: immediately $xaz \in L \iff yaz \in L$.
 \end{proof}
 
 \subsection{Characterizing regular languages}
 
-The Myhill--Nerode theorem states that the regularity of a language is completely determined by the number of equivalence classes (the index) of the relation $\sim_L$.
+The Myhill--Nerode theorem states that the regularity of a language is completely determined by the number of equivalence classes (the \emph{index}) of $\sim_L$.
 
 \begin{theorem}[Myhill--Nerode]
 \label{thm:myhill-nerode-learning}
 A language $L \subseteq \Sigma^*$ is regular if and only if the equivalence relation $\sim_L$ has a finite index (i.e., the quotient set $\Sigma^*/{\sim_L}$ is finite).
 \end{theorem}
 
-Furthermore, if the index of $\sim_L$ is finite and equal to $n$, then $n$ is exactly the number of states in the unique minimal deterministic finite automaton (DFA) recognizing $L$.
+Furthermore, if the index of $\sim_L$ is finite and equal to $n$, then $n$ is the exact number of states in the unique minimal deterministic finite automaton (DFA) recognizing $L$.
 
 \begin{formaldetails}[Minimal DFA construction]
-If $\sim_L$ has a finite index, we can construct the canonical minimal DFA $A = (Q, \Sigma, \delta, q_0, F)$ recognizing $L$ directly from the equivalence classes:
+If $\sim_L$ has finite index, we construct the canonical minimal DFA $A = (Q, \Sigma, \delta, q_0, F)$ recognizing $L$ directly from the equivalence classes:
 \begin{itemize}
-  \item \textbf{States}: $Q = \Sigma^*/{\sim_L} = \{[w]_L \mid w \in \Sigma^*\}$. Since the index is finite, $Q$ is finite.
-  \item \textbf{Initial State}: $q_0 = [\epsilon]_L$.
-  \item \textbf{Transition Function}: $\delta([w]_L, a) = [wa]_L$ for all $w \in \Sigma^*$ and $a \in \Sigma$. (This is well-defined because if $[u]_L = [v]_L$, then $u \sim_L v$, which implies $ua \sim_L va$ by right invariance, meaning $[ua]_L = [va]_L$).
-  \item \textbf{Final States}: $F = \{[w]_L \mid w \in L\}$. (This is well-defined because if $u \sim_L v$ and $u \in L$, then by choosing the empty suffix $z = \epsilon$, we have $u\epsilon \in L \iff v\epsilon \in L$, hence $v \in L$).
+  \item \textbf{States:} $Q = \Sigma^*/{\sim_L} = \{[w]_L \mid w \in \Sigma^*\}$.
+  \item \textbf{Initial State:} $q_0 = [\epsilon]_L$.
+  \item \textbf{Transition Function:} $\delta([w]_L, a) = [wa]_L$ for all $w \in \Sigma^*$ and $a \in \Sigma$ (well-defined by right invariance).
+  \item \textbf{Final States:} $F = \{[w]_L \mid w \in L\}$ (well-defined by saturation, $z = \epsilon$).
 \end{itemize}
 \end{formaldetails}
 
 \subsection{Examples of equivalence classes}
 
-To clarify the intuition behind the Myhill--Nerode relation, we look at a non-regular language and a regular language.
+To clarify $\sim_L$, we contrast a non-regular language with a regular one.
 
 \begin{example}[A non-regular language: Palindromes]
-Let $\Sigma = \{a, b\}$ and let $L_{\text{pal}} = \{w \in \Sigma^* \mid w = w^R\}$ be the language of palindromes (strings that read the same backward and forward). We show that $\sim_{L_{\text{pal}}}$ has an infinite index.
-
-Consider two distinct strings $u, v \in \Sigma^*$ of the same length, say $u = ab$ and $v = bb$. To prove they belong to different equivalence classes, we must find a suffix $z$ that distinguishes them. Choose $z = a$ (the reverse of $u$).
-\begin{itemize}
-  \item $uz = aba \in L_{\text{pal}}$ (a palindrome).
-  \item $vz = bba \notin L_{\text{pal}}$ (not a palindrome).
-\end{itemize}
-Since $uz \in L_{\text{pal}}$ but $vz \notin L_{\text{pal}}$, we have $u \not\sim_{L_{\text{pal}}} v$. 
-
-In general, for any two distinct strings $u \neq v$, if we choose the suffix $z = u^R$ (the reverse of $u$), then $uz = uu^R$ is always a palindrome. However, if $u$ and $v$ have different structures, $vu^R$ is not guaranteed to be a palindrome. In fact, each string $w \in \Sigma^*$ belongs to its own distinct equivalence class. Since $\Sigma^*$ is infinite, $\sim_{L_{\text{pal}}}$ has an infinite index, which proves that the language of palindromes is not regular.
+Let $\Sigma = \{a, b\}$ and let $L_{\text{pal}} = \{w \in \Sigma^* \mid w = w^R\}$ be the language of palindromes.  Consider any two distinct strings $u \neq v$ of equal length, e.g., $u = ab$ and $v = bb$.  Choosing suffix $z = u^R = ba$ gives $uz = abba \in L_{\text{pal}}$ whereas $vz = bbba \notin L_{\text{pal}}$, so $u \not\sim_{L_{\text{pal}}} v$.  Even more simply, consider $a^i$ and $a^j$ for $i \neq j$: appending $ba^i$ yields $a^i b a^i \in L_{\text{pal}}$ while $a^j b a^i \notin L_{\text{pal}}$.  Hence $\sim_{L_{\text{pal}}}$ has infinitely many equivalence classes, proving $L_{\text{pal}}$ is not regular.
 \end{example}
 
 \begin{example}[A regular language: $L = ab^*$]
-Let $\Sigma = \{a, b\}$ and $L = ab^* = \{a, ab, abb, abbb, \dots\}$. We determine the equivalence classes of $\sim_L$:
+Let $\Sigma = \{a, b\}$ and $L = ab^* = \{a, ab, abb, abbb, \dots\}$.  There are exactly three equivalence classes of $\sim_L$ (\cref{fig:min-dfa-abstar}):
 \begin{enumerate}
-  \item \textbf{Class 1: $[\epsilon]_L$}. Contains the empty string $\epsilon$. If we extend $\epsilon$ with a suffix $z$, the resulting string $z$ is in $L$ iff $z \in ab^*$.
-  \item \textbf{Class 2: $[a]_L$}. Contains strings that have already matched the prefix $a$ and can be completed by any number of $b$'s. This class contains $\{a, ab, abb, \dots\}$, which is exactly the language $L$ itself. For any $w \in [a]_L$, extending it with $b$ keeps it in the class: $wb \in L$, whereas extending it with $a$ goes outside the language: $wa \notin L$.
-  \item \textbf{Class 3: $[b]_L$}. Contains strings that start with the incorrect symbol $b$, making it impossible to ever complete them to form a string in $L$. This is a ``sink'' class containing $\{b, ba, bb, aa, aab, \dots\}$. For any string $w$ in this class and any suffix $z$, $wz \notin L$.
+  \item \textbf{Class 1: $[\epsilon]_L = \{\epsilon\}$.}  Extending $\epsilon$ by $z$ stays in $L$ iff $z \in ab^*$.
+  \item \textbf{Class 2: $[a]_L = \{a, ab, abb, \dots\} = L$.}  Extending by $b$ keeps the string in $[a]_L$ ($wb \in L$), while extending by $a$ moves to the dead class $[b]_L$.
+  \item \textbf{Class 3: $[b]_L = \{b, ba, bb, aa, aab, \dots\}$.}  Every suffix $z \in \Sigma^*$ keeps $wz \notin L$ (a permanent sink).
 \end{enumerate}
-Thus, there are exactly three equivalence classes: $[\epsilon]_L$, $[a]_L$, and $[b]_L$. Since the index is $3$, the minimal DFA recognizing $ab^*$ has exactly $3$ states.
+Since the index is $3$, the minimal DFA recognizing $ab^*$ has $3$ states.
 \end{example}
-
-% =======================================================================
-\section{Passive vs. Active Learning}
-\label{sec:active-learning}
-
-In machine learning, we distinguish between different paradigms depending on how the learner interacts with the data source. The two primary paradigms are \emph{passive learning} and \emph{active learning}.
-
-\subsection{Passive learning and its limitations}
-
-In the classical passive learning model (such as Gold's identification in the limit), the learner is presented with a fixed set of training samples:
-\[
-  D = \{(x_1, y_1), (x_2, y_2), \dots, (x_m, y_m)\}
-\]
-where each $x_i \in \Sigma^*$ is a string and $y_i \in \{0, 1\}$ indicates whether $x_i \in L$. The learner's task is to find a DFA $A$ that is consistent with the dataset $D$ (i.e., $L(A)$ accepts $x_i$ iff $y_i = 1$).
-
-Passive learning of regular languages has severe computational limitations:
-\begin{itemize}
-  \item \textbf{NP-completeness}: Finding the minimal DFA that is consistent with a given set of positive and negative examples is NP-complete (Gold, 1978).
-  \item \textbf{Hardness of approximation}: It is computationally hard to approximate the minimal DFA within any polynomial factor unless $\text{P} = \text{NP}$.
-\end{itemize}
-This hardness arises because the learner is a passive recipient of the data. It cannot choose which parts of the state space to explore, leading to an exponential search space to resolve ambiguities.
-
-\subsection{Active learning: The MAT framework}
-
-To bypass these negative results, Dana Angluin (1987) proposed the \emph{active learning} paradigm. In this model, the information flow is two-way: the learner is not passive but can actively interact with an oracle called the \textbf{Minimally Adequate Teacher} (MAT). 
 
 \begin{figure}[H]
   \centering
   \begin{tikzpicture}[
-      box/.style={draw, rounded corners, minimum width=3.2cm,
-                  minimum height=1.0cm, align=center, font=\small, thick},
-      arr/.style={->, thick}
+      st/.style={vv state, minimum size=1.05cm, font=\small},
+      acc/.style={vv accepting, minimum size=1.05cm, font=\small},
+      sink/.style={vv sink, minimum size=1.05cm, font=\small},
+      init/.style={-Stealth, thick, draw=graphite},
+      arr/.style={vv edge},
+      lbl/.style={font=\scriptsize\sffamily, fill=white, inner sep=1.5pt}
     ]
-    \node[box, fill=teal!10]  (learner) at (0,0) {Learner\\(Constructs DFA $A$)};
-    \node[box, fill=orange!10] (teacher) at (6.0,0) {Teacher (MAT)\\Holds secret $L$};
+    \node[st]   (qeps) at (0, 0)    {$[\epsilon]_L$};
+    \node[acc]  (qa)   at (3.5, 0)  {$[a]_L$};
+    \node[sink] (qb)   at (7.0, 0)  {$[b]_L$};
 
-    \draw[arr] ([yshift=3mm] learner.east) -- node[above, font=\small] {Membership Query $w$} ([yshift=3mm] teacher.west);
-    \draw[arr] ([yshift=3mm] teacher.west) -- node[below=4pt, font=\small] {Yes / No} ([yshift=3mm] learner.east);
-
-    \draw[arr] ([yshift=-8mm] learner.east) -- node[above, font=\small] {Equivalence Query $A$} ([yshift=-8mm] teacher.west);
-    \draw[arr] ([yshift=-8mm] teacher.west) -- node[below=4pt, font=\small] {OK / Counterexample $w$} ([yshift=-8mm] learner.east);
+    \draw[init] (-1.0, 0) -- (qeps);
+    \draw[arr] (qeps) -- node[lbl, above=2pt] {$a$} (qa);
+    \draw[arr] (qeps) to[bend right=32] node[lbl, below=2pt] {$b$} (qb);
+    \draw[arr] (qa) edge[loop above] node[lbl, above=2pt] {$b$} (qa);
+    \draw[arr] (qa) -- node[lbl, above=2pt] {$a$} (qb);
+    \draw[arr] (qb) edge[loop right] node[lbl, right=2pt] {$a, b$} (qb);
   \end{tikzpicture}
-  \caption{The Minimally Adequate Teacher (MAT) framework. The learner interacts with the teacher using two types of queries to iteratively refine its candidate DFA.}
+  \caption{The canonical minimal 3-state DFA for $L = ab^*$ constructed directly from the Myhill--Nerode classes $[\epsilon]_L$, $[a]_L$, and $[b]_L$.}
+  \label{fig:min-dfa-abstar}
+\end{figure}
+
+% =======================================================================
+\section{Passive vs.\ Active Learning}
+\label{sec:active-learning}
+
+In learning theory we distinguish two interaction models depending on whether the learner chooses its training data.
+
+\subsection{Passive learning and its limitations}
+
+In the classical passive learning model (Gold, 1967/1978), the learner receives a fixed labeled dataset
+\[
+  D = \{(x_1, y_1), (x_2, y_2), \dots, (x_m, y_m)\}
+\]
+with $x_i \in \Sigma^*$ and $y_i \in \{0, 1\}$ indicating whether $x_i \in L$, and must output a minimal DFA consistent with $D$.  Passive inference faces severe complexity barriers: finding the smallest DFA consistent with a finite labeled sample is \textsf{NP}-complete (Gold, 1978), and even approximating its size within any polynomial factor is intractable unless $\textsf{P} = \textsf{NP}$.
+
+\subsection{Active learning: The MAT framework}
+
+To bypass passive intractability, Dana Angluin (1987) introduced the \textbf{Minimally Adequate Teacher} (MAT) active-learning protocol (\cref{fig:mat-framework}).  The teacher holds a secret regular language $L$; the learner knows only $\Sigma$ and may ask two types of queries.
+
+\begin{figure}[H]
+  \centering
+  \resizebox{0.9\linewidth}{!}{%
+  \begin{tikzpicture}[
+      box/.style={draw=graphite!75, rounded corners=5pt, minimum width=3.6cm,
+                  minimum height=2.2cm, align=center, font=\small\sffamily, thick, fill=white},
+      lbox/.style={box, fill=vvteal!10, draw=vvteal!80!black},
+      tbox/.style={box, fill=vvorange!10, draw=vvorange!85!black},
+      mq/.style={-Stealth, thick, draw=vvteal!80!black},
+      eq/.style={-Stealth, thick, draw=vvorange!85!black},
+      lbl/.style={font=\scriptsize\sffamily, fill=white, inner sep=1.5pt}
+    ]
+    \node[lbox] (learner) at (0, 0) {\textbf{Learner ($L^*$)}\\[2pt]Maintains table $(S, T)$\\Constructs candidate $A$};
+    \node[tbox] (teacher) at (8.8, 0) {\textbf{Teacher (MAT)}\\[2pt]Holds secret target $L$\\Checks equivalence};
+
+    \draw[mq] ([yshift=0.72cm] learner.east) -- node[lbl, above=2pt] {1.\ Membership Query $\mathrm{MQ}(w)$: ``is $w \in L$?''} ([yshift=0.72cm] teacher.west);
+    \draw[mq, dashed] ([yshift=0.25cm] teacher.west) -- node[lbl, below=2pt] {Yes ($1$) / No ($0$)} ([yshift=0.25cm] learner.east);
+
+    \draw[eq] ([yshift=-0.25cm] learner.east) -- node[lbl, above=2pt] {2.\ Equivalence Query $\mathrm{EQ}(A)$: ``is $L(A) = L$?''} ([yshift=-0.25cm] teacher.west);
+    \draw[eq, dashed] ([yshift=-0.72cm] teacher.west) -- node[lbl, below=2pt] {\textbf{OK} (done) \;$\mid$\; \textbf{No} + counterexample $w$} ([yshift=-0.72cm] learner.east);
+  \end{tikzpicture}%
+  }
+  \caption{The Minimally Adequate Teacher (MAT) framework.  Separate query and response lanes ensure unambiguous interaction: MQs fill local table cells, while EQs validate or refine the global candidate DFA.}
   \label{fig:mat-framework}
 \end{figure}
 
-The active learning setup is often framed as a game between a \textbf{Learner} and a \textbf{Teacher}. The teacher holds a secret target regular language $L$ (represented internally as a DFA, regular expression, or black-box program). The learner only knows the alphabet $\Sigma$ and must reconstruct the minimal DFA for $L$. To do this, the learner can ask two types of queries. 
+Why does the learner need \emph{both} oracles?  \Cref{tab:query-power} compares all four oracle combinations: MQs alone can only probe a finite prefix tree (never ruling out hidden loops deeper than tested), while EQs alone allow brute-force enumeration of the countable set of all DFAs ($A_1, A_2, \dots$), guaranteeing termination eventually---but in \emph{exponential} time.  Combining MQs and EQs reduces learning to \emph{output-sensitive polynomial time}.
 
-Could the learner win the game using only one type of query?
-\begin{itemize}
-    \item \textbf{Only Membership Queries?} No. If the learner only asks "is string $w$ in $L$?", it can only gather a finite set of labeled examples. There are always infinitely many valid DFAs that fit any finite set of points. The learner could never be mathematically certain it found the right one.
-    \item \textbf{Only Equivalence Queries?} Yes! Since the set of all DFAs is countable, the learner could simply enumerate them ($A_1, A_2, A_3 \dots$) and ask "Is it $A_1$?", "Is it $A_2$?". The teacher will eventually say yes. However, this brute-force approach takes \emph{exponential time}.
-\end{itemize}
-
-By combining both queries, the MAT framework allows the learner to win the game in polynomial time.
+\begin{table}[H]
+  \centering
+  \renewcommand{\arraystretch}{1.16}
+  \begin{tabular}{@{}l p{0.22\linewidth} p{0.52\linewidth}@{}}
+    \toprule
+    \textbf{Available queries} & \textbf{Exact recovery?} & \textbf{Why} \\
+    \midrule
+    Passive sample $D$ & Hard (\textsf{NP}-complete) & Smallest consistent DFA cannot even be polynomially approximated. \\
+    MQ only & No (impossible) & Infinitely many distinct DFAs agree with any finite table of answers. \\
+    EQ only & Yes, exponential time & Enumerate all DFAs until $\mathrm{EQ}(A_i)=\mathrm{OK}$, costing $2^{\Omega(n)}$ queries. \\
+    MAT (MQ + EQ) & Yes, polynomial time & MQs infer transitions; EQs split merged classes in $\le n$ rounds. \\
+    \bottomrule
+  \end{tabular}
+  \caption{Comparison of learning models for regular languages.}
+  \label{tab:query-power}
+\end{table}
 
 \begin{definition}[Membership Query]
 \label{def:membership-query}
-In a \textbf{Membership Query (MQ)}, the learner presents a string $w \in \Sigma^*$ to the teacher. The teacher answers:
+In a \textbf{Membership Query (MQ)}, the learner presents a string $w \in \Sigma^*$ to the teacher.  The teacher answers:
 \[
-  \text{MQ}(w) = 
-  \begin{cases} 
-    1 & \text{if } w \in L \\
-    0 & \text{if } w \notin L
+  \mathrm{MQ}(w) =
+  \begin{cases}
+    1 & \text{if } w \in L, \\
+    0 & \text{if } w \notin L.
   \end{cases}
 \]
 \end{definition}
 
 \begin{definition}[Equivalence Query]
 \label{def:equivalence-query}
-In an \textbf{Equivalence Query (EQ)}, the learner presents a candidate DFA $A$ to the teacher. The teacher checks whether $L(A) = L$.
-\begin{itemize}
-  \item If $L(A) = L$, the teacher replies \textbf{Yes} (or OK), and the learning process terminates successfully.
-  \item If $L(A) \neq L$, the teacher replies \textbf{No} and provides a \textbf{counterexample} $w \in \Sigma^*$. The counterexample is in the symmetric difference of the two languages:
-  \[
-    w \in (L(A) \setminus L) \cup (L \setminus L(A))
-  \]
+In an \textbf{Equivalence Query (EQ)}, the learner presents a candidate DFA $A$ to the teacher.  The teacher checks whether $L(A) = L$:
+\begin{itemize}[nosep]
+  \item If $L(A) = L$, the teacher replies \textbf{Yes} (OK), and learning terminates.
+  \item If $L(A) \neq L$, the teacher replies \textbf{No} and returns a \textbf{counterexample} $w \in (L(A) \setminus L) \cup (L \setminus L(A))$.
 \end{itemize}
 \end{definition}
 
 \begin{intermezzo}{The shortest counterexample requirement}
-To prevent an adversarial teacher from stalling the algorithm by returning arbitrarily long counterexamples, we assume the teacher is honest and returns the \emph{shortest} possible counterexample. In practice, the shortest counterexample is polynomial in the size of the minimal DFA.
+To prevent an adversarial teacher from returning needlessly long counterexamples that blow up the query count, we assume an honest teacher returns a counterexample $w$ of length bounded polynomially in $n$ (such as a shortest distinguishing word, whose length is at most $n^2$---and in fact $< n + n$ against a minimal target).
 \end{intermezzo}
 
-By combining MQs and EQs, active learning makes it possible to reconstruct the minimal DFA in polynomial time. The learner uses MQs to explore local state transitions and EQs to detect global discrepancies between the candidate model and the true language.
-
 \medskip\noindent
-\textbf{Approximating EQs in Practice.} The MAT framework is a theoretical ideal. In real-world system identification (often called ``model learning'' or ``black-box checking''), the teacher is not a mathematical oracle but a physical protocol or software system. While MQs are easy to execute (just send a test sequence to the system and observe if it accepts or crashes), EQs are impossible to answer perfectly. In practice, EQs are approximated via \textbf{fuzzing}: the learner launches large batches of random test sequences against both the physical system and the candidate DFA. If the outputs match for thousands of random tests, the learner assumes the candidate DFA is equivalent to the system. If a discrepancy is found, that specific test sequence serves as the counterexample.
+\textbf{Approximating EQs in Practice.}  In real-world black-box model learning (e.g., testing network protocol stacks), a physical system easily answers Membership Queries (send input sequence, observe response), whereas true Equivalence Queries are unobtainable without source code.  Tools such as \textsc{LearnLib} therefore approximate EQs via \textbf{conformance testing / fuzzing}: launching thousands of randomized or W-method test sequences against both the physical system and $A$ and feeding any discrepancy back as $w$.
 
 % =======================================================================
 \section{Angluin's $L^*$ Algorithm}
 \label{sec:lstar-algorithm}
 
-Angluin's $L^*$ algorithm organizes the learner's knowledge in a structured tabular format called the \textbf{observation table}. The algorithm maintains and updates two finite sets of strings over $\Sigma$:
-\begin{itemize}
-  \item $S \subset \Sigma^*$: The set of \textbf{state representatives}. These represent prefixes that lead to distinct states in the target DFA.
-  \item $T \subset \Sigma^*$: The \textbf{test set} of suffixes. These are used to distinguish different state representatives.
-\end{itemize}
-Initially, $S = \{\epsilon\}$ and $T = \{\epsilon\}$.
+\subsection{The Hankel Matrix and the Observation Table}
 
-\subsection{The observation table structure}
+Before looking at $L^*$'s finite data structure, consider the conceptual object it approximates: the infinite \textbf{Hankel matrix} $H_L : \Sigma^* \times \Sigma^* \to \{0,1\}$ (\cref{fig:hankel-matrix}), whose rows are indexed by all prefixes $u \in \Sigma^*$, whose columns are indexed by all suffixes $v \in \Sigma^*$, and whose entries are $H_L(u, v) = 1 \iff uv \in L$.
 
-The observation table is a matrix where:
-\begin{itemize}
-  \item The rows are indexed by elements of the set $S \cup (S \cdot \Sigma)$, where $S \cdot \Sigma = \{s \cdot a \mid s \in S, a \in \Sigma\}$ represents the one-step extensions of our state representatives.
-  \item The columns are indexed by elements of the test set $T$.
-  \item The cell at row $s \in S \cup (S \cdot \Sigma)$ and column $t \in T$ is filled by querying the teacher via a Membership Query:
-  \[
-    \text{Table}(s, t) = \text{MQ}(s \cdot t) \in \{0, 1\}
-  \]
+\begin{figure}[H]
+  \centering
+  \resizebox{0.92\linewidth}{!}{%
+  \begin{tikzpicture}[
+      lbl/.style={font=\scriptsize\sffamily, align=center, text=graphite!85},
+      cell/.style={font=\scriptsize\ttfamily, minimum width=0.55cm, minimum height=0.45cm}
+    ]
+    % Outer infinite Hankel matrix outline
+    \draw[dashed, draw=graphite!55, fill=gray!4] (0, 0) rectangle (9.6, 4.4);
+    \node[lbl, font=\footnotesize\sffamily\bfseries] at (6.8, 3.95)
+      {Infinite Hankel Matrix $H_L$ ($\Sigma^* \times \Sigma^*$)};
+    \node[lbl] at (6.8, 1.55)
+      {$\mathrm{rank}(H_L) =$ \# distinct rows $= |\Sigma^*/{\sim_L}| = n$};
+
+    % Finite observation table submatrix inside top-left
+    \draw[thick, draw=vvteal!80!black, fill=vvteal!10] (0.15, 2.55) rectangle (4.2, 4.25);
+    \draw[thick, draw=accent!80!black, fill=accent!8]  (0.15, 1.35) rectangle (4.2, 2.55);
+
+    \node[lbl, text=vvteal!85!black, font=\scriptsize\sffamily\bfseries] at (2.15, 3.4)
+      {$S \times T$ (representatives)};
+    \node[lbl, text=accent!85!black, font=\scriptsize\sffamily\bfseries] at (2.15, 1.95)
+      {$(S \cdot \Sigma) \times T$ (extensions)};
+
+    % Braces on left and top
+    \draw[decorate, decoration={brace, amplitude=4pt}, vvteal!85!black]
+      (-0.1, 2.6) -- (-0.1, 4.2) node[midway, left=4pt, lbl, text=vvteal!85!black] {$S$};
+    \draw[decorate, decoration={brace, amplitude=4pt}, accent!85!black]
+      (-0.1, 1.38) -- (-0.1, 2.5) node[midway, left=4pt, lbl, text=accent!85!black] {$S\cdot\Sigma$};
+    \draw[decorate, decoration={brace, amplitude=4pt}, vvviolet!85!black]
+      (0.2, 4.55) -- (4.15, 4.55) node[midway, above=4pt, lbl, text=vvviolet!85!black] {test suffixes $T$};
+  \end{tikzpicture}%
+  }
+  \caption{The observation table $(S \cup (S\cdot\Sigma)) \times T$ is a growing finite submatrix carved out of the top-left corner of the infinite Hankel matrix $H_L$.  The finite index of $\sim_L$ means $H_L$ has only $n$ distinct row vectors.}
+  \label{fig:hankel-matrix}
+\end{figure}
+
+Angluin's $L^*$ algorithm maintains and grows two finite sets inside $H_L$:
+\begin{itemize}[nosep]
+  \item $S \subset \Sigma^*$: \textbf{state representatives} (prefixes indexing distinct candidate states), initially $S = \{\epsilon\}$.
+  \item $T \subset \Sigma^*$: \textbf{test suffixes} (columns distinguishing rows), initially $T = \{\epsilon\}$.
 \end{itemize}
+The \textbf{observation table} has rows indexed by $S \cup (S \cdot \Sigma)$, columns indexed by $T$, and cells $\mathrm{Table}(s, t) = \mathrm{MQ}(s \cdot t) \in \{0, 1\}$.
 
 \aside{In practice, the observation table also serves as a memoization cache: if a string's membership has already been queried, its result is stored, preventing redundant queries to the teacher.}
 
-Before defining the row profile, we must formally introduce the \textbf{$T$-restricted equivalence} ($\sim_{L,T}$). This relation sits strictly between the trivial 2-class equivalence (equal-L) and the true Myhill-Nerode equivalence ($\sim_L$). 
-Two strings are $T$-equivalent if they cannot be distinguished by any suffix from the set $T$:
+Before defining row profiles, we formalize the \textbf{$T$-restricted equivalence} ($\sim_{L,T}$), which sits strictly between $=_L$ and the true Myhill--Nerode equivalence ($\sim_L$):
 \[
-  x \sim_{L,T} y \iff \forall t \in T, (xt \in L \iff yt \in L)
+  x \sim_{L,T} y \iff \forall t \in T,\; \bigl(xt \in L \iff yt \in L\bigr).
 \]
 
 \begin{intermezzo}{The Test Set as a Knob}
-Think of the test set $T$ as a \emph{tuning knob}. When $T$ is small (e.g., just $\{\epsilon\}$), $\sim_{L,T}$ is a very coarse approximation, yielding large, chunky puzzle pieces. As the learner discovers counterexamples, it adds strings to $T$, effectively "turning the knob." This refines the equivalence, shattering the large puzzle pieces into smaller, more precise ones, until the approximation perfectly aligns with the true Myhill-Nerode equivalence classes.
+Think of $T$ as a \emph{resolution knob}.  When $T = \{\epsilon\}$, $\sim_{L,T}$ coincides with the coarse two-class relation $=_L$.  Adding suffixes of counterexamples to $T$ turns the knob: each new column can shatter a merged puzzle piece into finer pieces until the table's rows match the exact $n$ distinct rows of $H_L$.
 \end{intermezzo}
 
-For any string $s \in S \cup (S \cdot \Sigma)$, we define its \textbf{row profile} $\text{row}(s)$ as the finite vector of boolean values indexed by $T$:
-\[
-  \text{row}(s) = \langle \text{Table}(s, t_1), \text{Table}(s, t_2), \dots, \text{Table}(s, t_{|T|}) \rangle
-\]
-The row profile is simply the characteristic function (a vector of 0s and 1s) representing the $\sim_{L,T}$ equivalence class of $s$. If two strings have the same row profile, they currently reside in the same approximated puzzle piece.
+For any $s \in S \cup (S \cdot \Sigma)$, its \textbf{row profile} is the Boolean vector $\mathrm{row}(s) = \langle \mathrm{Table}(s, t_1), \dots, \mathrm{Table}(s, t_{|T|}) \rangle$, so $s_1 \sim_{L,T} s_2 \iff \mathrm{row}(s_1) = \mathrm{row}(s_2)$.
 
 \subsection{Table properties: Minimality and Completeness}
 
-The algorithm relies on two structural properties of the observation table to decide whether a candidate DFA can be constructed:
+The algorithm relies on two structural properties of the observation table to decide when a well-defined candidate DFA can be extracted (in some textbooks these correspond to keeping the table \emph{consistent} and \emph{closed}):
 
 \begin{definition}[$T$-minimality]
 \label{def:t-minimality}
-An observation table is \textbf{$T$-minimal} (or consistent) if no two distinct state representatives in $S$ have the same row profile:
+An observation table is \emph{$T$-minimal} if no two distinct state representatives in $S$ share the same row profile:
 \[
-  \forall s_1, s_2 \in S, (\text{row}(s_1) = \text{row}(s_2) \implies s_1 = s_2)
+  \forall s_1, s_2 \in S,\; \bigl(\mathrm{row}(s_1) = \mathrm{row}(s_2) \implies s_1 = s_2\bigr).
 \]
-In puzzle piece terms, minimality means we have selected \emph{at most one representative string per puzzle piece}. There are no redundant states.
+In puzzle-piece terms, $S$ holds \emph{at most one representative per piece}.
 \end{definition}
 
 \begin{definition}[$T$-completeness]
 \label{def:t-completeness}
-An observation table is \textbf{$T$-complete} if for every one-step extension $s \cdot a \in S \cdot \Sigma$ (where $s \in S$ and $a \in \Sigma$), there exists a state representative $s' \in S$ with the same row profile:
+An observation table is \emph{$T$-complete} (or \emph{closed}) if every one-step extension $s \cdot a \in S \cdot \Sigma$ already has a matching representative in $S$:
 \[
-  \forall s \in S, \forall a \in \Sigma, \exists s' \in S, (\text{row}(s \cdot a) = \text{row}(s'))
+  \forall s \in S,\; \forall a \in \Sigma,\; \exists s' \in S,\; \mathrm{row}(s \cdot a) = \mathrm{row}(s').
 \]
-In puzzle piece terms, completeness means that if any representative takes a step by one letter and lands in a new puzzle piece, \emph{that target puzzle piece must already have a designated representative in $S$}. If it doesn't, the table is incomplete, and we must promote the stray string to be the new representative for that piece.
 \end{definition}
 
-\subsection{DFA Construction}
+\subsection{DFA Construction and the $L^*$ Loop}
 
-When the observation table is both $T$-minimal and $T$-complete, the learner has enough information to construct a candidate DFA $A = (Q, \Sigma, \delta, q_0, F)$:
-\begin{itemize}
-  \item \textbf{States}: $Q = S$ (the state representatives themselves).
-  \item \textbf{Initial State}: $q_0 = \epsilon$ (which is always in $S$).
-  \item \textbf{Transition Function}: For any $s \in S$ and $a \in \Sigma$, we define $\delta(s, a) = s'$, where $s' \in S$ is the unique state representative such that:
-  \[
-    \text{row}(s \cdot a) = \text{row}(s')
-  \]
-  ($T$-completeness guarantees that such an $s'$ exists, and $T$-minimality guarantees that it is unique).
-  \item \textbf{Final States}: $F = \{s \in S \mid \text{Table}(s, \epsilon) = 1\}$. (Since $\epsilon \in T$, we know whether $s \cdot \epsilon = s \in L$ directly from the table's first column).
+When the observation table is both $T$-minimal and $T$-complete, we construct the candidate DFA $A = (Q, \Sigma, \delta, q_0, F)$ directly:
+\begin{itemize}[nosep]
+  \item \textbf{States:} $Q = S$, with initial state $q_0 = \epsilon \in S$.
+  \item \textbf{Transition Function:} $\delta(s, a) = s'$, the unique $s' \in S$ with $\mathrm{row}(s \cdot a) = \mathrm{row}(s')$ (guaranteed to exist by $T$-completeness and unique by $T$-minimality).
+  \item \textbf{Final States:} $F = \{s \in S \mid \mathrm{Table}(s, \epsilon) = 1\}$ (well-defined because $\epsilon \in T$).
 \end{itemize}
 
-\subsection{The $L^*$ loop}
-
-The algorithm runs in a loop by executing three phases:
-\begin{enumerate}
-  \item \textbf{Phase 1: Make Complete}. If the table is not complete, find some $s \in S$ and $a \in \Sigma$ such that $\text{row}(s \cdot a) \neq \text{row}(s')$ for all $s' \in S$. Add $s \cdot a$ to $S$. Fill the new table rows using MQs. Repeat until the table is complete. (Note: adding $s \cdot a$ to $S$ preserves $T$-minimality because $s \cdot a$ has a row profile that was not present in $S$).
-  \item \textbf{Phase 2: Propose Candidate}. Once the table is complete, construct the candidate DFA $A$ and submit it in an Equivalence Query (EQ) to the teacher.
-  \item \textbf{Phase 3: Refine via Suffixes}. If the teacher returns a counterexample $w$, the learner refines its approximation by adding $w$ and all its suffixes to the test set $T$. Adding columns to the table splits equivalence classes, making the table incomplete again. The learner loops back to Phase 1.
-\end{enumerate}
+Algorithm~\ref{alg:lstar} cycles through three phases: (1)~promote unmatched extensions $s \cdot a$ into $S$ until complete (which preserves $T$-minimality because the promoted row profile was absent from $S$); (2)~propose candidate $A$ in an $\mathrm{EQ}$; (3)~if rejected with counterexample $w$, refine $T \leftarrow T \cup \mathrm{suffixes}(w)$ and repeat.
 
 \begin{algorithm}[H]
 \SetAlgoLined
@@ -313,19 +396,19 @@ The algorithm runs in a loop by executing three phases:
 \caption{Angluin's $L^*$ active-learning algorithm}
 \label{alg:lstar}
 $S \leftarrow \{\epsilon\}$; \quad $T \leftarrow \{\epsilon\}$\;
-Initialize observation table using MQs for $S \cup (S \cdot \Sigma) \times T$\;
-\While{true}{
-  \While{table is not complete}{
-    Find $s \in S, a \in \Sigma$ such that $\forall s' \in S, \text{row}(s \cdot a) \neq \text{row}(s')$\;
+Initialize observation table using MQs for $(S \cup (S \cdot \Sigma)) \times T$\;
+\While{\textbf{true}}{
+  \While{table is not $T$-complete}{
+    Find $s \in S, a \in \Sigma$ such that $\forall s' \in S,\; \mathrm{row}(s \cdot a) \neq \mathrm{row}(s')$\;
     $S \leftarrow S \cup \{s \cdot a\}$\;
     Update observation table using MQs for the new rows\;
   }
   Construct candidate DFA $A$ from $S$ and $T$\;
-  \eIf{\text{EQ}(A) returns OK}{
-    \Return $A$ (Learning completed successfully)\;
+  \eIf{$\mathrm{EQ}(A)$ returns OK}{
+    \Return $A$ \tcp*{learning completed with minimal DFA}
   }{
     Receive counterexample $w$ from the teacher\;
-    $T \leftarrow T \cup \text{suffixes}(w)$\;
+    $T \leftarrow T \cup \mathrm{suffixes}(w)$\;
     Update observation table using MQs for the new columns\;
   }
 }
@@ -335,17 +418,17 @@ Initialize observation table using MQs for $S \cup (S \cdot \Sigma) \times T$\;
 \section{Walkthrough with a Concrete Example}
 \label{sec:lstar-walkthrough}
 
-We trace the execution of the $L^*$ algorithm on a concrete language to show how the observation table evolves, how completeness is checked, and how counterexamples refine the test set.
+We trace the execution of the $L^*$ algorithm on a concrete language to show how the observation table evolves, how $T$-completeness is checked, and how counterexamples refine the test set.
 
 Let the alphabet be $\Sigma = \{a, b\}$ and the target language be:
 \[
-  L = (ab)^* = \{\epsilon, ab, abab, ababab, \dots\}
+  L = (ab)^* = \{\epsilon, ab, abab, ababab, \dots\}.
 \]
 We start with $S = \{\epsilon\}$ and $T = \{\epsilon\}$.
 
 \subsection{Iteration 1}
 
-We initialize the table with $S = \{\epsilon\}$ and $S \cdot \Sigma = \{a, b\}$. We query the teacher with Membership Queries for the strings $\epsilon \cdot \epsilon = \epsilon$, $a \cdot \epsilon = a$, and $b \cdot \epsilon = b$.
+We initialize the table with $S = \{\epsilon\}$ and $S \cdot \Sigma = \{a, b\}$.  We query the teacher with Membership Queries for $\epsilon \cdot \epsilon = \epsilon$, $a \cdot \epsilon = a$, and $b \cdot \epsilon = b$.
 
 \begin{table}[H]
   \centering
@@ -363,21 +446,14 @@ We initialize the table with $S = \{\epsilon\}$ and $S \cdot \Sigma = \{a, b\}$.
   \label{tab:iter1}
 \end{table}
 
-We check $T$-completeness:
-\begin{itemize}
-  \item The row profile of the representative is $\text{row}(\epsilon) = \langle 1 \rangle$.
-  \item The row profiles of the extensions are $\text{row}(a) = \langle 0 \rangle$ and $\text{row}(b) = \langle 0 \rangle$.
-  \item Neither $\text{row}(a)$ nor $\text{row}(b)$ matches any row profile in $S$. The table is \textbf{not complete}.
-\end{itemize}
-To resolve the incompleteness, we select the prefix $a$ and move it to the set of representatives.
-Our sets become:
+We check $T$-completeness: $\mathrm{row}(\epsilon) = \langle 1 \rangle$, whereas $\mathrm{row}(a) = \mathrm{row}(b) = \langle 0 \rangle$.  Neither extension matches any row in $S$, so the table is \textbf{not $T$-complete}.  We promote $a$ into $S$:
 \[
-  S = \{\epsilon, a\}, \quad S \cdot \Sigma = \{b, aa, ab\}
+  S = \{\epsilon, a\}, \qquad S \cdot \Sigma = \{b, aa, ab\}.
 \]
 
 \subsection{Iteration 2}
 
-We update the table and fill the new rows using MQs. Note that $aa \notin L$ and $ab \in L$.
+We update the table and fill the new rows using MQs ($aa \notin L$, $ab \in L$).
 
 \begin{table}[H]
   \centering
@@ -397,60 +473,40 @@ We update the table and fill the new rows using MQs. Note that $aa \notin L$ and
   \label{tab:iter2}
 \end{table}
 
-We check $T$-completeness:
-\begin{itemize}
-  \item The representative profiles are $\text{row}(\epsilon) = \langle 1 \rangle$ and $\text{row}(a) = \langle 0 \rangle$.
-  \item The extension profiles are:
-  \begin{itemize}
-    \item $\text{row}(b) = \langle 0 \rangle = \text{row}(a)$ (matched)
-    \item $\text{row}(aa) = \langle 0 \rangle = \text{row}(a)$ (matched)
-    \item $\text{row}(ab) = \langle 1 \rangle = \text{row}(\epsilon)$ (matched)
-  \end{itemize}
-  All extensions have a matching row profile in $S$. The table is \textbf{complete}.
-\end{itemize}
-
-Since the table is complete and minimal, we construct the first candidate DFA $A_1$:
-\begin{itemize}
-  \item \textbf{States}: $Q = \{q_\epsilon, q_a\}$.
-  \item \textbf{Initial State}: $q_\epsilon$.
-  \item \textbf{Final States}: $F = \{q_\epsilon\}$ (since $\text{Table}(\epsilon, \epsilon) = 1$).
-  \item \textbf{Transitions}:
-  \begin{align*}
-    \delta(q_\epsilon, a) &= q_a \quad (\text{since } \text{row}(\epsilon \cdot a) = \text{row}(a)) \\
-    \delta(q_\epsilon, b) &= q_a \quad (\text{since } \text{row}(\epsilon \cdot b) = \text{row}(b) = \text{row}(a)) \\
-    \delta(q_a, a) &= q_a \quad (\text{since } \text{row}(a \cdot a) = \text{row}(aa) = \text{row}(a)) \\
-    \delta(q_a, b) &= q_\epsilon \quad (\text{since } \text{row}(a \cdot b) = \text{row}(ab) = \text{row}(\epsilon))
-  \end{align*}
+Checking $T$-completeness: $\mathrm{row}(b) = \mathrm{row}(aa) = \langle 0 \rangle = \mathrm{row}(a)$ and $\mathrm{row}(ab) = \langle 1 \rangle = \mathrm{row}(\epsilon)$.  Every extension matches a representative in $S$, so the table is \textbf{$T$-complete} and \textbf{$T$-minimal}.  We extract the first candidate DFA $A_1$ (\cref{fig:dfa-iter2}):
+\begin{itemize}[nosep]
+  \item $Q = \{q_\epsilon, q_a\}$, $q_0 = q_\epsilon$, $F = \{q_\epsilon\}$ (since $\mathrm{Table}(\epsilon, \epsilon) = 1$);
+  \item $\delta(q_\epsilon, a) = q_a$,\; $\delta(q_\epsilon, b) = q_a$ (from $\mathrm{row}(b)=\mathrm{row}(a)$),\; $\delta(q_a, a) = q_a$,\; $\delta(q_a, b) = q_\epsilon$.
 \end{itemize}
 
 \begin{figure}[H]
   \centering
-  \begin{tikzpicture}[shorten >=1pt, node distance=2.5cm, on grid, auto, thick]
-    \node[state, initial, accepting] (q0) {$q_\epsilon$};
-    \node[state] (q1) [right=of q0] {$q_a$};
-    \path[->]
-      (q0) edge [bend left] node {$a, b$} (q1)
-      (q1) edge [bend left] node {$b$} (q0)
-           edge [loop right] node {$a$} (q1);
+  \begin{tikzpicture}[
+      st/.style={vv state, minimum size=1.0cm, font=\small},
+      acc/.style={vv accepting, minimum size=1.0cm, font=\small},
+      init/.style={-Stealth, thick, draw=graphite},
+      arr/.style={vv edge},
+      lbl/.style={font=\scriptsize\sffamily, fill=white, inner sep=1.5pt}
+    ]
+    \node[acc] (q0) at (0,0) {$q_\epsilon$};
+    \node[st]  (q1) at (3.2,0) {$q_a$};
+    \draw[init] (-1.0, 0) -- (q0);
+    \draw[arr] (q0) to[bend left=18] node[lbl, above=2pt] {$a, b$} (q1);
+    \draw[arr] (q1) to[bend left=18] node[lbl, below=2pt] {$b$} (q0);
+    \draw[arr] (q1) edge[loop right] node[lbl, right=2pt] {$a$} (q1);
   \end{tikzpicture}
-  \caption{Candidate DFA $A_1$ proposed at the end of Iteration 2.}
+  \caption{Candidate DFA $A_1$ proposed at the end of Iteration 2 (falsely accepts $bb$).}
   \label{fig:dfa-iter2}
 \end{figure}
 
-The learner submits $A_1$ in an Equivalence Query. The teacher checks if $L(A_1) = (ab)^*$.
-It finds that $A_1$ accepts the string $bb$ (since $\delta(q_\epsilon, b) = q_a$ and $\delta(q_a, b) = q_\epsilon$, which is accepting). However, $bb \notin L$. The teacher replies \textbf{No} and returns the counterexample:
+The learner submits $A_1$ in an Equivalence Query.  The teacher detects that $A_1$ accepts $bb$ (via $q_\epsilon \xrightarrow{b} q_a \xrightarrow{b} q_\epsilon$), whereas $bb \notin (ab)^*$.  The teacher replies \textbf{No} with counterexample $w = bb$.  Adding $\mathrm{suffixes}(bb) = \{\epsilon, b, bb\}$ gives:
 \[
-  w = bb
+  T = \{\epsilon, b, bb\}.
 \]
-The suffixes of $w$ are $\{\epsilon, b, bb\}$. Since $\epsilon$ is already in $T$, we add $\{b, bb\}$ to the test set:
-\[
-  T = \{\epsilon, b, bb\}
-\]
-Adding these columns will split the row profiles and distinguish states that were previously merged.
 
 \subsection{Iteration 3}
 
-We reconstruct the observation table with the new column suffixes. The sets are $S = \{\epsilon, a\}$, and extensions $S \cdot \Sigma = \{b, aa, ab\}$. We query MQs to fill the cells.
+We extend the columns of the table to $T = \{\epsilon, b, bb\}$ and fill the new entries via MQs.
 
 \begin{table}[H]
   \centering
@@ -466,29 +522,18 @@ We reconstruct the observation table with the new column suffixes. The sets are 
     $ab$ & & $1$ & $0$ & $0$ \\
     \bottomrule
   \end{tabular}
-  \caption{Observation table in Iteration 3.}
+  \caption{Observation table in Iteration 3 after adding suffixes of counterexample $bb$.}
   \label{tab:iter3}
 \end{table}
 
-We check $T$-completeness:
-\begin{itemize}
-  \item The representative profiles are $\text{row}(\epsilon) = \langle 1, 0, 0 \rangle$ and $\text{row}(a) = \langle 0, 1, 0 \rangle$.
-  \item The extension profiles are:
-  \begin{itemize}
-    \item $\text{row}(b) = \langle 0, 0, 0 \rangle$ (no match in $S$)
-    \item $\text{row}(aa) = \langle 0, 0, 0 \rangle$ (no match in $S$)
-    \item $\text{row}(ab) = \langle 1, 0, 0 \rangle = \text{row}(\epsilon)$ (matched)
-  \end{itemize}
-  The extension $b$ has a row profile $\langle 0, 0, 0 \rangle$ that is not present in $S$. The table is \textbf{not complete}.
-\end{itemize}
-We add the prefix $b$ to the set of representatives:
+Look at what happened: adding column $b$ shattered the merged class $\{a, b, aa\}$!  Now $\mathrm{row}(a) = \langle 0, 1, 0 \rangle$ while $\mathrm{row}(b) = \mathrm{row}(aa) = \langle 0, 0, 0 \rangle$, which matches neither representative in $S$.  The table is \textbf{not $T$-complete}.  We promote $b$ into $S$:
 \[
-  S = \{\epsilon, a, b\}, \quad S \cdot \Sigma = \{aa, ab, ba, bb\}
+  S = \{\epsilon, a, b\}, \qquad S \cdot \Sigma = \{aa, ab, ba, bb\}.
 \]
 
 \subsection{Iteration 4}
 
-We fill the new rows for $ba$ and $bb$. Since they both start with $b$, any extension of them will also start with $b$ and can never belong to $L = (ab)^*$. Thus, all their suffix extensions are $0$.
+We query the new extension rows $ba$ and $bb$ across $T = \{\epsilon, b, bb\}$; since both begin with $b$, every suffix yields $0$.
 
 \begin{table}[H]
   \centering
@@ -510,152 +555,179 @@ We fill the new rows for $ba$ and $bb$. Since they both start with $b$, any exte
   \label{tab:iter4}
 \end{table}
 
-We check $T$-completeness:
-\begin{itemize}
-  \item The representative profiles are $\text{row}(\epsilon) = \langle 1, 0, 0 \rangle$, $\text{row}(a) = \langle 0, 1, 0 \rangle$, and $\text{row}(b) = \langle 0, 0, 0 \rangle$.
-  \item The extension profiles are:
-  \begin{itemize}
-    \item $\text{row}(aa) = \langle 0, 0, 0 \rangle = \text{row}(b)$ (matched)
-    \item $\text{row}(ab) = \langle 1, 0, 0 \rangle = \text{row}(\epsilon)$ (matched)
-    \item $\text{row}(ba) = \langle 0, 0, 0 \rangle = \text{row}(b)$ (matched)
-    \item $\text{row}(bb) = \langle 0, 0, 0 \rangle = \text{row}(b)$ (matched)
-  \end{itemize}
-  All extensions have a matching row profile in $S$. The table is \textbf{complete}.
-\end{itemize}
-
-We construct the second candidate DFA $A_2$:
-\begin{itemize}
-  \item \textbf{States}: $Q = \{q_\epsilon, q_a, q_b\}$.
-  \item \textbf{Initial State}: $q_\epsilon$.
-  \item \textbf{Final States}: $F = \{q_\epsilon\}$.
-  \item \textbf{Transitions}:
-  \begin{align*}
-    \delta(q_\epsilon, a) &= q_a \quad (\text{since } \text{row}(\epsilon \cdot a) = \text{row}(a)) \\
-    \delta(q_\epsilon, b) &= q_b \quad (\text{since } \text{row}(\epsilon \cdot b) = \text{row}(b)) \\
-    \delta(q_a, a) &= q_b \quad (\text{since } \text{row}(a \cdot a) = \text{row}(b)) \\
-    \delta(q_a, b) &= q_\epsilon \quad (\text{since } \text{row}(a \cdot b) = \text{row}(\epsilon)) \\
-    \delta(q_b, a) &= q_b \quad (\text{since } \text{row}(b \cdot a) = \text{row}(b)) \\
-    \delta(q_b, b) &= q_b \quad (\text{since } \text{row}(b \cdot b) = \text{row}(b))
-  \end{align*}
-\end{itemize}
+Every extension now matches a unique representative: $\mathrm{row}(ab) = \mathrm{row}(\epsilon)$ and $\mathrm{row}(aa) = \mathrm{row}(ba) = \mathrm{row}(bb) = \mathrm{row}(b)$.  We construct the second candidate DFA $A_2$ (\cref{fig:dfa-iter4}) and submit $\mathrm{EQ}(A_2)$.  Since $A_2$ is isomorphic to the minimal DFA for $(ab)^*$ (with $q_b$ as sink), the teacher returns \textbf{OK} and $L^*$ terminates.
 
 \begin{figure}[H]
   \centering
-  \begin{tikzpicture}[shorten >=1pt, node distance=2.5cm, on grid, auto, thick]
-    \node[state, initial, accepting] (q0) {$q_\epsilon$};
-    \node[state] (q1) [right=of q0] {$q_a$};
-    \node[state] (q2) [below=of q1] {$q_b$};
-    \path[->]
-      (q0) edge [bend left] node {$a$} (q1)
-           edge node [left] {$b$} (q2)
-      (q1) edge [bend left] node {$b$} (q0)
-           edge node [right] {$a$} (q2)
-      (q2) edge [loop right] node {$a, b$} (q2);
+  \begin{tikzpicture}[
+      st/.style={vv state, minimum size=1.0cm, font=\small},
+      acc/.style={vv accepting, minimum size=1.0cm, font=\small},
+      sink/.style={vv sink, minimum size=1.0cm, font=\small},
+      init/.style={-Stealth, thick, draw=graphite},
+      arr/.style={vv edge},
+      lbl/.style={font=\scriptsize\sffamily, fill=white, inner sep=1.5pt}
+    ]
+    \node[acc]  (q0) at (0, 0)     {$q_\epsilon$};
+    \node[st]   (q1) at (3.2, 0)   {$q_a$};
+    \node[sink] (q2) at (1.6, -2.2) {$q_b$};
+
+    \draw[init] (-1.0, 0) -- (q0);
+    \draw[arr] (q0) to[bend left=16] node[lbl, above=2pt] {$a$} (q1);
+    \draw[arr] (q0) -- node[lbl, left=2pt] {$b$} (q2);
+    \draw[arr] (q1) to[bend left=16] node[lbl, below=2pt] {$b$} (q0);
+    \draw[arr] (q1) -- node[lbl, right=2pt] {$a$} (q2);
+    \draw[arr] (q2) edge[loop right] node[lbl, right=2pt] {$a, b$} (q2);
   \end{tikzpicture}
-  \caption{Candidate DFA $A_2$ proposed at the end of Iteration 4.}
+  \caption{Candidate DFA $A_2$ proposed at the end of Iteration 4 (exact minimal DFA for $(ab)^*$).}
   \label{fig:dfa-iter4}
 \end{figure}
-
-The learner submits $A_2$ to the teacher in an Equivalence Query. The teacher checks if $L(A_2) = (ab)^*$. Since $A_2$ is isomorphic to the minimal DFA for $(ab)^*$ (with $q_b$ as the sink state), the teacher replies \textbf{Yes}. The algorithm terminates successfully.
 
 % =======================================================================
 \section{Correctness, Termination, and Complexity}
 \label{sec:lstar-correctness}
 
-To establish the utility of the $L^*$ algorithm, we must prove that it is guaranteed to terminate with the correct minimal DFA, and that it does so using a polynomial number of queries.
+To establish the utility of $L^*$, we must prove that it always terminates with the canonical minimal DFA, and does so using a polynomial number of queries.
 
 \subsection{Complexity bounds}
 
-Let $n$ be the number of states of the unique minimal DFA recognizing the target language $L$, and let $m$ be the maximum length of any counterexample returned by the teacher during equivalence queries.
-
-\begin{itemize}
-  \item \textbf{Size of $S$}: Since the observation table is maintained $T$-minimal, the set of representatives $S$ contains at most one string for each equivalence class. By Theorem~\ref{thm:myhill-nerode-learning}, the number of equivalence classes is $n$. Therefore, $|S| \le n$.
-  \item \textbf{Number of Equivalence Queries}: Each time we fail an equivalence query, we add suffixes of the counterexample to $T$. We will prove below that this forces the addition of at least one new representative to $S$ in the next iteration. Since $|S|$ starts at $1$ and cannot exceed $n$, the algorithm can perform at most $n-1$ unsuccessful equivalence queries. Thus, the total number of equivalence queries is at most $n$.
-  \item \textbf{Size of $T$}: We start with $T = \{\epsilon\}$. Each of the at most $n-1$ counterexamples has length at most $m$, contributing at most $m$ suffixes. Thus, $|T| \le 1 + (n-1)m$.
-  \item \textbf{Number of Membership Queries}: The size of the observation table is $(|S| + |S| \cdot |\Sigma|) \times |T|$. Since $|S| \le n$ and $|T| \le nm$, the table has at most $n(1 + |\Sigma|) \cdot nm = \mathcal{O}(|\Sigma| n^2 m)$ cells. Each cell requires one Membership Query, so the total number of MQs is polynomial in $n$, $m$, and $|\Sigma|$.
+Let $n = |\Sigma^*/{\sim_L}|$ be the number of states of the minimal DFA recognizing $L$, and let $m$ be the maximum length of any counterexample returned by the teacher during equivalence queries.
+\begin{itemize}[nosep]
+  \item \textbf{Size of $S$:} Because the table stays $T$-minimal, $S$ never contains two $\sim_L$-equivalent strings (if $s_1 \sim_L s_2$, they agree on all suffixes, including $T$).  By Theorem~\ref{thm:myhill-nerode-learning}, $|S| \le n$.
+  \item \textbf{Number of Equivalence Queries:} Each failed $\mathrm{EQ}$ forces at least one new state representative to be added to $S$.  Since $|S|$ starts at $1$ and stays $\le n$, there are at most $n - 1$ failed equivalence queries and at most $n$ EQs in total.
+  \item \textbf{Size of $T$:} Starting from $T = \{\epsilon\}$, at most $n - 1$ counterexamples of length $\le m$ add at most $(n - 1)m$ suffixes, so $|T| \le 1 + (n - 1)m = \mathcal{O}(nm)$.
+  \item \textbf{Number of Membership Queries:} The observation table has $(|S| + |S|\cdot|\Sigma|) \times |T| \le n(1 + |\Sigma|)(1 + (n-1)m) = \mathcal{O}(|\Sigma| n^2 m)$ entries, each filled by at most one MQ.
 \end{itemize}
 
 \subsection{Proof of correctness and termination}
 
-The key to the termination proof is showing that a counterexample really does force a state split. If we add the suffixes of a counterexample $w$ to $T$, the table cannot remain complete without introducing a new state representative.
+The core theorem guarantees that every counterexample returned by $\mathrm{EQ}(A)$ breaks $T'$-completeness and forces $|S|$ to grow by at least one state.
 
-\begin{formaldetails}[Proof roadmap: Counterexample state split]
-Let $A$ be the candidate DFA constructed from a complete and minimal table $(S, T)$ in Phase 2. Suppose $A$ is incorrect, and the teacher returns a counterexample $w = a_1 a_2 \dots a_k$ of length $k \le m$.
+\begin{catalyst}{How do we prove that adding suffixes of $w$ \emph{must} discover a new state?}
+Suppose candidate DFA $A$ disagrees with $L$ on $w = a_1 \dots a_k$, yet adding $T' = T \cup \mathrm{suffixes}(w)$ magically left the table complete without adding any representative to $S$.  To derive a contradiction, we trace the run of $A$ on $w$ and compare the hybrid strings $s_i t_i$, where the prefix $a_1 \dots a_i$ has been swapped for $A$'s state representative $s_i$ before playing the remaining suffix $t_i = a_{i+1}\dots a_k$.
+\end{catalyst}
 
-Let $T' = T \cup \text{suffixes}(w)$ be the updated test set, where $\text{suffixes}(w) = \{t_0, t_1, \dots, t_k\}$ and each suffix is defined as:
-\[
-  t_i = a_{i+1} a_{i+2} \dots a_k \quad (\text{with } t_k = \epsilon, \, t_0 = w)
-\]
-We define the sequence of states $s_0, s_1, \dots, s_k \in S$ reached by the candidate DFA $A$ when processing the prefixes of $w$. Specifically, for each $i \in \{0, \dots, k\}$, let:
-\[
-  s_i = \delta^*(q_\epsilon, a_1 \dots a_i)
-\]
-where $s_0 = \epsilon$ and $s_i$ is the representative of the state reached after consuming prefix $a_1 \dots a_i$.
+\begin{walkthrough}{Counterexample state-split proof ($s_i t_i$ invariance)}
+\wtstep{Decompose $w$ and track $s_i$}{Write $w = a_1 \dots a_k$, suffixes $t_i = a_{i+1}\dots a_k$ ($t_0 = w, t_k = \epsilon$), and candidate states $s_i = \delta^*(q_\epsilon, a_1 \dots a_i) \in S$ ($s_0 = \epsilon$).}{On $(ab)^*$ with $A_1$ and $w = bb$: $s_0=\epsilon, t_0=bb$;\; $s_1=a, t_1=b$;\; $s_2=\epsilon, t_2=\epsilon$.}
+\wtstep{Assume $T'$-completeness for contradiction}{Suppose adding $T' = T \cup \mathrm{suffixes}(w)$ keeps the table $T'$-complete with the same $S$.  Then for every $i < k$, since $\delta(s_i, a_{i+1}) = s_{i+1}$ came from $\mathrm{row}_T(s_i a_{i+1}) = \mathrm{row}_T(s_{i+1})$, the rows must also match on $T'$: $\mathrm{row}_{T'}(s_i a_{i+1}) = \mathrm{row}_{T'}(s_{i+1})$.}{Applied to $t_{i+1} \in T'$, we get $(s_i a_{i+1})t_{i+1} \in L \iff s_{i+1} t_{i+1} \in L$, i.e., $s_i t_i \in L \iff s_{i+1} t_{i+1} \in L$!}
+\wtstep{Chaining gives contradiction}{Chaining $i = 0$ to $k$ yields $w = s_0 t_0 \in L \iff s_k t_k = s_k \in L$.  By definition of $F$, $s_k \in L \iff s_k \in F \iff w \in L(A)$, contradicting that $w$ is a counterexample!}{On $A_1$ with $w=bb$, the chain breaks at $i=0$: $s_0 t_0 = bb \notin L$ while $s_1 t_1 = ab \in L$, proving $\mathrm{row}_{T'}(\epsilon \cdot b) \neq \mathrm{row}_{T'}(a)$ and forcing $b$ into $S$.}
+\end{walkthrough}
 
-We assume, for the sake of contradiction, that the table remains $T'$-complete with the same set of representatives $S$. That is, no new representatives are added.
+\begin{takeaway}
+Every counterexample $w$ witnesses at least one broken invariance link $s_i t_i \not=_L s_{i+1} t_{i+1}$; inserting $\mathrm{suffixes}(w)$ into $T$ exposes that mismatch in row $\mathrm{row}_{T'}(s_i a_{i+1}) \neq \mathrm{row}_{T'}(s_{i+1})$, forcing $S$ to grow until $A$ equals the unique $n$-state minimal DFA.
+\end{takeaway}
 
-The most unintuitive---yet brilliant---step of this proof involves the string $s_i t_i$. Why this string? Think of it operationally: we feed the counterexample $w$ into the automaton, but we \emph{pause} it after reading the prefix $a_1 \dots a_i$. At this point, the automaton is in state $s_i$. We then \emph{swap out} the prefix we just read for the canonical string representative $s_i$, and \emph{play} the remaining suffix $t_i$. By tracking the membership of this hybrid string $s_i \cdot t_i$ as $i$ goes from $0$ to $k$, we can pinpoint exactly where the candidate automaton made a faulty transition. Under the assumption of completeness, we prove by induction that for all $i \in \{0, \dots, k\}$, the string $s_i \cdot t_i$ has the same membership status in $L$:
+% =======================================================================
+\section{Beyond Languages: Learning Sequential Transducers}
+\label{sec:learning-transducers}
+
+Real-world reactive components---network protocols, parsers, compilers, and XSLT transforms---do not merely output \texttt{yes} or \texttt{no}; they map input strings in $\Sigma^*$ to output strings in $\Gamma^*$.  How do we lift $L^*$ from regular languages ($f : \Sigma^* \to \{0,1\}$) to \emph{regular functions} ($f : \Sigma^* \to \Gamma^*$)?
+
+\begin{definition}[Deterministic Sequential Transducer]
+\label{def:seq-transducer}
+A \emph{deterministic sequential transducer} (Mealy-style string transducer) is a tuple $\mathcal{T} = (Q, \Sigma, \Gamma, q_0, \delta, \lambda)$, where $Q, \Sigma, q_0, \delta$ form a complete DFA skeleton without accepting states, $\Gamma$ is a finite output alphabet, and $\lambda : Q \times \Sigma \to \Gamma^*$ is a transition output function.  Reading $w = a_1 \dots a_k$ through states $q_0 \xrightarrow{a_1} q_1 \dots \xrightarrow{a_k} q_k$ produces the concatenated output
 \[
-  s_i t_i \in L \iff s_{i+1} t_{i+1} \in L
+  f_{\mathcal{T}}(w) \;=\; \lambda(q_0, a_1) \cdot \lambda(q_1, a_2) \cdots \lambda(q_{k-1}, a_k) \;\in\; \Gamma^*.
 \]
-For the inductive step, consider any $i \in \{0, \dots, k-1\}$. By definition, the transition of $A$ from state $s_i$ on symbol $a_{i+1}$ goes to state $s_{i+1}$:
+(More generally, \emph{subsequential} transducers also allow a final tail function $\omega : Q \to \Gamma^*$ appended at the end of the word.)
+\end{definition}
+
+As a concrete target, consider the ``insert $c$ after every two input letters'' function $f : \{a,b\}^* \to \{a,b,c\}^*$ (\cref{fig:transducer-insert-c}): for example, $f(a) = a$, $f(ab) = abc$, and $f(abaab) = abcaacb$.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+      st/.style={vv state, align=center, minimum size=1.05cm, font=\small},
+      init/.style={-Stealth, thick, draw=graphite},
+      arr/.style={vv edge},
+      lbl/.style={font=\scriptsize\sffamily, fill=white, inner sep=1.5pt}
+    ]
+    \node[st, fill=vvteal!12, draw=vvteal!80!black] (q0) at (0, 0) {$q_0$\\[-2pt]{\tiny even}};
+    \node[st] (q1) at (4.5, 0) {$q_1$\\[-2pt]{\tiny odd}};
+
+    \draw[init] (-1.1, 0) -- (q0);
+    \draw[arr] (q0) to[bend left=22] node[lbl, above=2pt] {$a / a,\quad b / b$} (q1);
+    \draw[arr] (q1) to[bend left=22] node[lbl, below=2pt] {$a / ac,\quad b / bc$} (q0);
+  \end{tikzpicture}
+  \caption{Two-state deterministic sequential transducer inserting $c$ after every second symbol ($abaab \mapsto abcaacb$).  Edge label $x / y$ means ``read $x \in \Sigma$, output $y \in \Gamma^*$''.}
+  \label{fig:transducer-insert-c}
+\end{figure}
+
+\begin{counterpoint}{Why naive Myhill--Nerode equivalence fails on functions}
+What happens if we try the naive equivalence $u \approx_f v \iff \forall t \in \Sigma^*,\; f(ut) = f(vt)$?  Consider even the trivial 1-state \emph{identity function} $f(w) = w$!  Choosing $t = \epsilon$ yields $f(u) = f(v)$, i.e., $u = v$.  Every string becomes its own equivalence class, giving an \emph{infinite} index for a 1-state machine---because naive equality conflates the \emph{past output already emitted} ($f(u)$) with the \emph{future suffix behavior} still to come!
+\end{counterpoint}
+
+To factor out the already-emitted prefix output, observe that sequential transducers are \emph{prefix-monotone}: if $u$ is a prefix of $ut$, then $f(u)$ is a prefix of $f(ut)$.  Writing $x^{-1} y$ for the remaining suffix of $y$ after stripping prefix $x$, the \textbf{residual equivalence} for $f$ compares only the \emph{marginal outputs} produced while reading $t$:
 \[
-  \delta(s_i, a_{i+1}) = s_{i+1}
+  u \sim_f v
+  \quad\Longleftrightarrow\quad
+  \forall t \in \Sigma^*,\;
+  f(u)^{-1} f(ut) \;=\; f(v)^{-1} f(vt).
 \]
-By the construction of the DFA's transition function (Section~\ref{sec:lstar-algorithm}), this transition is well-defined because:
-\[
-  \text{row}_{T}(s_i \cdot a_{i+1}) = \text{row}_{T}(s_{i+1})
-\]
-Since we assumed the table remains complete under $T'$, we must have:
-\[
-  \text{row}_{T'}(s_i \cdot a_{i+1}) = \text{row}_{T'}(s_{i+1})
-\]
-This equality implies that for all suffixes $t \in T'$:
-\[
-  (s_i a_{i+1}) t \in L \iff s_{i+1} t \in L
-\]
-Since $t_{i+1}$ is a suffix of the counterexample $w$, we have $t_{i+1} \in T'$. Choosing $t = t_{i+1}$ yields:
-\[
-  s_i a_{i+1} t_{i+1} \in L \iff s_{i+1} t_{i+1} \in L
-\]
-Since $a_{i+1} t_{i+1} = t_i$, we obtain:
-\[
-  s_i t_i \in L \iff s_{i+1} t_{i+1} \in L
-\]
-By induction from $i = 0$ to $k$, we obtain:
-\[
-  s_0 t_0 \in L \iff s_1 t_1 \in L \iff \dots \iff s_k t_k \in L
-\]
-Now we evaluate the endpoints of this chain:
-\begin{itemize}
-  \item \textbf{Left-hand side}: $s_0 t_0 = \epsilon \cdot w = w$.
-  \item \textbf{Right-hand side}: $s_k t_k = s_k \cdot \epsilon = s_k$.
+Under $\sim_f$, the identity function $f(w) = w$ has $f(u)^{-1} f(ut) = t$ for every $u$, collapsing immediately to $1$ equivalence class!  And for our ``insert $c$ every 2 symbols'' function $f$, every even-length prefix has residual $a^{-0}\dots$ matching $\epsilon$, while every odd-length prefix matches $a$---giving index $2$.
+
+Putting $\mathrm{Table}(s, t) = f(s)^{-1} f(st) \in \Gamma^*$ in the Hankel observation table turns $L^*$ directly into a transducer learner (and for subsequential transducers with outputs delayed up to longest common prefixes $\mathrm{lcp}$, Oncina--Garc\'ia's OSTIA algorithm factors out $\mathrm{lcp}\{f(ut) \mid t \in \Sigma^*\}$ before taking quotients):
+
+\begin{example}[Two-round transducer learning trace on ``insert $c$ every 2 symbols'']
+\label{ex:transducer-lstar}
+Starting from empty prefix and suffix sets, active transducer learning converges in two rounds:
+\begin{enumerate}[nosep]
+  \item \textbf{Round 1 ($S = \{\epsilon\}, T = \{\epsilon\}$):} Every string satisfies $f(s)^{-1} f(s\epsilon) = \epsilon$, so $\mathrm{row}(\epsilon) = \mathrm{row}(a) = \mathrm{row}(b) = \langle \epsilon \rangle$.  The 1-state candidate transducer $A_1$ learns transitions $\lambda(q_\epsilon, x) = f(\epsilon)^{-1}f(x) = x$, computing the identity $A_1(w) = w$.
+  \item \textbf{Counterexample \& Round 2:} $\mathrm{EQ}(A_1)$ returns $w = aa$ ($A_1(aa) = aa \neq aac = f(aa)$), updating $T = \{\epsilon, a, aa\}$.  Now (\cref{tab:transducer-table}) $\mathrm{row}(\epsilon) = \langle \epsilon, a, aac \rangle$ while $\mathrm{row}(a) = \mathrm{row}(b) = \langle \epsilon, ac, aca \rangle$ (since $f(a)^{-1}f(aa) = a^{-1}(aac) = ac$).  Promoting $a$ into $S = \{\epsilon, a\}$ yields $f(aa)^{-1}f(aaa) = a$ and $f(aa)^{-1}f(aaaa) = aac$, matching $\mathrm{row}(\epsilon)$.  Extracting $\lambda(q_s, x) = f(s)^{-1}f(sx)$ recovers the exact 2-state transducer in \cref{fig:transducer-insert-c}!
+\end{enumerate}
+\end{example}
+
+\begin{table}[H]
+  \centering
+  \begin{tabular}{rcccc}
+    \toprule
+    $S \cup (S \cdot \Sigma)$ & & $\epsilon$ & $a$ & $aa$ \\
+    \midrule
+    $\epsilon$ & $(S)$ & $\epsilon$ & $a$ & $aac$ \\
+    $a$ & $(S)$ & $\epsilon$ & $ac$ & $aca$ \\
+    \midrule
+    $b$  & & $\epsilon$ & $ac$ & $aca$ \\
+    $aa$ & & $\epsilon$ & $a$  & $aac$ \\
+    $ab$ & & $\epsilon$ & $a$  & $aac$ \\
+    \bottomrule
+  \end{tabular}
+  \caption{Transducer observation table in Round 2 for ``insert $c$ every 2 symbols'', with cells storing suffix residuals $f(s)^{-1}f(st)$.}
+  \label{tab:transducer-table}
+\end{table}
+
+\medskip\noindent
+\textbf{Further extensions.}  Replacing $\{0,1\}$ entries in the Hankel matrix $H_L$ with richer algebraic codomains opens an entire family of active-learning algorithms:
+\begin{itemize}[nosep]
+  \item \textbf{Probabilistic \& weighted automata:} matrix entries hold probabilities $p(w) \in [0,1]$ or semiring weights, and linear-algebraic rank $\mathrm{rank}(H_f)$ replaces finite index.
+  \item \textbf{Tree automata \& tree transducers:} rows are contexts with a single hole ($\square$) and columns are ground trees, modeling XML schemas and structured AST transformations.
+  \item \textbf{Regular expression extraction:} once $L^*$ outputs a minimal DFA $A$, standard state elimination converts $A$ back into a compact regular expression for human inspection or parser synthesis.
 \end{itemize}
-Thus, we have:
-\[
-  w \in L \iff s_k \in L
-\]
-However, $s_k$ is the final state reached by $A$ when reading $w$. By the construction of final states in $A$, $s_k$ is a final state ($s_k \in F$) if and only if $s_k \in L$. Therefore, $A$ accepts $w$ if and only if $s_k \in L$, which is true if and only if $w \in L$.
 
-This implies that $A$ accepts $w$ if and only if $w \in L$, which means $A$ correctly classifies the counterexample $w$. This directly contradicts the fact that $w$ is a counterexample ($w \in L(A) \iff w \notin L$).
-
-This contradiction shows that the assumption of $T'$-completeness with the same set $S$ must be false. Therefore, adding the suffixes of $w$ to $T$ must break the completeness of the table, forcing the algorithm to add at least one new state representative to $S$ in the next iteration. Since the size of $S$ is bounded by $n$, the algorithm must terminate.
-\end{formaldetails}
+% =======================================================================
+\subsection*{Notation Recap}
+\addcontentsline{toc}{subsection}{Notation Recap}
+\begin{center}
+\renewcommand{\arraystretch}{1.22}
+\begin{tabular}{@{}p{0.28\linewidth} p{0.68\linewidth}@{}}
+\toprule
+\textbf{Symbol / Notation} & \textbf{Meaning} \\
+\midrule
+$x =_L y$, \quad $x \sim_L y$ & Language membership equality ($x\in L \iff y\in L$) vs.\ Myhill--Nerode equivalence ($\forall z.\; xz =_L yz$) \\
+$[x]_L$, \quad $\Sigma^*/{\sim_L}$ & Equivalence class of $x$ under $\sim_L$, and quotient set (minimal DFA states) \\
+$\mathrm{MQ}(w)$, \quad $\mathrm{EQ}(A)$ & Membership query ($w \in L$?) and Equivalence query ($L(A) = L$? or counterexample) \\
+$H_L$, \quad $(S \cup S\Sigma) \times T$ & Infinite Hankel matrix and $L^*$'s finite observation table with representatives $S$ and tests $T$ \\
+$\sim_{L,T}$, \quad $\mathrm{row}(s)$ & $T$-restricted equivalence and Boolean row vector $\langle \mathrm{MQ}(st_1),\dots,\mathrm{MQ}(st_{|T|})\rangle$ \\
+$u \sim_f v$, \quad $f(u)^{-1}f(ut)$ & Residual equivalence for sequential transducers comparing post-prefix output suffixes \\
+\bottomrule
+\end{tabular}
+\end{center}
 
 \begin{summarybox}
 \begin{itemize}[nosep]
-  \item The \emph{Myhill--Nerode theorem} characterises regular languages
-    via right-invariant equivalences of finite index; the number of equivalence
-    classes equals the number of states of the minimal DFA.
-  \item \emph{Passive learning} (from a fixed sample) cannot guarantee
-    correctness; \emph{active learning} uses a Minimally Adequate
-    Teacher (MAT) with membership and equivalence queries.
-  \item \emph{Angluin's $L^*$ algorithm} maintains an observation table,
-    ensures closedness and consistency, extracts a candidate DFA, and
-    refines on counterexamples.
-  \item $L^*$ terminates after at most $n$ counterexample rounds (where
-    $n$ is the size of the target DFA) and uses $O(n^2 m + n^3)$
-    membership queries, where $m$ is the longest counterexample.
+  \item The \emph{Myhill--Nerode theorem} characterises regular languages via saturated, right-invariant equivalences $\sim_L$ of finite index $n$; the classes form the states of the unique minimal DFA.
+  \item \emph{Passive learning} from fixed samples is \textsf{NP}-complete (Gold), while \emph{active learning} with a Minimally Adequate Teacher (MAT) combines MQs and EQs to learn the minimal DFA in polynomial time.
+  \item \emph{Angluin's $L^*$ algorithm} maintains a finite submatrix of the Hankel matrix $H_L$, ensures $T$-minimality and $T$-completeness (closedness), proposes candidate DFAs, and splits merged states using counterexample suffixes ($s_i t_i$ proof).
+  \item $L^*$ terminates after at most $n$ equivalence queries and $\mathcal{O}(|\Sigma| n^2 m)$ membership queries ($m$ = max counterexample length).
+  \item Replacing Boolean cells with prefix-quotient output residuals $f(u)^{-1}f(ut)$ generalizes $L^*$ from regular languages to deterministic sequential transducers and beyond.
 \end{itemize}
 \end{summarybox}
 
@@ -667,20 +739,33 @@ Let $L = \{w \in \{a,b\}^* \mid w \text{ contains } ab\}$.
 List the equivalence classes of the Myhill--Nerode relation $\sim_L$
 and draw the minimal DFA.
 \end{chapex}
+\begin{proof}[Solution]
+There are three equivalence classes depending on whether $ab$ has already been seen and whether the string ends in $a$:
+\begin{enumerate}[nosep]
+  \item $q_0 = [\epsilon]_L$: $ab$ has not occurred and the last letter is not $a$ (e.g., $\epsilon, b, bb$).  Transitions: $q_0 \xrightarrow{a} q_1$, $q_0 \xrightarrow{b} q_0$.
+  \item $q_1 = [a]_L$: $ab$ has not occurred and the string ends in $a$ (e.g., $a, ba, aaa$).  Transitions: $q_1 \xrightarrow{a} q_1$, $q_1 \xrightarrow{b} q_2$.
+  \item $q_2 = [ab]_L$ (accepting): $ab$ has already occurred (absorbs all further $a, b$).  Transitions: $q_2 \xrightarrow{a,b} q_2$.
+\end{enumerate}
+\end{proof}
 
 \begin{chapex}[Observation table step]
 Consider the target language $L = \{w \in \{a,b\}^* \mid |w| \text{ is even}\}$.
-Starting from $S = \{\varepsilon\}$ and $T = \{\varepsilon\}$, fill the
-initial observation table, check closedness, and perform one round of
-the $L^*$ algorithm until the table is closed and consistent.
+Starting from $S = \{\epsilon\}$ and $T = \{\epsilon\}$, fill the
+initial observation table, check $T$-completeness, and perform one round of
+the $L^*$ algorithm until the table is $T$-minimal and $T$-complete.
 \end{chapex}
+\begin{proof}[Solution]
+Initially $S = \{\epsilon\}, T = \{\epsilon\}$: $\mathrm{Table}(\epsilon, \epsilon) = 1$ (length $0$ is even), while $\mathrm{Table}(a, \epsilon) = \mathrm{Table}(b, \epsilon) = 0$.  Since $\mathrm{row}(a) = \langle 0 \rangle \neq \langle 1 \rangle = \mathrm{row}(\epsilon)$, the table is incomplete.  Promoting $a$ gives $S = \{\epsilon, a\}$ and $S\cdot\Sigma = \{b, aa, ab\}$, with $\mathrm{Table}(b,\epsilon)=0=\mathrm{row}(a)$ and $\mathrm{Table}(aa,\epsilon)=\mathrm{Table}(ab,\epsilon)=1=\mathrm{row}(\epsilon)$.  Now the table is complete and minimal, producing the exact 2-state parity DFA ($q_\epsilon$ accepting, $q_a$ rejecting, every letter swaps states).
+\end{proof}
 
 \begin{chapex}[Counterexample processing]
-Suppose the current candidate DFA has two states and accepts $L' = \{a,b\}^*$
-but the target language is $L = \{w \mid w \text{ ends in } a\}$.
-The teacher returns the counterexample $b$.  Show how the suffixes
+Suppose a candidate DFA $A$ accepts all strings in $\{a,b\}^*$ (e.g., from a 1-state table where $\epsilon \in L$) while the target language is $L = \{\epsilon\} \cup \{w \in \{a,b\}^* \mid w \text{ ends in } a\}$.
+The teacher returns the counterexample $w = b$.  Show how the suffixes
 of $b$ are added to $T$ and which new state representative emerges.
 \end{chapex}
+\begin{proof}[Solution]
+Initially $S = \{\epsilon\}$, $T = \{\epsilon\}$, and $\mathrm{Table}(\epsilon, \epsilon) = \mathrm{Table}(a, \epsilon) = 1$, while $\mathrm{Table}(b, \epsilon) = 0$ immediately distinguishes $b$.  More generally, whenever $\mathrm{EQ}(A)$ returns $w = b$, $L^*$ inserts $\mathrm{suffixes}(b) = \{\epsilon, b\}$ into $T$, adding column $b$.  Querying $\mathrm{Table}(s, b) = \mathrm{MQ}(s \cdot b)$ tests whether each prefix $s$ followed by $b$ lies in $L$: any state representative or one-step extension $s \cdot c$ whose updated row $\langle \mathrm{MQ}(s\cdot c), \mathrm{MQ}(s\cdot c\cdot b)\rangle$ disagrees with every row currently in $S$ breaks $T'$-completeness and is promoted to $S$ as a new state representative.
+\end{proof}
 
 \begin{chapex}[Query complexity]
 A target DFA has $n=5$ states and the longest counterexample has
@@ -688,3 +773,19 @@ $m=8$.  How many membership queries does the $L^*$ complexity bound
 predict?  Compare this to the number of queries needed to test all
 words up to length $m$ exhaustively.
 \end{chapex}
+\begin{proof}[Solution]
+Over binary alphabet $|\Sigma| = 2$, $|S| \le n = 5$ and $|T| \le 1 + (n-1)m = 1 + 4\cdot 8 = 33$.  The table size bound is $(|S| + |S|\cdot|\Sigma|)\cdot|T| \le (5 + 10)\cdot 33 = 495$ membership queries (and at most $5$ equivalence queries).  By contrast, testing all binary strings of length $\le 8$ exhaustively would require $\sum_{k=0}^{8} 2^k = 2^9 - 1 = 511$ queries (and grows as $2^{m+1}-1$: for $m = 20$, over two million strings vs.\ $15 \cdot 81 = 1{,}215$ table entries!).
+\end{proof}
+
+\begin{chapex}[Sequential transducer residual equivalence]
+Consider the transducer $f : \{a,b\}^* \to \{a,b,c\}^*$ that inserts $c$ after every \emph{three} input letters ($f(abab) = abcab$).  Compute the residual entries $f(s)^{-1}f(st)$ for $s \in \{\epsilon, a, aa\}$ and $t \in \{\epsilon, a, aa\}$.  How many equivalence classes does $\sim_f$ have?
+\end{chapex}
+\begin{proof}[Solution]
+The residuals $f(s)^{-1}f(st)$ are:
+\begin{itemize}[nosep]
+  \item $s = \epsilon$: $(\epsilon, \epsilon) \mapsto \epsilon$, $(\epsilon, a) \mapsto a$, $(\epsilon, aa) \mapsto aa$.
+  \item $s = a$: $(a, \epsilon) \mapsto \epsilon$, $(a, a) \mapsto a$, $(a, aa) \mapsto aac$ (third letter triggers $c$!).
+  \item $s = aa$: $(aa, \epsilon) \mapsto \epsilon$, $(aa, a) \mapsto ac$, $(aa, aa) \mapsto aca$.
+\end{itemize}
+All three rows are distinct, and any length-$3$ string like $aaa$ yields $f(aaa) = aaac$, whose residuals match $\epsilon$.  Hence $\sim_f$ has index $3$ (tracking length mod $3$).
+\end{proof}

@@ -1,9 +1,20 @@
 % Chapter 12: LTL Model Checking and Fairness
-% Sources: Course 89, L18-L19
+% Sources: Course 89, L17-L18
 
 \chapter{LTL Model Checking and Fairness}
 \label{ch:ltl-mc-fairness}
 \chaptermindmap{12}
+
+\begin{chapteropening}
+  \textbf{Where we are.} Chapter~\ref{ch:ltl} gave Linear Temporal Logic its syntax, linear-trace semantics, and tableau construction for \emph{general satisfiability}: does some infinite word in the universe satisfy a formula?\\
+  \textbf{What this chapter adds.} We move from arbitrary traces to the computations of a specific finite-state program $P$. We reduce universal verification ($P$-validity, $P \models \varphi$) to existential counterexample search ($P$-satisfiability, $P \models_{\mathrm{sat}} \neg\varphi$), build the pruned tableau $T_\psi$ and synchronous behavior graph $B(P,\psi)$, and handle transition-based justice and compassion via strongly connected subgraphs and \textsc{Adequate-Sub}.\\
+  \textbf{Where it leads.} Chapter~\ref{ch:ctl-symbolic} contrasts this linear-time view with branching-time CTL and tackles the exponential state explosion using symbolic OBDDs and fixed-point transformers.\\[4pt]
+  \textbf{Chapter map.}
+  Section~\ref{sec:ltl-mc-pipeline}: $P$-validity, $P$-satisfiability, and the model-checking workflow $\;\to\;$
+  Section~\ref{subsec:pruned-tableau-behavior-graph}: pruned tableau $T_\psi$ and behavior graph $B(P,\psi)$ $\;\to\;$
+  Section~\ref{sec:ltl-mc-direct}: on-the-fly emptiness, SCCs, and PSPACE-completeness $\;\to\;$
+  Section~\ref{sec:ltl-mc-fairness}: justice, compassion, \textsc{Adequate-Sub}, and \textsc{P-Sat}.
+\end{chapteropening}
 
 \aside{An LTL formula becomes useful to an engineer only when it can be
 checked against a finite model, and a violated formula becomes useful only
@@ -14,38 +25,41 @@ satisfiability machinery.  We now turn that logical language into a model
 checking procedure.  The shift is small in notation but decisive in
 meaning: instead of asking whether \emph{some} infinite trace satisfies a
 formula, we ask whether \emph{all} executions of a finite system satisfy it.
-The answer is computed by negating the property, translating the negation
-into a B\"uchi automaton, taking the product with the system, and searching
-for an accepting lasso.  If such a lasso exists, it is the counterexample.
-If it does not, the system satisfies the property.
+The answer is computed by negating the property, constraining a tableau (or
+B\"uchi automaton) for the negation to the executions of the system, and
+searching for an accepting lasso.  If such a lasso exists, it is the
+counterexample.  If it does not, the system satisfies the property.
 
 The lecture material for this chapter has two layers.  First comes the
-classical automata-theoretic model checking pipeline.  Then comes the
-fairness refinement: justice and compassion are path filters that discard
-unrealistic scheduler behaviours before the property is judged.  On a finite
-graph, fairness is handled by strongly connected component search, which is
-why the practical algorithms look so much like the emptiness test for
+classical automata-theoretic and tableau-based model checking pipeline.  Then
+comes the fairness refinement: justice and compassion are path filters that
+discard unrealistic scheduler behaviours before the property is judged.  On a
+finite graph, fairness is handled by strongly connected component search,
+which is why the practical algorithms look so much like the emptiness test for
 B\"uchi automata from Part~I.
 
 \constructionpipeline{5}
 
-\begin{runningexample}{bad request/grant lassos}
-For model checking, the request/grant property is most useful through its
-negation.  A counterexample has a finite prefix that reaches a pending request,
-then a cycle where no grant ever appears.
+\begin{runningexample}{modulo-4 counter (\texttt{LOOP}) and request/grant lassos}
+We will track two complementary running examples.  First, the modulo-4 counter
+\texttt{LOOP} ($x \in \{0,1,2,3\}$)---and its branching variant \texttt{LOOP+}---lets
+us build a complete pruned tableau $T_\psi$, form the exact behavior graph
+$B(P,\psi)$, and trace \textsc{Adequate-Sub} on real strongly connected
+subgraphs.  Second, the reactive request/grant property $\mathbf{G}(r \rightarrow \mathbf{F}g)$
+illustrates how a violated liveness claim always manifests as a concrete
+\emph{lasso}: a finite prefix reaching a pending request followed by an infinite
+bad cycle without a grant.
 \end{runningexample}
 
 % =======================================================================
 \section{P-Validity and P-Satisfiability}
 \label{sec:ltl-mc-pipeline}
 
-In Chapter~\ref{ch:ltl}, we studied \emph{general satisfiability}: does there exist \emph{any} infinite trace in the universe that satisfies formula $\varphi$? Model Checking is simply satisfiability constrained to the paths of a specific finite-state program $P$.
-
-When we verify a program $P$ against a specification $\varphi$, we want to ensure that \emph{every} computation of $P$ satisfies $\varphi$. This universal property is called \textbf{P-validity}, denoted $P \models \varphi$. 
-
-However, searching universally is algorithmically awkward. The key observation behind LTL model checking is to turn this universal verification question into an existential search for a counterexample. Instead of proving that every execution satisfies $\varphi$, we ask: does there exist \emph{at least one} computation of $P$ that satisfies $\neg\varphi$? This existential property is called \textbf{P-satisfiability}, denoted $P \models_{sat} \neg\varphi$.
-
-If $P \models_{sat} \neg\varphi$ is true, the satisfying trace is our counterexample, and $P \models \varphi$ is false. If $P \models_{sat} \neg\varphi$ is false, then $P \models \varphi$ is true.
+In Chapter~\ref{ch:ltl}, we studied \emph{general satisfiability}: does there
+exist \emph{any} infinite trace in the universe that satisfies a formula
+$\varphi$?  Model checking asks the exact same logical question, but inside a
+much smaller arena: the set of paths actually generated by a finite-state
+program or reactive system $P$.
 
 \begin{definition}[Kripke structure]
 \label{def:kripke-structure}
@@ -54,16 +68,162 @@ A \emph{Kripke structure} over a set of atomic propositions $AP$ is a tuple
   \mathcal{M} = (Q, I, R, L)
 \]
 where $Q$ is a finite set of states, $I \subseteq Q$ is the set of initial
-states, $R \subseteq Q \times Q$ is a total transition relation, and
-$L : Q \to 2^{AP}$ labels each state with the propositions that hold there.
+states, $R \subseteq Q \times Q$ is a total transition relation (every state
+has at least one successor), and $L : Q \to 2^{AP}$ labels each state with the
+propositions that hold there.
 \end{definition}
 
-The LTL model checking problem is:
+When we verify a system $\mathcal{M}$ (or finite-state program $P$ with
+state-transition graph $G_P$) against an LTL specification $\varphi$, we want
+\emph{every} computation starting from an initial state $s \in I$ to satisfy
+$\varphi$.  Writing $\pi \in \mathrm{Paths}(\mathcal{M}, s)$ for an infinite
+path starting at $s$, we define the universal and existential notions at a
+state $s$:
 \[
-  \mathcal{M} \models \varphi \quad\text{?}
+  (\mathcal{M}, s) \models \mathbf{A}\varphi
+  \quad\Longleftrightarrow\quad
+  \forall \pi \in \mathrm{Paths}(\mathcal{M}, s),\; \pi \models \varphi,
 \]
-meaning that every infinite path starting from an initial state of
-$\mathcal{M}$ satisfies $\varphi$.
+\[
+  (\mathcal{M}, s) \models \mathbf{E}\psi
+  \quad\Longleftrightarrow\quad
+  \exists \pi \in \mathrm{Paths}(\mathcal{M}, s),\; \pi \models \psi.
+\]
+We say that $\mathcal{M}$ satisfies $\varphi$, written $\mathcal{M} \models \varphi$ (or $P \models \varphi$ in Manna--Pnueli notation), when $(\mathcal{M}, s) \models \mathbf{A}\varphi$ for every initial state $s \in I$.  This universal property is called \textbf{$P$-validity}.
+
+Searching universally over all paths is algorithmically awkward, because one must certify infinitely many infinite executions at once.  Using the duality $\mathbf{A}\varphi \equiv \neg\mathbf{E}\neg\varphi$, LTL model checking turns universal certification into an existential search for a single bug:
+\[
+  P \models \varphi
+  \quad\Longleftrightarrow\quad
+  P \not\models_{\mathrm{sat}} \neg\varphi.
+\]
+Asking whether $P$ has \emph{at least one} fair computation satisfying $\psi = \neg\varphi$ is called \textbf{$P$-satisfiability}, written $P \models_{\mathrm{sat}} \psi$.  If a witness exists, it is immediately returned as a counterexample showing $P \not\models \varphi$; if none exists, then every fair computation satisfies $\varphi$.
+
+\begin{example}[Universal validity vs.\ existential witness on a 3-state model]
+\label{ex:kripke-3state}
+Consider the tiny Kripke structure $\mathcal{M}$ in \cref{fig:kripke-3state} with $AP = \{p, r\}$, initial state $s_0$, and labels $L(s_0) = \{p\}$, $L(s_1) = \{p,r\}$, and $L(s_2) = \{r\}$.
+\begin{itemize}[nosep]
+  \item \textbf{Does $(\mathcal{M}, s_0) \models \mathbf{A}\,\mathbf{G}\mathbf{F}\,r$ hold?}  Yes. Every infinite path from $s_0$ either enters the cycle $s_0 \to s_1 \to s_2 \to s_0$ infinitely often or loops forever at $s_2$. In both cases $r$ holds infinitely often.
+  \item \textbf{Does $(\mathcal{M}, s_0) \models \mathbf{A}\,\mathbf{F}\mathbf{G}\,r$ hold?}  No.  Although the path $s_0 s_1 s_2^\omega$ eventually stays in $r$, the cyclic path $(s_0 s_1 s_2)^\omega$ visits $s_0$ (where $\neg r$ holds) infinitely often. Hence $\pi = (s_0 s_1 s_2)^\omega$ satisfies $\neg\mathbf{F}\mathbf{G}\,r = \mathbf{G}\mathbf{F}\,\neg r$, refuting $P$-validity.
+  \item \textbf{Does $(\mathcal{M}, s_0) \models \mathbf{E}\,\mathbf{F}\mathbf{G}\,r$ hold?}  Yes, witnessed by $s_0 s_1 s_2^\omega$.
+\end{itemize}
+\end{example}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+      st/.style={vv state, minimum size=1.05cm, font=\small},
+      init/.style={-Stealth, thick, draw=graphite},
+      arr/.style={vv edge},
+      lbl/.style={font=\scriptsize\sffamily, text=graphite!85, align=center}
+    ]
+    \node[st] (s0) at (0,0) {$s_0$};
+    \node[st] (s1) at (3.0,0) {$s_1$};
+    \node[st, fill=vvteal!12, draw=vvteal!80!black] (s2) at (6.0,0) {$s_2$};
+
+    \draw[init] (-1.0, 0) -- (s0);
+    \node[lbl, below=0.28cm of s0] {$\{p\}$};
+    \node[lbl, below=0.28cm of s1] {$\{p, r\}$};
+    \node[lbl, below=0.28cm of s2] {$\{r\}$};
+
+    \draw[arr] (s0) -- (s1);
+    \draw[arr] (s1) -- (s2);
+    \draw[arr] (s2) to[bend right=32] (s0);
+    \draw[arr] (s2) edge[loop right] (s2);
+
+    \node[lbl, right=1.35cm of s2, text width=5.0cm, align=left]
+      {$\pi_1 = (s_0 s_1 s_2)^\omega \models \mathbf{G}\mathbf{F}\,r \land \mathbf{G}\mathbf{F}\,\neg r$\\[3pt]
+       $\pi_2 = s_0 s_1 s_2^\omega \models \mathbf{F}\mathbf{G}\,r$};
+  \end{tikzpicture}
+  \caption{A three-state Kripke structure illustrating universal ($\mathbf{A}$) vs.\ existential ($\mathbf{E}$) evaluation. Path $\pi_1$ witnesses $(\mathcal{M}, s_0) \not\models \mathbf{A}\,\mathbf{F}\mathbf{G}\,r$, while $\pi_2$ witnesses $(\mathcal{M}, s_0) \models \mathbf{E}\,\mathbf{F}\mathbf{G}\,r$.}
+  \label{fig:kripke-3state}
+\end{figure}
+
+\subsection{Why Counterexamples and Sanity Checks Matter}
+
+Why invest in automated model checking rather than manual code review?  Even simple concurrent programs generate interleavings that defeat human intuition.  Consider three asynchronous processes sharing an integer $x$ initialized to $199$:
+\begin{itemize}[nosep]
+  \item Process~\texttt{Inc}: \texttt{if } $x < 200$ \texttt{ then } $x \leftarrow x + 1$;
+  \item Process~\texttt{Dec}: \texttt{if } $x > 0$ \texttt{ then } $x \leftarrow x - 1$;
+  \item Process~\texttt{Reset}: \texttt{if } $x = 200$ \texttt{ then } $x \leftarrow 0$.
+\end{itemize}
+Suppose we test the invariant $\varphi = \mathbf{G}(0 \le x \le 200)$.  Each individual guard looks safe: \texttt{Inc} only runs when $x < 200$, and \texttt{Dec} only runs when $x > 0$.  Yet if the check-then-act instructions interleave without locks (\cref{fig:multiprocess-race}), \texttt{Dec} can test $x > 0$ when $x = 200$, pause just as \texttt{Reset} sets $x \leftarrow 0$, and then execute its stale assignment $x \leftarrow x - 1$, driving $x$ to $-1$!
+
+\begin{figure}[H]
+  \centering
+  \resizebox{0.96\linewidth}{!}{%
+  \begin{tikzpicture}[
+      st/.style={draw=graphite!75, rounded corners=4pt, fill=white,
+                 minimum width=2.3cm, minimum height=0.95cm,
+                 align=center, font=\scriptsize\sffamily},
+      bad/.style={st, draw=vvcounter!85!black, fill=vvcounter!12, line width=1pt},
+      arr/.style={-Stealth, thick, draw=graphite!80},
+      badarr/.style={-Stealth, very thick, draw=vvcounter!85!black},
+      lbl/.style={font=\scriptsize\sffamily, fill=white, inner sep=2pt, align=center}
+    ]
+    \node[st]  (n0) at (0,0)    {Start\\$x = 199$};
+    \node[st]  (n1) at (3.6,0)  {\texttt{Inc} completes\\$x = 200$};
+    \node[st]  (n2) at (7.4,0)  {\texttt{Dec} passes guard\\($x > 0$ true, pauses)};
+    \node[st]  (n3) at (11.4,0) {\texttt{Reset} fires\\$x = 0$};
+    \node[bad] (n4) at (15.2,0) {\texttt{Dec} resumes\\$x = -1$ ($\times$)};
+
+    \draw[arr] (n0) -- node[lbl, above=6pt] {\texttt{Inc}} (n1);
+    \draw[arr] (n1) -- node[lbl, above=6pt] {\texttt{Dec} reads} (n2);
+    \draw[arr] (n2) -- node[lbl, above=6pt] {\texttt{Reset}} (n3);
+    \draw[badarr] (n3) -- node[lbl, above=6pt, text=vvcounter!85!black] {\texttt{Dec} writes} (n4);
+  \end{tikzpicture}%
+  }
+  \caption{An interleaving race among \texttt{Inc}, \texttt{Dec}, and \texttt{Reset}. Even though every process checks a guard before updating $x$, testing $x > 0$ and decrementing $x$ are separated by a context switch, reaching $x = -1$ and violating $\mathbf{G}(0 \le x \le 200)$.}
+  \label{fig:multiprocess-race}
+\end{figure}
+
+This example motivates the three classical desiderata of a model checker and the three-phase verification workflow taught in practice (\cref{fig:mc-workflow}):
+\begin{enumerate}[nosep]
+  \item \textbf{Phase 1 --- Modeling and sanity simulation.} Translate the design into $P$, run bounded simulation and reachability tests, and confirm that intended behaviors are not accidentally blocked by a modelling bug.
+  \item \textbf{Phase 2 --- Formalization and vacuity/tautology checks.} Write $\varphi$ in LTL and check whether $\varphi$ is a tautology (trivially true on every system) or vacuously true because a premise in $P$ never fires (e.g., $\mathbf{G}(\text{req} \to \mathbf{F}\,\text{grant})$ when $\text{req}$ is never reachable).
+  \item \textbf{Phase 3 --- Verification and counterexample analysis.} Run the checker for $P \models \varphi$.  An ideal checker is \emph{fully automatic}, returns a \emph{concrete counterexample trace} when verification fails, and cleanly exposes \emph{partial-specification} or \emph{model-abstraction} errors.
+\end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  \resizebox{0.96\linewidth}{!}{%
+  \begin{tikzpicture}[
+      phase/.style={draw=graphite!75, rounded corners=5pt, minimum width=4.2cm,
+                    minimum height=1.85cm, align=center, font=\footnotesize\sffamily,
+                    fill=white, inner sep=6pt},
+      p1/.style={phase, fill=accent!8, draw=accent!75!black},
+      p2/.style={phase, fill=vvviolet!8, draw=vvviolet!75!black},
+      p3/.style={phase, fill=vvteal!10, draw=vvteal!80!black},
+      arr/.style={-Stealth, very thick, draw=graphite!80},
+      back/.style={-Stealth, thick, dashed, draw=vvorange!85!black},
+      lbl/.style={font=\scriptsize\sffamily, fill=white, inner sep=2pt}
+    ]
+    \node[p1] (m1) at (0,0) {\textbf{1.\ Modeling}\\Build finite system $P$\\Run simulation / reachability\\[-1pt]{\scriptsize catch deadlocks \& model typos}};
+    \node[p2] (m2) at (5.6,0) {\textbf{2.\ Formalizing}\\Write LTL spec $\varphi$\\Check tautology \& vacuity\\[-1pt]{\scriptsize catch ``trivially true'' specs}};
+    \node[p3] (m3) at (11.2,0) {\textbf{3.\ Verification}\\Run checker on $P \models \varphi$\\Inspect witness / counterexample\\[-1pt]{\scriptsize refine model or fix design}};
+
+    \draw[arr] (m1) -- (m2);
+    \draw[arr] (m2) -- (m3);
+    \draw[back] (m3.south) to[out=-145, in=-35]
+      node[lbl, below=3pt, text=vvorange!85!black] {counterexample $\Rightarrow$ refine $P$, strengthen fairness, or fix bug}
+      (m1.south);
+  \end{tikzpicture}%
+  }
+  \caption{The three-phase verification workflow.  Checking simulation sanity in Phase~1 and vacuity in Phase~2 prevents wasting effort verifying a broken model or a trivially satisfied specification.}
+  \label{fig:mc-workflow}
+\end{figure}
+
+\begin{counterpoint}{Fairness as an LTL implication vs.\ algorithmic fairness}
+Could we avoid building fairness into the model checker by simply checking the LTL implication
+\[
+  P \models \Big(\bigwedge_{\tau \in \mathcal{J}} \mathbf{G}\mathbf{F}(\neg \mathrm{en}(\tau) \lor \mathrm{taken}(\tau)) \;\land\; \bigwedge_{\tau \in \mathcal{C}} (\mathbf{G}\mathbf{F}\,\mathrm{en}(\tau) \to \mathbf{G}\mathbf{F}\,\mathrm{taken}(\tau))\Big) \;\longrightarrow\; \varphi \, ?
+\]
+Semantically, yes---every fair path makes the antecedent true, so the implication holds on all paths iff $\varphi$ holds on all fair paths.  \textbf{Algorithmically, this is a trap.} Adding $k$ justice and compassion clauses inside the formula blows up the tableau/automaton exponentially in $k$ ($2^{\Omega(k)}$ extra states), whereas checking justice and compassion directly on strongly connected subgraphs of $B(P,\psi)$ leaves the automaton small and inspects transitions on the graph in polynomial time.
+\end{counterpoint}
+
+\subsection{The Automata-Theoretic View}
+
+Before developing the tableau product in detail, let us state the overarching equivalence in automata-theoretic terms.
 
 \begin{theorem}[Automata-theoretic model checking]
 \label{thm:ltl-mc-automata}
@@ -80,48 +240,58 @@ where $\mathcal{A}_{\neg\varphi}$ is a B\"uchi automaton for the negated
 formula.
 \end{theorem}
 
+\begin{catalyst}{Why invert the formula instead of translating $\varphi$ positively?}
+Suppose we converted $\varphi$ directly into a B\"uchi automaton $\mathcal{A}_\varphi$.  Then verifying $\mathcal{M} \models \varphi$ would require checking \emph{language inclusion} $L(\mathcal{M}) \subseteq L(\mathcal{A}_\varphi)$, which forces us to complement $\mathcal{A}_\varphi$---a notoriously difficult Safra-style determinization step with a $2^{\mathcal{O}(n \log n)}$ blow-up.  Negating $\varphi$ inside the logic first reduces the entire verification task to an \emph{intersection emptiness} check.
+\end{catalyst}
+
 \begin{proof}[Idea]
 If $\mathcal{M} \not\models \varphi$, then some path of $\mathcal{M}$
 satisfies $\neg\varphi$.  The automaton $\mathcal{A}_{\neg\varphi}$ accepts
-exactly those paths, so the product has an accepting run.  Conversely, any
-accepting run of the product projects to a path of $\mathcal{M}$ that
-satisfies $\neg\varphi$.
+exactly those paths, so the synchronized product $\mathcal{M} \times \mathcal{A}_{\neg\varphi}$
+has an accepting run.  Conversely, any accepting run of the product projects
+both to a valid path of $\mathcal{M}$ and to an accepting run of $\mathcal{A}_{\neg\varphi}$,
+yielding a concrete counterexample path satisfying $\neg\varphi$.
 \end{proof}
 
-\medskip\noindent
-\textbf{Why negation helps.}  The universal verification question is hard
-only because it quantifies over every behaviour.  By negating the property we
-move to an existential problem: find one bad trace.  B\"uchi automata are
-already designed to recognise existential infinite witnesses, so this is the
-right target representation.
+\begin{takeaway}
+Logical negation replaces automaton complementation: checking $L(\mathcal{M}) \cap L(\neg\varphi) = \emptyset$ turns ``do all paths satisfy $\varphi$?'' into a single graph reachability search for an accepting cycle.
+\end{takeaway}
 
-\begin{figure}[ht]
+\begin{figure}[H]
   \centering
+  \resizebox{0.96\linewidth}{!}{%
   \begin{tikzpicture}[
-      box/.style={draw, rounded corners, minimum width=3.1cm,
-                  minimum height=1.0cm, align=center, font=\small},
-      arr/.style={->, thick}
+      box/.style={draw=graphite!75, rounded corners=4pt, minimum width=3.15cm,
+                  minimum height=1.05cm, align=center, font=\footnotesize\sffamily, fill=white},
+      sysbox/.style={box, fill=vvteal!10, draw=vvteal!80!black},
+      negbox/.style={box, fill=vvorange!12, draw=vvorange!85!black},
+      midbox/.style={box, fill=accent!10, draw=accent!75!black},
+      okbox/.style={box, fill=vvaccept!14, draw=vvaccept!80!black},
+      badbox/.style={box, fill=vvcounter!14, draw=vvcounter!85!black},
+      arr/.style={-Stealth, thick, draw=graphite!80},
+      lbl/.style={font=\scriptsize\sffamily, text=graphite!85}
     ]
-    \node[box, fill=teal!12]   (sys)  at (0,0)    {System model\\$\mathcal{M}$};
-    \node[box, fill=teal!12]   (phi)  at (4,0)    {Property\\$\varphi$};
-    \node[box, fill=orange!18] (nphi) at (8,0)    {Negated formula\\$\neg\varphi$};
-    \node[box, fill=gray!15]   (aut)  at (4,-2)   {B\"uchi automaton\\$\mathcal{A}_{\neg\varphi}$};
-    \node[box, fill=gray!15]   (prod) at (8,-2)   {Product graph\\$\mathcal{M}\times\mathcal{A}_{\neg\varphi}$};
-    \node[box, fill=green!15]  (ok)   at (0,-4)   {No accepting cycle\\$\Rightarrow\ \mathcal{M}\models\varphi$};
-    \node[box, fill=red!15]    (bad)  at (4,-4)   {Accepting lasso\\$\Rightarrow\ \mathcal{M}\not\models\varphi$};
-    \node[box, fill=gray!10]   (w)    at (8,-4)   {Project witness\\to system trace};
+    \node[sysbox] (sys)  at (0, 0)     {System model\\$\mathcal{M}$ (or $G_P$)};
+    \node[sysbox] (phi)  at (4.5, 0)   {Property\\$\varphi$};
+    \node[negbox] (nphi) at (9.0, 0)   {Negated formula\\$\psi = \neg\varphi$};
 
-    \draw[arr] (sys) -- (aut);
-    \draw[arr] (phi) -- (nphi);
-    \draw[arr] (nphi) -- (aut);
-    \draw[arr] (aut) -- (prod);
-    \draw[arr] (prod) -- (bad);
-    \draw[arr] (bad) -- (w);
+    \node[midbox] (aut)  at (9.0, -2.1) {Automaton / tableau\\$\mathcal{A}_{\neg\varphi}$ (or $T_\psi$)};
+    \node[midbox] (prod) at (4.5, -2.1) {Product / behavior graph\\$\mathcal{M}\times\mathcal{A}_{\neg\varphi}$ (or $B(P,\psi)$)};
+
+    \node[okbox]  (ok)   at (0, -4.2)   {No accepting cycle\\$\Longrightarrow\ \mathcal{M}\models\varphi$};
+    \node[badbox] (bad)  at (4.5, -4.2) {Accepting lasso\\$\Longrightarrow\ \mathcal{M}\not\models\varphi$};
+    \node[box]    (w)    at (9.0, -4.2) {Project witness\\to system trace $\sigma_\pi$};
+
+    \draw[arr] (phi)  -- node[lbl, above=2pt] {negate} (nphi);
+    \draw[arr] (nphi) -- node[lbl, right=3pt] {compile} (aut);
+    \draw[arr] (sys)  |- (prod);
+    \draw[arr] (aut)  -- (prod);
     \draw[arr] (prod) -- (ok);
-  \end{tikzpicture}
-  \caption{The LTL model-checking pipeline.  Negate the property, compile
-           the negation to a B\"uchi automaton, take the product with the
-           system, and search for an accepting cycle.}
+    \draw[arr] (prod) -- (bad);
+    \draw[arr] (bad)  -- (w);
+  \end{tikzpicture}%
+  }
+  \caption{The LTL model-checking pipeline.  Negate the property, compile the negation into a B\"uchi automaton or pruned tableau, synchronize it with the system model, and search for an accepting cycle.}
   \label{fig:ltl-mc-pipeline}
 \end{figure}
 
@@ -164,9 +334,9 @@ Given the complete tableau for an LTL formula $\psi$, the \emph{pruned tableau} 
 
 Pruning does not lose any infinite path starting from an initial $\psi$-atom, because no infinite path can ever enter a dead-end atom or visit an unreachable one.  At the same time, pruning shrinks the tableau dramatically before we multiply it by $G_P$.
 
-To see pruning in action, take the negated liveness property $\psi = \Diamond\Box(x \neq 3)$ (the negation of $\varphi = \Box\Diamond(x = 3)$).  Its three basic formulas are $b_2 = \bigcirc\Diamond\Box(x \neq 3)$, $b_1 = \bigcirc\Box(x \neq 3)$, and $b_0 = (x \neq 3)$, giving $2^3 = 8$ atoms $A_0, \dots, A_7$ in the complete tableau:
+To see pruning in action, take the negated liveness property $\psi = \Diamond\Box(x \neq 3)$ (the negation of $\varphi = \Box\Diamond(x = 3)$).  Its three basic formulas are $b_2 = \bigcirc\Diamond\Box(x \neq 3)$, $b_1 = \bigcirc\Box(x \neq 3)$, and $b_0 = (x \neq 3)$, giving $2^3 = 8$ atoms $A_0, \dots, A_7$ in the complete tableau (\cref{tab:pruned-tableau-psi}).
 
-\begin{table}[ht]
+\begin{table}[H]
   \centering
   \resizebox{\linewidth}{!}{%
   \begin{tabular}{@{}ccccccc@{}}
@@ -189,25 +359,49 @@ To see pruning in action, take the negated liveness property $\psi = \Diamond\Bo
   \label{tab:pruned-tableau-psi}
 \end{table}
 
-Look at why $A_3$ is pruned even though $\psi \in A_3$: atom $A_3$ asserts $\bigcirc\Box(x \neq 3) = 1$ together with $\bigcirc\Diamond\Box(x \neq 3) = 0$, so any successor would have to satisfy $\Box(x \neq 3)$ while falsifying $\Diamond\Box(x \neq 3)$, which is logically impossible.  Hence $\delta(A_3) = \emptyset$.  Meanwhile $A_0, A_1, A_2$ do not contain $\psi$ and cannot be reached from $\{A_4, A_5, A_6, A_7\}$ (every atom in $\{A_4, A_5, A_6, A_7\}$ demands $\bigcirc\Diamond\Box(x \neq 3) = 1$).  The pruned tableau $T_\psi$ therefore collapses from $8$ atoms to just $4$, shown in Figure~\ref{fig:pruned-tableau-psi}.
+Look at why $A_3$ is pruned even though $\psi \in A_3$: atom $A_3$ asserts $\bigcirc\Box(x \neq 3) = 1$ together with $\bigcirc\Diamond\Box(x \neq 3) = 0$, so any successor would have to satisfy $\Box(x \neq 3)$ while falsifying $\Diamond\Box(x \neq 3)$, which is logically impossible.  Hence $\delta(A_3) = \emptyset$.  Meanwhile $A_0, A_1, A_2$ do not contain $\psi$ and cannot be reached from $\{A_4, A_5, A_6, A_7\}$ (every atom in $\{A_4, A_5, A_6, A_7\}$ demands $\bigcirc\Diamond\Box(x \neq 3) = 1$).  The pruned tableau $T_\psi$ therefore collapses from $8$ atoms to just $4$, contrasted visually in Figure~\ref{fig:pruned-tableau-psi}.
 
-\begin{figure}[ht]
+\begin{figure}[H]
   \centering
+  \resizebox{0.97\linewidth}{!}{%
   \begin{tikzpicture}[
-      atom/.style={vv state, minimum size=1.05cm, font=\small},
-      fulf/.style={vv accepting, minimum size=1.05cm, font=\small},
+      atom/.style={vv state, minimum size=1.0cm, font=\small},
+      fulf/.style={vv accepting, minimum size=1.0cm, font=\small},
+      dead/.style={vv counterexample, dashed, minimum size=0.95cm, font=\small},
       arr/.style={vv edge},
-      lbl/.style={font=\scriptsize\sffamily, align=center, text=graphite!85}
+      lbl/.style={font=\scriptsize\sffamily, align=center, text=graphite!85},
+      hdr/.style={font=\footnotesize\sffamily\bfseries, text=graphite}
     ]
-    \node[atom] (a4) at (0, 1.5) {$A_4$};
-    \node[atom] (a5) at (0, -0.7) {$A_5$};
-    \node[atom] (a6) at (3.4, 0.4) {$A_6$};
-    \node[fulf] (a7) at (6.8, 0.4) {$A_7$};
+    % Left panel: Pruned atoms removed from complete tableau
+    \node[hdr, text=vvcounter!85!black] at (-4.55, 2.75) {1.\ Atoms removed during pruning};
+    \draw[rounded corners=6pt, draw=vvcounter!55, fill=vvcounter!4, dashed]
+      (-7.4, -1.75) rectangle (-1.7, 2.35);
 
-    \node[lbl, left=0.35cm of a4] {$x=3$\\$\neg\Box(x\neq 3)$};
-    \node[lbl, left=0.35cm of a5] {$x\neq 3$\\$\neg\Box(x\neq 3)$};
-    \node[lbl, below=0.35cm of a6] {$x=3$\\$\neg\Box(x\neq 3)$};
-    \node[lbl, below=0.35cm of a7, text=vvteal!80!black] {$x\neq 3$\\$\Box(x\neq 3)$ (fulfills $\psi$)};
+    \node[dead] (a0) at (-6.0, 1.55) {$A_0$};
+    \node[dead] (a1) at (-3.1, 1.55) {$A_1$};
+    \node[dead] (a2) at (-6.0, 0.0)  {$A_2$};
+    \node[dead] (a3) at (-3.1, 0.0)  {$A_3$};
+
+    \node[lbl, below=0.22cm of a2, text=vvcounter!85!black]
+      {$A_0,A_1,A_2$: $\psi \notin A_i$\\unreachable};
+    \node[lbl, below=0.22cm of a3, text=vvcounter!85!black]
+      {$A_3$: $\psi \in A_3$,\\$\delta(A_3)=\emptyset$ (dead end)};
+
+    % Divider arrow
+    \draw[-Stealth, very thick, draw=vvviolet!80!black] (-1.45, 0.45) -- (-0.25, 0.45)
+      node[midway, above=3pt, font=\scriptsize\sffamily\bfseries, text=vvviolet!80!black] {prune};
+
+    % Right panel: Surviving T_psi
+    \node[hdr, text=vvteal!80!black] at (4.2, 2.75) {2.\ Surviving pruned tableau $T_\psi$};
+    \node[atom] (a4) at (1.5, 1.45)  {$A_4$};
+    \node[atom] (a5) at (1.5, -0.75) {$A_5$};
+    \node[atom] (a6) at (4.7, 0.35)  {$A_6$};
+    \node[fulf] (a7) at (7.8, 0.35)  {$A_7$};
+
+    \node[lbl, left=0.3cm of a4] {$x=3$\\$\neg\Box(x\neq 3)$};
+    \node[lbl, left=0.3cm of a5] {$x\neq 3$\\$\neg\Box(x\neq 3)$};
+    \node[lbl, below=0.32cm of a6] {$x=3$\\$\neg\Box(x\neq 3)$};
+    \node[lbl, below=0.32cm of a7, text=vvteal!80!black] {$x\neq 3$\\$\Box(x\neq 3)$ (fulfills $\psi$)};
 
     \draw[arr] (a4) edge[loop above] (a4);
     \draw[arr] (a5) edge[loop below] (a5);
@@ -217,8 +411,9 @@ Look at why $A_3$ is pruned even though $\psi \in A_3$: atom $A_3$ asserts $\big
     \draw[arr] (a5) -- (a6);
     \draw[arr] (a6) -- (a7);
     \draw[arr] (a7) edge[loop right] (a7);
-  \end{tikzpicture}
-  \caption{The pruned tableau $T_\psi$ for $\psi = \Diamond\Box(x \neq 3)$.  All four surviving atoms are initial $\psi$-atoms, but only $A_7$ (shaded teal) fulfills the promising formula $\Diamond\Box(x \neq 3)$ by containing $\Box(x \neq 3)$.}
+  \end{tikzpicture}%
+  }
+  \caption{Pruning the complete tableau for $\psi = \Diamond\Box(x \neq 3)$: unreachable atoms $A_0, A_1, A_2$ and dead-end initial atom $A_3$ are removed (left), leaving the four-state pruned tableau $T_\psi$ (right) where only $A_7$ fulfills $\Diamond\Box(x \neq 3)$.}
   \label{fig:pruned-tableau-psi}
 \end{figure}
 
@@ -252,14 +447,14 @@ Let $P$ be a finite-state program and $\psi$ an LTL formula.
 
 \begin{example}[The \texttt{LOOP} system and $\psi = \Diamond\Box(x \neq 3)$]
 \label{ex:loop-system}
-Consider the finite-state program \texttt{LOOP}: a modulo-4 counter with states $s_0, s_1, s_2, s_3$ (encoding $x = 0, 1, 2, 3$), initial state $s_0$ ($x = 0$), and two transitions:
+Consider the finite-state program \texttt{LOOP} (\cref{fig:loop-behavior-graph}, left): a modulo-4 counter with states $s_0, s_1, s_2, s_3$ (encoding $x = 0, 1, 2, 3$), initial state $s_0$ ($x = 0$), and two transitions:
 \begin{itemize}
   \item the idling transition $\tau_I$ (self-loop $s_i \xrightarrow{\tau_I} s_i$ on every state), and
   \item the increment transition $\tau$ with relation $x' = (x + 1) \bmod 4$, forming the cycle $s_0 \xrightarrow{\tau} s_1 \xrightarrow{\tau} s_2 \xrightarrow{\tau} s_3 \xrightarrow{\tau} s_0$.
 \end{itemize}
 The justice (weak fairness) set is $\mathcal{J} = \{\tau\}$, and $\mathcal{C} = \emptyset$.
 
-We want to check whether \texttt{LOOP} satisfies $\varphi = \Box\Diamond(x = 3)$ (``$x$ equals $3$ infinitely often'').  To test $P$-validity of $\varphi$, we test $P$-satisfiability of its negation $\psi = \Diamond\Box(x \neq 3)$ using the pruned tableau $T_\psi$ from Figure~\ref{fig:pruned-tableau-psi}.  Since $s_0$ satisfies $x \neq 3$, the initial $\psi$-nodes consistent with $s_0$ are $(s_0, A_5)$ and $(s_0, A_7)$.  Expanding reachable $\tau$- and $\tau_I$-edges produces the behavior graph $B(\texttt{LOOP}, \psi)$, whose Maximal Strongly Connected Subgraphs (MSCSs) are:
+We want to check whether \texttt{LOOP} satisfies $\varphi = \Box\Diamond(x = 3)$ (``$x$ equals $3$ infinitely often'').  To test $P$-validity of $\varphi$, we test $P$-satisfiability of its negation $\psi = \Diamond\Box(x \neq 3)$ using the pruned tableau $T_\psi$ from Figure~\ref{fig:pruned-tableau-psi}.  Since $s_0$ satisfies $x \neq 3$, the initial $\psi$-nodes consistent with $s_0$ are $(s_0, A_5)$ and $(s_0, A_7)$.  Expanding reachable $\tau$- and $\tau_I$-edges produces the complete behavior graph $B(\texttt{LOOP}, \psi)$ shown in \cref{fig:loop-behavior-graph} (right), whose Maximal Strongly Connected Subgraphs (MSCSs) are:
 \begin{itemize}
   \item $S_1 = \{(s_0, A_5), (s_1, A_5), (s_2, A_5), (s_3, A_4)\}$: the periodic path $\pi = ((s_0, A_5)(s_1, A_5)(s_2, A_5)(s_3, A_4))^\omega$ takes $\tau$ around the cycle, so $\sigma_\pi = (s_0 s_1 s_2 s_3)^\omega$ is fair (just with respect to $\tau$).  However, its trail $\theta_\pi = (A_5 A_5 A_5 A_4)^\omega$ is \emph{not fulfilling}: both $A_4$ and $A_5$ contain the promising formula $\psi = \Diamond\Box(x \neq 3)$, yet neither contains its fulfillment $\Box(x \neq 3)$.
   \item $\{(s_0, A_7)\}$, $\{(s_1, A_7)\}$, and $\{(s_2, A_7)\}$: each singleton has a $\tau_I$ self-loop and is \emph{fulfilling} (since $\Box(x \neq 3) \in A_7$), and $(s_2, A_7)$ cannot take $\tau$ to $s_3$ because $s_3 \not\models (x \neq 3)$.  However, none of these three singletons is \emph{just}, because $\tau \in \mathcal{J}$ is enabled on $s_0, s_1, s_2$ but never taken inside any singleton.
@@ -270,6 +465,92 @@ Thus $B(\texttt{LOOP}, \psi)$ has no fair, fulfilling cycle: \texttt{LOOP} has n
 By contrast, if we check $\varphi = \Box\Diamond(x = 3)$ directly for $P$-satisfiability in $B(\texttt{LOOP}, \varphi)$, the subgraph $S = \{(s_0, A_1), (s_1, A_1), (s_2, A_1), (s_3, A_0)\}$ (where $A_0$ asserts $x = 3$ and $A_1$ asserts $x \neq 3$, both containing $\Diamond(x = 3)$) is both fair ($\tau$ is taken in $S$) and fulfilling ($x = 3 \in A_0$), directly witnessing the periodic fair computation $\sigma = (s_0 s_1 s_2 s_3)^\omega \models \Box\Diamond(x = 3)$.
 \end{example}
 
+\begin{figure}[H]
+  \centering
+  \resizebox{0.98\linewidth}{!}{%
+  \begin{tikzpicture}[
+      st/.style={vv state, align=center, minimum size=0.92cm, font=\scriptsize},
+      bnode/.style={draw=graphite!75, rounded corners=6pt, minimum width=1.65cm,
+                    minimum height=0.72cm, align=center, font=\scriptsize\sffamily, fill=white},
+      fulf/.style={bnode, draw=vvteal!85!black, fill=vvteal!14, line width=1pt},
+      unjust/.style={bnode, draw=vvorange!85!black, fill=vvorange!10},
+      arr/.style={vv edge},
+      idarr/.style={-Stealth, thick, dashed, draw=vvgray},
+      init/.style={-Stealth, thick, draw=graphite},
+      lbl/.style={font=\tiny\sffamily, fill=white, inner sep=1.2pt},
+      hdr/.style={font=\footnotesize\sffamily\bfseries, text=graphite}
+    ]
+    % Left panel: G_LOOP
+    \node[hdr] at (1.55, 3.35) {Program graph $G_{\texttt{LOOP}}$};
+    \node[st] (p0) at (0.3, 1.55)  {$s_0$\\{\tiny $x{=}0$}};
+    \node[st] (p1) at (2.8, 1.55)  {$s_1$\\{\tiny $x{=}1$}};
+    \node[st] (p2) at (2.8, -0.85) {$s_2$\\{\tiny $x{=}2$}};
+    \node[st] (p3) at (0.3, -0.85) {$s_3$\\{\tiny $x{=}3$}};
+
+    \draw[init] (-0.65, 1.55) -- (p0);
+    \draw[arr]  (p0) -- node[lbl, above=2pt] {$\tau$} (p1);
+    \draw[arr]  (p1) -- node[lbl, right=2pt] {$\tau$} (p2);
+    \draw[arr]  (p2) -- node[lbl, below=2pt] {$\tau$} (p3);
+    \draw[arr]  (p3) -- node[lbl, left=2pt]  {$\tau$} (p0);
+
+    \draw[idarr] (p0) edge[loop above] node[lbl, above=1pt] {$\tau_I$} (p0);
+    \draw[idarr] (p1) edge[loop above] node[lbl, above=1pt] {$\tau_I$} (p1);
+    \draw[idarr] (p2) edge[loop below] node[lbl, below=1pt] {$\tau_I$} (p2);
+    \draw[idarr] (p3) edge[loop below] node[lbl, below=1pt] {$\tau_I$} (p3);
+
+    \node[font=\scriptsize\sffamily, text=graphite!80, align=center] at (1.55, -2.25)
+      {$\mathcal{J} = \{\tau\},\quad \mathcal{C} = \emptyset$};
+
+    % Vertical separator
+    \draw[dashed, graphite!30, thick] (4.35, 3.6) -- (4.35, -2.7);
+
+    % Right panel: Complete B(LOOP, psi)
+    \node[hdr] at (9.65, 3.35) {Behavior graph $B(\texttt{LOOP}, \psi)$ for $\psi = \Diamond\Box(x \neq 3)$};
+
+    % Top row: non-fulfilling cycle S_1
+    \node[unjust] (b05) at (5.75, 1.45)  {$(s_0, A_5)$};
+    \node[unjust] (b15) at (8.35, 1.45)  {$(s_1, A_5)$};
+    \node[unjust] (b25) at (10.95, 1.45) {$(s_2, A_5)$};
+    \node[unjust] (b34) at (13.55, 1.45) {$(s_3, A_4)$};
+
+    \draw[init] (4.7, 1.45) -- (b05);
+    \draw[arr] (b05) -- node[lbl, above=2pt] {$\tau$} (b15);
+    \draw[arr] (b15) -- node[lbl, above=2pt] {$\tau$} (b25);
+    \draw[arr] (b25) -- node[lbl, above=2pt] {$\tau$} (b34);
+    \draw[arr] (b34.north) to[out=162, in=18] node[lbl, above=2pt] {$\tau$} (b05.north);
+
+    \draw[idarr] (b05) edge[loop below] node[lbl, below=1pt] {$\tau_I$} (b05);
+    \draw[idarr] (b15) edge[loop below] node[lbl, below=1pt] {$\tau_I$} (b15);
+    \draw[idarr] (b25) edge[loop below] node[lbl, below=1pt] {$\tau_I$} (b25);
+    \draw[idarr] (b34) edge[loop above] node[lbl, above=1pt] {$\tau_I$} (b34);
+
+    % Transient bridge node (s_3, A_6)
+    \node[bnode] (b36) at (12.25, -0.05) {$(s_3, A_6)$};
+    \draw[arr]   (b25) -- node[lbl, right=3pt] {$\tau$} (b36);
+    \draw[idarr] (b34) -- node[lbl, right=3pt] {$\tau_I$} (b36);
+
+    % Bottom row: fulfilling but unjust singletons
+    \node[fulf] (b07) at (5.75, -1.55)  {$(s_0, A_7)$};
+    \node[fulf] (b17) at (8.35, -1.55)  {$(s_1, A_7)$};
+    \node[fulf] (b27) at (10.95, -1.55) {$(s_2, A_7)$};
+
+    \draw[init] (4.7, -1.55) -- (b07);
+    \draw[arr] (b07) -- node[lbl, below=2pt] {$\tau$} (b17);
+    \draw[arr] (b17) -- node[lbl, below=2pt] {$\tau$} (b27);
+    \draw[arr] (b36.west) to[out=185, in=55] node[lbl, above left=1pt] {$\tau$} (b07.north east);
+
+    \draw[idarr] (b07) edge[loop below] node[lbl, below=1pt] {$\tau_I$} (b07);
+    \draw[idarr] (b17) edge[loop below] node[lbl, below=1pt] {$\tau_I$} (b17);
+    \draw[idarr] (b27) edge[loop below] node[lbl, below=1pt] {$\tau_I$} (b27);
+
+    \node[font=\tiny\sffamily, text=vvteal!80!black, align=center] at (13.35, -1.55)
+      {fulfilling ($A_7$),\\but $\tau\in\mathcal{J}$ never taken};
+  \end{tikzpicture}%
+  }
+  \caption{Left: program graph $G_{\texttt{LOOP}}$ with $\mathcal{J}=\{\tau\}$.  Right: complete reachable behavior graph $B(\texttt{LOOP}, \Diamond\Box(x \neq 3))$.  The top cycle $S_1$ is fair ($\tau$ taken) but non-fulfilling; the bottom singletons $(s_i, A_7)$ are fulfilling but violate justice ($\tau$ enabled yet never taken, and $s_3$ blocks $\tau$ from $(s_2,A_7)$).}
+  \label{fig:loop-behavior-graph}
+\end{figure}
+
 \begin{example}[A lasso counterexample]
 \label{ex:ltl-lasso-counterexample}
 Consider the property
@@ -277,8 +558,8 @@ Consider the property
   \varphi = \mathbf{G}(r \rightarrow \mathbf{F}g)
 \]
 over a system where a request $r$ may become true and then remain pending
-forever if no grant $g$ occurs.  The negation is the statement that there is
-some point after which a request is never followed by a grant.
+forever if no grant $g$ occurs.  The negation is $\neg\varphi = \mathbf{F}(r \land \mathbf{G}\neg g)$:
+there is some point after which a request is never followed by a grant.
 
 Suppose the system has a path
 \[
@@ -294,7 +575,7 @@ The finite prefix gets us to the bad region; the cycle shows that we can stay
 there forever.
 \end{example}
 
-\begin{figure}[ht]
+\begin{figure}[H]
   \centering
   \begin{tikzpicture}[
       st/.style={vv state, minimum size=10mm},
@@ -303,20 +584,20 @@ there forever.
       tag/.style={font=\scriptsize\sffamily, align=center}
     ]
     \node[st] (s0) at (0,0) {$s_0$};
-    \node[bad] (s1) at (2.4,0) {$s_1$};
+    \node[bad] (s1) at (3.0,0) {$s_1$};
     \node[tag] at (0,-1.1) {prefix\\no request yet};
-    \node[tag, text=vvcounter!80!black] at (2.4,-1.25)
+    \node[tag, text=vvcounter!80!black] at (3.0,-1.2)
       {bad cycle\\$r$ true, $g$ absent};
 
-    \draw[arr] (s0) -- node[above, font=\scriptsize] {request appears} (s1);
+    \draw[arr] (s0) -- node[above=3pt, font=\scriptsize] {request appears} (s1);
     \draw[arr, vvcounter!85!black] (s1) edge[loop right]
-      node[font=\scriptsize] {no grant} (s1);
+      node[right=2pt, font=\scriptsize] {no grant} (s1);
     \draw[decorate, decoration={brace, amplitude=5pt}, vvgray]
       (-0.45,0.65) -- node[above=5pt, font=\scriptsize\sffamily]
-      {finite prefix} (1.0,0.65);
+      {finite prefix} (1.2,0.65);
     \draw[decorate, decoration={brace, amplitude=5pt}, vvcounter]
-      (1.65,0.85) -- node[above=5pt, font=\scriptsize\sffamily]
-      {repeated forever} (3.15,0.85);
+      (2.25,0.85) -- node[above=5pt, font=\scriptsize\sffamily]
+      {repeated forever} (3.75,0.85);
   \end{tikzpicture}
   \caption{A lasso counterexample to
            $\mathbf{G}(r \rightarrow \mathbf{F}g)$.  The prefix reaches a
@@ -342,7 +623,7 @@ product can be enormous even when the original model is small.
 
 \subsection{On-the-fly emptiness checking}
 
-The direct algorithm is the model-checking analogue of the Büchi emptiness
+The direct algorithm is the model-checking analogue of the B\"uchi emptiness
 test from Part~I.  It explores the reachable portion of the product graph
 and looks for a reachable accepting cycle.
 
@@ -350,16 +631,15 @@ and looks for a reachable accepting cycle.
   \item Start from an initial product state.
   \item Explore successors depth-first, generating product states only when
         they are needed.
-  \item When an accepting state is encountered, check whether it can reach
-        itself again inside the reachable subgraph.
-  \item If it can, record the prefix and the cycle as a lasso counterexample.
+  \item When an accepting state is encountered (nested DFS), launch a second
+        depth-first search to check whether that state can reach itself again.
+  \item If it can, record the prefix on the first stack and the cycle on the
+        second stack as a concrete lasso counterexample.
 \end{enumerate}
 
 This is why the algorithm is often described as \emph{direct}.  The checker
 never needs the full product in memory; it only needs enough information to
 continue the current search and to reconstruct a witness when one is found.
-In practice, this is usually implemented with a depth-first traversal,
-sometimes with a nested search for the closing cycle.
 
 \subsection{Strongly connected components}
 
@@ -369,7 +649,8 @@ the product into strongly connected components.
 \begin{definition}[Accepting SCC]
 An SCC of $\mathcal{M}\times\mathcal{A}_{\neg\varphi}$ is \emph{accepting} if
 it is reachable from an initial product state, contains at least one
-accepting automaton state, and contains a directed cycle.
+accepting automaton state, and contains a directed cycle (either at least two
+nodes or a single node with a self-loop).
 \end{definition}
 
 \begin{proposition}[SCC criterion for counterexamples]
@@ -385,7 +666,7 @@ lasso obviously sits inside a reachable SCC.
 \end{proof}
 
 \medskip\noindent
-The SCC criterion is the same structural idea that we used for Büchi
+The SCC criterion is the same structural idea that we used for B\"uchi
 emptiness in Part~I and for LTL satisfiability in Chapter~\ref{ch:ltl}.  The
 difference is only where the graph comes from: here it is a product of a
 system and an automaton rather than a standalone automaton.
@@ -394,28 +675,22 @@ system and an automaton rather than a standalone automaton.
 
 \begin{proposition}[Complexity of LTL model checking]
 \label{prop:ltl-mc-pspace}
-LTL model checking is PSPACE-complete.
+LTL model checking is \textsf{PSPACE}-complete (in the combined size of the Kripke structure $\mathcal{M}$ and formula $\varphi$), and linear in $|\mathcal{M}|$ when $\varphi$ is fixed.
 \end{proposition}
 
-\begin{proof}[Proof sketch]
-The upper bound comes from the on-the-fly algorithm.  A product state can be
-represented with one system state and one automaton state, both of which have
-polynomial descriptions.  The depth-first search stores only the current
-search stack and a bounded amount of local information, so the procedure uses
-polynomial space.
+\begin{catalyst}{How can searching an exponentially large product stay in polynomial space?}
+If the tableau or B\"uchi automaton for $\neg\varphi$ has $2^{\mathcal{O}(|\varphi|)}$ states, then $\mathcal{M} \times \mathcal{A}_{\neg\varphi}$ can have $|\mathcal{M}| \cdot 2^{\mathcal{O}(|\varphi|)}$ nodes.  Storing the entire graph takes exponential space---so how do we keep memory polynomial?
+\end{catalyst}
 
-The lower bound is the standard PSPACE-hardness of LTL satisfiability, which
-embeds into model checking by asking whether a suitable finite model admits a
-path satisfying the formula.  In other words, model checking already contains
-the same hard infinite-word search problem that appears in satisfiability.
-\end{proof}
+\begin{walkthrough}{Why LTL model checking sits in \textsf{PSPACE}}
+\wtstep{Nondeterministic guessing}{Guess an accepting state $(s^*, A^*)$ and trace a path from an initial pair to $(s^*, A^*)$ and back to $(s^*, A^*)$ one step at a time, storing only the current state, the target $(s^*, A^*)$, and a step counter bounded by $|\mathcal{M}| \cdot 2^{|\mathrm{Cl}(\neg\varphi)|}$.}{Only $\mathcal{O}(\log |\mathcal{M}| + |\varphi|)$ bits are held in memory at any instant; successor legality is checked on the fly without materializing the graph.}
+\wtstep{Determinization via Savitch}{By Savitch's theorem ($\textsf{NPSPACE} = \textsf{PSPACE}$), the nondeterministic polynomial-space search can be simulated deterministically with quadratic overhead in space.}{Total deterministic space stays $\mathcal{O}\big((\log |\mathcal{M}| + |\varphi|)^2\big)$, which is polynomial in both $|\mathcal{M}|$ and $|\varphi|$.}
+\wtstep{PSPACE-hardness lower bound}{Reduce LTL general satisfiability (\cref{ch:ltl}) to model checking on a universal clique Kripke structure $\mathcal{M}_{\mathrm{univ}}$ over $AP$ that permits every possible trace.}{Since $\mathcal{M}_{\mathrm{univ}} \models \varphi \iff \neg\varphi$ is unsatisfiable, model checking cannot be easier than satisfiability.}
+\end{walkthrough}
 
-\medskip\noindent
-The practical point is that explicit state counts can still explode
-exponentially in the size of the formula, even though the decision problem is
-only PSPACE-complete.  That is the usual verification trade-off: the worst
-case is hard, but the graph search is structured enough to make many real
-instances tractable.
+\begin{takeaway}
+Although explicit model-checking algorithms run in time $\mathcal{O}(|\mathcal{M}| \cdot 2^{\mathcal{O}(|\varphi|)})$---exponential in the (usually tiny) specification $\varphi$ and linear in the system $\mathcal{M}$---the decision problem itself is \textsf{PSPACE}-complete because paths can be verified on the fly.
+\end{takeaway}
 
 % =======================================================================
 \section{Fairness}
@@ -423,24 +698,23 @@ instances tractable.
 
 Chapter~\ref{ch:reactive-smv} introduced fairness as a way to ignore
 unrealistic scheduler behaviours.  Here we use the same idea algorithmically:
-fairness is a filter on the paths we are allowed to consider when searching
-for a counterexample.
+fairness is a path filter that discards executions in which an enabled
+process is unfairly starved before the property is judged.
 
-The intuition is easiest to state on paths, and then to translate to SCCs.
 Suppose a system has several processes competing for the next transition.  A
-path that permanently starves one process is usually not the execution we
-mean to reason about.  Fairness says that such paths should not count against
-the specification.
+path that permanently starves one enabled transition is usually an artifact
+of asynchronous interleaving rather than a real hardware bug.  Fairness says
+that such paths should not count as counterexamples.
 
 \subsection{Transition-Based Justice and Compassion}
 
-In the Manna-Pnueli formalism taught in this course, fairness is defined over \emph{transitions} ($\tau$) rather than states. We restate the two fairness notions at the level of strongly connected components (SCCs) in the behavior graph.
+In the Manna--Pnueli formalism taught in this course, fairness is defined over \emph{transitions} ($\tau$) rather than states.  We restate the two fairness notions at the level of strongly connected subgraphs (SCSs) in the behavior graph.
 
 \begin{definition}[Transition-based Justice and Compassion]
 \label{def:transition-justice-compassion}
 Let $S \subseteq B(P, \psi)$ be a strongly connected subgraph (SCS) of the behavior graph, where $P$ has justice set $\mathcal{J}$ and compassion set $\mathcal{C}$.
 \begin{itemize}
-  \item A transition $\tau$ is \emph{enabled} on a node $(s, A)$ if $\tau$ is enabled on state $s$ in $G_P$.
+  \item A transition $\tau$ is \emph{enabled} on a node $(s, A)$ if $\tau$ is enabled on state $s$ in $G_P$ (i.e., there exists some outgoing $\tau$-edge from $s$ in $G_P$).
   \item A transition $\tau$ is \emph{taken} in $S$ if there exist nodes $(s, A), (s', A') \in S$ with a $\tau$-labeled edge $(s, A) \xrightarrow{\tau} (s', A')$ inside $S$.
   \item \textbf{Justice (Weak Fairness):} $S$ is \emph{just} if every $\tau \in \mathcal{J}$ is either taken in $S$, or disabled on \emph{some} node in $S$.
   \item \textbf{Compassion (Strong Fairness):} $S$ is \emph{compassionate} if every $\tau \in \mathcal{C}$ is either taken in $S$, or disabled on \emph{all} nodes in $S$.
@@ -449,18 +723,18 @@ Let $S \subseteq B(P, \psi)$ be a strongly connected subgraph (SCS) of the behav
 \end{definition}
 
 \medskip\noindent
-\textbf{Operational meaning of Justice.} If you cycle inside $S$ forever, a just transition $\tau \in \mathcal{J}$ is respected if you either take it during the cycle or visit at least one state where it is disabled (so it is not \emph{continuously} enabled). If $\tau$ is enabled at \emph{every} node of $S$ yet never taken, the cycle violates justice.
+\textbf{Operational meaning of Justice ($\Box\Diamond(\neg \mathrm{en}(\tau) \lor \mathrm{taken}(\tau))$).}  If you cycle inside $S$ forever, visiting every node infinitely often, a just transition $\tau \in \mathcal{J}$ is respected if you either take it during the cycle or visit at least one state where it is disabled (so $\tau$ is not \emph{continuously} enabled).  Only if $\tau$ is enabled at \emph{every} node of $S$ yet never taken does the cycle violate justice.
 
 \medskip\noindent
-\textbf{Operational meaning of Compassion.} If you cycle inside $S$ forever, a compassionate transition $\tau \in \mathcal{C}$ is respected if you either take it during the cycle or never see it enabled anywhere in $S$. If $\tau$ is enabled in \emph{even one} node of $S$, then a cycle visiting every node of $S$ sees $\tau$ enabled infinitely often; never taking it violates compassion.
+\textbf{Operational meaning of Compassion ($\Box\Diamond\,\mathrm{en}(\tau) \to \Box\Diamond\,\mathrm{taken}(\tau)$).}  If you cycle inside $S$ forever, a compassionate transition $\tau \in \mathcal{C}$ is respected if you either take it during the cycle or never see it enabled anywhere in $S$.  If $\tau$ is enabled in \emph{even one} node of $S$, then a cycle visiting every node of $S$ infinitely often sees $\tau$ enabled infinitely often; never taking it violates compassion.
 
 \subsection{The Adequate Subgraph}
 
-On a finite graph, every infinite path eventually stays inside one strongly connected subgraph and visits every node of that subgraph infinitely often.  That is the point where fairness and tableau fulfillment combine into a single finite-graph criterion.
+On a finite graph, every infinite path eventually settles inside a single strongly connected subgraph---the set of nodes it visits infinitely often---and traverses every edge of that subgraph infinitely often.  That is the exact point where fairness and tableau fulfillment fuse into one finite-graph criterion.
 
 \begin{definition}[Adequate Subgraph]
 \label{def:adequate-subgraph}
-A strongly connected subgraph $S$ of the behavior graph $B(P, \psi)$ (reachable from an initial $\psi$-node) is \emph{adequate} if it satisfies three conditions:
+A strongly connected subgraph $S$ of the behavior graph $B(P, \psi)$ (reachable from an initial $\psi$-node) is \emph{adequate} if it contains at least one edge and satisfies three conditions:
 \begin{enumerate}
   \item \textbf{Fulfilling:} For every promising formula (such as $\Diamond\chi$ or $\alpha\,\mathcal{U}\,\beta$) appearing in some atom $A$ with $(s, A) \in S$, there exists a node $(s', A') \in S$ whose atom $A'$ fulfills that promise.
   \item \textbf{Just:} Every transition $\tau \in \mathcal{J}$ is either taken in $S$ or disabled on some node of $S$.
@@ -473,9 +747,17 @@ A strongly connected subgraph $S$ of the behavior graph $B(P, \psi)$ (reachable 
 A finite-state program $P$ has a fair computation $\sigma$ satisfying an LTL formula $\psi$ if and only if the behavior graph $B(P, \psi)$ contains an adequate strongly connected subgraph $S$.
 \end{proposition}
 
+\begin{catalyst}{How can a single static subgraph capture both infinite fairness and temporal promises?}
+Both fairness ($\Box\Diamond$) and tableau fulfillment ($\Diamond\chi$) depend only on what occurs \emph{infinitely often} in the tail of a path.  Because $B(P,\psi)$ is finite, the infinity set $\mathrm{Inf}(\pi)$ of any infinite path forms a strongly connected subgraph---collapsing dynamic path properties into static properties of a finite node-and-edge set $S$.
+\end{catalyst}
+
 \begin{proof}[Idea]
-If $S$ is an adequate SCS reachable from an initial $\psi$-node, construct an infinite path $\pi$ that follows a finite prefix into $S$ and then traverses a closed walk visiting every node and every edge of $S$ infinitely often.  Because $S$ is fulfilling, $\theta_\pi$ is a fulfilling trail; because $S$ is just and compassionate, $\sigma_\pi$ is a fair computation of $P$.  By Proposition~\ref{prop:behavior-graph-paths}, $\sigma_\pi \models \psi$.  Conversely, the set of nodes visited infinitely often by any fair, fulfilling path $\pi$ in $B(P, \psi)$ forms an adequate SCS.
+If $S$ is an adequate SCS reachable from an initial $\psi$-node, construct an infinite path $\pi$ that follows a finite prefix from an initial $\psi$-node into $S$, and then traverses a closed Euler-like walk visiting every node and every edge of $S$ infinitely often.  Because $S$ is fulfilling, $\theta_\pi$ is a fulfilling trail; because $S$ is just and compassionate, $\sigma_\pi$ is a fair computation of $P$.  By Proposition~\ref{prop:behavior-graph-paths}, $\sigma_\pi \models \psi$.  Conversely, the set of nodes visited infinitely often by any fair, fulfilling path $\pi$ in $B(P, \psi)$ forms an adequate SCS.
 \end{proof}
+
+\begin{takeaway}
+Searching for an infinite fair computation satisfying $\psi$ reduces cleanly to finding a reachable, strongly connected subgraph $S \subseteq B(P,\psi)$ that is simultaneously fulfilling, just, and compassionate.
+\end{takeaway}
 
 \subsection{Why MSCSs Are Not Enough and Algorithm \texttt{ADEQUATE-SUB}}
 \label{subsec:adequate-sub}
@@ -533,13 +815,21 @@ $V \leftarrow \emptyset$;\quad $i \leftarrow 1$\;
 \Return{$V$}\;
 \end{algorithm}
 
-\medskip\noindent
-\textbf{Correctness and termination of \textsc{Adequate-Sub}.}
-If $S$ is not fulfilling or not just, upward monotonicity guarantees that no subgraph $S' \subseteq S$ can be fulfilling or just, so returning $\emptyset$ is exact.  If $S$ is fulfilling and just but fails compassion, then $\mathrm{EN}(T, S)$ is nonempty, so $|U| < |S|$; because $S$ is finite, recursion terminates in at most $|S|$ levels.  Furthermore, any adequate subgraph $S' \subseteq S$ must lie inside $U = S \setminus \mathrm{EN}(T, S)$ and therefore inside one of its MSCSs $U_i$, so the search is both sound and complete.
+\begin{formaldetails}[Correctness and termination of \textsc{Adequate-Sub}]
+\begin{loopproof}
+\item[Goal] Prove that $\textsc{Adequate-Sub}(S)$ always terminates and returns an adequate subgraph $S' \subseteq S$ whenever one exists, and $\emptyset$ otherwise.
+\item[Base cases] If $S$ is not fulfilling or not just, upward monotonicity implies that every subgraph $S' \subseteq S$ also fails fulfillment or justice, so returning $\emptyset$ is exact.  If $S$ passes all three checks, $S$ itself is adequate and returned immediately.
+\end{loopproof}
+\lprulesep
+\begin{loopproof}
+\item[Pruning invariant] Suppose $S$ is fulfilling and just, yet fails compassion.  Then $T \neq \emptyset$ and $\mathrm{EN}(T, S) \neq \emptyset$.  For any $\tau \in T$, no edge of $S$ is labeled $\tau$, so no subgraph $S' \subseteq S$ can take $\tau$ either.  Hence for $S'$ to be compassionate, $\tau$ must be disabled on \emph{every} node of $S'$, forcing $S' \cap \mathrm{EN}(\tau, S) = \emptyset$.  Taking the union over $\tau \in T$, every adequate subgraph $S' \subseteq S$ lies completely inside $U = S \setminus \mathrm{EN}(T, S)$, and being strongly connected, must lie entirely inside one of $U$'s maximal strongly connected subgraphs $U_1, \dots, U_k$.
+\item[Termination] Because $\mathrm{EN}(T, S)$ is nonempty, $|U| < |S|$, so the node count strictly decreases at every recursive call.  Since $S$ is finite, recursion terminates in at most $|S|$ levels.
+\end{loopproof}
+\end{formaldetails}
 
 \begin{example}[The \texttt{LOOP+} system: \textsc{Adequate-Sub} pruning for compassion]
 \label{ex:loop-plus-adequate-sub}
-We now extend the \texttt{LOOP} system from Example~\ref{ex:loop-system} to the system \texttt{LOOP+}, keeping the same four states $s_0, s_1, s_2, s_3$ (with $x = 0, 1, 2, 3$ and initial state $s_0$) and the same specification $\varphi = \Box\Diamond(x = 3)$ with negation $\psi = \Diamond\Box(x \neq 3)$ and pruned tableau $T_\psi$ (Figure~\ref{fig:pruned-tableau-psi}).
+We now extend the \texttt{LOOP} system from Example~\ref{ex:loop-system} to the system \texttt{LOOP+} (\cref{fig:loop-plus-system}), keeping the same four states $s_0, s_1, s_2, s_3$ (with $x = 0, 1, 2, 3$ and initial state $s_0$) and the same specification $\varphi = \Box\Diamond(x = 3)$ with negation $\psi = \Diamond\Box(x \neq 3)$ and pruned tableau $T_\psi$ (Figure~\ref{fig:pruned-tableau-psi}).
 
 In \texttt{LOOP+}, the transition set consists of:
 \begin{itemize}
@@ -568,14 +858,53 @@ Let us trace $\textsc{Adequate-Sub}(S)$ step by step (illustrated in Figure~\ref
     \item $U$ is \emph{compassionate} ($\tau_3 \in \mathcal{C}$ is disabled on \emph{all} nodes of $U$, since $s_1$ was removed).
   \end{itemize}
 \end{enumerate}
-Therefore $\textsc{Adequate-Sub}(S)$ returns the adequate subgraph $U = \{(s_0, A_7), (s_2, A_7)\}$.  Projecting the infinite cycle inside $U$ yields the fair computation
+Therefore $\textsc{Adequate-Sub}(S)$ returns the subgraph
+$U = \{(s_0, A_7), (s_2, A_7)\}$.  Projecting the infinite cycle inside $U$ yields the fair computation
 \[
   \sigma \;=\; (s_0\,s_2)^\omega,
 \]
-which satisfies $\psi = \Diamond\Box(x \neq 3)$ and serves as a genuine counterexample disproving $\texttt{LOOP+} \models \Box\Diamond(x = 3)$.
+which satisfies $\psi = \Diamond\Box(x \neq 3)$ and serves as a genuine counterexample disproving $\texttt{LOOP+} \models \Box\Diamond(x = 3)$.  Intuitively, $\tau_3$ never becomes continuously enabled on $(s_0 s_2)^\omega$ because $s_1$ is never visited!
 \end{example}
 
-\begin{figure}[ht]
+\begin{figure}[H]
+  \centering
+  \resizebox{0.92\linewidth}{!}{%
+  \begin{tikzpicture}[
+      st/.style={vv state, align=center, minimum size=1.0cm, font=\scriptsize},
+      warn/.style={st, draw=vvcounter!85!black, fill=vvcounter!10},
+      arr/.style={vv edge},
+      carr/.style={-Stealth, very thick, draw=vvcounter!85!black},
+      idarr/.style={-Stealth, thick, dashed, draw=vvgray},
+      init/.style={-Stealth, thick, draw=graphite},
+      lbl/.style={font=\scriptsize\sffamily, fill=white, inner sep=1.5pt},
+      hdr/.style={font=\footnotesize\sffamily\bfseries, text=graphite}
+    ]
+    \node[hdr] at (3.2, 3.6) {Program graph $G_{\texttt{LOOP+}}$ ($\mathcal{J}=\{\tau_1,\tau_2\}$,\; $\mathcal{C}=\{\tau_3\}$)};
+
+    \node[st]   (s0) at (0, 0.4)   {$s_0$\\{\tiny $x{=}0$}};
+    \node[warn] (s1) at (3.2, 1.8) {$s_1$\\{\tiny $x{=}1$}};
+    \node[st]   (s2) at (6.4, 0.4) {$s_2$\\{\tiny $x{=}2$}};
+    \node[st]   (s3) at (3.2,-1.1) {$s_3$\\{\tiny $x{=}3$}};
+
+    \draw[init] (-1.05, 0.4) -- (s0);
+    \draw[arr]  (s0) -- node[lbl, above left=1pt] {$\tau_2$} (s1);
+    \draw[arr]  (s0) -- node[lbl, pos=0.28, above=2pt] {$\tau_2$} (s2);
+    \draw[arr]  (s1) -- node[lbl, above right=1pt] {$\tau_1$} (s2);
+    \draw[arr]  (s2) to[out=-120, in=-60] node[lbl, below=2pt] {$\tau_1$} (s0);
+    \draw[arr]  (s3) -- node[lbl, below left=1pt] {$\tau_1$} (s0);
+    \draw[carr] (s1) -- node[lbl, pos=0.68, right=3pt, text=vvcounter!85!black] {$\tau_3 \in \mathcal{C}$} (s3);
+
+    \draw[idarr] (s0) edge[loop below] node[lbl, below=1pt] {$\tau_I$} (s0);
+    \draw[idarr] (s1) edge[out=145, in=105, looseness=5.5] node[lbl, above left=0pt] {$\tau_I$} (s1);
+    \draw[idarr] (s2) edge[loop right] node[lbl, right=1pt] {$\tau_I$} (s2);
+    \draw[idarr] (s3) edge[loop below] node[lbl, below=1pt] {$\tau_I$} (s3);
+  \end{tikzpicture}%
+  }
+  \caption{The branching \texttt{LOOP+} program graph.  Avoiding $s_1$ via the shortcut $s_0 \xrightarrow{\tau_2} s_2 \xrightarrow{\tau_1} s_0$ prevents compassionate transition $\tau_3$ from ever becoming enabled, making $(s_0 s_2)^\omega$ fair.}
+  \label{fig:loop-plus-system}
+\end{figure}
+
+\begin{figure}[H]
   \centering
   \resizebox{0.96\linewidth}{!}{%
   \begin{tikzpicture}[
@@ -629,37 +958,40 @@ which satisfies $\psi = \Diamond\Box(x \neq 3)$ and serves as a genuine countere
   \label{fig:loop-plus-pruning}
 \end{figure}
 
-\begin{figure}[ht]
+\begin{figure}[H]
   \centering
+  \resizebox{0.92\linewidth}{!}{%
   \begin{tikzpicture}[
-      st/.style={draw, circle, minimum size=1.0cm, font=\small, thick},
-      bad/.style={st, fill=red!12},
-      good/.style={st, fill=green!12},
-      arr/.style={->, thick}
+      st/.style={vv state, minimum size=1.0cm, font=\small},
+      bad/.style={st, vv counterexample},
+      good/.style={st, vv accepting},
+      arr/.style={vv edge},
+      lbl/.style={font=\scriptsize\sffamily, fill=white, inner sep=1.5pt}
     ]
-    \node[bad]  (b1) at (0,0)   {$u_1$};
-    \node[bad]  (b2) at (2,0)   {$u_2$};
-    \node[good] (g1) at (6,0.9) {$v_1$};
-    \node[good] (g2) at (8,0.9) {$v_2$};
-    \node[good] (g3) at (7,-1.0) {$v_3$};
+    \node[bad]  (b1) at (0,0)     {$u_1$};
+    \node[bad]  (b2) at (2.4,0)   {$u_2$};
+    \node[good] (g1) at (6.2,0.9) {$v_1$};
+    \node[good] (g2) at (8.8,0.9) {$v_2$};
+    \node[good] (g3) at (7.5,-1.0) {$v_3$};
 
-    \node[font=\small, align=center] at (1,-1.7) {unfair SCC\\fails justice};
-    \node[font=\small, align=center] at (7,-2.0) {fair SCC\\contains an accepting cycle};
+    \node[font=\scriptsize\sffamily, align=center, text=vvcounter!85!black] at (1.2,-1.55)
+      {unfair SCC (fails justice:\\$\tau_J \in \mathcal{J}$ enabled everywhere, never taken)};
+    \node[font=\scriptsize\sffamily, align=center, text=vvteal!80!black] at (7.5,-2.0)
+      {adequate SCC\\($\tau_J$ taken, accepting cycle)};
 
-    \draw[arr] (b1) edge[loop above] node[font=\tiny] {$J$ absent} (b1);
-    \draw[arr] (b1) -- (b2);
-    \draw[arr] (b2) -- (b1);
+    \draw[arr] (b1) edge[loop above] node[lbl, above=2pt] {$\tau_I$} (b1);
+    \draw[arr] (b1) to[bend left=14] (b2);
+    \draw[arr] (b2) to[bend left=14] (b1);
 
     \draw[arr] (g1) -- (g2);
     \draw[arr] (g2) -- (g3);
     \draw[arr] (g3) -- (g1);
-    \draw[arr] (g2) edge[loop above] node[font=\tiny] {$J$ hit} (g2);
+    \draw[arr] (g2) edge[loop above] node[lbl, above=2pt, text=vvteal!80!black] {$\tau_J$ taken} (g2);
 
-    \draw[->, dashed] (b2) .. controls (3.6,0.3) and (4.7,0.5) .. (g1);
-  \end{tikzpicture}
-  \caption{Fairness prunes SCCs before the accepting-cycle search.  The left
-           SCC is unreachable as a fair witness because it violates justice;
-           the right SCC remains as a candidate fair cycle.}
+    \draw[-Stealth, thick, dashed, draw=vvgray] (b2) .. controls (3.9,0.45) and (4.9,0.65) .. (g1);
+  \end{tikzpicture}%
+  }
+  \caption{Fairness filters SCCs before accepting cycles are returned.  The left SCC is discarded because it violates justice; the right SCC survives as a fair witness.}
   \label{fig:ltl-fair-scc}
 \end{figure}
 
@@ -767,29 +1099,53 @@ hand you a technically valid but operationally meaningless lasso.  With it,
 the returned witness matches the scheduler assumptions encoded in the model.
 
 % =======================================================================
+\subsection*{Notation Recap}
+\addcontentsline{toc}{subsection}{Notation Recap}
+\begin{center}
+\renewcommand{\arraystretch}{1.22}
+\begin{tabular}{@{}p{0.28\linewidth} p{0.68\linewidth}@{}}
+\toprule
+\textbf{Symbol / Notation} & \textbf{Meaning} \\
+\midrule
+$\mathcal{M} = (Q, I, R, L)$ & Kripke structure with states $Q$, initial states $I$, total transitions $R$, and labeling $L : Q \to 2^{AP}$ \\
+$P \models \varphi$, \quad $(\mathcal{M}, s) \models \mathbf{A}\varphi$ & $P$-validity: every (fair) computation from initial states satisfies $\varphi$ \\
+$P \models_{\mathrm{sat}} \psi$, \quad $(\mathcal{M}, s) \models \mathbf{E}\psi$ & $P$-satisfiability: some (fair) computation satisfies $\psi$ (used with $\psi = \neg\varphi$) \\
+$\mathrm{state}(A)$, \quad $\delta(A)$ & Conjunction of propositional formulas in tableau atom $A$, and its tableau successors \\
+$T_\psi$ & Pruned tableau obtained by keeping atoms reachable from $\{A \mid \psi \in A\}$ and removing dead ends \\
+$B(P, \psi)$ & Reachable synchronous behavior graph of $G_P$ and $T_\psi$ restricted to consistent pairs $(s, A)$ \\
+$\sigma_\pi$, \quad $\theta_\pi$ & Program run and tableau trail obtained by projecting a path $\pi$ in $B(P, \psi)$ \\
+$\mathcal{J}$, \quad $\mathcal{C}$ & Transition-based justice (weak fairness) and compassion (strong fairness) sets \\
+$\mathrm{EN}(\tau, S)$, \quad $\mathrm{EN}(T, S)$ & Nodes $(s, A) \in S$ on which transition $\tau$ (or some $\tau \in T$) is enabled in $G_P$ \\
+\textsc{Adequate-Sub}, \quad \textsc{P-Sat} & Recursive MSCS-pruning test for adequate subgraphs, and overall decision procedure \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% =======================================================================
 \section{Summary}
 \label{sec:ltl-mc-summary}
 
 \begin{summarybox}
 \begin{itemize}[nosep]
   \item LTL model checking tests $P$-validity ($P \models \varphi$) by reducing
-        it to $P$-satisfiability of the negated property $\psi = \neg\varphi$.
+        it to $P$-satisfiability of the negated property $\psi = \neg\varphi$,
+        turning language inclusion into an intersection emptiness search.
   \item Before taking the product with $G_P$, the complete tableau for $\psi$
         is reduced to the \emph{pruned tableau} $T_\psi$ by keeping only atoms
-        reachable from initial $\psi$-atoms and removing dead ends.
+        reachable from initial $\psi$-atoms and deleting dead ends.
   \item The \emph{behavior graph} $B(P, \psi)$ is the reachable synchronous
         product of $G_P$ and $T_\psi$; its infinite paths pair runs of $P$
         with trails of $T_\psi$.
   \item A counterexample is always a lasso: a finite prefix followed by a
         repeating cycle inside an \emph{adequate} (fulfilling, just, and
         compassionate) strongly connected subgraph.
-  \item Because compassion is not upward-monotone, testing MSCSs alone is
-        insufficient: \textsc{Adequate-Sub} iteratively removes
-        $\mathrm{EN}(T, S)$ for unexecuted compassionate transitions and
-        recurses on the resulting MSCSs.
+  \item Encoding fairness as an LTL implication inflates the tableau exponentially;
+        testing it directly on subgraphs keeps $T_\psi$ small, though compassion's
+        lack of upward monotonicity means \textsc{Adequate-Sub} must iteratively
+        remove $\mathrm{EN}(T, S)$ and recurse on MSCSs.
   \item Algorithm \textsc{P-Sat} combines $G_P$, $T_\psi$, $B(P, \psi)$, MSCS
         decomposition, and \textsc{Adequate-Sub}; LTL model checking is
-        PSPACE-complete.
+        \textsf{PSPACE}-complete.
 \end{itemize}
 \end{summarybox}
 
@@ -803,6 +1159,13 @@ Write an LTL formula for $\neg\varphi$ that makes the counterexample
 pattern explicit.  Then describe, in words, the shape of a trace
 accepted by an automaton for $\neg\varphi$.
 \end{chapex}
+\begin{proof}[Solution]
+Using $\neg\mathbf{G}\alpha \equiv \mathbf{F}\neg\alpha$ and $\neg(r \rightarrow \mathbf{F}g) \equiv r \land \mathbf{G}\neg g$, we obtain
+\[
+  \neg\varphi \;\equiv\; \mathbf{F}\big(r \land \mathbf{G}\neg g\big).
+\]
+A trace accepted by $\mathcal{A}_{\neg\varphi}$ has an arbitrary finite prefix up to some position $i \ge 0$ where $r$ holds, followed by an infinite suffix from position $i$ onward in which $g$ is false at every single step.
+\end{proof}
 
 \begin{chapex}[Reading a lasso]
 Consider the infinite trace $s_0\,s_1\,(s_2\,s_3)^\omega$ with labels
@@ -811,6 +1174,9 @@ Does this trace violate $\mathbf{G}(r \rightarrow \mathbf{F}g)$?
 Explain which part of the lasso is the finite prefix and which part
 is the repeating witness.
 \end{chapex}
+\begin{proof}[Solution]
+Yes, the trace violates $\mathbf{G}(r \rightarrow \mathbf{F}g)$.  At step $1$ ($s_1$), the proposition $r$ holds, yet $g$ never appears at $s_1$ or anywhere inside the repeating cycle $(s_2 s_3)^\omega$ (since neither $L(s_2)$ nor $L(s_3)$ contains $g$).  The finite prefix is $s_0 s_1$ (establishing the ungranted request at $s_1$), and the repeating cycle $(s_2 s_3)^\omega$ witnesses that $g$ remains absent forever afterward.
+\end{proof}
 
 \begin{chapex}[Accepting SCC criterion]
 Suppose the reachable product graph contains an SCC with three nodes
@@ -819,6 +1185,9 @@ accepting automaton states occur only at $v$.  Is this SCC enough to
 prove a counterexample?  How would the answer change if $v$ were not
 reachable from an initial product state?
 \end{chapex}
+\begin{proof}[Solution]
+Yes: the SCC is reachable from an initial state, contains at least one cycle (in fact both the 3-cycle $u \to v \to w \to u$ and the self-loop $v \to v$), and contains an accepting node $v$.  Following a finite path from an initial state to $v$ and then looping on $v^\omega$ (or $(v w u)^\omega$) yields an accepting lasso, hence a counterexample.  If $v$ (and thus its SCC) were \emph{not} reachable from any initial product state, then no initial computation of the system could ever enter the SCC, so it would not prove a counterexample.
+\end{proof}
 
 \begin{chapex}[Justice pruning]
 An SCC consists of a single node $s$ with a self-loop labelled
@@ -828,6 +1197,9 @@ justice for $\tau_{go}$ under the fairness definitions in
 \cref{sec:ltl-mc-fairness}?
 Explain why the corresponding lasso should or should not survive.
 \end{chapex}
+\begin{proof}[Solution]
+No.  By \cref{def:transition-justice-compassion}, an SCS $S = \{s\}$ satisfies justice for $\tau_{go} \in \mathcal{J}$ iff $\tau_{go}$ is taken in $S$ or disabled on \emph{some} node of $S$.  Here $\tau_{go}$ is enabled on every node of $S$ (the sole node $s$) and never taken inside $S$.  The corresponding lasso $(\dots)s^\omega$ permanently starves a continuously enabled just transition and therefore must be discarded as unfair.
+\end{proof}
 
 \begin{chapex}[Compassion pruning]
 An SCC has two nodes $s$ and $t$.  Transition $\tau$ is enabled at
@@ -835,6 +1207,12 @@ $s$, disabled at $t$, and never taken inside the SCC.  Does the SCC
 satisfy justice for $\tau$?  Does it satisfy compassion for $\tau$?
 Use the definitions to justify the difference.
 \end{chapex}
+\begin{proof}[Solution]
+\begin{itemize}[nosep]
+  \item \textbf{Justice:} Yes.  Justice only requires that $\tau$ be taken in $S$ or disabled on \emph{at least one} node of $S$.  Because $\tau$ is disabled at $t \in S$, it is not continuously enabled along a walk visiting both $s$ and $t$.
+  \item \textbf{Compassion:} No.  Compassion requires $\tau$ to be taken in $S$ or disabled on \emph{all} nodes of $S$.  Because $\tau$ is enabled at $s$, any cycle visiting both $s$ and $t$ sees $\tau$ enabled infinitely often yet never taken.  (Inside \textsc{Adequate-Sub}, if $\tau \in \mathcal{C}$, node $s$ would lie in $\mathrm{EN}(\tau, S)$ and be pruned, leaving $\{t\}$ to be tested.)
+\end{itemize}
+\end{proof}
 
 \begin{chapex}[Adequacy checklist]
 Build a three-row checklist for an SCC that might be returned as a
@@ -842,3 +1220,17 @@ fair LTL counterexample.  The rows should correspond to fulfillment,
 justice, and compassion.  For each row, write one concrete reason why
 the SCC could fail the check.
 \end{chapex}
+\begin{proof}[Solution]
+\begin{center}
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{@{}l p{0.34\linewidth} p{0.44\linewidth}@{}}
+\toprule
+\textbf{Criterion} & \textbf{Condition on SCS $S$} & \textbf{Concrete failure reason} \\
+\midrule
+Fulfillment & Every $\Diamond\chi$ or $\alpha\,\mathcal{U}\,\beta$ appearing in $S$ is fulfilled in some $(s', A') \in S$. & Cycle $((s_0,A_5)\dots(s_3,A_4))^\omega$ in $B(\texttt{LOOP}, \Diamond\Box(x\neq 3))$ contains $\Diamond\Box(x\neq 3)$ everywhere but never enters $A_7$. \\
+Justice ($\mathcal{J}$) & Every $\tau \in \mathcal{J}$ is taken in $S$ or disabled on some node of $S$. & Singleton $\{(s_0, A_7)\}$ idles on $\tau_I$ while $\tau \in \mathcal{J}$ is enabled at $s_0$ and never taken. \\
+Compassion ($\mathcal{C}$) & Every $\tau \in \mathcal{C}$ is taken in $S$ or disabled on all nodes of $S$. & MSCS $S=\{(s_0,A_7),(s_1,A_7),(s_2,A_7)\}$ in \texttt{LOOP+} leaves $\tau_3 \in \mathcal{C}$ enabled at $(s_1,A_7)$ without taking it. \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{proof}

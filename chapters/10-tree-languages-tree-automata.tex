@@ -767,16 +767,74 @@ As we will see, this choice of direction represents a crucial fork in the road: 
 We begin by defining the top-down model.
 
 \begin{definition}[Non-deterministic Top-down Tree Automaton]
-A \emph{non-deterministic top-down tree automaton} (NTTA) over finite binary trees is a tuple:
-$$A = (Q, \Sigma, Q_0, \Delta, F)$$
-where:
-\begin{itemize}
-    \item $Q$ is a finite set of states,
-    \item $\Sigma$ is the input alphabet,
-    \item $Q_0 \subseteq Q$ is the set of initial states (applied at the root),
-    \item $F \subseteq Q$ is the set of final states (checked at the leaves),
-    \item $\Delta \subseteq Q \times \Sigma \times Q \times Q$ is the transition relation.
-\end{itemize}
+\label{def:ntta}
+A \emph{non-deterministic top-down tree automaton} (NTTA) over finite binary trees is a tuple $A = (Q, \Sigma, Q_0, \Delta, F)$ whose components are summarized below:
+\begin{center}
+\vspace{8pt}
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+    >={Stealth[round, scale=0.8]},
+    math node/.style={font=\Large, inner sep=2pt},
+    lbl/.style={font=\footnotesize\sffamily\color{graphite!80}, align=center, text width=2.2cm},
+    ptr/.style={->, thick, color=accent},
+    sublbl/.style={font=\scriptsize\itshape\color{graphite!70}, align=center}
+  ]
+  % The tuple
+  \node[math node] (A) {$A \ =\ \big($};
+  \node[math node, right=0cm of A] (Q) {$Q$};
+  \node[math node, right=0cm of Q] (comma1) {$,$};
+  \node[math node, right=0.14cm of comma1] (Sigma) {$\Sigma$};
+  \node[math node, right=0cm of Sigma] (comma2) {$,$};
+  \node[math node, right=0.22cm of comma2] (Q0) {$Q_0$};
+  \node[math node, right=0cm of Q0] (comma3) {$,$};
+  \node[math node, right=0.16cm of comma3] (Delta) {$\Delta$};
+  \node[math node, right=0cm of Delta] (comma4) {$,$};
+  \node[math node, right=0.10cm of comma4] (F) {$F$};
+  \node[math node, right=0.08cm of F] (close) {$\big)$};
+
+  % Labels for Tuple
+  \node[lbl, below left=0.75cm and -0.55cm of Q.south] (lQ) {Finite set\\of states};
+  \node[lbl, below left=0.75cm and -0.55cm of Sigma.south, text width=1.6cm] (lSigma) {Input\\alphabet};
+  \node[lbl, below right=0.75cm and -0.95cm of Q0.south, text width=2.2cm] (lQ0) {Initial states\\($Q_0 \subseteq Q$, root)};
+  \node[lbl, below right=0.75cm and -0.3cm of F.south, text width=2.4cm] (lF) {Final states\\($F \subseteq Q$, at $\operatorname{fr}^+(t)$)};
+
+  % Arrows
+  \draw[ptr] (lQ) to[out=90, in=250] (Q.south);
+  \draw[ptr] (lSigma) to[out=90, in=270] (Sigma.south);
+  \draw[ptr] (lQ0) to[out=90, in=270] (Q0.south);
+  \draw[ptr] (lF) to[out=90, in=285] (F.south);
+
+  % Delta breakdown to the right
+  \begin{scope}[shift={(6.6, 0.2)}]
+    \node[math node] (Drel) {$\Delta \ \subseteq\ $};
+    \node[math node, right=0cm of Drel] (Dq1) {$Q$};
+    \node[math node, right=0cm of Dq1] (times1) {$\times$};
+    \node[math node, right=0cm of times1] (Dsig) {$\Sigma$};
+    \node[math node, right=0cm of Dsig] (times2) {$\times$};
+    \node[math node, right=0cm of times2] (DqL) {$Q$};
+    \node[math node, right=0cm of DqL] (times3) {$\times$};
+    \node[math node, right=0cm of times3] (DqR) {$Q$};
+
+    \node[lbl, above=0.35cm of Dq1.north, anchor=south, text width=3.6cm] (lDelta) {Top-down transition\\relation};
+    \draw[ptr] (lDelta) to[out=270, in=90] (Drel.north);
+
+    \node[sublbl, below=0.45cm of Dq1.south, text width=1.2cm] (slq1) {parent\\state $q$};
+    \node[sublbl, below=0.45cm of Dsig.south, text width=1.2cm] (slsig) {reading\\symbol $a$};
+    \node[sublbl, below=0.45cm of DqL.south, text width=1.2cm] (slqL) {left child\\state $q_L$};
+    \node[sublbl, below=0.45cm of DqR.south, text width=1.2cm] (slqR) {right child\\state $q_R$};
+
+    \draw[ptr, color=graphite!50] (slq1) to[out=90, in=270] (Dq1.south);
+    \draw[ptr, color=graphite!50] (slsig) to[out=90, in=270] (Dsig.south);
+    \draw[ptr, color=graphite!50] (slqL) to[out=90, in=270] (DqL.south);
+    \draw[ptr, color=graphite!50] (slqR) to[out=90, in=270] (DqR.south);
+  \end{scope}
+
+  % Connect tuple Delta to breakdown
+  \draw[ptr, dashed] (Delta.north) to[out=70, in=180] (lDelta.west);
+\end{tikzpicture}%
+}
+\vspace{6pt}
+\end{center}
 A transition $(q, a, q_L, q_R) \in \Delta$ (often written $q \tto{a} (q_L, q_R)$) means that if the automaton is in state $q$ at a node labeled $a$, it sends state $q_L$ to the left child and state $q_R$ to the right child.
 \end{definition}
 
@@ -1029,16 +1087,74 @@ To restore the equivalence between determinism and non-determinism, we turn to t
 Operationally, think of a bottom-up automaton like evaluating a syntax tree for an arithmetic expression. You cannot evaluate the root "+" until you have evaluated its left and right subtrees. The automaton starts at the outer frontier (the leaves), assigns initial states, and then works upwards. At every parent node, it reads the states passed up from its left and right children, looks at the symbol at the current node, and "merges" this information into a single new state that it passes further up to its own parent.
 
 \begin{definition}[Non-deterministic Bottom-up Tree Automaton]
-A \emph{non-deterministic bottom-up tree automaton} (NBTA) over finite binary trees is a tuple:
-$$A = (Q, \Sigma, Q_0, \Delta, F)$$
-where:
-\begin{itemize}
-    \item $Q$ is a finite set of states,
-    \item $\Sigma$ is the input alphabet,
-    \item $Q_0 \subseteq Q$ is the set of initial states (applied at the outer frontier),
-    \item $F \subseteq Q$ is the set of final states (checked at the root),
-    \item $\Delta \subseteq Q \times Q \times \Sigma \times Q$ is the transition relation.
-\end{itemize}
+\label{def:nbta}
+A \emph{non-deterministic bottom-up tree automaton} (NBTA) over finite binary trees is a tuple $A = (Q, \Sigma, Q_0, \Delta, F)$ whose components are summarized below:
+\begin{center}
+\vspace{8pt}
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+    >={Stealth[round, scale=0.8]},
+    math node/.style={font=\Large, inner sep=2pt},
+    lbl/.style={font=\footnotesize\sffamily\color{graphite!80}, align=center, text width=2.2cm},
+    ptr/.style={->, thick, color=accent},
+    sublbl/.style={font=\scriptsize\itshape\color{graphite!70}, align=center}
+  ]
+  % The tuple
+  \node[math node] (A) {$A \ =\ \big($};
+  \node[math node, right=0cm of A] (Q) {$Q$};
+  \node[math node, right=0cm of Q] (comma1) {$,$};
+  \node[math node, right=0.14cm of comma1] (Sigma) {$\Sigma$};
+  \node[math node, right=0cm of Sigma] (comma2) {$,$};
+  \node[math node, right=0.22cm of comma2] (Q0) {$Q_0$};
+  \node[math node, right=0cm of Q0] (comma3) {$,$};
+  \node[math node, right=0.16cm of comma3] (Delta) {$\Delta$};
+  \node[math node, right=0cm of Delta] (comma4) {$,$};
+  \node[math node, right=0.10cm of comma4] (F) {$F$};
+  \node[math node, right=0.08cm of F] (close) {$\big)$};
+
+  % Labels for Tuple
+  \node[lbl, below left=0.75cm and -0.55cm of Q.south] (lQ) {Finite set\\of states};
+  \node[lbl, below left=0.75cm and -0.55cm of Sigma.south, text width=1.6cm] (lSigma) {Input\\alphabet};
+  \node[lbl, below right=0.75cm and -0.95cm of Q0.south, text width=2.3cm] (lQ0) {Initial states\\($Q_0 \subseteq Q$, $\operatorname{fr}^+(t)$)};
+  \node[lbl, below right=0.75cm and -0.3cm of F.south, text width=2.2cm] (lF) {Final states\\($F \subseteq Q$, root)};
+
+  % Arrows
+  \draw[ptr] (lQ) to[out=90, in=250] (Q.south);
+  \draw[ptr] (lSigma) to[out=90, in=270] (Sigma.south);
+  \draw[ptr] (lQ0) to[out=90, in=270] (Q0.south);
+  \draw[ptr] (lF) to[out=90, in=285] (F.south);
+
+  % Delta breakdown to the right
+  \begin{scope}[shift={(6.6, 0.2)}]
+    \node[math node] (Drel) {$\Delta \ \subseteq\ $};
+    \node[math node, right=0cm of Drel] (DqL) {$Q$};
+    \node[math node, right=0cm of DqL] (times1) {$\times$};
+    \node[math node, right=0cm of times1] (DqR) {$Q$};
+    \node[math node, right=0cm of DqR] (times2) {$\times$};
+    \node[math node, right=0cm of times2] (Dsig) {$\Sigma$};
+    \node[math node, right=0cm of Dsig] (times3) {$\times$};
+    \node[math node, right=0cm of times3] (Dq) {$Q$};
+
+    \node[lbl, above=0.35cm of DqL.north, anchor=south, text width=3.8cm] (lDelta) {Bottom-up transition\\relation};
+    \draw[ptr] (lDelta) to[out=270, in=90] (Drel.north);
+
+    \node[sublbl, below=0.45cm of DqL.south, text width=1.2cm] (slqL) {left child\\state $q_L$};
+    \node[sublbl, below=0.45cm of DqR.south, text width=1.2cm] (slqR) {right child\\state $q_R$};
+    \node[sublbl, below=0.45cm of Dsig.south, text width=1.2cm] (slsig) {reading\\symbol $a$};
+    \node[sublbl, below=0.45cm of Dq.south, text width=1.2cm] (slq) {parent\\state $q$};
+
+    \draw[ptr, color=graphite!50] (slqL) to[out=90, in=270] (DqL.south);
+    \draw[ptr, color=graphite!50] (slqR) to[out=90, in=270] (DqR.south);
+    \draw[ptr, color=graphite!50] (slsig) to[out=90, in=270] (Dsig.south);
+    \draw[ptr, color=graphite!50] (slq) to[out=90, in=270] (Dq.south);
+  \end{scope}
+
+  % Connect tuple Delta to breakdown
+  \draw[ptr, dashed] (Delta.north) to[out=70, in=180] (lDelta.west);
+\end{tikzpicture}%
+}
+\vspace{6pt}
+\end{center}
 A transition $(q_L, q_R, a, q) \in \Delta$ (written $(q_L, q_R) \tto{a} q$) means that if the left child is in state $q_L$, the right child is in state $q_R$, and the parent node is labeled $a$, the parent transitions to state $q$.
 \end{definition}
 
@@ -1304,11 +1420,11 @@ The proof map below charts the entire infinite-tree arc of this section, from th
     {\textbf{Rabin Tree Automata} (RTA, \cref{def:rta})\\[-1pt]
      {\scriptsize pairs $(L_i, U_i)$: visit $L_i$ finitely often and $U_i$ infinitely often}};
 
-  \node[rab, minimum width=5.0cm] (s2s) at (2.4, -4.95)
+  \node[rab, minimum width=5.6cm] (s2s) at (1.95, -4.95)
     {\textbf{Rabin Complementation \& S2S} (\cref{thm:rabin-complementation,thm:rabin-decidability})\\[-1pt]
      {\scriptsize games + Borel determinacy $\implies$ $\text{S2S} \equiv \text{RTA}$ decidable}};
 
-  \node[pbox, minimum width=4.6cm] (ws2s) at (8.2, -4.95)
+  \node[pbox, minimum width=4.6cm] (ws2s) at (8.55, -4.95)
     {\textbf{Weak S2S} (\cref{thm:ws2s-characterization})\\[-1pt]
      {\scriptsize $\text{WS2S} \equiv \text{BTA} \cap \text{co-BTA} \subsetneq \text{S2S}$}};
 
@@ -1331,16 +1447,74 @@ A Büchi tree automaton checks whether every infinite path in the run tree satis
 
 \begin{definition}[Büchi Tree Automaton]
 \label{def:bta}
-A \emph{non-deterministic Büchi tree automaton} (BTA) over infinite binary trees is a tuple:
-$$A = (Q, \Sigma, q_0, \Delta, F)$$
-where:
-\begin{itemize}
-    \item $Q$ is a finite set of states,
-    \item $\Sigma$ is the input alphabet,
-    \item $q_0 \in Q$ is the single initial state,
-    \item $\Delta \subseteq Q \times \Sigma \times Q \times Q$ is the transition relation,
-    \item $F \subseteq Q$ is the set of accepting states.
-\end{itemize}
+A \emph{non-deterministic Büchi tree automaton} (BTA) over infinite binary trees is a tuple $A = (Q, \Sigma, q_0, \Delta, F)$ whose components are summarized below:
+\begin{center}
+\vspace{8pt}
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+    >={Stealth[round, scale=0.8]},
+    math node/.style={font=\Large, inner sep=2pt},
+    lbl/.style={font=\footnotesize\sffamily\color{graphite!80}, align=center, text width=2.2cm},
+    ptr/.style={->, thick, color=accent},
+    sublbl/.style={font=\scriptsize\itshape\color{graphite!70}, align=center}
+  ]
+  % The tuple
+  \node[math node] (A) {$A \ =\ \big($};
+  \node[math node, right=0cm of A] (Q) {$Q$};
+  \node[math node, right=0cm of Q] (comma1) {$,$};
+  \node[math node, right=0.14cm of comma1] (Sigma) {$\Sigma$};
+  \node[math node, right=0cm of Sigma] (comma2) {$,$};
+  \node[math node, right=0.22cm of comma2] (q0) {$q_0$};
+  \node[math node, right=0cm of q0] (comma3) {$,$};
+  \node[math node, right=0.16cm of comma3] (Delta) {$\Delta$};
+  \node[math node, right=0cm of Delta] (comma4) {$,$};
+  \node[math node, right=0.10cm of comma4] (F) {$F$};
+  \node[math node, right=0.08cm of F] (close) {$\big)$};
+
+  % Labels for Tuple
+  \node[lbl, below left=0.75cm and -0.55cm of Q.south] (lQ) {Finite set\\of states};
+  \node[lbl, below left=0.75cm and -0.55cm of Sigma.south, text width=1.6cm] (lSigma) {Input\\alphabet};
+  \node[lbl, below right=0.75cm and -0.9cm of q0.south, text width=2.0cm] (lq0) {Initial state\\($q_0 \in Q$, root)};
+  \node[lbl, below right=0.75cm and -0.3cm of F.south, text width=2.4cm] (lF) {Accepting states\\($F \subseteq Q$, every path)};
+
+  % Arrows
+  \draw[ptr] (lQ) to[out=90, in=250] (Q.south);
+  \draw[ptr] (lSigma) to[out=90, in=270] (Sigma.south);
+  \draw[ptr] (lq0) to[out=90, in=270] (q0.south);
+  \draw[ptr] (lF) to[out=90, in=285] (F.south);
+
+  % Delta breakdown to the right
+  \begin{scope}[shift={(6.6, 0.2)}]
+    \node[math node] (Drel) {$\Delta \ \subseteq\ $};
+    \node[math node, right=0cm of Drel] (Dq1) {$Q$};
+    \node[math node, right=0cm of Dq1] (times1) {$\times$};
+    \node[math node, right=0cm of times1] (Dsig) {$\Sigma$};
+    \node[math node, right=0cm of Dsig] (times2) {$\times$};
+    \node[math node, right=0cm of times2] (DqL) {$Q$};
+    \node[math node, right=0cm of DqL] (times3) {$\times$};
+    \node[math node, right=0cm of times3] (DqR) {$Q$};
+
+    \node[lbl, above=0.35cm of Dq1.north, anchor=south, text width=3.6cm] (lDelta) {Top-down transition\\relation};
+    \draw[ptr] (lDelta) to[out=270, in=90] (Drel.north);
+
+    \node[sublbl, below=0.45cm of Dq1.south, text width=1.2cm] (slq1) {parent\\state $q$};
+    \node[sublbl, below=0.45cm of Dsig.south, text width=1.2cm] (slsig) {reading\\symbol $a$};
+    \node[sublbl, below=0.45cm of DqL.south, text width=1.2cm] (slqL) {left child\\state $q_L$};
+    \node[sublbl, below=0.45cm of DqR.south, text width=1.2cm] (slqR) {right child\\state $q_R$};
+
+    \draw[ptr, color=graphite!50] (slq1) to[out=90, in=270] (Dq1.south);
+    \draw[ptr, color=graphite!50] (slsig) to[out=90, in=270] (Dsig.south);
+    \draw[ptr, color=graphite!50] (slqL) to[out=90, in=270] (DqL.south);
+    \draw[ptr, color=graphite!50] (slqR) to[out=90, in=270] (DqR.south);
+  \end{scope}
+
+  % Connect tuple Delta to breakdown
+  \draw[ptr, dashed] (Delta.north) to[out=70, in=180] (lDelta.west);
+\end{tikzpicture}%
+}
+\vspace{6pt}
+\end{center}
+A transition $(q, a, q_L, q_R) \in \Delta$ (written $q \tto{a} (q_L, q_R)$) distributes states $q_L$ and $q_R$ to the left and right children of an $a$-labeled node in state $q$.
 \end{definition}
 
 \begin{definition}[BTA Run and Acceptance]
@@ -1757,11 +1931,74 @@ Think of the Rabin condition as a combination of Muller and Büchi. A Büchi con
 
 \begin{definition}[Rabin Tree Automaton]
 \label{def:rta}
-A \emph{non-deterministic Rabin tree automaton} (RTA) over infinite binary trees is a tuple:
-$$A = (Q, \Sigma, q_0, \Delta, \Omega)$$
-where $Q, \Sigma, q_0, \Delta$ are defined as in BTA, and:
-$$\Omega = \{ (L_1, U_1), \, (L_2, U_2), \, \dots, \, (L_k, U_k) \}$$
-is a finite set of $k$ Rabin pairs of states, where $L_i, U_i \subseteq Q$.
+A \emph{non-deterministic Rabin tree automaton} (RTA) over infinite binary trees is a tuple $A = (Q, \Sigma, q_0, \Delta, \Omega)$ whose components are summarized below:
+\begin{center}
+\vspace{8pt}
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+    >={Stealth[round, scale=0.8]},
+    math node/.style={font=\Large, inner sep=2pt},
+    lbl/.style={font=\footnotesize\sffamily\color{graphite!80}, align=center, text width=2.2cm},
+    ptr/.style={->, thick, color=accent},
+    sublbl/.style={font=\scriptsize\itshape\color{graphite!70}, align=center}
+  ]
+  % The tuple
+  \node[math node] (A) {$A \ =\ \big($};
+  \node[math node, right=0cm of A] (Q) {$Q$};
+  \node[math node, right=0cm of Q] (comma1) {$,$};
+  \node[math node, right=0.14cm of comma1] (Sigma) {$\Sigma$};
+  \node[math node, right=0cm of Sigma] (comma2) {$,$};
+  \node[math node, right=0.22cm of comma2] (q0) {$q_0$};
+  \node[math node, right=0cm of q0] (comma3) {$,$};
+  \node[math node, right=0.16cm of comma3] (Delta) {$\Delta$};
+  \node[math node, right=0cm of Delta] (comma4) {$,$};
+  \node[math node, right=0.10cm of comma4] (Omega) {$\Omega$};
+  \node[math node, right=0.08cm of Omega] (close) {$\big)$};
+
+  % Labels for Tuple
+  \node[lbl, below left=0.75cm and -0.55cm of Q.south] (lQ) {Finite set\\of states};
+  \node[lbl, below left=0.75cm and -0.55cm of Sigma.south, text width=1.6cm] (lSigma) {Input\\alphabet};
+  \node[lbl, below right=0.75cm and -0.9cm of q0.south, text width=2.0cm] (lq0) {Initial state\\($q_0 \in Q$, root)};
+  \node[lbl, below right=0.75cm and -0.25cm of Omega.south, text width=2.8cm] (lOmega) {Rabin pairs $\{(L_i, U_i)\}_{i=1}^k$\\($L_i, U_i \subseteq Q$)};
+
+  % Arrows
+  \draw[ptr] (lQ) to[out=90, in=250] (Q.south);
+  \draw[ptr] (lSigma) to[out=90, in=270] (Sigma.south);
+  \draw[ptr] (lq0) to[out=90, in=270] (q0.south);
+  \draw[ptr] (lOmega) to[out=90, in=285] (Omega.south);
+
+  % Delta breakdown to the right
+  \begin{scope}[shift={(6.6, 0.2)}]
+    \node[math node] (Drel) {$\Delta \ \subseteq\ $};
+    \node[math node, right=0cm of Drel] (Dq1) {$Q$};
+    \node[math node, right=0cm of Dq1] (times1) {$\times$};
+    \node[math node, right=0cm of times1] (Dsig) {$\Sigma$};
+    \node[math node, right=0cm of Dsig] (times2) {$\times$};
+    \node[math node, right=0cm of times2] (DqL) {$Q$};
+    \node[math node, right=0cm of DqL] (times3) {$\times$};
+    \node[math node, right=0cm of times3] (DqR) {$Q$};
+
+    \node[lbl, above=0.35cm of Dq1.north, anchor=south, text width=3.6cm] (lDelta) {Top-down transition\\relation};
+    \draw[ptr] (lDelta) to[out=270, in=90] (Drel.north);
+
+    \node[sublbl, below=0.45cm of Dq1.south, text width=1.2cm] (slq1) {parent\\state $q$};
+    \node[sublbl, below=0.45cm of Dsig.south, text width=1.2cm] (slsig) {reading\\symbol $a$};
+    \node[sublbl, below=0.45cm of DqL.south, text width=1.2cm] (slqL) {left child\\state $q_L$};
+    \node[sublbl, below=0.45cm of DqR.south, text width=1.2cm] (slqR) {right child\\state $q_R$};
+
+    \draw[ptr, color=graphite!50] (slq1) to[out=90, in=270] (Dq1.south);
+    \draw[ptr, color=graphite!50] (slsig) to[out=90, in=270] (Dsig.south);
+    \draw[ptr, color=graphite!50] (slqL) to[out=90, in=270] (DqL.south);
+    \draw[ptr, color=graphite!50] (slqR) to[out=90, in=270] (DqR.south);
+  \end{scope}
+
+  % Connect tuple Delta to breakdown
+  \draw[ptr, dashed] (Delta.north) to[out=70, in=180] (lDelta.west);
+\end{tikzpicture}%
+}
+\vspace{6pt}
+\end{center}
+Here $Q, \Sigma, q_0, \Delta$ match \cref{def:bta}, and $\Omega = \{ (L_1, U_1), \dots, (L_k, U_k) \}$ is a finite set of $k$ \emph{Rabin pairs} with $L_i, U_i \subseteq Q$: on every path, some pair $(L_i, U_i)$ must visit $L_i$ only finitely often ($In(R|_\pi) \cap L_i = \emptyset$) while visiting $U_i$ infinitely often ($In(R|_\pi) \cap U_i \neq \emptyset$).
 \end{definition}
 
 \begin{definition}[RTA Acceptance]
@@ -2160,7 +2397,29 @@ The way out, pioneered by Amir Pnueli in 1977, is to identify \emph{tractable fr
 
 There is one more pleasant consequence of moving to trees that is worth recording before we leave the subject. For pure \emph{model checking} (as opposed to satisfiability or synthesis), the tree setting is actually friendlier than the word setting: the unfolding of a finite-state system into a computation tree is a regular tree --- it has only finitely many distinct subtrees, one per reachable state --- and a tree automaton can be run on this unfolding in lock-step without ever materialising the whole infinite object. This is the algorithmic reason why CTL model checking is polynomial in the size of the system, while LTL model checking is exponential in the size of the formula. We will return to this contrast in \cref{ch:ltl} and in the symbolic model-checking chapter.
 
-Before turning to exercises, we compress the main equivalences and separations into one reference box.
+Before turning to exercises, we summarize the chapter's notation and compress the main equivalences and separations into one reference box.
+
+\subsection*{Notation Recap}
+\addcontentsline{toc}{subsection}{Notation Recap}
+\begin{center}
+\renewcommand{\arraystretch}{1.22}
+\begin{tabular}{@{}p{0.28\linewidth} p{0.68\linewidth}@{}}
+\toprule
+\textbf{Symbol / Notation} & \textbf{Meaning} \\
+\midrule
+$\text{dom}(t) \subseteq \{0,\dots,k-1\}^*$ & Prefix-closed, left-sibling-closed domain of a $k$-ary tree $t$ \\
+$t : \text{dom}(t) \to \Sigma$ & Finite or infinite tree labeling each node in $\text{dom}(t)$ with a symbol in $\Sigma$ \\
+$t_{\text{bin}}$ & Left-child / right-sibling binary encoding of an arbitrary finite-branching tree $t$ \\
+$T_1 \cdot_c T_2$, \quad $T^{*,c}$ & Frontier substitution at leaves labeled $c$, and iterated $c$-substitution (Kleene star) \\
+$q \tto{a} (q_L, q_R)$ & Top-down transition $(q, a, q_L, q_R) \in \Delta$ sending $q_L$ left and $q_R$ right from an $a$-node \\
+$(q_L, q_R) \tto{a} q$ & Bottom-up transition $(q_L, q_R, a, q) \in \Delta$ combining child states at an $a$-node into parent state $q$ \\
+$\text{NTTA}, \text{NBTA}, \text{DBTA}$ & Finite-tree automata: non-deterministic top-down, non-deterministic bottom-up, deterministic bottom-up \\
+$\text{BTA}, \text{RTA}$ & Infinite-tree top-down automata: B\"uchi ($F \subseteq Q$) and Rabin ($\Omega = \{(L_i, U_i)\}_{i=1}^k$) \\
+$In(R|_\pi)$ & Set of states appearing infinitely often along an infinite path $\pi \in \{0,1\}^\omega$ in run tree $R$ \\
+$\mathrm{S2S}, \mathrm{WS2S}$ & Monadic second-order logic over the infinite binary tree, and its weak fragment (finite sets only) \\
+\bottomrule
+\end{tabular}
+\end{center}
 
 \begin{summarybox}[Chapter~\ref{ch:tree-languages-automata} in one screen]
 A regular tree language over finite trees is equivalently: a language defined by regular tree expressions (union, $\cdot_c$ substitution, $*,c$ iteration), a language recognised by a non-deterministic top-down or bottom-up tree automaton, or a language recognised by a deterministic bottom-up tree automaton. Determinism matters: deterministic top-down recognises only path properties and is strictly weaker than non-deterministic top-down.

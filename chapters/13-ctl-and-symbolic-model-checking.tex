@@ -1,9 +1,22 @@
 % Chapter 13: CTL and Symbolic Model Checking
-% Sources: Course 89, L20-L24
+% Sources: Course 89, L19-L24
 
 \chapter{CTL and Symbolic Model Checking}
 \label{ch:ctl-symbolic}
 \chaptermindmap{13}
+
+\begin{chapteropening}
+  \textbf{Where we are.} Chapter~\ref{ch:ltl-mc-fairness} verified linear-time specifications over all traces of a finite-state program by taking the product with a pruned tableau and checking fairness on strongly connected subgraphs.\\
+  \textbf{What this chapter adds.} We move from linear paths to branching computation trees via \emph{Computation Tree Logic} (CTL) and \emph{CTL*}, compare the expressive power of LTL and CTL, develop the polynomial-time explicit labeling algorithm (\textsc{CheckEU} and \textsc{CheckAU}), and overcome the state-space explosion using symbolic transition systems, SAT-based Bounded Model Checking (BMC), canonical Ordered Binary Decision Diagrams (OBDDs), and Knaster--Tarski fixed-point transformers.\\
+  \textbf{Where it leads.} Chapters~\ref{ch:learning-languages} and~\ref{ch:tamarin} step beyond finite-state model checking altogether---learning black-box state machines through queries and counterexamples, and verifying infinite-state cryptographic protocols via multiset rewriting.\\[4pt]
+  \textbf{Chapter map.}
+  Section~\ref{sec:ctl-basics}: branching time, CTL syntax/semantics, and \texttt{microwave.smv} $\;\to\;$
+  Section~\ref{sec:ctl-explicit}: Clarke--Emerson--Sistla explicit labeling $\;\to\;$
+  Section~\ref{sec:ctlstar-expressiveness}: CTL* and LTL vs.\ CTL incomparability $\;\to\;$
+  Section~\ref{sec:symbolic-vs-explicit}: state explosion and symbolic encoding $\;\to\;$
+  Section~\ref{sec:bmc-obdd}: BMC, OBDD reduction, ordering, and \textsc{Apply} $\;\to\;$
+  Section~\ref{sec:ctl-fixed-points}: lattices, Knaster--Tarski, \textsc{LFP}/\textsc{GFP}, and symbolic \textsc{Check}.
+\end{chapteropening}
 
 \aside{Chapter~\ref{ch:ltl-mc-fairness} treated each execution as a single
 line and searched that line for bad infinite behaviours.  This chapter turns
@@ -12,10 +25,10 @@ the main question is whether a property holds along every branch, along some
 branch, or by a fixed point of both.}
 
 The last chapter completed the linear-time story: LTL formulas describe a
-single execution, automata turn the negated property into an emptiness
-problem, and fairness prunes away unreal schedulers.  That pipeline is
-powerful, but it has one conceptual limitation: it can only talk about one
-path at a time.
+single execution, tableaux and B\"uchi automata turn the negated property into
+an emptiness problem, and fairness prunes away unreal schedulers.  That
+pipeline is powerful, but it has one conceptual limitation: it can only talk
+about one path at a time.
 
 This chapter opens the branching-time side of the book.  We introduce
 \emph{Computation Tree Logic} (CTL), the temporal logic in which properties
@@ -24,18 +37,19 @@ happens on \emph{all} continuations from a state, or on \emph{some}
 continuation, and it can do so locally at every state of a Kripke structure.
 That branching perspective leads naturally to symbolic model checking: once a
 system is too large to enumerate explicitly, we reason about sets of states
-with Boolean formulas, BDDs, and fixed points instead of with a concrete graph
-node by node.
-
-The arc of the chapter is simple.  First comes CTL syntax and semantics, with
-an example of a microwave oven whose safety depends on what every possible
-future can do.  Then we position CTL inside CTL* and compare it with LTL.
-After that, explicit and symbolic model checking are contrasted directly, and
-we build the symbolic picture from Boolean formulas and transition relations.
-The last part introduces bounded model checking, OBDDs, and the fixed-point
-view that makes CTL model checking both elegant and implementable.
+with Boolean formulas, OBDDs, and monotone fixed points instead of walking a
+concrete graph node by node.
 
 \constructionpipeline{6}
+
+\begin{runningexample}{microwave controller (\texttt{microwave.smv}) and bit-vector systems}
+We use the seven-state \texttt{microwave.smv} controller as our running model
+for CTL syntax, branching specifications, and explicit state labeling, then
+switch to compact Boolean bit-vector systems (the 2-bit modulo-4 counter, the
+3-bit monotonic system, and the $n$-bit equality comparator) to illustrate
+symbolic encodings, BMC unrollings, OBDD variable orderings, and fixed-point
+iterations.
+\end{runningexample}
 
 % =======================================================================
 \section{Branching Time and CTL}
@@ -43,25 +57,91 @@ view that makes CTL model checking both elegant and implementable.
 
 \subsection{Why branching time}
 
-LTL speaks about one path because that is the right abstraction for traces.
-CTL speaks about states because in a branching system a single state can have
-many possible futures.  The choice matters.  From one state, a controller may
-be able to force a good future only on some branches, while an environment may
-be able to spoil the property on others.  CTL keeps those futures separate.
+LTL speaks about one path because that is the right abstraction for recorded
+traces.  CTL speaks about states because in a branching system a single state
+can have many possible futures.  Notice the fundamental temporal asymmetry of
+execution: \textbf{each moment has a unique past, but a branching future}.
+At any point in time there is only one sequence of transitions that led us here,
+yet multiple nondeterministic or environment-driven choices split ahead of us.
 
-\begin{intermezzo}{A state is a fork, not a line}
-At a branching point, the question ``what happens next?'' is often not
-well-posed as a single answer.  CTL therefore lets us say either ``there
-exists a future where...'' or ``all futures satisfy...'' before we look at
-the temporal evolution along that future.
-\end{intermezzo}
+Unfolding a finite Kripke structure from an initial state $s_0$ turns cyclic
+transitions into an infinite \emph{computation tree} (\cref{fig:kripke-unfolding-tree}).
+In LTL, we slice this tree into individual infinite root-to-infinity lines and
+check every line independently.  In CTL, we stand at a node of the tree and
+quantify directly over the branches rooted at that node---asking whether a
+safety invariant holds down every path, or whether a recovery state remains
+reachable down at least one branch.
+
+\begin{figure}[H]
+  \centering
+  \resizebox{0.96\linewidth}{!}{%
+  \begin{tikzpicture}[
+      st/.style={vv state, align=center, minimum size=0.92cm, font=\small},
+      init/.style={-Stealth, thick, draw=graphite},
+      arr/.style={vv edge},
+      lbl/.style={font=\scriptsize\sffamily, text=graphite!85},
+      hdr/.style={font=\footnotesize\sffamily\bfseries, text=graphite}
+    ]
+    % Left: Finite 3-state Kripke structure
+    \node[hdr] at (1.5, 2.35) {1.\ Finite Kripke structure $\mathcal{M}$};
+    \node[st, fill=accent!10, draw=accent!75!black] (ks0) at (0, 0.7) {$s_0$\\[-2pt]{\tiny $p$}};
+    \node[st, fill=vvteal!12, draw=vvteal!80!black] (ks1) at (3.0, 1.4) {$s_1$\\[-2pt]{\tiny $r$}};
+    \node[st, fill=accent!10, draw=accent!75!black] (ks2) at (3.0, -0.55) {$s_2$\\[-2pt]{\tiny $p$}};
+
+    \draw[init] (-1.0, 0.7) -- (ks0);
+    \draw[arr] (ks0) -- (ks1);
+    \draw[arr] (ks0) -- (ks2);
+    \draw[arr] (ks1) -- (ks2);
+    \draw[arr] (ks1) edge[loop right] (ks1);
+    \draw[arr] (ks2) to[bend left=22] (ks0);
+
+    % Unfold arrow
+    \draw[-Stealth, very thick, draw=vvviolet!80!black] (4.45, 0.55) -- (5.85, 0.55)
+      node[midway, above=3pt, font=\scriptsize\sffamily\bfseries, text=vvviolet!80!black] {unfold};
+
+    % Right: Infinite computation tree from s0
+    \node[hdr] at (10.1, 2.35) {2.\ Infinite computation tree from $s_0$};
+    \node[st, fill=accent!10, draw=accent!75!black] (r0) at (10.1, 1.55) {$s_0$};
+    \node[st, fill=vvteal!12, draw=vvteal!80!black] (r1) at (7.8, 0.35) {$s_1$};
+    \node[st, fill=accent!10, draw=accent!75!black] (r2) at (12.4, 0.35) {$s_2$};
+
+    \node[st, fill=vvteal!12, draw=vvteal!80!black] (r11) at (6.7, -0.95) {$s_1$};
+    \node[st, fill=accent!10, draw=accent!75!black] (r12) at (8.9, -0.95) {$s_2$};
+    \node[st, fill=accent!10, draw=accent!75!black] (r20) at (12.4, -0.95) {$s_0$};
+
+    \node[lbl] (d1) at (6.2, -1.95) {$\vdots$};
+    \node[lbl] (d2) at (7.2, -1.95) {$\vdots$};
+    \node[lbl] (d3) at (8.9, -1.95) {$\vdots$};
+    \node[lbl] (d4) at (11.6, -1.95) {$\vdots$};
+    \node[lbl] (d5) at (13.2, -1.95) {$\vdots$};
+
+    \draw[arr] (r0) -- (r1);
+    \draw[arr] (r0) -- (r2);
+    \draw[arr] (r1) -- (r11);
+    \draw[arr] (r1) -- (r12);
+    \draw[arr] (r2) -- (r20);
+    \draw[arr, dotted] (r11) -- (d1);
+    \draw[arr, dotted] (r11) -- (d2);
+    \draw[arr, dotted] (r12) -- (d3);
+    \draw[arr, dotted] (r20) -- (d4);
+    \draw[arr, dotted] (r20) -- (d5);
+
+    \node[lbl, align=center] at (10.1, -2.55)
+      {unique past to any node $\;\mid\;$ branching futures below it};
+  \end{tikzpicture}%
+  }
+  \caption{Unfolding a finite total Kripke structure $\mathcal{M}$ from $s_0$ produces an infinite computation tree.  Each tree node has a unique history back to the root $s_0$, but branches into multiple possible future continuations.}
+  \label{fig:kripke-unfolding-tree}
+\end{figure}
 
 \subsection{Syntax}
 
 We keep the same notion of Kripke structure used in Chapter~\ref{ch:ltl-mc-fairness}:
-a finite graph of states, total transitions, and a labelling of atomic
-propositions.  CTL formulas are state formulas, but they are built by
-quantifying over paths and then applying temporal operators to the path.
+a finite graph of states, a \emph{total} transition relation (so every state has
+at least one successor and every path extends infinitely), and a labelling of
+atomic propositions.  CTL formulas are state formulas built by pairing every
+temporal operator ($\mathbf{X}, \mathbf{F}, \mathbf{G}, \mathbf{U}$) with a
+path quantifier ($\mathbf{E}$ or $\mathbf{A}$).
 
 \begin{definition}[CTL syntax]
 \label{def:ctl-syntax}
@@ -84,8 +164,7 @@ The familiar derived operators are abbreviations:
   EG\,\varphi \equiv \neg AF\,\neg\varphi, \qquad
   AG\,\varphi \equiv \neg EF\,\neg\varphi.
 \]
-The temporal operators are the same ones that appeared in LTL, but now they
-come with a path quantifier:
+Notice also the one-step duality $AX\,\varphi \equiv \neg EX\,\neg\varphi$, while the universal until can be written in terms of existential operators as $A[\varphi_1 U \varphi_2] \equiv \neg E[\neg\varphi_2 U (\neg\varphi_1 \land \neg\varphi_2)] \land \neg EG\,\neg\varphi_2$.  The temporal operators are the same ones that appeared in LTL, but now every one of them comes prefixed with a path quantifier:
 \begin{itemize}
   \item $EX\,\varphi$: there exists a next state where $\varphi$ holds;
   \item $AX\,\varphi$: in every next state, $\varphi$ holds;
@@ -122,37 +201,77 @@ temporal clauses are:
 \end{definition}
 
 \medskip\noindent
-\textbf{The intuition.}  The quantifier chooses the branch, and the temporal
-operator inspects that chosen branch.  CTL therefore evaluates a formula at a
-state, but it does so by ranging over the future trees rooted at that state.
-The order matters: first choose whether we mean ``some future'' or ``all
-futures'', and only then interpret the temporal condition along the selected
-branch.
+\textbf{How the operators read and behave on trees.}  Think of CTL evaluation as tree inspection: the quantifier selects whether we need \emph{one} witness branch ($E$) or \emph{all} branches ($A$) rooted at $s$, and the temporal operator checks the pattern along that branch.  Because CTL quantifiers reset at every nested subformula, subtle distinctions emerge:
 
-\medskip\noindent
-\textbf{How the operators are read in practice.}  The abbreviations are meant
-to be spoken as ordinary engineering statements:
-\begin{itemize}
-  \item $EX\,\varphi$: one step is enough to reach a state where $\varphi$
-        holds;
-  \item $AX\,\varphi$: every immediate successor must satisfy $\varphi$;
-  \item $E[\varphi_1 U \varphi_2]$: there is some branch on which $\varphi_2$
-        eventually appears, while $\varphi_1$ keeps holding beforehand;
-  \item $A[\varphi_1 U \varphi_2]$: on every branch, $\varphi_2$ must arrive
-        eventually and $\varphi_1$ must hold until then;
-  \item $EF\,\varphi$: some branch can eventually reach $\varphi$;
-  \item $AF\,\varphi$: every branch must eventually reach $\varphi$;
-  \item $EG\,\varphi$: some branch can stay in $\varphi$ forever;
-  \item $AG\,\varphi$: every branch must stay in $\varphi$ forever.
-\end{itemize}
+\begin{example}[Branching nesting, stabilization, and an inductive trap]
+\label{ex:ctl-branching-subtleties}
+Three small examples clarify how nested CTL operators interact:
+\begin{enumerate}
+  \item \textbf{Nesting changes reachability: $EF\,q \land EF\,EG\,p \not\equiv EF(q \land EG\,p)$.}
+        At the root $s_0$ of \cref{fig:ctl-nesting-and-induction} (left), the left branch reaches $q$ ($s_0 \to s_1$), while the right branch stays in $p$ forever ($s_0 \to s_2 \to s_2 \to \cdots$).  Hence $s_0 \models EF\,q \land EF\,EG\,p$ holds.  However, $s_0 \not\models EF(q \land EG\,p)$: no \emph{single} reachable state simultaneously satisfies $q$ and admits an all-$p$ continuation!
+  \item \textbf{Inductive stabilization tautology.}
+        The CTL formula
+        \[
+          AG(p \rightarrow EX\,p) \;\longrightarrow\; AG(p \rightarrow EG\,p)
+        \]
+        is valid on every Kripke structure.  Indeed, if every $p$-state has at least one $p$-successor, then starting from any state satisfying $p$ we can inductively pick a $p$-successor at step $1$, step $2$, step $3$, and so on, stitching together an infinite path that stays inside $p$ forever.
+  \item \textbf{Why $X$ is needed for inductive fairness (a CTL* check).}
+        A stronger valid CTL* law is $AG(p \rightarrow EX\,F\,p) \longrightarrow (p \rightarrow EG\,F\,p)$: if from every $p$-state some continuation revisits $p$ in \emph{at least one} step, we can concatenate those finite segments into an infinite path visiting $p$ infinitely often ($EG\,F\,p$).  Notice what happens if we drop the $X$ and write $AG(p \rightarrow EF\,p)$ instead: because $EF\,p$ allows zero steps ($j = 0$), every $p$-state already satisfies $EF\,p$ trivially via itself---forcing nothing in the strict future!
+\end{enumerate}
+\end{example}
+
+\begin{figure}[H]
+  \centering
+  \resizebox{0.94\linewidth}{!}{%
+  \begin{tikzpicture}[
+      st/.style={vv state, align=center, minimum size=0.92cm, font=\scriptsize},
+      pnode/.style={st, fill=vvteal!14, draw=vvteal!80!black},
+      qnode/.style={st, fill=vvorange!14, draw=vvorange!85!black},
+      arr/.style={vv edge},
+      lbl/.style={font=\scriptsize\sffamily, text=graphite!85, align=center},
+      hdr/.style={font=\footnotesize\sffamily\bfseries, text=graphite}
+    ]
+    % Left panel: EF q /\ EF EG p vs EF (q /\ EG p)
+    \node[hdr] at (1.5, 2.25) {1.\ $EF\,q \land EF\,EG\,p$ holds, $EF(q \land EG\,p)$ fails};
+    \node[st]    (a0) at (1.5, 1.35) {$s_0$\\[-2pt]{\tiny $\emptyset$}};
+    \node[qnode] (a1) at (0.0, 0.0)  {$s_1$\\[-2pt]{\tiny $\{q\}$}};
+    \node[pnode] (a2) at (3.0, 0.0)  {$s_2$\\[-2pt]{\tiny $\{p\}$}};
+
+    \draw[arr] (a0) -- (a1);
+    \draw[arr] (a0) -- (a2);
+    \draw[arr] (a1) edge[loop below] (a1);
+    \draw[arr] (a2) edge[loop below] (a2);
+
+    % Separator
+    \draw[dashed, graphite!30, thick] (4.9, 2.45) -- (4.9, -1.55);
+
+    % Right panel: AG(p -> EX p) -> AG(p -> EG p)
+    \node[hdr] at (9.1, 2.25) {2.\ Inductive witness: $AG(p \to EX\,p) \implies AG(p \to EG\,p)$};
+    \node[pnode] (b0) at (6.0, 0.5)  {$w_0$\\[-2pt]{\tiny $p$}};
+    \node[pnode] (b1) at (8.0, 0.5)  {$w_1$\\[-2pt]{\tiny $p$}};
+    \node[pnode] (b2) at (10.0, 0.5) {$w_2$\\[-2pt]{\tiny $p$}};
+    \node[lbl]   (bd) at (11.8, 0.5) {$\cdots$};
+    \node[st]    (bad) at (7.0, -0.95) {$u$\\[-2pt]{\tiny $\neg p$}};
+
+    \draw[arr, vvteal!85!black] (b0) -- node[above=2pt, lbl, text=vvteal!80!black] {$EX\,p$} (b1);
+    \draw[arr, vvteal!85!black] (b1) -- node[above=2pt, lbl, text=vvteal!80!black] {$EX\,p$} (b2);
+    \draw[arr, vvteal!85!black, dotted] (b2) -- (bd);
+    \draw[arr] (b0) -- (bad);
+    \draw[arr] (bad) edge[loop right] (bad);
+    \node[lbl, below=0.25cm of b2] {stitching $EX\,p$ choices gives $EG\,p$};
+  \end{tikzpicture}%
+  }
+  \caption{Left: separating $EF\,q \land EF\,EG\,p$ (true at $s_0$) from $EF(q \land EG\,p)$ (false at $s_0$).  Right: why $AG(p \to EX\,p)$ implies $AG(p \to EG\,p)$ by inductively choosing a $p$-successor at each step.}
+  \label{fig:ctl-nesting-and-induction}
+\end{figure}
 
 \subsection{The microwave oven case study}
 \label{subsec:microwave-ctl}
 
 A classic benchmark for CTL specification and verification is a microwave oven
-controller.  It is small enough to draw completely on a whiteboard, yet rich
-enough to show how subtle interactions between safety, liveness, and error
-handling separate ``some future'' from ``all futures''.
+controller (\texttt{microwave.smv}).  It is small enough to draw completely on
+a whiteboard, yet rich enough to show how subtle interactions between safety,
+liveness, and error handling separate ``some future'' from ``all futures''.
 
 \medskip\noindent
 \textbf{Informal specification.}  To cook food, the user opens the door, places
@@ -176,9 +295,9 @@ actions (\texttt{start oven}, \texttt{open door}, \texttt{close door},
 states $s_1,\dots,s_7$, starting from the initial state
 $s_1 = (\neg\texttt{start}, \neg\texttt{close}, \neg\texttt{heat}, \neg\texttt{error})$
 where the door is open and the oven is idle.  The resulting Kripke structure is
-shown in \cref{fig:microwave-ctl}.
+shown in \cref{fig:microwave-ctl}.  (In tools such as \texttt{NuSMV} or \texttt{nuXmv}, engineers first run randomized interactive simulations across these transitions as a Phase~1 sanity check before running symbolic CTL checks.)
 
-\begin{figure}[ht]
+\begin{figure}[H]
   \centering
   \resizebox{\textwidth}{!}{%
   \begin{tikzpicture}[
@@ -315,21 +434,24 @@ indefinitely without ever taking \texttt{done} or \texttt{open door}.
 
 \subsection{The CTL restriction}
 
-CTL is a fragment of CTL* with a very specific shape.  The restriction is
-what makes the logic decidable by the fixed-point algorithms we will use
-later.
+CTL is a strict fragment of CTL* with an alternating state/path discipline.
+That syntactic boundary is what makes CTL model checking solvable in linear
+time in both the system and the formula via fixed-point transformers.
 
 \begin{definition}[CTL restriction]
 A CTL formula is a CTL* formula in which every temporal operator is
 immediately preceded by a path quantifier, and path quantifiers do not nest
-arbitrarily inside each other.  Informally: temporal structure lives on the
-path, but each path must be selected first.
+directly on top of other temporal operators without an intervening Boolean or
+state step.  Informally: temporal structure lives on the path, but each
+temporal step must immediately select ``some branch'' ($\mathbf{E}$) or
+``all branches'' ($\mathbf{A}$).
 \end{definition}
 
 The restriction is not cosmetic.  It prevents formulas from freely mixing
-branching and linear viewpoints inside the same temporal nest.  That trade-off
-is exactly what we exploit later: the syntax is narrower than CTL*, but the
-resulting model checking problem is much easier to solve.
+boolean combinations of path properties (like $\mathbf{F}\mathbf{G}\,p$) under
+a single path quantifier.  That trade-off is exactly what we exploit next: the
+syntax is narrower than CTL*, but the resulting model checking problem is
+bilinear instead of \textsf{PSPACE}-complete.
 
 % =======================================================================
 \section{Explicit State CTL Model Checking}
@@ -366,7 +488,7 @@ relies on two recursive equivalences (the unfolding laws for until):
   \label{eq:au-unfolding}
 \end{align}
 
-A key pedagogical insight is the \emph{direction} of the graph traversal:
+A key pedagogical insight is the \emph{direction} of the graph traversal (\cref{fig:eu-vs-au-trace}):
 \begin{itemize}
   \item \textbf{Backward search for $EU$ (and $EF$):} To find all states
         satisfying $E[\gamma\,U\,\delta]$, we start at the target states already
@@ -385,6 +507,57 @@ A key pedagogical insight is the \emph{direction} of the graph traversal:
         $A[\gamma\,U\,\delta]$ and rejecting any cycle that avoids $\delta$.
 \end{itemize}
 
+\begin{figure}[H]
+  \centering
+  \resizebox{0.96\linewidth}{!}{%
+  \begin{tikzpicture}[
+      st/.style={vv state, align=center, minimum size=0.95cm, font=\small},
+      good/.style={st, fill=vvteal!14, draw=vvteal!80!black},
+      bad/.style={st, fill=vvcounter!12, draw=vvcounter!85!black},
+      arr/.style={vv edge},
+      back/.style={-Stealth, thick, dashed, draw=accent!85!black},
+      lbl/.style={font=\scriptsize\sffamily, text=graphite!85, align=center},
+      hdr/.style={font=\footnotesize\sffamily\bfseries, text=graphite}
+    ]
+    % Left panel: CheckEU backward from s2
+    \node[hdr] at (2.1, 2.35) {1.\ \textsc{CheckEU}: backward from $\delta$ along $\gamma$};
+    \node[good] (e0) at (2.0, 1.1)  {$s_0$\\[-2pt]{\tiny $\gamma$}};
+    \node[good] (e1) at (0.0, -0.35) {$s_1$\\[-2pt]{\tiny $\gamma$}};
+    \node[good] (e2) at (4.2, -0.35) {$s_2$\\[-2pt]{\tiny $\delta$}};
+
+    \draw[arr] (e0) to[bend left=16] (e1);
+    \draw[arr] (e1) to[bend left=16] (e0);
+    \draw[arr] (e0) -- (e2);
+    \draw[arr] (e2) edge[loop right] (e2);
+
+    \draw[back] (e2.north west) to[bend right=15] node[above right=1pt, lbl, text=accent!85!black] {back $1$} (e0.east);
+    \draw[back] (e0.south west) to[bend right=10] node[left=3pt, lbl, text=accent!85!black] {back $2$} (e1.north);
+
+    \node[lbl, text=vvteal!80!black] at (2.1, -1.5)
+      {$s_2 \models \delta \implies s_0 \models EU \implies s_1 \models EU$\\(cycle $s_0 \leftrightarrow s_1$ cannot block an \emph{existential} path)};
+
+    % Separator
+    \draw[dashed, graphite!30, thick] (6.1, 2.55) -- (6.1, -2.05);
+
+    % Right panel: CheckAU forward DFS catches cycle s0 <-> s1
+    \node[hdr] at (10.3, 2.35) {2.\ \textsc{CheckAU}: forward DFS catches $\delta$-free cycle};
+    \node[bad]  (a0) at (10.0, 1.1)  {$s_0$\\[-2pt]{\tiny $\gamma$}};
+    \node[bad]  (a1) at (8.0, -0.35) {$s_1$\\[-2pt]{\tiny $\gamma$}};
+    \node[good] (a2) at (12.2, -0.35) {$s_2$\\[-2pt]{\tiny $\delta$}};
+
+    \draw[arr, vvcounter!85!black] (a0) to[bend left=24] node[above left=2pt, lbl, fill=white, inner sep=1pt, text=vvcounter!85!black] {mark $s_0 \to s_1$} (a1);
+    \draw[arr, vvcounter!85!black] (a1) to[bend left=24] node[below right=2pt, lbl, fill=white, inner sep=1pt, text=vvcounter!85!black] {$s_0$ marked! ($\bot$)} (a0);
+    \draw[arr] (a0) -- (a2);
+    \draw[arr] (a2) edge[loop right] (a2);
+
+    \node[lbl, text=vvcounter!85!black] at (10.3, -1.5)
+      {revisiting marked $s_0$ before labeling $AU$ detects $(s_0 s_1)^\omega$\\so only $s_2 \models A[\gamma\,U\,\delta]$};
+  \end{tikzpicture}%
+  }
+  \caption{Comparing \textsc{CheckEU} and \textsc{CheckAU} on the same three-state graph.  A cycle of $\gamma$-states ($s_0 \leftrightarrow s_1$) still lets every node reach $s_2(\delta)$ along \emph{some} path ($EU$ holds at $s_0, s_1$), but provides an infinite escape avoiding $\delta$ ($AU$ fails at $s_0, s_1$).}
+  \label{fig:eu-vs-au-trace}
+\end{figure}
+
 \subsection{The Clarke--Emerson--Sistla labeling algorithm}
 
 \Cref{alg:ctl-mc} gives the main bottom-up loop, and
@@ -392,7 +565,7 @@ A key pedagogical insight is the \emph{direction} of the graph traversal:
 \textsc{CheckEU} and \textsc{CheckAU}.  At termination, $(\mathcal{M}, s) \models \alpha$
 holds if and only if $\alpha \in L(s)$.
 
-\begin{algorithm}[ht]
+\begin{algorithm}[H]
   \caption{\textsc{CTLModelChecker}$(\mathcal{M}, \alpha)$}
   \label{alg:ctl-mc}
   \KwIn{Finite total Kripke structure $\mathcal{M} = (Q, I, R, L)$ and CTL formula $\alpha$}
@@ -432,7 +605,7 @@ holds if and only if $\alpha \in L(s)$.
   }
 \end{algorithm}
 
-\begin{algorithm}[ht]
+\begin{algorithm}[H]
   \caption{Backward and forward subroutines for $EU$ and $AU$}
   \label{alg:ctl-check-eu-au}
   \SetKwProg{Proc}{Procedure}{}{}
@@ -481,7 +654,7 @@ $\delta$ forever---precisely what falsifies $A[\gamma\,U\,\delta]$.
 \begin{theorem}[Complexity of explicit CTL model checking]
 \label{thm:ctl-explicit-complexity}
 Let $\mathcal{M} = (Q, I, R, L)$ be a finite total Kripke structure with
-$n = |Q|$ states (written $|M|$ in the graph-size notation) and $m = |R|$
+$n = |Q|$ states (written $|M|$ in graph-size notation) and $m = |R|$
 transitions, and let $\alpha$ be a CTL formula of length $k = |\alpha|$.
 \Cref{alg:ctl-mc} computes $\{w \in Q \mid (\mathcal{M}, w) \models \alpha\}$
 in worst-case time
@@ -489,6 +662,10 @@ in worst-case time
   O\bigl(|\alpha| \cdot (|Q| + |R|)\bigr) \;=\; O\bigl(k \cdot (n + m)\bigr).
 \]
 \end{theorem}
+
+\begin{catalyst}{Why does CTL stay polynomial in $|\alpha|$ while LTL blows up exponentially?}
+In LTL, subformulas interact arbitrarily along the entire infinite path, forcing an automaton of $2^{\mathcal{O}(|\alpha|)}$ macro-states to track future obligations in parallel.  In CTL, every temporal operator resets at a path quantifier, so once strict subformulas are cached in $L(w)$ as fixed subsets of $Q$, each temporal operator reduces to one single-pass graph traversal over $\mathcal{M}$.
+\end{catalyst}
 
 \begin{proof}
 Correctness follows by structural induction on $\beta \in \mathrm{Sub}(\alpha)$:
@@ -537,77 +714,166 @@ generated by concurrent components---which motivates symbolic model checking in
 \section{CTL* and Expressiveness}
 \label{sec:ctlstar-expressiveness}
 
-CTL* sits above both CTL and LTL.  It is the logic in which state formulas and
-path formulas coexist without the CTL restriction.  A CTL* formula may say
-``there exists a path where eventually something happens'' just as LTL can,
-but it can also say ``on every branch, there is a way to reach a region from
-which every continuation satisfies a safety condition'' just as CTL can.
+CTL* sits above both CTL and LTL.  It is the full branching-time logic in
+which state formulas and path formulas coexist without the CTL quantifier-pair
+restriction.
 
 \subsection{Positioning CTL*}
 
-The simplest way to think about CTL* is as the common generalisation of the
-two logics already familiar from the book:
-\begin{itemize}
-  \item LTL is linear-time and talks about one path at a time.
-  \item CTL is branching-time and talks about a state by quantifying over
-        paths before using temporal operators.
-  \item CTL* allows arbitrary nesting of the two styles, so it contains both
-        as fragments.
+\begin{definition}[CTL* syntax]
+\label{def:ctlstar-syntax}
+CTL* separates \emph{state formulas} $\Phi$ (evaluated at states $s$) from \emph{path formulas} $\Psi$ (evaluated along infinite paths $\pi$):
+\[
+  \Phi ::= p \mid \neg \Phi \mid \Phi_1 \land \Phi_2 \mid \mathbf{E}\Psi \mid \mathbf{A}\Psi,
+\]
+\[
+  \Psi ::= \Phi \mid \neg \Psi \mid \Psi_1 \land \Psi_2 \mid \mathbf{X}\Psi \mid \Psi_1 \mathbf{U} \Psi_2,
+\]
+with derived $\mathbf{F}\Psi \equiv \top \mathbf{U} \Psi$ and $\mathbf{G}\Psi \equiv \neg\mathbf{F}\neg\Psi$.  Notice how both fragments embed cleanly (\cref{fig:ctl-ltl-ctlstar}):
+\begin{itemize}[nosep]
+  \item \textbf{LTL} is the fragment $\mathbf{A}\Psi$ where $\Psi$ contains no nested path quantifiers ($\mathbf{E},\mathbf{A}$).
+  \item \textbf{CTL} is the fragment where every temporal operator ($\mathbf{X},\mathbf{U},\mathbf{F},\mathbf{G}$) is immediately preceded by $\mathbf{E}$ or $\mathbf{A}$.
+  \item \textbf{CTL*} permits both Boolean combinations of temporal path formulas (such as $\mathbf{A}(\mathbf{F}\mathbf{G}\,p)$ or $\mathbf{E}(\mathbf{G}\mathbf{F}\,p \land \mathbf{F}\,q)$) and arbitrary nesting of state quantifiers.
 \end{itemize}
+\end{definition}
+
+\begin{figure}[H]
+  \centering
+  \resizebox{0.84\linewidth}{!}{%
+  \begin{tikzpicture}[
+      lbl/.style={font=\scriptsize\sffamily, align=center},
+      hdr/.style={font=\footnotesize\sffamily\bfseries}
+    ]
+    % Outer CTL* oval
+    \draw[rounded corners=16pt, fill=accent!6, draw=accent!75!black, thick]
+      (-4.6, -2.0) rectangle (4.6, 2.1);
+    \node[hdr, text=accent!80!black] at (0, 1.72) {\textbf{CTL*} (full state + path formulas)};
+
+    % Left LTL ellipse
+    \draw[fill=vvorange!12, draw=vvorange!85!black, thick]
+      (-1.35, -0.15) ellipse (2.6cm and 1.38cm);
+    \node[hdr, text=vvorange!85!black] at (-2.55, 0.38) {\textbf{LTL}};
+    \node[lbl, text=vvorange!85!black] at (-2.7, -0.45) {$\mathbf{A}\,\mathbf{F}\mathbf{G}\,p$\\$\mathbf{A}(\mathbf{G}\mathbf{F}\,p \to \mathbf{F}\,q)$};
+
+    % Right CTL ellipse
+    \draw[fill=vvteal!12, draw=vvteal!80!black, thick]
+      (1.35, -0.15) ellipse (2.6cm and 1.38cm);
+    \node[hdr, text=vvteal!80!black] at (2.55, 0.38) {\textbf{CTL}};
+    \node[lbl, text=vvteal!80!black] at (2.7, -0.45) {$AG\,EF\,p$\\$AG(p \to EX\,q)$};
+
+    % Overlap
+    \node[lbl, text=graphite] at (0, -0.15) {$AG\,p$\\$AF\,p$\\$AG(p \to AF\,q)$};
+
+    % Pure CTL*
+    \node[lbl, text=accent!80!black] at (0, -1.68)
+      {In $\mathrm{CTL}^* \setminus (\mathrm{LTL} \cup \mathrm{CTL})$: \; $\mathbf{E}(\mathbf{G}\mathbf{F}\,p) \land AG\,EF\,q$};
+  \end{tikzpicture}%
+  }
+  \caption{Expressive hierarchy of LTL, CTL, and CTL*.  Safety ($AG\,p$) and simple response ($AG(p \to AF\,q)$) live in the overlap, while persistence ($\mathbf{A}\mathbf{F}\mathbf{G}\,p$) is purely linear and resetability ($AG\,EF\,p$) is purely branching.}
+  \label{fig:ctl-ltl-ctlstar}
+\end{figure}
 
 \begin{remark}
-The price of that extra freedom is not conceptual but algorithmic: CTL* model
-checking is still decidable and remains PSPACE-complete, but the formula no
-longer has the uniform fixed-point shape that makes CTL particularly pleasant
-to evaluate symbolically.
+The price of CTL*'s extra freedom is algorithmic: CTL* model checking jumps back from bilinear to \textsf{PSPACE}-complete, because unrestricted path subformulas no longer reduce directly to single-pass predecessor fixed points.
 \end{remark}
 
 \subsection{Why CTL and LTL are incomparable}
 
-CTL and LTL are not just different notations for the same class of properties.
-Each can express properties the other cannot.
+CTL and LTL are not merely two syntactic dialects for the same properties: each expresses fundamental patterns that the other \emph{cannot} capture at all (\cref{fig:ltl-ctl-incomparability}).
 
-\begin{example}[A CTL property not expressible in LTL]
-Consider the branching property
-\[
-  AG\,EF\,p.
-\]
-It says that from every reachable state there exists a continuation that can
-eventually reach a state satisfying $p$.  The key point is the alternation:
-from each state, a fresh existential choice may be made.  LTL cannot express
-that kind of branching control because it sees only one path at a time.
+\begin{example}[LTL $\not\subseteq$ CTL: why $\mathbf{A}\,\mathbf{F}\mathbf{G}\,p$ cannot be written in CTL]
+\label{ex:ltl-not-ctl}
+The natural candidate CTL approximation for the LTL persistence formula $\mathbf{A}\,\mathbf{F}\mathbf{G}\,p$ (``along every path, $p$ eventually holds forever'') is $AF\,AG\,p$ (or $AF\,EG\,p$).  Neither is equivalent!  Consider the three-state Kripke structure $\mathcal{M}_A$ in \cref{fig:ltl-ctl-incomparability} (left):
+\begin{itemize}[nosep]
+  \item Every infinite path from $s_0$ is either $s_0^\omega$ (stays in $p$ everywhere) or $s_0^k s_1 s_2^\omega$ for some $k \ge 1$ (visits $\neg p$ once at $s_1$, then stays in $s_2$ where $p$ holds forever).  Thus every single path satisfies $\mathbf{F}\mathbf{G}\,p$, so $(\mathcal{M}_A, s_0) \models \mathbf{A}\,\mathbf{F}\mathbf{G}\,p$.
+  \item Yet along the path $\pi = s_0^\omega$, \emph{no} state ever satisfies $AG\,p$: at every step in $s_0$, the branch $s_0 \to s_1$ violates $p$ in one step.  Hence $(\mathcal{M}_A, s_0) \not\models AF\,AG\,p$!
+\end{itemize}
+More generally, classical bisimulation/unwinding arguments prove that \emph{no} CTL formula at all is equivalent to $\mathbf{A}\,\mathbf{F}\mathbf{G}\,p$.
 \end{example}
 
-\begin{example}[An LTL property not expressible in CTL]
-The eventual recurring property
-\[
-  GF\,p
-\]
-is linear in spirit: along one execution, $p$ must happen infinitely often.
-Its meaning depends on the shape of a single path, not on how many futures
-the current state branches into.  CTL cannot isolate that purely linear
-behaviour without collapsing the branching structure it is meant to keep.
+\begin{example}[CTL $\not\subseteq$ LTL: why $AG\,EF\,p$ cannot be written in LTL]
+\label{ex:ctl-not-ltl}
+The branching resetability formula $AG\,EF\,p$ says: ``from every reachable state, there exists \emph{some} branch that can reach $p$.''  Compare the two two-state Kripke structures $\mathcal{M}_1$ and $\mathcal{M}_2$ in \cref{fig:ltl-ctl-incomparability} (right):
+\begin{itemize}[nosep]
+  \item In $\mathcal{M}_1$, state $t_1(\neg p)$ can both self-loop and return to $t_0(p)$, so every reachable state can reach $p$; hence $(\mathcal{M}_1, t_0) \models AG\,EF\,p$.  In $\mathcal{M}_2$, state $u_1(\neg p)$ is a trap without a return edge, so $(\mathcal{M}_2, u_0) \not\models AG\,EF\,p$.
+  \item Observe that the trace sets satisfy $L(\mathcal{M}_2) = \{ p(\neg p)^\omega \} \subseteq L(\mathcal{M}_1)$.  Therefore, if \emph{any} universal LTL formula $\mathbf{A}\psi$ holds in $\mathcal{M}_1$, every trace in $L(\mathcal{M}_1)$ satisfies $\psi$, which forces every trace in the subset $L(\mathcal{M}_2)$ to satisfy $\psi$ too---contradicting any attempt to distinguish $\mathcal{M}_1$ from $\mathcal{M}_2$ in LTL!
+\end{itemize}
+For the same reason, CTL properties such as $AG(p \to EF\,q)$---where every $p$-state has a $q$-continuation even though individual infinite traces might only see $q$ finitely often---fall strictly outside LTL.
 \end{example}
 
-\medskip\noindent
-\textbf{The practical lesson.}  CTL is excellent when specifications are
-branching and local, while LTL is excellent when specifications are trace
-based.  In engineering work both are used, but they solve different kinds of
-questions.
+\begin{figure}[H]
+  \centering
+  \resizebox{0.97\linewidth}{!}{%
+  \begin{tikzpicture}[
+      st/.style={vv state, align=center, minimum size=0.88cm, font=\scriptsize},
+      pnode/.style={st, fill=vvteal!14, draw=vvteal!80!black},
+      npnode/.style={st, fill=vvorange!14, draw=vvorange!85!black},
+      init/.style={-Stealth, thick, draw=graphite},
+      arr/.style={vv edge},
+      lbl/.style={font=\scriptsize\sffamily, text=graphite!85, align=center},
+      hdr/.style={font=\footnotesize\sffamily\bfseries, text=graphite}
+    ]
+    % Left panel: M_A separating A FG p from AF AG p
+    \node[hdr] at (2.2, 2.35) {1.\ Separating $\mathbf{A}\,\mathbf{F}\mathbf{G}\,p$ (true) from $AF\,AG\,p$ (false)};
+    \node[pnode]  (a0) at (0.3, 0.7)  {$s_0$\\[-2pt]{\tiny $p$}};
+    \node[npnode] (a1) at (2.5, 0.7)  {$s_1$\\[-2pt]{\tiny $\neg p$}};
+    \node[pnode]  (a2) at (4.5, 0.7)  {$s_2$\\[-2pt]{\tiny $p$}};
+
+    \draw[init] (-0.7, 0.7) -- (a0);
+    \draw[arr] (a0) edge[loop above] (a0);
+    \draw[arr] (a0) -- (a1);
+    \draw[arr] (a1) -- (a2);
+    \draw[arr] (a2) edge[loop right] (a2);
+
+    \node[lbl] at (2.3, -1.0)
+      {$\mathcal{M}_A$: paths are $s_0^\omega$ or $s_0^k s_1 s_2^\omega$ ($\models \mathbf{F}\mathbf{G}\,p$)\\
+       yet along $s_0^\omega$, $s_0 \to s_1$ always spoils $AG\,p$};
+
+    % Vertical separator
+    \draw[dashed, graphite!30, thick] (6.15, 2.55) -- (6.15, -1.65);
+
+    % Right panel: M_1 vs M_2 proving AG EF p not in LTL
+    \node[hdr] at (10.35, 2.35) {2.\ Why $AG\,EF\,p \notin \mathrm{LTL}$ ($L(\mathcal{M}_2) \subseteq L(\mathcal{M}_1)$)};
+
+    % M_1
+    \node[lbl, font=\scriptsize\sffamily\bfseries] at (7.3, 1.45) {$\mathcal{M}_1 \models AG\,EF\,p$};
+    \node[pnode]  (m10) at (7.3, 0.65) {$t_0$\\[-2pt]{\tiny $p$}};
+    \node[npnode] (m11) at (9.5, 0.65) {$t_1$\\[-2pt]{\tiny $\neg p$}};
+    \draw[init] (6.4, 0.65) -- (m10);
+    \draw[arr] (m10) to[bend left=16] (m11);
+    \draw[arr] (m11) to[bend left=16] (m10);
+    \draw[arr] (m11) edge[loop right] (m11);
+
+    % M_2
+    \node[lbl, font=\scriptsize\sffamily\bfseries] at (12.1, 1.45) {$\mathcal{M}_2 \not\models AG\,EF\,p$};
+    \node[pnode]  (m20) at (11.8, 0.65) {$u_0$\\[-2pt]{\tiny $p$}};
+    \node[npnode] (m21) at (13.9, 0.65) {$u_1$\\[-2pt]{\tiny $\neg p$}};
+    \draw[init] (10.9, 0.65) -- (m20);
+    \draw[arr] (m20) -- (m21);
+    \draw[arr] (m21) edge[loop right] (m21);
+
+    \node[lbl] at (10.55, -1.0)
+      {Every trace of $\mathcal{M}_2$ ($p(\neg p)^\omega$) is also a trace of $\mathcal{M}_1$,\\
+       so no universal LTL formula can hold on $\mathcal{M}_1$ and fail on $\mathcal{M}_2$.};
+  \end{tikzpicture}%
+  }
+  \caption{Incomparability of LTL and CTL.  Left: $\mathcal{M}_A$ satisfies $\mathbf{A}\,\mathbf{F}\mathbf{G}\,p$ yet falsifies $AF\,AG\,p$.  Right: $L(\mathcal{M}_2) \subseteq L(\mathcal{M}_1)$ makes $\mathcal{M}_1$ and $\mathcal{M}_2$ indistinguishable to every universal LTL formula, yet $AG\,EF\,p$ separates them.}
+  \label{fig:ltl-ctl-incomparability}
+\end{figure}
 
 \subsection{The satisfiability boundary}
 
 CTL satisfiability is significantly harder than CTL model checking.
 
 \begin{proposition}[Complexity of CTL satisfiability]
-CTL satisfiability is EXPTIME-complete.
+CTL satisfiability is \textsf{EXPTIME}-complete.
 \end{proposition}
 
 \medskip\noindent
 The point is not only that satisfiability is hard in the worst case.  The
-point is that model checking can exploit the finite system model, while
-satisfiability must search for any model at all.  Once the model itself is no
-longer fixed, the branching possibilities explode much faster.
+point is that model checking exploits a fixed, finite system $\mathcal{M}$,
+while satisfiability must synthesize a branching tree model from scratch.  Once
+the model itself is no longer fixed, the branching possibilities explode.
 
 % =======================================================================
 \section{Explicit and Symbolic Model Checking}
@@ -622,27 +888,33 @@ variables, and sets of states are manipulated as formulas.
 \subsection{The state-space explosion}
 
 Suppose a model has $n$ Boolean state variables.  In the worst case there are
-$2^n$ concrete states.  Only a tiny fraction may be reachable, but explicit
-exploration still has to discover them one by one.  That is the state-space
-explosion problem in its cleanest form: the model is compact, the graph is not.
+$2^n$ concrete states.  Consider a simple embedded weather station measuring
+precipitation across a $1000\,\text{mm} \times 1000\,\text{mm} \times 1000\,\text{mm}$
+spatial grid over seven days together with status flags: even a small handful
+of integer registers creates roughly $10^{21}$ reachable states---far beyond
+the memory of any explicit graph traversal.  Yet by encoding state sets
+implicitly as compact Boolean data structures (OBDDs) rather than enumerating
+nodes one by one, symbolic model checkers famously scaled verification past
+$10^{20}$---and later $10^{120}$---reachable states (\cref{fig:explicit-vs-symbolic}).
 
-\begin{figure}[ht]
+\begin{figure}[H]
   \centering
   \resizebox{0.96\textwidth}{!}{%
   \begin{tikzpicture}[
-      box/.style={draw=graphite, rounded corners, minimum width=3.6cm,
-                  minimum height=1.1cm, align=center, font=\small, thick},
-      arr/.style={-Stealth, thick, draw=graphite}
+      box/.style={draw=graphite!75, rounded corners=4pt, minimum width=3.8cm,
+                  minimum height=1.15cm, align=center, font=\small\sffamily, thick, fill=white},
+      arr/.style={-Stealth, thick, draw=graphite},
+      lbl/.style={font=\scriptsize\sffamily, text=graphite!85, align=center}
     ]
-    \node[box, fill=gray!8] (explicit) at (0,0) {Explicit graph\\states and edges};
-    \node[box, fill=teal!10] (symb) at (7.0,0) {Symbolic transition system\\Boolean formulas over state bits};
-    \node[box, fill=orange!12] (bdd) at (7.0,-2.6) {BDDs / SAT\\sets as logic};
-    \node[box, fill=green!10] (reach) at (0,-2.6) {Reachability / CTL\\by set operations};
+    \node[box, fill=gray!8] (explicit) at (0,0) {Explicit Kripke graph\\states and edges};
+    \node[box, fill=vvteal!12, draw=vvteal!80!black] (symb) at (7.4,0) {Symbolic transition system\\Boolean formulas over $V, V'$};
+    \node[box, fill=vvorange!12, draw=vvorange!85!black] (bdd) at (7.4,-2.7) {OBDDs / SAT\\sets as compressed logic};
+    \node[box, fill=accent!12, draw=accent!75!black] (reach) at (0,-2.7) {Reachability / CTL\\by preimage fixed points};
 
-    \draw[arr] (explicit) -- node[above=3pt, font=\small] {encode} (symb);
-    \draw[arr] (symb) -- node[right=4pt, font=\small, align=left] {compactly\\represent} (bdd);
-    \draw[arr] (bdd) -- node[below=4pt, font=\small] {compute predecessor sets} (reach);
-    \draw[arr] (reach) -- node[left=4pt, font=\small, align=right] {collect\\results} (explicit);
+    \draw[arr] (explicit) -- node[lbl, above=3pt] {encode ($enc$)} (symb);
+    \draw[arr] (symb) -- node[lbl, right=4pt, align=left] {compactly\\represent} (bdd);
+    \draw[arr] (bdd) -- node[lbl, below=4pt] {compute $Pre_E, Pre_A$} (reach);
+    \draw[arr] (reach) -- node[lbl, left=4pt, align=right] {extract\\truth set} (explicit);
   \end{tikzpicture}%
   }
   \caption{Explicit and symbolic model checking solve the same verification
@@ -724,33 +996,33 @@ If $p$ means ``the counter is at state $3$'', then
 \]
 The explicit graph has four nodes and four edges, but the symbolic
 representation stores the whole model with one initial formula, one transition
-formula, and one label formula.
+formula, and one label formula (\cref{fig:smv-bridge}).
 \end{example}
 
-\begin{figure}[ht]
+\begin{figure}[H]
   \centering
   \begin{tikzpicture}[
-      st/.style={draw, circle, minimum size=9mm, font=\small, thick},
-      box/.style={draw, rounded corners, minimum width=4.2cm,
-                  minimum height=1.1cm, align=center, font=\small, thick},
-      arr/.style={->, thick}
+      st/.style={vv state, minimum size=9.5mm, font=\small},
+      box/.style={draw=vvteal!80!black, rounded corners=4pt, minimum width=4.6cm,
+                  minimum height=1.1cm, align=center, font=\small\sffamily, thick, fill=vvteal!10},
+      arr/.style={vv edge}
     ]
-    \node[st, fill=gray!8] (s0) at (0,0) {$00$};
-    \node[st, fill=gray!8] (s1) at (2.0,0) {$01$};
-    \node[st, fill=gray!8] (s2) at (4.0,0) {$10$};
-    \node[st, fill=gray!8] (s3) at (6.0,0) {$11$};
-    \node[box, fill=teal!10] (symb) at (3.0,-2.0)
+    \node[st] (s0) at (0,0) {$00$};
+    \node[st] (s1) at (2.2,0) {$01$};
+    \node[st] (s2) at (4.4,0) {$10$};
+    \node[st] (s3) at (6.6,0) {$11$};
+    \node[box] (symb) at (3.3,-2.1)
       {$Init(V),\ T(V,V'),\ L_p(V)$};
 
     \draw[arr] (s0) -- (s1);
     \draw[arr] (s1) -- (s2);
     \draw[arr] (s2) -- (s3);
-    \draw[arr] (s3) to[out=150,in=30,looseness=1.2] (s0);
+    \draw[arr] (s3) to[out=150,in=30,looseness=1.1] (s0);
 
-    \draw[arr] (s1) -- (symb);
-    \draw[arr] (s2) -- (symb);
-    \draw[arr] (s3) -- (symb);
-    \draw[arr] (s0) -- (symb);
+    \draw[arr, draw=vvteal!75!black] (s0) -- (symb);
+    \draw[arr, draw=vvteal!75!black] (s1) -- (symb);
+    \draw[arr, draw=vvteal!75!black] (s2) -- (symb);
+    \draw[arr, draw=vvteal!75!black] (s3) -- (symb);
   \end{tikzpicture}
   \caption{A finite explicit model is encoded by Boolean variables, then
            collapsed into an initial condition, a transition formula, and
@@ -769,17 +1041,12 @@ enormous implicit graph while still using only a short formula to describe it.
 If $n$ Boolean variables are enough to encode the model, then the explicit
 state graph may have up to $2^n$ states and $2^n \cdot 2^n$ possible pairs of
 states, but the symbolic description still has size polynomial in $n$ and in
-the structure of the formulas.  This is the source of the exponential
-succinctness: the representation size grows with the number of bits, while the
-set of represented states grows with the number of valuations.
-
-That is the main reason symbolic checking scales better than explicit
-enumeration on many real hardware models.
+the structure of the formulas.
 
 \subsection{Symbolic reachability}
 
 Reachability is the core operation behind symbolic model checking.  Instead of
-following one edge at a time, we compute sets of successors and predecessors.
+following one edge at a time, we compute sets of predecessors symbolically.
 For a set of states $Z$, the existential predecessor operator is
 \[
   Pre_E(Z) = \{\, s \mid \exists s'.\ T(s,s') \land s' \in Z \,\}.
@@ -789,44 +1056,78 @@ Its universal dual is
   Pre_A(Z) = \{\, s \mid \forall s'.\ T(s,s') \rightarrow s' \in Z \,\}.
 \]
 With these two operators, the symbolic view of model checking becomes a game
-of set iteration.
+of set iteration over Boolean formulas.
 
-\begin{example}[A symbolic intuition]
-Suppose we want to know which states can reach a safe shutdown state.  In an
-explicit graph we would mark predecessors one edge at a time.  In the symbolic
-view we keep a Boolean formula for the current set, compute its predecessor by
-one formula transformation, and repeat until the set stops growing.
-\end{example}
-
-\begin{example}[$EF(\mathit{target})$ computed as a fixpoint]
+\begin{example}[$EF(\mathit{target})$ computed symbolically on a 3-bit system]
 \label{ex:symbolic-ef-fixpoint}
-Let $S = \{0,1\}^3$ with variables $x_0,x_1,x_2$, and let
+Let $S = \{0,1\}^3$ with state bits $(x_0,x_1,x_2)$ and transition relation
 \[
   T(x,x') = \Bigl(\bigwedge_{i=0}^{2} (x_i \to x_i')\Bigr)
-             \land \bigl(x_0 \leftrightarrow x_0' \lor x_1 \leftrightarrow x_1'\bigr).
+             \land \bigl((x_0 \leftrightarrow x_0') \lor (x_1 \leftrightarrow x_1')\bigr),
 \]
-Let $\mathit{target} := x_0 \land x_1 \land \neg x_2$, so
-$[\mathit{target}] = x_0 \land x_1 \land \neg x_2$.  We compute
-$[EF(\mathit{target})]$ by repeatedly applying $Pre_E$ and taking the union
-with what we already have, exactly as \cref{sec:ctl-fixed-points} will
-justify formally:
-\[
-  [\mathit{target}] \ \cup\ [EX(\mathit{target})]
-  = (x_0 \land x_1 \land \neg x_2) \lor (\neg x_0 \land x_1 \land \neg x_2)
-    \lor (x_0 \land \neg x_1 \land \neg x_2),
-\]
-\begin{align*}
-  [\mathit{target}] \cup [EX(\mathit{target})] \cup [EX(EX(\mathit{target}))]
-  &= (x_0 \land x_1 \land \neg x_2) \lor (\neg x_0 \land x_1 \land \neg x_2) \\
-  &\quad \lor (x_0 \land \neg x_1 \land \neg x_2) \lor (\neg x_0 \land \neg x_1 \land \neg x_2)
-  \ \equiv\ \neg x_2.
-\end{align*}
-A third application of $Pre_E$ adds nothing new (every state with $\neg x_2$ is
-already included), so the iteration has reached a fixpoint:
-$[EF(\mathit{target})] = \neg x_2$.  Two Boolean-formula simplifications
-computed the same information that an explicit search would have obtained by
-walking backward from $\mathit{target}$ one state at a time.
+which allows $x_2$ to remain $0$ or flip $0 \to 1$, while at most one of $x_0, x_1$ freezes or flips upward $0 \to 1$ (no bit can ever drop $1 \to 0$).  Let $\mathit{target} := x_0 \land x_1 \land \neg x_2$ (state $110$).  We compute $\llbracket EF(\mathit{target}) \rrbracket$ by repeatedly adding $Pre_E$ predecessors (\cref{fig:symbolic-ef-cube}):
+\begin{itemize}[nosep]
+  \item $Z_0 = \llbracket \mathit{target} \rrbracket = x_0 \land x_1 \land \neg x_2$ (state $110$);
+  \item $Z_1 = Z_0 \cup Pre_E(Z_0) = (x_0 \land x_1 \land \neg x_2) \lor (\neg x_0 \land x_1 \land \neg x_2) \lor (x_0 \land \neg x_1 \land \neg x_2)$ (states $\{110, 010, 100\}$);
+  \item $Z_2 = Z_1 \cup Pre_E(Z_1) = Z_1 \cup \{000\} \equiv \neg x_2$ (all states with $x_2 = 0$).
+\end{itemize}
+A third application adds nothing new, because $T$ never transitions from $x_2 = 1$ to $x_2' = 0$: the iteration stabilizes at $\llbracket EF(\mathit{target}) \rrbracket = \neg x_2$ in just two symbolic steps.
 \end{example}
+
+\begin{figure}[H]
+  \centering
+  \resizebox{0.92\linewidth}{!}{%
+  \begin{tikzpicture}[
+      st/.style={draw=graphite!70, rounded corners=4pt, minimum width=1.15cm,
+                 minimum height=0.68cm, font=\small\ttfamily, fill=gray!6, thick},
+      z0/.style={st, draw=vvteal!85!black, fill=vvteal!22, line width=1.1pt},
+      z1/.style={st, draw=accent!85!black, fill=accent!16},
+      z2/.style={st, draw=vvviolet!85!black, fill=vvviolet!14},
+      dead/.style={st, dashed, draw=vvgray!80, fill=gray!4, text=graphite!55},
+      arr/.style={-Stealth, thick, draw=graphite!75},
+      lbl/.style={font=\scriptsize\sffamily, align=center}
+    ]
+    % Front face (x2 = 0): good states
+    \node[lbl, font=\footnotesize\sffamily\bfseries, text=vvteal!80!black] at (2.1, 3.05)
+      {Plane $x_2 = 0$ (converges to $\llbracket EF(\mathit{target})\rrbracket = \neg x_2$)};
+    \node[z2] (s000) at (0, 0)     {000};
+    \node[z1] (s100) at (4.2, 0)   {100};
+    \node[z1] (s010) at (0, 2.2)   {010};
+    \node[z0] (s110) at (4.2, 2.2) {110};
+
+    \draw[arr] (s000) -- node[lbl, below=2pt] {$Z_2$} (s100);
+    \draw[arr] (s000) -- node[lbl, left=2pt]  {$Z_2$} (s010);
+    \draw[arr] (s100) -- node[lbl, right=2pt] {$Z_1$} (s110);
+    \draw[arr] (s010) -- node[lbl, above=2pt] {$Z_1$} (s110);
+
+    % Arrow toward upper x2 = 1 plane
+    \draw[-Stealth, thick, dashed, draw=vvgray] (5.2, 1.1) -- (7.0, 1.1)
+      node[midway, above=2pt, lbl, text=vvgray] {$x_2 : 0 \to 1$}
+      node[midway, below=2pt, lbl, text=vvgray] {one-way};
+
+    % Back face (x2 = 1): unreachable from target backward
+    \node[lbl, font=\footnotesize\sffamily\bfseries, text=graphite!70] at (10.1, 3.05)
+      {Plane $x_2 = 1$ (cannot return to $x_2 = 0$)};
+    \node[dead] (s001) at (8.0, 0)    {001};
+    \node[dead] (s101) at (12.2, 0)   {101};
+    \node[dead] (s011) at (8.0, 2.2)  {011};
+    \node[dead] (s111) at (12.2, 2.2) {111};
+
+    \draw[arr, dashed, draw=vvgray] (s001) -- (s101);
+    \draw[arr, dashed, draw=vvgray] (s001) -- (s011);
+    \draw[arr, dashed, draw=vvgray] (s101) -- (s111);
+    \draw[arr, dashed, draw=vvgray] (s011) -- (s111);
+
+    % Legend
+    \node[lbl] at (6.1, -0.95)
+      {\textcolor{vvteal!80!black}{\textbf{Teal ($Z_0$):}} $\mathit{target} = \{110\}$ \quad
+       \textcolor{accent!80!black}{\textbf{Blue ($Z_1$):}} adds $\{100,010\}$ \quad
+       \textcolor{vvviolet!80!black}{\textbf{Violet ($Z_2$):}} adds $\{000\} \implies \neg x_2$};
+  \end{tikzpicture}%
+  }
+  \caption{Backward symbolic reachability on the 3-bit monotonic system of \cref{ex:symbolic-ef-fixpoint}.  Preimage computation sweeps across the entire $x_2 = 0$ face in two symbolic rounds.}
+  \label{fig:symbolic-ef-cube}
+\end{figure}
 
 % =======================================================================
 \section{Bounded Model Checking and OBDDs}
@@ -834,12 +1135,11 @@ walking backward from $\mathit{target}$ one state at a time.
 
 \subsection{Bounded model checking}
 
-Symbolic checking is still exhaustive.  Bounded model checking, introduced
-by Biere, Cimatti, Clarke, and Zhu (1999) as an alternative to BDD-based
-symbolic checking, is not, at least not by itself.  It is a different use of
-the same symbolic machinery:
-instead of computing a whole fixed point, we ask whether there exists a short
-counterexample of length at most $k$.
+Symbolic checking is still exhaustive.  Bounded model checking (BMC),
+introduced by Biere, Cimatti, Clarke, and Zhu (1999) as an alternative to
+BDD-based symbolic checking, trades completeness for SAT-solver speed: instead
+of computing a whole fixed point, we ask whether there exists a counterexample
+witness of bounded length $k$.
 
 \begin{definition}[Bounded model checking]
 Given a transition system $\mathcal{M}$ and a property $\varphi$, bounded
@@ -851,12 +1151,12 @@ encoded as a propositional satisfiability problem.
 \medskip\noindent
 \textbf{LTL Bounded Semantics.} When applying BMC to temporal formulas, the semantics rely on the shape of the finite prefix. There are two cases:
 \begin{enumerate}
-    \item \textbf{k-loop (lasso)}: The finite path contains a back-edge to a previously visited state, proving it represents an infinite cycle.
+    \item \textbf{$k$-loop (lasso)}: The finite path contains a back-edge to a previously visited state, proving it represents an infinite cycle.
     \item \textbf{loop-free}: The finite path has no cycle; it simply ends at step $k$.
 \end{enumerate}
 
-These shapes dictate conservative bounded semantics. Consider an LTL property on a loop-free prefix. 
-An eventuality like $\mathbf{F}\,p$ can evaluate to True if $p$ occurs anywhere in the finite prefix. However, a global property like $\mathbf{G}\,p$ \emph{cannot} evaluate to True on a loop-free path---even if $p$ is true at every state up to $k$, we do not know what happens at $k+1$. $\mathbf{G}\,p$ can only be proven true if the prefix forms a k-loop (proving $p$ will hold forever). This is why BMC is naturally an asymmetric bug-finding tool: a finite loop-free prefix is often enough to decisively falsify a safety property, but not to prove it.
+These shapes dictate conservative bounded semantics. Consider an LTL property on a loop-free prefix.
+An eventuality like $\mathbf{F}\,p$ can evaluate to True if $p$ occurs anywhere in the finite prefix. However, a global property like $\mathbf{G}\,p$ \emph{cannot} evaluate to True on a loop-free path---even if $p$ is true at every state up to $k$, we do not know what happens at $k+1$. $\mathbf{G}\,p$ can only be proven true if the prefix forms a $k$-loop (proving $p$ will hold forever). This is why BMC is naturally an asymmetric bug-finding tool: a finite loop-free prefix is often enough to decisively falsify a safety property, but not to prove it.
 
 \begin{definition}[$(k,l)$-loop]
 A path $\pi$ of length $k+1$ is a \emph{$(k,l)$-loop}, with $l \leq k$, if
@@ -898,7 +1198,7 @@ semantics apply directly to the infinite lasso $u \cdot v^\omega$, since the
 loop-back $T(\pi(k), \pi(l))$ fixes the entire infinite behaviour
 (\cref{fig:bmc-lasso-vs-loopfree}).
 
-\begin{figure}[ht]
+\begin{figure}[H]
   \centering
   \resizebox{\textwidth}{!}{%
   \begin{tikzpicture}[
@@ -1100,19 +1400,6 @@ This formula is satisfiable, with the witness trace
 \]
 which is exactly the counterexample we expected.
 
-That is the general pattern.  The state variables are replicated for each time
-frame, the initial condition anchors the first frame, the transition relation
-connects consecutive frames, and the negation of the property is asserted on
-the unrolled prefix.  For safety properties this often means ``some bad state
-appears within $k$ steps''; for richer formulas, the bad condition is encoded
-by translating the temporal operators over the bounded prefix.
-
-\medskip\noindent
-\textbf{What BMC buys.}  SAT solvers are very good at proving the existence of
-short bad behaviours.  That is why BMC is often used as a bug-finding mode:
-fast for shallow errors, incomplete unless a completeness threshold is
-reached.
-
 \medskip\noindent
 \textbf{Beyond plain BMC.}  Several techniques push the same SAT-based idea
 further:
@@ -1141,22 +1428,28 @@ checker developed by Geatti, Gigante, and Montanari (2021).
 
 \subsection{From binary decision trees to OBDDs}
 
-The other symbolic workhorse is the ordered binary decision diagram, usually
-called an OBDD, based on work by Akers (1978) and Bryant (1986).  It is a
-compressed representation of a Boolean function.
+The other symbolic workhorse is the \emph{Ordered Binary Decision Diagram}
+(OBDD), based on work by Akers (1978) and Bryant (1986).  Instead of flattening
+Boolean formulas into unshared truth tables or CNF clauses, an OBDD represents
+a Boolean function as a maximally compressed directed acyclic graph.
 
 \begin{definition}[OBDD]
-An \emph{ordered binary decision diagram} is a reduced binary decision graph
-in which every internal node is labelled by a Boolean variable, variables
-appear in the same fixed order along every path, and repeated subgraphs are
-shared.
+An \emph{ordered binary decision diagram} (OBDD) over a fixed variable ordering
+$x_1 < x_2 < \dots < x_n$ is a rooted directed acyclic graph whose internal
+nodes are labelled by variables $x_i$ (with a $0$-edge/low child and a
+$1$-edge/high child) and whose leaves are constants $0$ and $1$, such that
+variables along every directed path strictly respect the ordering $<$.
 \end{definition}
 
-The starting point is a binary decision tree. Every internal node queries one variable, its $0$-edge (low) and $1$-edge (high) correspond to assigning that variable $0$ or $1$, and every leaf is a Boolean constant. We minimize this tree into a \emph{reduced OBDD} (ROBDD) by applying three reduction rules bottom-up until no rule applies:
+The starting point is a full binary decision tree.  Every internal node queries
+one variable, its dashed $0$-edge (low) and solid $1$-edge (high) correspond
+to assigning that variable $0$ or $1$, and every leaf is a Boolean constant.
+We minimize this tree into a \emph{reduced OBDD} (ROBDD) by applying three
+reduction rules bottom-up until no rule applies:
 \begin{enumerate}
-    \item \textbf{Remove duplicate terminals}: Merge all $0$-leaves into a single $0$ terminal, and merge all $1$-leaves into a single $1$ terminal.
-    \item \textbf{Remove duplicate non-terminals (isomorphic subgraphs)}: If two internal nodes query the same variable and their $0$-edges and $1$-edges point to the exact same respective children, merge them into a single node.
-    \item \textbf{Remove redundant tests}: If an internal node has both its $0$-edge and $1$-edge pointing to the same child, the test is redundant (the outcome does not depend on that variable). Remove the node and route its incoming edges directly to that child.
+    \item \textbf{Merge duplicate terminals:} Collapse all $0$-leaves into a single $0$ terminal and all $1$-leaves into a single $1$ terminal.
+    \item \textbf{Merge isomorphic subgraphs (non-terminals):} If two internal nodes query the same variable and have identical $0$-children and identical $1$-children, merge them into one node.
+    \item \textbf{Eliminate redundant tests:} If an internal node has both its $0$-edge and $1$-edge pointing to the exact same child ($\mathrm{low}(u) = \mathrm{high}(u)$), remove the node and redirect its incoming edges directly to that child.
 \end{enumerate}
 
 \begin{theorem}[Canonicity of ROBDDs (Bryant, 1986)]
@@ -1175,7 +1468,7 @@ At the algebraic level this is Shannon expansion:
 An ROBDD is the maximally shared DAG form of that expansion under one fixed
 variable order (\cref{fig:decision-tree-obdd}).
 
-\begin{figure}[ht]
+\begin{figure}[H]
   \centering
   \resizebox{0.96\textwidth}{!}{%
   \begin{tikzpicture}[
@@ -1232,19 +1525,22 @@ variable order (\cref{fig:decision-tree-obdd}).
   \label{fig:decision-tree-obdd}
 \end{figure}
 
-\begin{example}[Ordering-sensitive equality: The n-bit Comparator]
+\subsection{Why variable ordering matters}
+
+\begin{example}[Ordering-sensitive equality: the $n$-bit comparator]
+\label{ex:nbit-comparator}
 Consider an $n$-bit equality comparator:
 \[
-  eq(x_1 \dots x_n, y_1 \dots y_n) \equiv \bigwedge_{i=1}^n (x_i \leftrightarrow y_i)
+  eq(a_1 \dots a_n, b_1 \dots b_n) \;\equiv\; \bigwedge_{i=1}^n (a_i \leftrightarrow b_i).
 \]
 \begin{itemize}
-    \item \textbf{Interleaved Order ($x_1, y_1, x_2, y_2, \dots$)}: The diagram checks bit 1 of $X$ against bit 1 of $Y$. If they mismatch, it routes immediately to the $0$ terminal. If they match, it proceeds to check bit 2. Because it only ever needs to remember "are we still matching?", the resulting OBDD size is perfectly linear: exactly $3n+2$ nodes.
-    \item \textbf{Separated Order ($x_1, x_2, \dots, x_n, y_1, y_2, \dots$)}: The diagram must read all $n$ bits of $X$ before seeing a single bit of $Y$. To remember the exact bit-pattern of $X$ so it can compare it against $Y$ later, the decision tree must branch into $2^n$ distinct intermediate nodes. The OBDD size explodes exponentially.
+    \item \textbf{Interleaved order ($a_1 < b_1 < a_2 < b_2 < \dots$):} The ROBDD tests $a_1$ and immediately tests $b_1$.  If $a_1 \neq b_1$, it short-circuits directly to $0$; if $a_1 = b_1$, both matching branches share the single sub-ROBDD for $a_2$.  The total node count is linear: exactly $3n + 2$ nodes ($8$ nodes for $n = 2$, see \cref{fig:comparator-robdds} left).
+    \item \textbf{Separated order ($a_1 < \dots < a_n < b_1 < \dots < b_n$):} The ROBDD must read all $n$ bits of $a$ before seeing a single bit of $b$, forcing $2^n$ distinct nodes at the $b_1$-layer to remember the exact prefix $a_1 \dots a_n$.  The ROBDD explodes to $3 \cdot 2^n - 1$ nodes ($11$ nodes already at $n = 2$, see \cref{fig:comparator-robdds} right, and $5.5 \times 10^{19}$ nodes at $n = 64$!).
 \end{itemize}
-This dramatic difference gives rise to a crucial practical heuristic for choosing variable orderings in symbolic model checkers: \textbf{"Variables that are close together in the formula (strongly related) should be kept close together in the OBDD ordering."}
+This yields the golden engineering heuristic for OBDDs: \textbf{variables that interact closely in a formula or transition relation should be placed adjacent to one another in the variable ordering} (\cref{fig:obdd-variable-ordering} and \cref{tab:comparator-scaling}).
 \end{example}
 
-\begin{figure}[ht]
+\begin{figure}[H]
   \centering
   \resizebox{\textwidth}{!}{%
   \begin{tikzpicture}[
@@ -1255,98 +1551,191 @@ This dramatic difference gives rise to a crucial practical heuristic for choosin
       brace/.style={decorate, decoration={brace, amplitude=5pt}},
       arr/.style={vv edge}
     ]
-    \node[font=\small\sffamily\bfseries] at (2.2,1.2) {interleaved order};
-    \node[good] (x1) at (0,0) {$x_1$};
-    \node[good] (y1) at (1.3,0) {$y_1$};
-    \node[good] (x2) at (2.6,0) {$x_2$};
-    \node[good] (y2) at (3.9,0) {$y_2$};
+    \node[font=\small\sffamily\bfseries] at (2.2,1.2) {interleaved order ($3n+2$)};
+    \node[good] (x1) at (0,0) {$a_1$};
+    \node[good] (y1) at (1.3,0) {$b_1$};
+    \node[good] (x2) at (2.6,0) {$a_2$};
+    \node[good] (y2) at (3.9,0) {$b_2$};
     \draw[arr] (x1) -- (y1);
     \draw[arr] (y1) -- (x2);
     \draw[arr] (x2) -- (y2);
     \draw[brace, vvlogic] (-0.45,-0.55) -- node[below=5pt, font=\scriptsize\sffamily]
       {compare each pair immediately} (4.35,-0.55);
 
-    \node[font=\small\sffamily\bfseries] at (9.4,1.2) {separated order};
-    \node[bad] (sx1) at (7.2,0) {$x_1$};
-    \node[bad] (sx2) at (8.5,0) {$x_2$};
-    \node[bad] (sy1) at (9.8,0) {$y_1$};
-    \node[bad] (sy2) at (11.1,0) {$y_2$};
+    \node[font=\small\sffamily\bfseries] at (9.4,1.2) {separated order ($3 \cdot 2^n - 1$)};
+    \node[bad] (sx1) at (7.2,0) {$a_1$};
+    \node[bad] (sx2) at (8.5,0) {$a_2$};
+    \node[bad] (sy1) at (9.8,0) {$b_1$};
+    \node[bad] (sy2) at (11.1,0) {$b_2$};
     \draw[arr] (sx1) -- (sx2);
     \draw[arr] (sx2) -- (sy1);
     \draw[arr] (sy1) -- (sy2);
     \draw[brace, vvcounter] (6.75,-0.55) -- node[below=5pt, font=\scriptsize\sffamily]
-      {remember all $x$ bits before checking $y$} (11.55,-0.55);
+      {remember all $a$ bits before checking $b$} (11.55,-0.55);
   \end{tikzpicture}%
   }
-  \caption{Variable order can dominate OBDD size.  Interleaving related bits
-           exposes sharing after each comparison; separating all $x$ bits from
-           all $y$ bits forces the diagram to remember many partial patterns.}
+  \caption{Variable order dominates ROBDD size: interleaving pairs $(a_i, b_i)$ resets memory after each bit, while separating the vectors forces exponential state retention.}
   \label{fig:obdd-variable-ordering}
 \end{figure}
 
-\subsection{The restrict function}
+\begin{figure}[H]
+  \centering
+  \resizebox{0.98\linewidth}{!}{%
+  \begin{tikzpicture}[
+      vnode/.style={circle, draw=graphite, thick, minimum size=0.72cm,
+                    inner sep=1pt, font=\scriptsize\sffamily, fill=gray!8},
+      leaf/.style={rectangle, draw=graphite, thick, minimum width=0.68cm,
+                   minimum height=0.58cm, font=\scriptsize\sffamily},
+      one/.style={-Stealth, thick, draw=vvteal!80!black},
+      zero/.style={-Stealth, thick, dashed, draw=vvorange!85!black},
+      hdr/.style={font=\footnotesize\sffamily\bfseries, text=graphite}
+    ]
+    % Left panel: Interleaved 2-bit comparator (8 nodes)
+    \node[hdr, text=vvteal!80!black] at (2.2, 1.0)
+      {1.\ Interleaved order $a_1 < b_1 < a_2 < b_2$ (8 nodes)};
 
-The recursive algorithms for OBDDs are built around variable restriction.
-For a Boolean function $f$ and a variable $x$,
-\[
-  f|_{x=0} \quad\text{and}\quad f|_{x=1}
-\]
-are the cofactors of $f$ obtained by fixing $x$.
+    \node[vnode] (ia1) at (2.2, 0.0)   {$a_1$};
+    \node[vnode] (ib1l) at (1.0, -1.2) {$b_1$};
+    \node[vnode] (ib1r) at (3.4, -1.2) {$b_1$};
+    \node[vnode] (ia2) at (2.2, -2.5)  {$a_2$};
+    \node[vnode] (ib2l) at (1.0, -3.7) {$b_2$};
+    \node[vnode] (ib2r) at (3.4, -3.7) {$b_2$};
+    \node[leaf, fill=vvcounter!14, draw=vvcounter!85!black] (i0) at (0.3, -5.0) {$0$};
+    \node[leaf, fill=vvaccept!14, draw=vvaccept!80!black]   (i1) at (3.9, -5.0) {$1$};
+
+    \draw[zero] (ia1) -- (ib1l);
+    \draw[one]  (ia1) -- (ib1r);
+    \draw[zero] (ib1l) -- (ia2);
+    \draw[one]  (ib1l) to[out=-120, in=110] (i0);
+    \draw[zero] (ib1r) to[out=-65, in=15] (i0);
+    \draw[one]  (ib1r) -- (ia2);
+    \draw[zero] (ia2) -- (ib2l);
+    \draw[one]  (ia2) -- (ib2r);
+    \draw[zero] (ib2l) to[out=-50, in=155] (i1);
+    \draw[one]  (ib2l) -- (i0);
+    \draw[zero] (ib2r) to[out=-135, in=15] (i0);
+    \draw[one]  (ib2r) -- (i1);
+
+    % Separator
+    \draw[dashed, graphite!30, thick] (5.35, 1.2) -- (5.35, -5.55);
+
+    % Right panel: Separated 2-bit comparator (11 nodes)
+    \node[hdr, text=vvcounter!85!black] at (10.5, 1.0)
+      {2.\ Separated order $a_1 < a_2 < b_1 < b_2$ (11 nodes)};
+
+    \node[vnode] (sa1)  at (10.5, 0.0)   {$a_1$};
+    \node[vnode] (sa2l) at (8.0, -1.2)   {$a_2$};
+    \node[vnode] (sa2r) at (13.0, -1.2)  {$a_2$};
+    \node[vnode] (sb1a) at (6.7, -2.5)   {$b_1$};
+    \node[vnode] (sb1b) at (9.2, -2.5)   {$b_1$};
+    \node[vnode] (sb1c) at (11.8, -2.5)  {$b_1$};
+    \node[vnode] (sb1d) at (14.3, -2.5)  {$b_1$};
+    \node[vnode] (sb20) at (9.0, -3.85)  {$b_2$};
+    \node[vnode] (sb21) at (12.0, -3.85) {$b_2$};
+    \node[leaf, fill=vvcounter!14, draw=vvcounter!85!black] (s0) at (7.4, -5.0) {$0$};
+    \node[leaf, fill=vvaccept!14, draw=vvaccept!80!black]   (s1) at (13.6, -5.0) {$1$};
+
+    \draw[zero] (sa1) -- (sa2l);
+    \draw[one]  (sa1) -- (sa2r);
+    \draw[zero] (sa2l) -- (sb1a);
+    \draw[one]  (sa2l) -- (sb1b);
+    \draw[zero] (sa2r) -- (sb1c);
+    \draw[one]  (sa2r) -- (sb1d);
+
+    \draw[zero] (sb1a) -- (sb20);
+    \draw[one]  (sb1a) to[out=-105, in=155] (s0);
+    \draw[zero] (sb1b) -- (sb21);
+    \draw[one]  (sb1b) to[out=-125, in=40] (s0);
+    \draw[zero] (sb1c) to[out=-145, in=20] (s0);
+    \draw[one]  (sb1c) -- (sb20);
+    \draw[zero] (sb1d) to[out=-65, in=5] (s0);
+    \draw[one]  (sb1d) -- (sb21);
+
+    \draw[zero] (sb20) to[out=-45, in=165] (s1);
+    \draw[one]  (sb20) -- (s0);
+    \draw[zero] (sb21) to[out=-135, in=15] (s0);
+    \draw[one]  (sb21) -- (s1);
+
+    % Legend
+    \node[font=\scriptsize\sffamily, text=graphite!85] at (7.8, -5.8)
+      {Dashed orange edges = $0$-branch (low); \quad Solid teal edges = $1$-branch (high).};
+  \end{tikzpicture}%
+  }
+  \caption{Exact canonical ROBDDs for the 2-bit comparator $(a_1 \leftrightarrow b_1) \land (a_2 \leftrightarrow b_2)$.  Interleaving shares a single $a_2$ node (8 nodes $= 3(2)+2$), whereas separating creates four distinct $b_1$ nodes (11 nodes $= 3 \cdot 2^2 - 1$).}
+  \label{fig:comparator-robdds}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \begin{tabular}{@{}rrr@{}}
+    \toprule
+    Bit-width $n$ & Interleaved ($3n+2$) & Separated ($3 \cdot 2^n - 1$) \\
+    \midrule
+    $1$  & $5$   & $5$ \\
+    $2$  & $8$   & $11$ \\
+    $10$ & $32$  & $3{,}071$ \\
+    $64$ & $194$ & $\approx 5.53 \times 10^{19}$ \\
+    \bottomrule
+  \end{tabular}
+  \caption{Exact ROBDD node counts for the $n$-bit comparator under interleaved vs.\ separated variable orders.}
+  \label{tab:comparator-scaling}
+\end{table}
+
+\subsection{OBDD Operations: Restrict, Negation, Quantification, and \textsc{Apply}}
+
+To build a symbolic model checker without ever constructing an explicit graph
+or unreduced tree, we manipulate ROBDDs directly via Shannon expansion.
 
 \begin{definition}[Restrict]
 \label{def:restrict}
-The restrict operation returns the function obtained by assigning a Boolean
-value to one variable and simplifying the result.
+The \emph{restrict} operation computes the cofactor $f|_{x=0}$ or $f|_{x=1}$ obtained by fixing variable $x$ to a constant and re-applying the three ROBDD reduction rules.
 \end{definition}
 
-The meaning is easiest to see on a formula such as
-\[
-  f(x,y,z) = (x \land y) \lor z.
-\]
-Then
-\[
-  f|_{x=0} = z
-  \qquad\text{and}\qquad
-  f|_{x=1} = y \lor z.
-\]
-The point of restriction is that it turns one Boolean function into the two
-smaller functions that appear in its Shannon expansion.  With that operation,
-an OBDD can be built recursively: pick the first variable in the global
-order, compute the two cofactors, build the two sub-OBDDs, and merge them if
-they are identical.  The same idea underlies the standard Boolean operations
-on OBDDs: to compute $f \mathbin{\circ} g$, recursively combine the cofactors
-of the two inputs and memoise the intermediate results.
+For example, on $f(x,y,z) = (x \land y) \lor z$, fixing $x$ gives $f|_{x=0} = z$ and $f|_{x=1} = y \lor z$.  Crucially, negation, Boolean quantification, and binary Boolean connectives all reduce to operations on ROBDD nodes:
+\begin{itemize}[nosep]
+  \item \textbf{Negation ($\neg f$):} Swap the $0$ and $1$ terminals (or flip the complement-edge flag in $\mathcal{O}(1)$ time in packages like \texttt{CUDD}).
+  \item \textbf{Quantified Boolean Formulas (QBF):} Existential and universal variable elimination decompose immediately via restrict:
+        \[
+          \exists y.\, f \;\equiv\; f|_{y=0} \lor f|_{y=1},
+          \qquad
+          \forall y.\, f \;\equiv\; f|_{y=0} \land f|_{y=1}.
+        \]
+        Iterating $\exists y_i$ over the next-state vector $y = (y_1,\dots,y_n)$ evaluates the symbolic preimage
+        \[
+          \beta'(x) \;=\; \exists y.\ \bigl(f_T(x, y) \land \beta_P(y)\bigr)
+        \]
+        for $Pre_E$ purely inside ROBDDs!
+  \item \textbf{Binary connectives via \textsc{Apply}:} Algorithm~\ref{alg:obdd-apply} computes the ROBDD for $f_1 \mathbin{\mathrm{op}} f_2$ ($\land, \lor, \oplus, \to$) by top-down Shannon recursion paired with a memoization table $T$.  Splitting on the smallest top variable ensures the recursion always obeys the variable order, and memoization guarantees at most $|G_{f_1}| \cdot |G_{f_2}|$ distinct recursive pairs are ever evaluated---giving worst-case time $\mathcal{O}(|G_{f_1}| \cdot |G_{f_2}|)$ instead of exponential blowup.
+\end{itemize}
 
-\medskip\noindent
-\textbf{Negation and existential quantification.}  If an ROBDD already
-represents $f$, the graph for $\neg f$ has the same internal tests and the same
-sharing pattern; only the terminal values $0$ and $1$ are swapped.  Just as
-importantly, the restriction operator immediately implements existential
-quantification over a Boolean variable $y$:
-\[
-  \exists y.\, f \;\equiv\; f|_{y=0} \lor f|_{y=1}.
-\]
-Iterating this identity over a vector of next-state variables $y = (y_1,\dots,y_n)$
-is precisely how a BDD-based model checker evaluates the symbolic preimage
-\[
-  \beta'(x) \;=\; \exists y.\ \bigl(f_T(x, y) \land \beta_P(y)\bigr)
-\]
-for $Pre_E$: all Boolean operations ($\neg, \land, \lor, \exists$) reduce to
-memoised cofactor combinations on canonical ROBDDs.
+\begin{algorithm}[H]
+  \caption{\textsc{Apply}$(\mathrm{op}, u_1, u_2)$ on two ROBDD roots}
+  \label{alg:obdd-apply}
+  \KwIn{Boolean operator $\mathrm{op} \in \{\land, \lor, \oplus, \to\}$ and ROBDD nodes $u_1, u_2$ over order $<$.}
+  \KwOut{Canonical ROBDD node representing $u_1 \mathbin{\mathrm{op}} u_2$.}
+  \lIf{$(u_1, u_2)$ is cached in memoization table $T$}{\Return $T[u_1, u_2]$}
+  \uIf{$u_1$ and $u_2$ are both terminals ($0$ or $1$)}{
+    $u \leftarrow \mathrm{Terminal}\bigl(\mathrm{val}(u_1) \mathbin{\mathrm{op}} \mathrm{val}(u_2)\bigr)$\tcp*{Case 1: terminal base case}
+  }
+  \uElseIf{$\mathrm{var}(u_1) = \mathrm{var}(u_2)$}{
+    $l \leftarrow \textsc{Apply}(\mathrm{op}, \mathrm{low}(u_1), \mathrm{low}(u_2))$\tcp*{Case 2: equal top variable}
+    $h \leftarrow \textsc{Apply}(\mathrm{op}, \mathrm{high}(u_1), \mathrm{high}(u_2))$\;
+    $u \leftarrow \textsc{Mk}\bigl(\mathrm{var}(u_1),\, l,\, h\bigr)$\;
+  }
+  \uElseIf{$\mathrm{var}(u_1) < \mathrm{var}(u_2)$}{
+    $l \leftarrow \textsc{Apply}(\mathrm{op}, \mathrm{low}(u_1), u_2)$\tcp*{Case 3: split smaller variable $u_1$}
+    $h \leftarrow \textsc{Apply}(\mathrm{op}, \mathrm{high}(u_1), u_2)$\;
+    $u \leftarrow \textsc{Mk}\bigl(\mathrm{var}(u_1),\, l,\, h\bigr)$\;
+  }
+  \Else{
+    $l \leftarrow \textsc{Apply}(\mathrm{op}, u_1, \mathrm{low}(u_2))$\tcp*{Case 3 (sym.): split $u_2$}
+    $h \leftarrow \textsc{Apply}(\mathrm{op}, u_1, \mathrm{high}(u_2))$\;
+    $u \leftarrow \textsc{Mk}\bigl(\mathrm{var}(u_2),\, l,\, h\bigr)$\;
+  }
+  $T[u_1, u_2] \leftarrow u$;\quad \Return $u$\;
+\end{algorithm}
 
-\subsection{Why ordering matters}
-
-\begin{example}[Ordering sensitivity]
-Two equivalent Boolean functions may have OBDDs of wildly different sizes
-under different variable orders.  The reason is structural: an OBDD is not a
-free graph but a graph constrained by the order.  A good order exposes shared
-subfunctions; a bad order hides them.
-\end{example}
-
-This sensitivity is the main practical caveat of OBDDs.  In return, when the
-order is good, Boolean operations become efficient and the representation can
-be dramatically smaller than the full truth table.  That is why BDD packages
-remain central to symbolic verification tools.
+Here the helper $\textsc{Mk}(x, l, h)$ preserves canonicity on the fly: if $l = h$, it returns $l$ directly (Rule~3, redundant test); otherwise it looks up or inserts the triple $(x, l, h)$ in a global \emph{unique hash table} (Rule~2, isomorphic sharing).  High-performance engines such as \texttt{CUDD} implement exactly these primitives to manipulate transition relations with millions of states.
 
 % =======================================================================
 \section{CTL by Predicate Transformers and Fixed Points}
@@ -1355,179 +1744,276 @@ remain central to symbolic verification tools.
 The deepest algorithmic view of CTL is not graph-theoretic but algebraic.
 Instead of asking ``which path satisfies this formula?'' we ask ``which set of
 states satisfies it?''  That set is obtained by applying monotone predicate
-transformers until a fixed point is reached.
+transformers on a finite Boolean lattice until a fixed point is reached.
 
-This viewpoint is useful because it matches the shape of the properties
-themselves.  Reachability grows outward from a base case: first we know where
-the goal already holds, then we add states that can step into that set.  That
-is exactly the behaviour of a least fixed point.  Invariance works in the
-opposite direction: we begin with all states and remove the ones that can
-escape the safe region, so the approximation shrinks toward a greatest fixed
-point.
+This viewpoint matches the geometric direction of temporal properties.
+Reachability ($EF$, $AF$, $EU$, $AU$) grows outward from a base case: first we
+know where the goal already holds, then we add states that can step into that
+set.  That is a \emph{least fixed point}.  Invariance ($EG$, $AG$) works in
+the opposite direction: we begin with all states and peel away any state that
+can escape (or lacks a successor inside) the safe region, shrinking toward a
+\emph{greatest fixed point}.
 
 \subsection{Predecessor transformers}
 
 The two basic symbolic transformers were already introduced in the reachability
 section:
 \[
-  Pre_E(Z) = \{\, s \mid \exists s'.\ T(s,s') \land s' \in Z \,\}
+  Pre_E(Z) = \{\, s \mid \exists s'.\ T(s,s') \land s' \in Z \,\},
+  \qquad
+  Pre_A(Z) = \{\, s \mid \forall s'.\ T(s,s') \rightarrow s' \in Z \,\}.
 \]
-\[
-  Pre_A(Z) = \{\, s \mid \forall s'.\ T(s,s') \rightarrow s' \in Z \,\}
-\]
-They are the existential and universal predecessor operators.  The first asks
-whether there is at least one successor in $Z$; the second asks whether all
-successors stay in $Z$.
+Both operators are \emph{monotone} with respect to set inclusion: if
+$Z_1 \subseteq Z_2$, then $Pre_E(Z_1) \subseteq Pre_E(Z_2)$ and
+$Pre_A(Z_1) \subseteq Pre_A(Z_2)$.
 
 \begin{note}
-In symbolic implementations these operators are formula transformations.  With
-state formulas encoded as Boolean formulas, $Pre_E$ is typically computed by
-existentially quantifying next-state variables, while $Pre_A$ is derived by
-duality.
+In symbolic OBDD implementations these operators are computed purely by Boolean
+transformations (\cref{sec:bmc-obdd}):
+\[
+  Pre_E(Z)(V) \;=\; \exists V'.\ \bigl(T(V,V') \land Z(V')\bigr),
+  \qquad
+  Pre_A(Z)(V) \;=\; \neg Pre_E(\neg Z)(V).
+\]
+Notice that universal preimages need no separate existential-to-universal engine:
+by duality on total Kripke structures, $Pre_A(Z) = S \setminus Pre_E(S \setminus Z)$.
 \end{note}
 
-\subsection{Fixed-point characterisations}
+\subsection{Complete lattices, monotonicity, and Knaster--Tarski}
 
-CTL model checking becomes a matter of computing least and greatest fixed
-points over sets of states.
+Fix a finite set of states $S$.  The power set $(\mathcal{P}(S), \subseteq)$
+forms a \emph{complete lattice}: every collection of subsets has a least upper
+bound (union) and a greatest lower bound (intersection), with bottom element
+$\bot = \emptyset$ and top element $\top = S$ (\cref{fig:hasse-lattice}).
 
-\begin{proposition}[CTL as fixed points]
-Let $\llbracket \varphi \rrbracket$ denote the set of states satisfying the
-CTL formula $\varphi$.  Then:
-\[
-  \llbracket EF\,\varphi \rrbracket = \mu Z.\ \llbracket \varphi \rrbracket \cup Pre_E(Z)
-\]
-\[
-  \llbracket EG\,\varphi \rrbracket = \nu Z.\ \llbracket \varphi \rrbracket \cap Pre_E(Z)
-\]
-\[
-  \llbracket AF\,\varphi \rrbracket = \mu Z.\ \llbracket \varphi \rrbracket \cup Pre_A(Z)
-\]
-\[
-  \llbracket AG\,\varphi \rrbracket = \nu Z.\ \llbracket \varphi \rrbracket \cap Pre_A(Z)
-\]
-\[
-  \llbracket E[\varphi_1 U \varphi_2] \rrbracket
-  = \mu Z.\ \llbracket \varphi_2 \rrbracket \cup
-    \bigl(\llbracket \varphi_1 \rrbracket \cap Pre_E(Z)\bigr)
-\]
-\[
-  \llbracket A[\varphi_1 U \varphi_2] \rrbracket
-  = \mu Z.\ \llbracket \varphi_2 \rrbracket \cup
-    \bigl(\llbracket \varphi_1 \rrbracket \cap Pre_A(Z)\bigr)
-\]
-\end{proposition}
-
-The meaning of the notation is straightforward, but the algorithmic intuition
-is worth spelling out.  A least fixed point $\mu Z.\,F(Z)$ is the smallest set
-that is closed under the rule encoded by $F$.  We discover it by starting from
-the empty set and repeatedly adding states that are justified by the rule.
-That is why least fixed points describe reachability: a state belongs to the
-result only if there is a finite chain of justifications that leads back to
-the base case.
-
-A greatest fixed point $\nu Z.\,F(Z)$ is the largest set that survives the
-rule.  We discover it by starting from the whole state space and repeatedly
-removing states that cannot justify themselves.  That is why greatest fixed
-points describe invariance or ``always'' properties: a state belongs to the
-result only if every step can stay inside the candidate set forever.
-
-\subsection{The iteration view}
-
-These equations turn into simple loops.  The loop variable is not just a
-technical artefact: it is the current approximation to the answer.
-\begin{itemize}
-  \item For a least fixed point, initialise $Z_0 = \emptyset$ and repeatedly
-        set $Z_{i+1} = F(Z_i)$.  At each pass, $Z_i$ contains the states whose
-        correctness has already been justified by a path of length at most
-        $i$.
-  \item For a greatest fixed point, initialise $Z_0$ to all states and
-        repeatedly set $Z_{i+1} = F(Z_i)$.  At each pass, $Z_i$ contains the
-        states that have not yet been disproved as safe or persistent.
+\begin{definition}[Predicate transformer and fixed points]
+A function $\tau : \mathcal{P}(S) \to \mathcal{P}(S)$ is called a \emph{predicate transformer}.
+\begin{itemize}[nosep]
+  \item $\tau$ is \emph{monotone} if $X \subseteq Y \implies \tau(X) \subseteq \tau(Y)$ for all $X, Y \subseteq S$.
+  \item A subset $Z \subseteq S$ is a \emph{fixed point} of $\tau$ if $\tau(Z) = Z$; a \emph{pre-fixed point} if $\tau(Z) \subseteq Z$; and a \emph{post-fixed point} if $Z \subseteq \tau(Z)$.
+  \item $\mu Z.\,\tau(Z)$ denotes the \emph{least fixed point} of $\tau$ (contained in every fixed point), and $\nu Z.\,\tau(Z)$ denotes the \emph{greatest fixed point} (containing every fixed point).
 \end{itemize}
+\end{definition}
 
-\begin{formaldetails}[Why the iteration is correct]
-The critical fact is monotonicity: if $Z \subseteq Z'$, then $F(Z) \subseteq
-F(Z')$.  That single property gives the loop its invariant.
+\begin{figure}[H]
+  \centering
+  \resizebox{0.94\linewidth}{!}{%
+  \begin{tikzpicture}[
+      lat/.style={draw=graphite!75, rounded corners=4pt, minimum width=1.18cm,
+                  minimum height=0.58cm, align=center, font=\scriptsize, fill=gray!6},
+      fp/.style={lat, draw=vvteal!85!black, fill=vvteal!14, thick},
+      non/.style={lat, draw=vvcounter!85!black, fill=vvcounter!12},
+      edge/.style={thick, draw=graphite!55},
+      hdr/.style={font=\footnotesize\sffamily\bfseries, text=graphite},
+      lbl/.style={font=\scriptsize\sffamily, text=graphite!85, align=center}
+    ]
+    % Left: Hasse diagram of P({1,2,3})
+    \node[hdr] at (3.0, 4.45) {1.\ Hasse diagram of $(\mathcal{P}(\{1,2,3\}), \subseteq)$};
+    \node[fp]  (s123) at (3.0, 3.65) {$\{1,2,3\} = \top$};
+    \node[lat] (s12)  at (0.8, 2.4)  {$\{1,2\}$};
+    \node[lat] (s13)  at (3.0, 2.4)  {$\{1,3\}$};
+    \node[lat] (s23)  at (5.2, 2.4)  {$\{2,3\}$};
+    \node[fp]  (s1)   at (0.8, 1.15) {$\{1\}$};
+    \node[lat] (s2)   at (3.0, 1.15) {$\{2\}$};
+    \node[lat] (s3)   at (5.2, 1.15) {$\{3\}$};
+    \node[lat] (s0)   at (3.0, -0.1) {$\emptyset = \bot$};
 
-For a least fixed point, every iterate is an under-approximation:
-$Z_0 \subseteq Z_1 \subseteq \cdots$, and each new set only adds states whose
-membership is already supported by the previous approximation.  Nothing enters
-the set ``too early'', because a state can only be added when one of its
-predecessors is already known to be good, or the base case already holds.
+    \draw[edge] (s0) -- (s1); \draw[edge] (s0) -- (s2); \draw[edge] (s0) -- (s3);
+    \draw[edge] (s1) -- (s12); \draw[edge] (s1) -- (s13);
+    \draw[edge] (s2) -- (s12); \draw[edge] (s2) -- (s23);
+    \draw[edge] (s3) -- (s13); \draw[edge] (s3) -- (s23);
+    \draw[edge] (s12) -- (s123); \draw[edge] (s13) -- (s123); \draw[edge] (s23) -- (s123);
 
-For a greatest fixed point, every iterate is an over-approximation:
-$Z_0 \supseteq Z_1 \supseteq \cdots$, and each new set only removes states
-that fail the preservation check.  Nothing is removed ``too soon'', because a
-state stays in the candidate set exactly when all of its successors still lie
-inside the current approximation.
+    % Separator
+    \draw[dashed, graphite!30, thick] (6.8, 4.6) -- (6.8, -0.5);
 
-Since the state space is finite, the chain cannot keep changing forever.  The
-least-fixed-point loop eventually reaches the first set that is closed under
-the rule, and the greatest-fixed-point loop eventually reaches the largest set
-that survives it.  At that moment the current approximation is a fixed point,
-and the loop invariant tells us it is the least or greatest one we wanted.
+    % Right: Monotone vs non-monotone operators
+    \node[hdr, text=vvteal!80!black] at (10.7, 4.45) {2.\ Monotone vs.\ non-monotone operators};
+    \node[fp, minimum width=5.9cm, minimum height=1.25cm, align=left] (mono) at (10.7, 2.85)
+      {\textbf{Monotone:} $\tau_1(Z) = Z \cup \{1\}$\\
+       $X \subseteq Y \implies \tau_1(X) \subseteq \tau_1(Y)$.\\
+       Fixed points: $\{1\}, \{1,2\}, \{1,3\}, \{1,2,3\}$.\\
+       $\mu Z.\tau_1(Z) = \{1\}$,\quad $\nu Z.\tau_1(Z) = \{1,2,3\}$.};
+
+    \node[non, minimum width=5.9cm, minimum height=1.35cm, align=left] (nonm) at (10.7, 0.85)
+      {\textbf{Non-monotone:} $\tau_2(Z) = \{1\} \setminus Z$\\
+       $\emptyset \subseteq \{1\}$, yet $\tau_2(\emptyset)=\{1\} \not\subseteq \emptyset = \tau_2(\{1\})$.\\
+       Iterating from $\emptyset$ oscillates forever:\\
+       $\emptyset \to \{1\} \to \emptyset \to \{1\} \to \cdots$ (no fixed point!).};
+  \end{tikzpicture}%
+  }
+  \caption{The subset lattice $(\mathcal{P}(\{1,2,3\}), \subseteq)$ and why monotonicity matters.  Monotone operators always admit least and greatest fixed points; non-monotone operators such as set complementation can oscillate indefinitely.}
+  \label{fig:hasse-lattice}
+\end{figure}
+
+\begin{theorem}[Knaster--Tarski on finite lattices]
+\label{thm:knaster-tarski}
+Let $S$ be a finite state set and $\tau : \mathcal{P}(S) \to \mathcal{P}(S)$ be a monotone predicate transformer.  Then:
+\begin{enumerate}[nosep]
+  \item $\tau$ has a unique least fixed point $\mu Z.\,\tau(Z)$ and a unique greatest fixed point $\nu Z.\,\tau(Z)$:
+        \begin{align*}
+          \mu Z.\,\tau(Z) &\;=\; \bigcap \{\, Z \subseteq S \mid \tau(Z) \subseteq Z \,\}, \\
+          \nu Z.\,\tau(Z) &\;=\; \bigcup \{\, Z \subseteq S \mid Z \subseteq \tau(Z) \,\}.
+        \end{align*}
+  \item \textbf{Finite convergence from $\emptyset$ and $S$:} writing $\tau^0(Z) = Z$ and $\tau^{i+1}(Z) = \tau(\tau^i(Z))$, there exists $k \le |S|$ such that
+        \[
+          \mu Z.\,\tau(Z) \;=\; \bigcup_{i \ge 0} \tau^i(\emptyset) \;=\; \tau^k(\emptyset),
+          \qquad
+          \nu Z.\,\tau(Z) \;=\; \bigcap_{i \ge 0} \tau^i(S) \;=\; \tau^k(S).
+        \]
+\end{enumerate}
+\end{theorem}
+
+Theorem~\ref{thm:knaster-tarski} immediately translates fixed-point declarations into two terminating iterative algorithms (\cref{alg:lfp-gfp}).
+
+\begin{algorithm}[H]
+  \caption{Iterative least and greatest fixed-point computation on a finite state set $S$}
+  \label{alg:lfp-gfp}
+  \SetKwProg{Fn}{Function}{}{}
+  \Fn{\textsc{LFP}$(\tau)$}{
+    $Q \leftarrow \emptyset$;\quad $Q_{\mathrm{next}} \leftarrow \tau(Q)$\;
+    \While{$Q_{\mathrm{next}} \neq Q$}{
+      $Q \leftarrow Q_{\mathrm{next}}$;\quad $Q_{\mathrm{next}} \leftarrow \tau(Q)$\;
+    }
+    \Return{$Q$}\;
+  }
+  \BlankLine
+  \Fn{\textsc{GFP}$(\tau)$}{
+    $Q \leftarrow S$;\quad $Q_{\mathrm{next}} \leftarrow \tau(Q)$\;
+    \While{$Q_{\mathrm{next}} \neq Q$}{
+      $Q \leftarrow Q_{\mathrm{next}}$;\quad $Q_{\mathrm{next}} \leftarrow \tau(Q)$\;
+    }
+    \Return{$Q$}\;
+  }
+\end{algorithm}
+
+\begin{formaldetails}[Correctness and termination of \textsc{LFP} and \textsc{GFP}]
+\begin{loopproof}
+\item[Goal] Show that for monotone $\tau : \mathcal{P}(S) \to \mathcal{P}(S)$ over finite $S$, \textsc{LFP}$(\tau)$ terminates and returns $\mu Z.\,\tau(Z)$, while \textsc{GFP}$(\tau)$ terminates and returns $\nu Z.\,\tau(Z)$.
+\end{loopproof}
+\lprulesep
+\begin{loopproof}
+\item[Chain invariant] For \textsc{LFP}, initially $\emptyset = \tau^0(\emptyset) \subseteq \tau^1(\emptyset)$.  By induction and monotonicity, $\tau^i(\emptyset) \subseteq \tau^{i+1}(\emptyset)$ for all $i \ge 0$.  Moreover, if $Z^*$ is \emph{any} fixed point ($\tau(Z^*) = Z^*$), then $\emptyset \subseteq Z^*$ implies $\tau^i(\emptyset) \subseteq \tau^i(Z^*) = Z^*$ for every $i$.  Dually, for \textsc{GFP}, $S \supseteq \tau^1(S) \supseteq \cdots \supseteq Z^*$.
+\item[Termination] Because a strictly ascending (or strictly descending) chain in $\mathcal{P}(S)$ can change at most $|S|$ times, there exists $k \le |S|$ where $\tau^{k+1}(\emptyset) = \tau^k(\emptyset)$ (stopping the \texttt{while} loop).  At termination, the returned set $Q = \tau^k(\emptyset)$ is a fixed point ($\tau(Q) = Q$) and satisfies $Q \subseteq Z^*$ for every fixed point $Z^*$, so $Q = \mu Z.\,\tau(Z)$.  Dually, \textsc{GFP} terminates in at most $|S|$ rounds with $Q = \nu Z.\,\tau(Z)$.
+\end{loopproof}
 \end{formaldetails}
 
-\medskip\noindent
-\textbf{How this reads operationally.}  A CTL checker does not ``search the
-tree'' in the naive sense.  It repeatedly computes preimages of sets until the
-sets stop changing.  The current set is the worklist of states already proved
-good, and the predecessor transformer is the step that tries to extend that
-proof by one transition.  That is the algebraic core of the standard CTL
-algorithm.
+\subsection{Fixed-point characterisations of CTL}
 
-\subsection{A worked reading of the formulas}
+Every CTL temporal operator is either a least or a greatest fixed point of a monotone transformer built from $Pre_E$ or $Pre_A$:
 
-The fixed-point view explains the usual CTL operators very cleanly:
-\begin{itemize}
-  \item $EF\,\varphi$ is the set of states from which $\varphi$ is reachable
-        along some path.
-  \item $AF\,\varphi$ is the set of states from which every path is
-        eventually forced into $\varphi$.
-  \item $EG\,\varphi$ is the set of states that can stay inside $\varphi$
-        forever by following some branch.
-  \item $AG\,\varphi$ is the set of states from which no branch can escape
-        $\varphi$.
-\end{itemize}
+\begin{proposition}[CTL as fixed points]
+\label{prop:ctl-fixed-points}
+Let $\llbracket \varphi \rrbracket$ denote the set of states satisfying the CTL formula $\varphi$.  Then:
+\begin{align*}
+  \llbracket EF\,\varphi \rrbracket &= \mu Z.\ \llbracket \varphi \rrbracket \cup Pre_E(Z),
+  &
+  \llbracket EG\,\varphi \rrbracket &= \nu Z.\ \llbracket \varphi \rrbracket \cap Pre_E(Z), \\
+  \llbracket AF\,\varphi \rrbracket &= \mu Z.\ \llbracket \varphi \rrbracket \cup Pre_A(Z),
+  &
+  \llbracket AG\,\varphi \rrbracket &= \nu Z.\ \llbracket \varphi \rrbracket \cap Pre_A(Z), \\
+  \llbracket E[\varphi_1 U \varphi_2] \rrbracket &= \mu Z.\ \llbracket \varphi_2 \rrbracket \cup \bigl(\llbracket \varphi_1 \rrbracket \cap Pre_E(Z)\bigr),
+  &
+  \llbracket A[\varphi_1 U \varphi_2] \rrbracket &= \mu Z.\ \llbracket \varphi_2 \rrbracket \cup \bigl(\llbracket \varphi_1 \rrbracket \cap Pre_A(Z)\bigr).
+\end{align*}
+\end{proposition}
 
-\subsection{Worked derivation: $AF$ as a least fixed point}
+\begin{catalyst}{Why does $EG\,p$ demand the \emph{greatest} fixed point rather than any smaller fixed point?}
+Suppose we inspect the expansion identity $Z = \llbracket p \rrbracket \cap Pre_E(Z)$.  Clearly $\emptyset$ satisfies $\emptyset = \llbracket p \rrbracket \cap Pre_E(\emptyset)$, and in a system with two disjoint cycles of $p$-states (\cref{fig:eg-gfp-trace} right), keeping only \emph{one} cycle still yields a valid fixed point!  Choosing the \emph{greatest} fixed point ($\nu$) guarantees we retain \emph{every} state capable of sustaining an infinite $p$-path.
+\end{catalyst}
 
-The operator $AF\,\varphi$ is the cleanest place to see the algorithm at
-work.  Intuitively, a state satisfies $AF\,\varphi$ when every path from that
-state is forced to encounter a $\varphi$-state eventually.  The fixed-point
-equation
-\[
-  \llbracket AF\,\varphi \rrbracket = \mu Z.\ \llbracket \varphi \rrbracket \cup Pre_A(Z)
-\]
-says exactly that a state is good for one of two reasons: either $\varphi$ is
-already true there, or every successor is already known to be good.
+\begin{walkthrough}{Why $\llbracket EG\,p \rrbracket = \nu Z.\,\tau(Z)$ for $\tau(Z) = \llbracket p \rrbracket \cap Pre_E(Z)$}
+\wtstep{Fixed-point property}{First show $\llbracket EG\,p \rrbracket = \tau(\llbracket EG\,p \rrbracket)$: a state $s$ has an infinite all-$p$ path iff $s$ satisfies $p$ today and has at least one successor $s'$ that also has an infinite all-$p$ path.}{Thus $\llbracket EG\,p \rrbracket$ is one of the fixed points of $\tau$, so by maximality $\llbracket EG\,p \rrbracket \subseteq \nu Z.\,\tau(Z)$.}
+\wtstep{Soundness of any post-fixpoint}{Conversely, take any set $Z$ with $Z \subseteq \llbracket p \rrbracket \cap Pre_E(Z)$ (in particular, $Z = \nu Z.\,\tau(Z)$).  Pick any $w_0 \in Z$.}{Because $w_0 \in \llbracket p \rrbracket$ and $w_0 \in Pre_E(Z)$, there exists a successor $w_1 \in Z$ with $(w_0, w_1) \in R$.}
+\wtstep{Inductive infinite path}{Repeating this step indefinitely yields an infinite path $w_0 \to w_1 \to w_2 \to \cdots$ completely inside $Z \subseteq \llbracket p \rrbracket$.}{Hence $w_0 \models EG\,p$, proving $\nu Z.\,\tau(Z) \subseteq \llbracket EG\,p \rrbracket$ and establishing equality.}
+\end{walkthrough}
 
-Write $F(Z) = \llbracket \varphi \rrbracket \cup Pre_A(Z)$.  Then the
-iteration is:
-\[
-  Z_0 = \emptyset,\qquad Z_{i+1} = F(Z_i).
-\]
-Now read the first few rounds as a proof search.
-\begin{itemize}
-  \item $Z_1 = \llbracket \varphi \rrbracket$.  In one step we discover the
-        states where the goal is already true.
-  \item $Z_2$ adds every state whose successors are all in $Z_1$.  These are
-        states from which $\varphi$ is guaranteed within one transition.
-  \item $Z_3$ adds states whose successors are all in $Z_2$.  These are the
-        states that are guaranteed to reach $\varphi$ within two transitions.
-  \item And so on.  At stage $i$, $Z_i$ contains precisely the states from
-        which $\varphi$ is forced within at most $i-1$ steps.
-\end{itemize}
+\begin{takeaway}
+Every CTL operator computes either an under-approximating \emph{least} fixed point growing backward from a target ($EF, AF, EU, AU$) or an over-approximating \emph{greatest} fixed point shrinking from $S$ by peeling away states that cannot stay inside the invariant forever ($EG, AG$).
+\end{takeaway}
 
-The limit of that chain is the set of states from which no path can avoid
-eventually hitting $\varphi$.  If a state were missing from the limit, then
-there would be a branch that keeps escaping the candidate set forever, and the
-universal predecessor test would never be able to certify it.  If a state is
-in the limit, then some finite round has already established the bound on when
-$\varphi$ must appear.
+\subsection{Worked examples: peeling $EG\,p$, growing $AF\,\varphi$, and computing $E[p\,U\,q]$}
 
-\begin{figure}[ht]
+Let us trace \textsc{GFP} and \textsc{LFP} step by step on concrete finite graphs.
+
+\begin{example}[Peeling backward in \textsc{GFP} for $EG\,p$]
+Consider the five-state chain $s_0 \to s_1 \to s_2 \to s_3 \to s_4 \circlearrowleft$ (\cref{fig:eg-gfp-trace}, left) where $p$ holds only at $\{s_1, s_2, s_3\}$.  Running $\textsc{GFP}(\tau)$ with $\tau(Z) = \llbracket p \rrbracket \cap Pre_E(Z)$ starts from $Q_0 = S$ and peels away states whose only path runs into $s_4(\neg p)$:
+\begin{align*}
+  Q_0 &= \{s_0, s_1, s_2, s_3, s_4\}, \\
+  Q_1 &= \{s_1, s_2, s_3\} \cap Pre_E(Q_0) = \{s_1, s_2, s_3\} &&\text{($s_0, s_4$ fail $p$)}, \\
+  Q_2 &= \{s_1, s_2, s_3\} \cap Pre_E(Q_1) = \{s_1, s_2\} &&\text{($s_3$'s only successor $s_4 \notin Q_1$)}, \\
+  Q_3 &= \{s_1, s_2, s_3\} \cap Pre_E(Q_2) = \{s_1\} &&\text{($s_2$'s only successor $s_3 \notin Q_2$)}, \\
+  Q_4 &= \{s_1, s_2, s_3\} \cap Pre_E(Q_3) = \emptyset &&\text{($s_1$'s only successor $s_2 \notin Q_3$)}, \\
+  Q_5 &= \tau(\emptyset) = \emptyset = Q_4 &&\text{(fixed point reached: $\llbracket EG\,p \rrbracket = \emptyset$)}.
+\end{align*}
+Notice what \cref{fig:eg-gfp-trace} (right) adds as a counterpoint: if $s_0$ instead branches to two independent $p$-cycles ($s_1 \to s_2 \circlearrowleft$ and $s_1' \to s_2' \circlearrowleft$), then $\emptyset$, $\{s_1, s_2\}$, and $\{s_1', s_2'\}$ are all smaller fixed points of $\tau$, whereas only the \emph{greatest} fixed point captures the complete truth set $\{s_0, s_1, s_2, s_1', s_2'\}$.
+\end{example}
+
+\begin{figure}[H]
+  \centering
+  \resizebox{0.97\linewidth}{!}{%
+  \begin{tikzpicture}[
+      st/.style={vv state, align=center, minimum size=0.88cm, font=\scriptsize},
+      pnode/.style={st, fill=vvteal!14, draw=vvteal!80!black},
+      npnode/.style={st, fill=vvcounter!12, draw=vvcounter!85!black},
+      arr/.style={vv edge},
+      lbl/.style={font=\scriptsize\sffamily, text=graphite!85, align=center},
+      hdr/.style={font=\footnotesize\sffamily\bfseries, text=graphite}
+    ]
+    % Left: 5-state peel chain for GFP(EG p)
+    \node[hdr] at (3.2, 1.55) {1.\ \textsc{GFP} peeling on a 5-state chain ($\llbracket EG\,p\rrbracket = \emptyset$)};
+    \node[npnode] (c0) at (0.0, 0.2) {$s_0$\\[-2pt]{\tiny $\neg p$}};
+    \node[pnode]  (c1) at (1.6, 0.2) {$s_1$\\[-2pt]{\tiny $p$}};
+    \node[pnode]  (c2) at (3.2, 0.2) {$s_2$\\[-2pt]{\tiny $p$}};
+    \node[pnode]  (c3) at (4.8, 0.2) {$s_3$\\[-2pt]{\tiny $p$}};
+    \node[npnode] (c4) at (6.4, 0.2) {$s_4$\\[-2pt]{\tiny $\neg p$}};
+
+    \draw[arr] (c0) -- (c1);
+    \draw[arr] (c1) -- (c2);
+    \draw[arr] (c2) -- (c3);
+    \draw[arr] (c3) -- (c4);
+    \draw[arr] (c4) edge[loop above] (c4);
+
+    \node[lbl] at (3.2, -1.05)
+      {$Q_1=\{s_1,s_2,s_3\} \supset Q_2=\{s_1,s_2\} \supset Q_3=\{s_1\} \supset Q_4=\emptyset$};
+
+    % Separator
+    \draw[dashed, graphite!30, thick] (7.8, 1.75) -- (7.8, -1.65);
+
+    % Right: Counterpoint why GFP (largest) not smaller FP
+    \node[hdr, text=vvcounter!85!black] at (11.5, 1.55) {2.\ Why any smaller fixed point misses states};
+    \node[pnode] (d0)  at (9.0, 0.2)  {$s_0$\\[-2pt]{\tiny $p$}};
+    \node[pnode] (d1)  at (10.9, 0.85) {$s_1$\\[-2pt]{\tiny $p$}};
+    \node[pnode] (d2)  at (12.8, 0.85) {$s_2$\\[-2pt]{\tiny $p$}};
+    \node[pnode] (d1p) at (10.9, -0.45) {$s_1'$\\[-2pt]{\tiny $p$}};
+    \node[pnode] (d2p) at (12.8, -0.45) {$s_2'$\\[-2pt]{\tiny $p$}};
+
+    \draw[arr] (d0) -- (d1);
+    \draw[arr] (d1) -- (d2);
+    \draw[arr] (d2) edge[loop right] (d2);
+    \draw[arr] (d0) -- (d1p);
+    \draw[arr] (d1p) -- (d2p);
+    \draw[arr] (d2p) edge[loop right] (d2p);
+
+    \node[lbl] at (11.5, -1.35)
+      {Fixpoints of $\tau$: $\emptyset,\ \{s_1,s_2\},\ \{s_1',s_2'\},\ \{s_0,s_1,s_2,s_1',s_2'\}$\\
+       Only $\nu Z.\,\tau(Z)$ recovers all five $EG\,p$ states.};
+  \end{tikzpicture}%
+  }
+  \caption{Left: \textsc{GFP} eliminates states one hop backward per round from the sink $s_4(\neg p)$ until reaching $\emptyset$.  Right: multiple fixed points satisfy $Z = \llbracket p \rrbracket \cap Pre_E(Z)$, so only the \emph{greatest} fixed point is sound for $EG\,p$.}
+  \label{fig:eg-gfp-trace}
+\end{figure}
+
+Now compare that greatest-fixed-point shrinkage against the least-fixed-point
+growth of $AF\,\varphi$ (\cref{fig:af-fixed-point-growth}) and $E[p\,U\,q]$.
+For $AF\,\varphi = \mu Z.\,\llbracket \varphi \rrbracket \cup Pre_A(Z)$ on the
+line $a \to b \to c \circlearrowleft$ where $\varphi$ holds only at $c$:
+$Z_0 = \emptyset$, $Z_1 = \{c\}$, $Z_2 = \{b,c\}$ (every successor of $b$ is in
+$Z_1$), and $Z_3 = \{a,b,c\} = Z_4$.  Similarly, for $E[p\,U\,q]$ on a graph
+with $s_0(p) \to s_1(p) \to s_2(q)$ and a dead branch $s_0 \to s_3(\neg p, \neg q)$,
+the least fixed point grows $Z_0 = \emptyset \subset Z_1 = \{s_2\} \subset Z_2 = \{s_1, s_2\} \subset Z_3 = \{s_0, s_1, s_2\}$---adding $s_0$ as soon as \emph{one} successor lies in $Z_2$ while leaving $s_3$ excluded.
+
+\begin{figure}[H]
   \centering
   \resizebox{\textwidth}{!}{%
   \begin{tikzpicture}[
@@ -1573,11 +2059,73 @@ $\varphi$ must appear.
   \label{fig:af-fixed-point-growth}
 \end{figure}
 
-The same style of argument works for $EG\,\varphi$, but with the quantifiers
-reversed.  There the loop starts from all states, keeps only those that have a
-successor still inside the candidate set, and converges to the largest region
-from which one can stay in $\varphi$ forever.  So the fixed point is not just
-an abstract denotation: it is the exact form of the algorithm.
+\subsection{Symbolic CTL model checking over ROBDDs}
+
+Because every CTL formula translates into the adequate basis
+$\{\top, p, \neg, \land, EX, EU, EG\}$ using $AX\,\varphi \equiv \neg EX\,\neg\varphi$,
+$AF\,\varphi \equiv \neg EG\,\neg\varphi$, and $AG\,\varphi \equiv \neg EF\,\neg\varphi$,
+combining \textsc{Apply} (\cref{alg:obdd-apply}), QBF variable elimination, and
+\textsc{LFP}/\textsc{GFP} (\cref{alg:lfp-gfp}) yields the complete symbolic CTL
+decision procedure \textsc{Check} (\cref{alg:symbolic-ctl-check}).  Every line
+manipulates canonical ROBDD pointers rather than explicit states.
+
+\begin{algorithm}[H]
+  \caption{Symbolic ROBDD-based CTL model checking (\textsc{Check})}
+  \label{alg:symbolic-ctl-check}
+  \SetKwProg{Fn}{Function}{}{}
+  \Fn{\textsc{Check}$(f)$}{
+    \lIf{$f = p$}{\Return $\mathrm{ROBDD}(L_p(V))$}
+    \lIf{$f = \neg g$}{\Return $\textsc{Apply}(\neg,\, \textsc{Check}(g))$}
+    \lIf{$f = g \land h$}{\Return $\textsc{Apply}(\land,\, \textsc{Check}(g),\, \textsc{Check}(h))$}
+    \lIf{$f = EX\,g$}{\Return $\textsc{CheckEX}(\textsc{Check}(g))$}
+    \lIf{$f = E[g\,U\,h]$}{\Return $\textsc{CheckEU}(\textsc{Check}(g),\, \textsc{Check}(h))$}
+    \lIf{$f = EG\,g$}{\Return $\textsc{CheckEG}(\textsc{Check}(g))$}
+  }
+  \BlankLine
+  \Fn{\textsc{CheckEX}$(Z)$}{
+    \Return $\exists V'.\ \textsc{Apply}\bigl(\land,\, T(V,V'),\, Z[V \mapsto V']\bigr)$\tcp*{$Pre_E(Z)$ via \textsc{Restrict} ($\lor$)}
+  }
+  \BlankLine
+  \Fn{\textsc{CheckEU}$(Z_1, Z_2)$}{
+    \Return $\textsc{LFP}\bigl(Z \mapsto \textsc{Apply}(\lor,\, Z_2,\, \textsc{Apply}(\land,\, Z_1,\, \textsc{CheckEX}(Z)))\bigr)$\;
+  }
+  \BlankLine
+  \Fn{\textsc{CheckEG}$(Z_1)$}{
+    \Return $\textsc{GFP}\bigl(Z \mapsto \textsc{Apply}(\land,\, Z_1,\, \textsc{CheckEX}(Z))\bigr)$\;
+  }
+\end{algorithm}
+
+Finally, the model satisfies the CTL specification $\varphi$ iff the initial
+state set is contained in the returned ROBDD:
+\[
+  \mathcal{M} \models \varphi
+  \quad\Longleftrightarrow\quad
+  \textsc{Apply}\bigl(\to,\, \mathrm{ROBDD}(Init(V)),\, \textsc{Check}(\varphi)\bigr) \;=\; \mathrm{Terminal}(1).
+\]
+In a single ROBDD comparison, a verification engine such as \texttt{NuSMV} can
+thus certify properties across $10^{20}$ or more states without enumerating a
+single individual execution path.
+
+% =======================================================================
+\subsection*{Notation Recap}
+\addcontentsline{toc}{subsection}{Notation Recap}
+\begin{center}
+\renewcommand{\arraystretch}{1.22}
+\begin{tabular}{@{}p{0.28\linewidth} p{0.68\linewidth}@{}}
+\toprule
+\textbf{Symbol / Notation} & \textbf{Meaning} \\
+\midrule
+$EX, AX, EF, AF, EG, AG, EU, AU$ & CTL path-quantified temporal operators (always paired $\mathbf{E}$/$\mathbf{A}$ with temporal op) \\
+$\mathrm{CTL}^*$ & Full branching-time logic decoupling state formulas ($\Phi$) and path formulas ($\Psi$) \\
+$Init(V),\, T(V,V'),\, L_p(V)$ & Symbolic Boolean transition system over current bits $V$ and next-state bits $V'$ \\
+$\llbracket \mathcal{M}, \varphi \rrbracket_k$ & SAT-based BMC formula over $k+1$ frames combining loop-free and $(k,l)$-loop witnesses \\
+$\mathrm{ROBDD}$, $f|_{x=b}$ & Canonical reduced ordered binary decision diagram, and cofactor restricting $x$ to $b \in \{0,1\}$ \\
+$\textsc{Apply}(\mathrm{op}, u_1, u_2)$ & Memoised Shannon-expansion operator combining ROBDDs in $\mathcal{O}(|G_{u_1}|\cdot|G_{u_2}|)$ time \\
+$Pre_E(Z),\, Pre_A(Z)$ & Existential and universal symbolic predecessor transformers on state sets $Z \subseteq S$ \\
+$\mu Z.\,\tau(Z),\, \nu Z.\,\tau(Z)$ & Least fixed point (iterated from $\emptyset$) and greatest fixed point (iterated from $S$) \\
+\bottomrule
+\end{tabular}
+\end{center}
 
 % =======================================================================
 \section{Summary}
@@ -1585,21 +2133,24 @@ an abstract denotation: it is the exact form of the algorithm.
 
 \begin{summarybox}
 \begin{itemize}[nosep]
-  \item CTL is a branching-time logic: each temporal operator is preceded by
-        either an existential or a universal path quantifier.
-  \item CTL* is the larger logic that contains both CTL and LTL.  CTL and
-        LTL are incomparable in expressive power.
-  \item CTL satisfiability is EXPTIME-complete, while model checking becomes
-        efficient because the model is fixed and finite.
-  \item Symbolic model checking replaces explicit graph traversal by Boolean
-        formulas over state variables, transition relations, and predecessor
-        set computations.
-  \item Bounded model checking searches for short counterexamples by turning
-        a bounded unrolling into a SAT instance.
-  \item OBDDs compactly represent Boolean functions once a variable order is
-        fixed, but the size can depend strongly on that order.
-  \item CTL model checking can be written as a collection of least and
-        greatest fixed points over predecessor transformers.
+  \item CTL is a branching-time logic over unfolded computation trees in which
+        every temporal operator is immediately preceded by $\mathbf{E}$ or $\mathbf{A}$.
+  \item The explicit Clarke--Emerson--Sistla algorithm evaluates CTL bottom-up
+        in bilinear time $\mathcal{O}(|\alpha|\cdot(|Q|+|R|))$, using backward
+        traversal for $EU$ and cycle-detecting forward DFS for $AU$.
+  \item $\mathrm{CTL}^*$ strictly subsumes both CTL and LTL, while CTL and LTL
+        are incomparable ($\mathbf{A}\mathbf{F}\mathbf{G}\,p \notin \mathrm{CTL}$
+        and $AG\,EF\,p \notin \mathrm{LTL}$); CTL satisfiability is
+        \textsf{EXPTIME}-complete.
+  \item Symbolic model checking fights state-space explosion ($10^{20}+$ states)
+        by representing states and transitions as Boolean formulas ($Init, T, L_p$).
+  \item Bounded model checking finds shallow bugs via SAT encodings over
+        loop-free prefixes and $(k,l)$-loops; ROBDDs give canonical DAGs whose size
+        depends crucially on variable ordering ($3n+2$ vs.\ $3\cdot 2^n-1$) and
+        support $\textsc{Apply}$, $\textsc{Restrict}$, and QBF preimages.
+  \item By Knaster--Tarski on finite lattices, all CTL operators reduce to
+        monotone least ($\mu$) and greatest ($\nu$) fixed-point loops executed
+        symbolically over ROBDDs (\textsc{Check}).
 \end{itemize}
 \end{summarybox}
 
@@ -1614,6 +2165,15 @@ $EX\,\texttt{close}$, $AX\,\texttt{close}$, $EF\,\texttt{heat}$,
 $AF\,\texttt{heat}$.
 For each answer, name the branch or successor that justifies it.
 \end{chapex}
+\begin{proof}[Solution]
+From $s_1$ in \cref{fig:microwave-ctl}, the outgoing transitions are $s_1 \xrightarrow{\text{close door}} s_4$ ($\texttt{close} = \mathbf{true}$) and $s_1 \xrightarrow{\text{start oven}} s_2$ ($\texttt{close} = \mathbf{false}$):
+\begin{itemize}[nosep]
+  \item $EX\,\texttt{close}$: \textbf{true}, witnessed by successor $s_4$.
+  \item $AX\,\texttt{close}$: \textbf{false}, refuted by successor $s_2$ where $\texttt{close}$ is false.
+  \item $EF\,\texttt{heat}$: \textbf{true}, witnessed by $s_1 \to s_4 \to s_5 \to s_6$ ($\texttt{heat}$ holds at $s_6$).
+  \item $AF\,\texttt{heat}$: \textbf{false}, refuted by the infinite branch $s_1 \to (s_2 \to s_3)^\omega$, which traps the oven in error states without ever reaching $\texttt{heat}$.
+\end{itemize}
+\end{proof}
 
 \begin{chapex}[Labelling $E(p\,U\,q)$]
 Consider a graph with edges $a\to b$, $a\to c$, $b\to d$,
@@ -1621,12 +2181,25 @@ $c\to c$, and $d\to d$.  Let $q$ hold only at $d$, and let $p$ hold
 at $a$ and $b$.  Compute the set of states satisfying $E[p\,U\,q]$
 by the backward labelling algorithm.
 \end{chapex}
+\begin{proof}[Solution]
+\textsc{CheckEU} starts at the $\delta = q$-set $\{d\}$ and adds $E[p\,U\,q]$ backward along predecessors where $p$ holds:
+\begin{enumerate}[nosep]
+  \item Initialize at $d \models q$: mark $d \models E[p\,U\,q]$.
+  \item Incoming edges to $d$: $b \to d$, and $b \models p$, so mark $b \models E[p\,U\,q]$.
+  \item Incoming edges to $b$: $a \to b$, and $a \models p$, so mark $a \models E[p\,U\,q]$.
+  \item Node $c$ cannot reach $d$ (only $c \to c$) and does not satisfy $p$ or $q$.
+\end{enumerate}
+Result: $\llbracket E[p\,U\,q] \rrbracket = \{a, b, d\}$.
+\end{proof}
 
 \begin{chapex}[Why universal until is stricter]
 On the same graph, compute the set of states satisfying
 $A[p\,U\,q]$.  Explain why state $a$ should be treated differently
 for the existential and universal formulas.
 \end{chapex}
+\begin{proof}[Solution]
+Only $\{b, d\}$ satisfy $A[p\,U\,q]$: $d \models q$ trivially satisfies it, and $b$'s sole outgoing edge goes to $d$.  State $a$, however, fails $A[p\,U\,q]$ because its edge $a \to c$ enters the self-loop $c^\omega$ that never satisfies $q$ (even though $a \to b \to d$ succeeds for $E[p\,U\,q]$).  Hence backward stepping from $d$ is valid for $EU$ but unsound for $AU$, where \textsc{CheckAU} must verify \emph{all} outgoing edges forward and reject $\neg q$-cycles.
+\end{proof}
 
 \begin{chapex}[Symbolic encoding]
 Encode the four-state counter
@@ -1635,6 +2208,16 @@ with Boolean variables $b_1,b_0$.  Write formulas for $Init(V)$,
 $T(V,V')$, and the proposition $even$ that holds at states $00$ and
 $10$.
 \end{chapex}
+\begin{proof}[Solution]
+\[
+  Init(b_1,b_0) \;=\; \neg b_1 \land \neg b_0,
+  \qquad
+  T(b_1,b_0,b_1',b_0') \;=\; (b_0' \leftrightarrow \neg b_0) \land \bigl(b_1' \leftrightarrow (b_1 \oplus b_0)\bigr),
+\]
+\[
+  L_{\mathit{even}}(b_1,b_0) \;=\; \neg b_0.
+\]
+\end{proof}
 
 \begin{chapex}[Bounded counterexample]
 Using the counter from the previous exercise, write the bounded model
@@ -1642,6 +2225,13 @@ checking formula for a bad state $11$ with bound $k=2$.  Is it
 satisfiable?  Repeat the answer for $k=3$ without rewriting the whole
 formula.
 \end{chapex}
+\begin{proof}[Solution]
+For $k=2$:
+\[
+  \Phi_2 \;=\; (\neg b_1^0 \land \neg b_0^0) \;\land\; \bigwedge_{i=0}^{1} \bigl((b_0^{i+1} \leftrightarrow \neg b_0^i) \land (b_1^{i+1} \leftrightarrow (b_1^i \oplus b_0^i))\bigr) \;\land\; \bigvee_{i=0}^{2} (b_1^i \land b_0^i).
+\]
+$\Phi_2$ is \textbf{unsatisfiable} because the deterministic counter visits only $00, 01, 10$ in steps $0, 1, 2$ and never reaches $11$.  At bound $k = 3$, adding step $i=2$ reaches state $11$ at time frame $3$, so $\Phi_3$ becomes \textbf{satisfiable} with witness $00, 01, 10, 11$.
+\end{proof}
 
 \begin{chapex}[OBDD ordering]
 For the equality function
@@ -1650,6 +2240,9 @@ compare the variable orders $x_1,y_1,x_2,y_2$ and
 $x_1,x_2,y_1,y_2$.  Which order should share more substructure, and
 why?
 \end{chapex}
+\begin{proof}[Solution]
+The interleaved order $x_1 < y_1 < x_2 < y_2$ shares far more substructure ($8$ nodes vs.\ $11$ nodes, and $3n+2$ vs.\ $3\cdot 2^n - 1$ for $n$ bits, as shown in \cref{fig:comparator-robdds}).  Once $(x_1, y_1)$ match, both the $00$ and $11$ branches collapse into the single node $x_2$; under the separated order $x_1 < x_2 < y_1 < y_2$, all four assignments to $(x_1, x_2)$ must remain distinct until the $y$-bits are tested.
+\end{proof}
 
 \begin{chapex}[Fixed-point iteration]
 For the graph $a\to b$, $b\to c$, $c\to c$, with $\varphi$ true only
@@ -1657,3 +2250,13 @@ at $c$, compute the approximants for
 $AF\,\varphi = \mu Z.\ \llbracket\varphi\rrbracket \cup Pre_A(Z)$.
 List $Z_0,Z_1,Z_2,Z_3$ and identify the fixed point.
 \end{chapex}
+\begin{proof}[Solution]
+Starting from $Z_0 = \emptyset$ with $\llbracket\varphi\rrbracket = \{c\}$:
+\begin{align*}
+  Z_0 &= \emptyset, \\
+  Z_1 &= \{c\} \cup Pre_A(\emptyset) = \{c\}, \\
+  Z_2 &= \{c\} \cup Pre_A(\{c\}) = \{c\} \cup \{b, c\} = \{b, c\}, \\
+  Z_3 &= \{c\} \cup Pre_A(\{b, c\}) = \{c\} \cup \{a, b, c\} = \{a, b, c\}.
+\end{align*}
+Since $Z_4 = \{c\} \cup Pre_A(\{a, b, c\}) = \{a, b, c\} = Z_3$, the iteration stabilizes at $Z_3 = \{a, b, c\} = \llbracket AF\,\varphi \rrbracket$.
+\end{proof}
