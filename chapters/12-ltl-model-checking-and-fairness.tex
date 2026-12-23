@@ -1,5 +1,5 @@
 % Chapter 12: LTL Model Checking and Fairness
-% Sources: Course 89, L17-L18
+% Sources: Course 89, L17-L19
 
 \chapter{LTL Model Checking and Fairness}
 \label{ch:ltl-mc-fairness}
@@ -89,7 +89,7 @@ state $s$:
   \quad\Longleftrightarrow\quad
   \exists \pi \in \mathrm{Paths}(\mathcal{M}, s),\; \pi \models \psi.
 \]
-We say that $\mathcal{M}$ satisfies $\varphi$, written $\mathcal{M} \models \varphi$ (or $P \models \varphi$ in Manna--Pnueli notation), when $(\mathcal{M}, s) \models \mathbf{A}\varphi$ for every initial state $s \in I$.  This universal property is called \textbf{$P$-validity}.
+We say that $\mathcal{M}$ satisfies $\varphi$, written $\mathcal{M} \models \varphi$ (or $P \models \varphi$ in Manna--Pnueli notation), when $(\mathcal{M}, s) \models \mathbf{A}\varphi$ for every initial state $s \in I$ (the starting state parameter $s$ is optional: omitting it quantifies over all $s \in I$).  In the full reactive-system setting of Section~\ref{sec:ltl-mc-fairness}, the program tuple also carries transition-based fairness sets $(\mathcal{J}, \mathcal{C})$, restricting $\mathrm{Paths}$ to \emph{fair} computations.  This universal property is called \textbf{$P$-validity}.
 
 Searching universally over all paths is algorithmically awkward, because one must certify infinitely many infinite executions at once.  Using the duality $\mathbf{A}\varphi \equiv \neg\mathbf{E}\neg\varphi$, LTL model checking turns universal certification into an existential search for a single bug:
 \[
@@ -111,6 +111,7 @@ Consider the tiny Kripke structure $\mathcal{M}$ in \cref{fig:kripke-3state} wit
 
 \begin{figure}[H]
   \centering
+  \resizebox{\linewidth}{!}{%
   \begin{tikzpicture}[
       st/.style={vv state, minimum size=1.05cm, font=\small},
       init/.style={-Stealth, thick, draw=graphite},
@@ -118,8 +119,8 @@ Consider the tiny Kripke structure $\mathcal{M}$ in \cref{fig:kripke-3state} wit
       lbl/.style={font=\scriptsize\sffamily, text=graphite!85, align=center}
     ]
     \node[st] (s0) at (0,0) {$s_0$};
-    \node[st] (s1) at (3.0,0) {$s_1$};
-    \node[st, fill=vvteal!12, draw=vvteal!80!black] (s2) at (6.0,0) {$s_2$};
+    \node[st] (s1) at (2.8,0) {$s_1$};
+    \node[st, fill=vvteal!12, draw=vvteal!80!black] (s2) at (5.6,0) {$s_2$};
 
     \draw[init] (-1.0, 0) -- (s0);
     \node[lbl, below=0.28cm of s0] {$\{p\}$};
@@ -131,21 +132,22 @@ Consider the tiny Kripke structure $\mathcal{M}$ in \cref{fig:kripke-3state} wit
     \draw[arr] (s2) to[bend right=32] (s0);
     \draw[arr] (s2) edge[loop right] (s2);
 
-    \node[lbl, right=1.35cm of s2, text width=5.0cm, align=left]
+    \node[lbl, right=1.15cm of s2, text width=4.3cm, align=left]
       {$\pi_1 = (s_0 s_1 s_2)^\omega \models \mathbf{G}\mathbf{F}\,r \land \mathbf{G}\mathbf{F}\,\neg r$\\[3pt]
        $\pi_2 = s_0 s_1 s_2^\omega \models \mathbf{F}\mathbf{G}\,r$};
-  \end{tikzpicture}
+  \end{tikzpicture}%
+  }
   \caption{A three-state Kripke structure illustrating universal ($\mathbf{A}$) vs.\ existential ($\mathbf{E}$) evaluation. Path $\pi_1$ witnesses $(\mathcal{M}, s_0) \not\models \mathbf{A}\,\mathbf{F}\mathbf{G}\,r$, while $\pi_2$ witnesses $(\mathcal{M}, s_0) \models \mathbf{E}\,\mathbf{F}\mathbf{G}\,r$.}
   \label{fig:kripke-3state}
 \end{figure}
 
 \subsection{Why Counterexamples and Sanity Checks Matter}
 
-Why invest in automated model checking rather than manual code review?  Even simple concurrent programs generate interleavings that defeat human intuition.  Consider three asynchronous processes sharing an integer $x$ initialized to $199$:
+Why invest in automated model checking rather than manual code review?  Even simple concurrent programs generate interleavings that defeat human intuition.  Consider three asynchronous non-terminating processes looping forever around a shared integer $x$ initialized to $199$:
 \begin{itemize}[nosep]
-  \item Process~\texttt{Inc}: \texttt{if } $x < 200$ \texttt{ then } $x \leftarrow x + 1$;
-  \item Process~\texttt{Dec}: \texttt{if } $x > 0$ \texttt{ then } $x \leftarrow x - 1$;
-  \item Process~\texttt{Reset}: \texttt{if } $x = 200$ \texttt{ then } $x \leftarrow 0$.
+  \item Process~\texttt{Inc}: \texttt{while true do if } $x < 200$ \texttt{ then } $x \leftarrow x + 1$;
+  \item Process~\texttt{Dec}: \texttt{while true do if } $x > 0$ \texttt{ then } $x \leftarrow x - 1$;
+  \item Process~\texttt{Reset}: \texttt{while true do if } $x = 200$ \texttt{ then } $x \leftarrow 0$.
 \end{itemize}
 Suppose we test the invariant $\varphi = \mathbf{G}(0 \le x \le 200)$.  Each individual guard looks safe: \texttt{Inc} only runs when $x < 200$, and \texttt{Dec} only runs when $x > 0$.  Yet if the check-then-act instructions interleave without locks (\cref{fig:multiprocess-race}), \texttt{Dec} can test $x > 0$ when $x = 200$, pause just as \texttt{Reset} sets $x \leftarrow 0$, and then execute its stale assignment $x \leftarrow x - 1$, driving $x$ to $-1$!
 
@@ -177,11 +179,11 @@ Suppose we test the invariant $\varphi = \mathbf{G}(0 \le x \le 200)$.  Each ind
   \label{fig:multiprocess-race}
 \end{figure}
 
-This example motivates the three classical desiderata of a model checker and the three-phase verification workflow taught in practice (\cref{fig:mc-workflow}):
+Unlike testing---which samples a tiny fraction of scenarios biased toward expected runs---model checking inspects \emph{every} reachable interleaving exhaustively.  This motivates the three classical desiderata of a model checker and the three-phase verification workflow taught in practice (\cref{fig:mc-workflow}):
 \begin{enumerate}[nosep]
   \item \textbf{Phase 1 --- Modeling and sanity simulation.} Translate the design into $P$, run bounded simulation and reachability tests, and confirm that intended behaviors are not accidentally blocked by a modelling bug.
   \item \textbf{Phase 2 --- Formalization and vacuity/tautology checks.} Write $\varphi$ in LTL and check whether $\varphi$ is a tautology (trivially true on every system) or vacuously true because a premise in $P$ never fires (e.g., $\mathbf{G}(\text{req} \to \mathbf{F}\,\text{grant})$ when $\text{req}$ is never reachable).
-  \item \textbf{Phase 3 --- Verification and counterexample analysis.} Run the checker for $P \models \varphi$.  An ideal checker is \emph{fully automatic}, returns a \emph{concrete counterexample trace} when verification fails, and cleanly exposes \emph{partial-specification} or \emph{model-abstraction} errors.
+  \item \textbf{Phase 3 --- Verification and outcomes.} Running $P \models \varphi$ yields one of three outcomes: (i)~\emph{Yes} ($P \models \varphi$ verified exhaustively); (ii)~\emph{Counterexample trace}, exposing a design bug, missing fairness, or a \emph{too-coarse specification}; or (iii)~\emph{Insufficient memory}, prompting model reduction or abstraction before retrying.
 \end{enumerate}
 
 \begin{figure}[H]
@@ -200,16 +202,16 @@ This example motivates the three classical desiderata of a model checker and the
     ]
     \node[p1] (m1) at (0,0) {\textbf{1.\ Modeling}\\Build finite system $P$\\Run simulation / reachability\\[-1pt]{\scriptsize catch deadlocks \& model typos}};
     \node[p2] (m2) at (5.6,0) {\textbf{2.\ Formalizing}\\Write LTL spec $\varphi$\\Check tautology \& vacuity\\[-1pt]{\scriptsize catch ``trivially true'' specs}};
-    \node[p3] (m3) at (11.2,0) {\textbf{3.\ Verification}\\Run checker on $P \models \varphi$\\Inspect witness / counterexample\\[-1pt]{\scriptsize refine model or fix design}};
+    \node[p3] (m3) at (11.2,0) {\textbf{3.\ Verification}\\Run checker on $P \models \varphi$\\Yes / Witness / Out-of-memory\\[-1pt]{\scriptsize fix bug, refine spec, or abstract}};
 
     \draw[arr] (m1) -- (m2);
     \draw[arr] (m2) -- (m3);
     \draw[back] (m3.south) to[out=-145, in=-35]
-      node[lbl, below=3pt, text=vvorange!85!black] {counterexample $\Rightarrow$ refine $P$, strengthen fairness, or fix bug}
+      node[lbl, below=3pt, text=vvorange!85!black] {counterexample or memory limit $\Rightarrow$ refine $P$, adjust $\varphi$, or abstract}
       (m1.south);
   \end{tikzpicture}%
   }
-  \caption{The three-phase verification workflow.  Checking simulation sanity in Phase~1 and vacuity in Phase~2 prevents wasting effort verifying a broken model or a trivially satisfied specification.}
+  \caption{The three-phase verification workflow.  Checking simulation sanity in Phase~1 and vacuity in Phase~2 prevents wasting effort verifying a broken model or a trivially satisfied specification; in Phase~3, a counterexample or out-of-memory result drives model/spec refinement or abstraction.}
   \label{fig:mc-workflow}
 \end{figure}
 
@@ -444,6 +446,9 @@ Let $P$ be a finite-state program and $\psi$ an LTL formula.
   \item $P$ has a (fair) computation satisfying $\psi$ if and only if $B(P, \psi)$ contains an infinite path $\pi$ starting from an initial $\psi$-node such that $\sigma_\pi$ is a fair computation of $P$ and $\theta_\pi$ is a fulfilling trail over $\sigma_\pi$.
 \end{enumerate}
 \end{proposition}
+\begin{proof}[Idea]
+By \cref{def:behavior-graph}, $(s_0, A_0)$ is an initial $\psi$-node iff $s_0$ is initial in $P$, $\psi \in A_0$, and $s_0 \models \mathrm{state}(A_0)$, and each step $(s_i, A_i) \xrightarrow{\tau} (s_{i+1}, A_{i+1})$ holds iff $s_{i+1} = \tau(s_i)$, $A_{i+1} \in \delta(A_i)$, and $s_{i+1} \models \mathrm{state}(A_{i+1})$.  Induction on $i \ge 0$ establishes~(1), and intersecting runs with fulfilling trails (Chapter~\ref{ch:ltl}) together with fairness of $\sigma_\pi$ gives~(2).
+\end{proof}
 
 \begin{example}[The \texttt{LOOP} system and $\psi = \Diamond\Box(x \neq 3)$]
 \label{ex:loop-system}
@@ -456,13 +461,15 @@ The justice (weak fairness) set is $\mathcal{J} = \{\tau\}$, and $\mathcal{C} = 
 
 We want to check whether \texttt{LOOP} satisfies $\varphi = \Box\Diamond(x = 3)$ (``$x$ equals $3$ infinitely often'').  To test $P$-validity of $\varphi$, we test $P$-satisfiability of its negation $\psi = \Diamond\Box(x \neq 3)$ using the pruned tableau $T_\psi$ from Figure~\ref{fig:pruned-tableau-psi}.  Since $s_0$ satisfies $x \neq 3$, the initial $\psi$-nodes consistent with $s_0$ are $(s_0, A_5)$ and $(s_0, A_7)$.  Expanding reachable $\tau$- and $\tau_I$-edges produces the complete behavior graph $B(\texttt{LOOP}, \psi)$ shown in \cref{fig:loop-behavior-graph} (right), whose Maximal Strongly Connected Subgraphs (MSCSs) are:
 \begin{itemize}
-  \item $S_1 = \{(s_0, A_5), (s_1, A_5), (s_2, A_5), (s_3, A_4)\}$: the periodic path $\pi = ((s_0, A_5)(s_1, A_5)(s_2, A_5)(s_3, A_4))^\omega$ takes $\tau$ around the cycle, so $\sigma_\pi = (s_0 s_1 s_2 s_3)^\omega$ is fair (just with respect to $\tau$).  However, its trail $\theta_\pi = (A_5 A_5 A_5 A_4)^\omega$ is \emph{not fulfilling}: both $A_4$ and $A_5$ contain the promising formula $\psi = \Diamond\Box(x \neq 3)$, yet neither contains its fulfillment $\Box(x \neq 3)$.
+  \item $S_1 = \{(s_0, A_5), (s_1, A_5), (s_2, A_5), (s_3, A_4)\}$:\\
+        the periodic path $\pi = \bigl((s_0, A_5)(s_1, A_5)(s_2, A_5)(s_3, A_4)\bigr)^\omega$
+        takes $\tau$ around the cycle, so $\sigma_\pi = (s_0 s_1 s_2 s_3)^\omega$ is fair (just with respect to $\tau$).  However, its trail $\theta_\pi = (A_5 A_5 A_5 A_4)^\omega$ is \emph{not fulfilling}: both $A_4$ and $A_5$ contain the promising formula $\psi = \Diamond\Box(x \neq 3)$, yet neither contains its fulfillment $\Box(x \neq 3)$.
   \item $\{(s_0, A_7)\}$, $\{(s_1, A_7)\}$, and $\{(s_2, A_7)\}$: each singleton has a $\tau_I$ self-loop and is \emph{fulfilling} (since $\Box(x \neq 3) \in A_7$), and $(s_2, A_7)$ cannot take $\tau$ to $s_3$ because $s_3 \not\models (x \neq 3)$.  However, none of these three singletons is \emph{just}, because $\tau \in \mathcal{J}$ is enabled on $s_0, s_1, s_2$ but never taken inside any singleton.
-  \item $\{(s_3, A_6)\}$: transient (it has no self-loop because $\delta(A_6) = \{A_7\}$ and $s_3$ is inconsistent with $A_7$), so it is neither fair nor fulfilling.
+  \item $\{(s_3, A_6)\}$: a trivial (edgeless) transient node---it has no self-loop because $\delta(A_6) = \{A_7\}$ and $s_3$ is inconsistent with $A_7$---so it cannot sustain an infinite cycle at all.
 \end{itemize}
 Thus $B(\texttt{LOOP}, \psi)$ has no fair, fulfilling cycle: \texttt{LOOP} has no fair computation satisfying $\psi = \Diamond\Box(x \neq 3)$, which proves $\texttt{LOOP} \models \Box\Diamond(x = 3)$.
 
-By contrast, if we check $\varphi = \Box\Diamond(x = 3)$ directly for $P$-satisfiability in $B(\texttt{LOOP}, \varphi)$, the subgraph $S = \{(s_0, A_1), (s_1, A_1), (s_2, A_1), (s_3, A_0)\}$ (where $A_0$ asserts $x = 3$ and $A_1$ asserts $x \neq 3$, both containing $\Diamond(x = 3)$) is both fair ($\tau$ is taken in $S$) and fulfilling ($x = 3 \in A_0$), directly witnessing the periodic fair computation $\sigma = (s_0 s_1 s_2 s_3)^\omega \models \Box\Diamond(x = 3)$.
+By contrast, if we check $\varphi = \Box\Diamond(x = 3)$ directly for $P$-satisfiability in $B(\texttt{LOOP}, \varphi)$ (whose pruned tableau $T_\varphi$ keeps two atoms $B_0$ asserting $x = 3$ and $B_1$ asserting $x \neq 3$, both containing $\Diamond(x = 3)$), the subgraph $S = \{(s_0, B_1), (s_1, B_1), (s_2, B_1), (s_3, B_0)\}$ is both fair ($\tau$ is taken in $S$) and fulfilling ($x = 3 \in B_0$), directly witnessing the periodic fair computation $\sigma = (s_0 s_1 s_2 s_3)^\omega \models \Box\Diamond(x = 3)$.
 \end{example}
 
 \begin{figure}[H]
@@ -708,7 +715,7 @@ that such paths should not count as counterexamples.
 
 \subsection{Transition-Based Justice and Compassion}
 
-In the Manna--Pnueli formalism taught in this course, fairness is defined over \emph{transitions} ($\tau$) rather than states.  We restate the two fairness notions at the level of strongly connected subgraphs (SCSs) in the behavior graph.
+In the Manna--Pnueli formalism taught in this course, fairness is defined over \emph{transitions} ($\tau$) rather than states (whereas NuSMV in Chapter~\ref{ch:reactive-smv} attaches \texttt{JUSTICE}/\texttt{COMPASSION} predicates to states; the two formulations translate directly via $\mathrm{en}(\tau)$ and $\mathrm{taken}(\tau)$).  We restate the two fairness notions at the level of strongly connected subgraphs (SCSs) in the behavior graph.
 
 \begin{definition}[Transition-based Justice and Compassion]
 \label{def:transition-justice-compassion}
@@ -771,9 +778,9 @@ At first glance, Proposition~\ref{prop:adequate-scs} seems to suggest a one-shot
 
 \begin{example}[Compassion is not upward-monotone]
 \label{ex:compassion-nonmonotone}
-Suppose $\tau_2 \in \mathcal{C}$ is a compassionate transition that is disabled on $s_1$ and enabled on $s_2$, and suppose $\tau_2$ is not taken inside $S = \{(s_1, A_3), (s_2, A_4)\}$ (for instance, $\tau_2$ leaves $S$).  Then:
+Suppose the behavior graph contains an idling self-loop $(s_1, A_3) \xrightarrow{\tau_I} (s_1, A_3)$ together with a two-state cycle $(s_1, A_3) \leftrightarrow (s_2, A_4)$, while a compassionate transition $\tau_2 \in \mathcal{C}$ is disabled on $s_1$, enabled on $s_2$, and leaves $S = \{(s_1, A_3), (s_2, A_4)\}$ without appearing on any edge inside $S$.  Then:
 \begin{itemize}
-  \item The smaller SCS $S' = \{(s_1, A_3)\}$ \emph{is} compassionate, because $\tau_2$ is disabled on all nodes of $S'$.
+  \item The smaller (nontrivial) SCS $S' = \{(s_1, A_3)\}$ \emph{is} compassionate, because $\tau_2$ is disabled on all nodes of $S'$.
   \item The larger SCS $S = \{(s_1, A_3), (s_2, A_4)\} \supset S'$ is \emph{not} compassionate, because $\tau_2$ is enabled on $(s_2, A_4) \in S$ yet never taken in $S$.
 \end{itemize}
 Thus an MSCS $S$ can fail adequacy even when it contains a strictly smaller adequate SCS $S' \subset S$.
@@ -785,15 +792,18 @@ To recover any adequate subgraph hidden inside a non-compassionate SCS $S$, we i
   \qquad
   \mathrm{EN}(T, S) \;=\; \bigcup_{\tau \in T} \mathrm{EN}(\tau, S)
 \]
-for a transition $\tau$ and a set of transitions $T \subseteq \mathcal{C}$.  If $S$ is fulfilling and just but not compassionate, let $T \subseteq \mathcal{C}$ be the set of compassionate transitions that are \emph{not taken} in $S$ yet are enabled on at least one node of $S$ (so $\mathrm{EN}(T, S) \neq \emptyset$).  Any adequate subgraph $S' \subseteq S$ cannot take any $\tau \in T$ (since $\tau$ is not taken even in $S$), so $S'$ must avoid every node in $\mathrm{EN}(T, S)$.  We therefore delete $\mathrm{EN}(T, S)$ from $S$, decompose the remainder $U = S \setminus \mathrm{EN}(T, S)$ into its MSCSs $U_1, \dots, U_k$, and recurse on each $U_i$.  This yields Algorithm~\ref{alg:adequate-sub}.
+for a transition $\tau$ and a set of transitions $T \subseteq \mathcal{C}$.  If $S$ is fulfilling and just but not compassionate, let $T \subseteq \mathcal{C}$ be the set of compassionate transitions that are \emph{not taken} in $S$ yet are enabled on at least one node of $S$ (so $\mathrm{EN}(T, S) \neq \emptyset$).  Any adequate subgraph $S' \subseteq S$ cannot take any $\tau \in T$ (since $\tau$ is not taken even in $S$), so $S'$ must avoid every node in $\mathrm{EN}(T, S)$.  We therefore delete $\mathrm{EN}(T, S)$ from $S$, decompose the remainder $U = S \setminus \mathrm{EN}(T, S)$ into its nontrivial MSCSs $U_1, \dots, U_k$ (each having at least one edge), and recurse on each $U_i$.  This yields Algorithm~\ref{alg:adequate-sub}.
 
 \begin{algorithm}[H]
 \SetAlgoLined
 \DontPrintSemicolon
 \caption{\textsc{Adequate-Sub}: find an adequate SCS inside a given SCS $S$}
 \label{alg:adequate-sub}
-\KwIn{A strongly connected subgraph $S \subseteq B(P, \psi)$.}
+\KwIn{A nontrivial strongly connected subgraph $S \subseteq B(P, \psi)$ (with at least one edge).}
 \KwOut{An adequate SCS $S' \subseteq S$, or $\emptyset$ if $S$ contains no adequate subgraph.}
+\If{$S$ contains no edge}{
+  \Return{$\emptyset$} \tcp*{trivial singleton without a cycle cannot form an infinite path}
+}
 \If{$S$ is not fulfilling}{
   \Return{$\emptyset$} \tcp*{failure: upward-monotone, so no $S' \subseteq S$ is fulfilling}
 }
@@ -801,12 +811,12 @@ for a transition $\tau$ and a set of transitions $T \subseteq \mathcal{C}$.  If 
   \Return{$\emptyset$} \tcp*{failure: upward-monotone, so no $S' \subseteq S$ is just}
 }
 \If{$S$ is compassionate}{
-  \Return{$S$} \tcp*{success: $S$ is fulfilling, just, and compassionate}
+  \Return{$S$} \tcp*{success: $S$ is nontrivial, fulfilling, just, and compassionate}
 }
 \tcp{$S$ is fulfilling and just, but not compassionate}
 Let $T \subseteq \mathcal{C}$ be the set of compassionate transitions not taken in $S$ with $\mathrm{EN}(\tau, S) \neq \emptyset$\;
 $U \leftarrow S \setminus \mathrm{EN}(T, S)$\;
-Decompose $U$ into Maximal Strongly Connected Subgraphs $U_1, \dots, U_k$\;
+Decompose $U$ into nontrivial Maximal Strongly Connected Subgraphs $U_1, \dots, U_k$\;
 $V \leftarrow \emptyset$;\quad $i \leftarrow 1$\;
 \While{$V = \emptyset$ \textbf{and} $i \le k$}{
   $V \leftarrow \textsc{Adequate-Sub}(U_i)$\;
@@ -818,11 +828,11 @@ $V \leftarrow \emptyset$;\quad $i \leftarrow 1$\;
 \begin{formaldetails}[Correctness and termination of \textsc{Adequate-Sub}]
 \begin{loopproof}
 \item[Goal] Prove that $\textsc{Adequate-Sub}(S)$ always terminates and returns an adequate subgraph $S' \subseteq S$ whenever one exists, and $\emptyset$ otherwise.
-\item[Base cases] If $S$ is not fulfilling or not just, upward monotonicity implies that every subgraph $S' \subseteq S$ also fails fulfillment or justice, so returning $\emptyset$ is exact.  If $S$ passes all three checks, $S$ itself is adequate and returned immediately.
+\item[Base cases] If $S$ has no edges, it cannot sustain any infinite cycle (\cref{def:adequate-subgraph}).  If $S$ is not fulfilling or not just, upward monotonicity implies that every subgraph $S' \subseteq S$ also fails fulfillment or justice, so returning $\emptyset$ is exact.  If $S$ is nontrivial and passes all three checks, $S$ itself is adequate and returned immediately.
 \end{loopproof}
 \lprulesep
 \begin{loopproof}
-\item[Pruning invariant] Suppose $S$ is fulfilling and just, yet fails compassion.  Then $T \neq \emptyset$ and $\mathrm{EN}(T, S) \neq \emptyset$.  For any $\tau \in T$, no edge of $S$ is labeled $\tau$, so no subgraph $S' \subseteq S$ can take $\tau$ either.  Hence for $S'$ to be compassionate, $\tau$ must be disabled on \emph{every} node of $S'$, forcing $S' \cap \mathrm{EN}(\tau, S) = \emptyset$.  Taking the union over $\tau \in T$, every adequate subgraph $S' \subseteq S$ lies completely inside $U = S \setminus \mathrm{EN}(T, S)$, and being strongly connected, must lie entirely inside one of $U$'s maximal strongly connected subgraphs $U_1, \dots, U_k$.
+\item[Pruning invariant] Suppose $S$ is nontrivial, fulfilling, and just, yet fails compassion.  Then $T \neq \emptyset$ and $\mathrm{EN}(T, S) \neq \emptyset$.  For any $\tau \in T$, no edge of $S$ is labeled $\tau$, so no subgraph $S' \subseteq S$ can take $\tau$ either.  Hence for $S'$ to be compassionate, $\tau$ must be disabled on \emph{every} node of $S'$, forcing $S' \cap \mathrm{EN}(\tau, S) = \emptyset$.  Taking the union over $\tau \in T$, every adequate subgraph $S' \subseteq S$ lies completely inside $U = S \setminus \mathrm{EN}(T, S)$, and being strongly connected with at least one edge, must lie entirely inside one of $U$'s nontrivial maximal strongly connected subgraphs $U_1, \dots, U_k$.
 \item[Termination] Because $\mathrm{EN}(T, S)$ is nonempty, $|U| < |S|$, so the node count strictly decreases at every recursive call.  Since $S$ is finite, recursion terminates in at most $|S|$ levels.
 \end{loopproof}
 \end{formaldetails}
@@ -834,24 +844,23 @@ We now extend the \texttt{LOOP} system from Example~\ref{ex:loop-system} to the 
 In \texttt{LOOP+}, the transition set consists of:
 \begin{itemize}
   \item the idling transition $\tau_I$ (self-loop on every state);
-  \item two weakly fair (just) transitions $\mathcal{J} = \{\tau_1, \tau_2\}$, where $\tau_2$ is enabled at $s_0$ with edges $s_0 \xrightarrow{\tau_2} s_1$ and $s_0 \xrightarrow{\tau_2} s_2$, and $\tau_1$ is enabled at $s_1, s_2, s_3$ with edges $s_1 \xrightarrow{\tau_1} s_2$, $s_2 \xrightarrow{\tau_1} s_0$, and $s_3 \xrightarrow{\tau_1} s_0$;
+  \item two weakly fair (just) transitions $\mathcal{J} = \{\tau_1, \tau_2\}$, where $\tau_1$ forms the 3-cycle $s_0 \xrightarrow{\tau_1} s_1 \xrightarrow{\tau_1} s_2 \xrightarrow{\tau_1} s_0$ and $\tau_2$ forms the 3-cycle $s_0 \xrightarrow{\tau_2} s_2 \xrightarrow{\tau_2} s_3 \xrightarrow{\tau_2} s_0$;
   \item one strongly fair (compassionate) transition $\mathcal{C} = \{\tau_3\}$, enabled \emph{only} at $s_1$ with edge $s_1 \xrightarrow{\tau_3} s_3$.
 \end{itemize}
-
-Because $s_0, s_1, s_2$ all satisfy $x \neq 3$ (consistent with $A_7$) and form the cycle $s_0 \xrightarrow{\tau_2} s_1 \xrightarrow{\tau_1} s_2 \xrightarrow{\tau_1} s_0$ together with the shortcut $s_0 \xrightarrow{\tau_2} s_2$, the behavior graph $B(\texttt{LOOP+}, \psi)$ now contains a new MSCS:
+Here both $3$-cycles $(s_0 s_2 s_3)^\omega$ and $(s_0 s_1 s_3)^\omega$ visit $s_3$ ($x = 3$) and are fair, yet neither stays inside $x \neq 3$ (their trails in $T_\psi$ are non-fulfilling).  Meanwhile, because $s_0, s_1, s_2$ all satisfy $x \neq 3$ (consistent with $A_7$), the behavior graph $B(\texttt{LOOP+}, \psi)$ contains the fulfilling MSCS
 \[
-  S \;=\; \{\, (s_0, A_7),\; (s_1, A_7),\; (s_2, A_7) \,\}.
+  S \;=\; \{\, (s_0, A_7),\; (s_1, A_7),\; (s_2, A_7) \,\},
 \]
-Let us trace $\textsc{Adequate-Sub}(S)$ step by step (illustrated in Figure~\ref{fig:loop-plus-pruning}):
+combining the $\tau_1$-cycle with the shortcut $(s_0, A_7) \xrightarrow{\tau_2} (s_2, A_7)$.  Let us trace $\textsc{Adequate-Sub}(S)$ step by step (illustrated in Figure~\ref{fig:loop-plus-pruning}):
 \begin{enumerate}
   \item \textbf{Fulfilling check:} $\psi = \Diamond\Box(x \neq 3) \in A_7$ promises $\Box(x \neq 3)$, and $\Box(x \neq 3) \in A_7$ itself.  Hence $S$ is \emph{fulfilling}.
-  \item \textbf{Justice check:} $\tau_2 \in \mathcal{J}$ is taken in $S$ (e.g., $(s_0, A_7) \xrightarrow{\tau_2} (s_2, A_7)$) and $\tau_1 \in \mathcal{J}$ is taken in $S$ (e.g., $(s_2, A_7) \xrightarrow{\tau_1} (s_0, A_7)$).  Hence $S$ is \emph{just}.
-  \item \textbf{Compassion check:} $\tau_3 \in \mathcal{C}$ is \emph{not taken} in $S$ (its target $s_3$ has $x = 3$, which is inconsistent with $A_7$), yet $\tau_3$ \emph{is enabled} on $(s_1, A_7)$.  Hence $S$ is \emph{not compassionate}.
+  \item \textbf{Justice check:} $\tau_1 \in \mathcal{J}$ is taken in $S$ (along $s_0 \to s_1 \to s_2 \to s_0$) and $\tau_2 \in \mathcal{J}$ is taken in $S$ (along $(s_0, A_7) \xrightarrow{\tau_2} (s_2, A_7)$).  Hence $S$ is \emph{just}.
+  \item \textbf{Compassion check:} $\tau_3 \in \mathcal{C}$ is \emph{not taken} in $S$ (its target $s_3$ has $x = 3$, which is inconsistent with $A_7$), yet $\tau_3$ \emph{is enabled} on $(s_1, A_7)$.  Hence $S$ is \emph{not compassionate} (so $(s_0 s_1 s_2)^\omega$ is rejected as unfair).
   \item \textbf{Pruning $\mathrm{EN}(T, S)$:} we have $T = \{\tau_3\}$ and $\mathrm{EN}(\tau_3, S) = \{(s_1, A_7)\}$.  Removing this node produces
   \[
     U \;=\; S \setminus \{(s_1, A_7)\} \;=\; \{\, (s_0, A_7),\; (s_2, A_7) \,\}.
   \]
-  \item \textbf{MSCS decomposition and recursive check:} $U$ is already a single strongly connected subgraph via $(s_0, A_7) \xrightarrow{\tau_2} (s_2, A_7) \xrightarrow{\tau_1} (s_0, A_7)$ (no splitting is needed).  In $\textsc{Adequate-Sub}(U)$:
+  \item \textbf{MSCS decomposition and recursive check:} $U$ is already a single nontrivial strongly connected subgraph via $(s_0, A_7) \xrightarrow{\tau_2} (s_2, A_7) \xrightarrow{\tau_1} (s_0, A_7)$ (no splitting is needed).  In $\textsc{Adequate-Sub}(U)$:
   \begin{itemize}
     \item $U$ is \emph{fulfilling} ($\Box(x \neq 3) \in A_7$);
     \item $U$ is \emph{just} ($\tau_2$ is enabled on $s_0$ and taken; $\tau_1$ is enabled on $s_2$ and taken);
@@ -887,12 +896,13 @@ which satisfies $\psi = \Diamond\Box(x \neq 3)$ and serves as a genuine countere
     \node[st]   (s3) at (3.2,-1.1) {$s_3$\\{\tiny $x{=}3$}};
 
     \draw[init] (-1.05, 0.4) -- (s0);
-    \draw[arr]  (s0) -- node[lbl, above left=1pt] {$\tau_2$} (s1);
-    \draw[arr]  (s0) -- node[lbl, pos=0.28, above=2pt] {$\tau_2$} (s2);
+    \draw[arr]  (s0) -- node[lbl, above left=1pt] {$\tau_1$} (s1);
     \draw[arr]  (s1) -- node[lbl, above right=1pt] {$\tau_1$} (s2);
-    \draw[arr]  (s2) to[out=-120, in=-60] node[lbl, below=2pt] {$\tau_1$} (s0);
-    \draw[arr]  (s3) -- node[lbl, below left=1pt] {$\tau_1$} (s0);
-    \draw[carr] (s1) -- node[lbl, pos=0.68, right=3pt, text=vvcounter!85!black] {$\tau_3 \in \mathcal{C}$} (s3);
+    \draw[arr]  (s0) to[bend left=10] node[lbl, pos=0.28, above=1pt] {$\tau_2$} (s2);
+    \draw[arr]  (s2) to[bend left=10] node[lbl, pos=0.72, below=1pt] {$\tau_1$} (s0);
+    \draw[arr]  (s2) -- node[lbl, below right=1pt] {$\tau_2$} (s3);
+    \draw[arr]  (s3) -- node[lbl, below left=1pt] {$\tau_2$} (s0);
+    \draw[carr] (s1) -- node[lbl, pos=0.74, right=3pt, text=vvcounter!85!black] {$\tau_3 \in \mathcal{C}$} (s3);
 
     \draw[idarr] (s0) edge[loop below] node[lbl, below=1pt] {$\tau_I$} (s0);
     \draw[idarr] (s1) edge[out=145, in=105, looseness=5.5] node[lbl, above left=0pt] {$\tau_I$} (s1);
@@ -900,7 +910,7 @@ which satisfies $\psi = \Diamond\Box(x \neq 3)$ and serves as a genuine countere
     \draw[idarr] (s3) edge[loop below] node[lbl, below=1pt] {$\tau_I$} (s3);
   \end{tikzpicture}%
   }
-  \caption{The branching \texttt{LOOP+} program graph.  Avoiding $s_1$ via the shortcut $s_0 \xrightarrow{\tau_2} s_2 \xrightarrow{\tau_1} s_0$ prevents compassionate transition $\tau_3$ from ever becoming enabled, making $(s_0 s_2)^\omega$ fair.}
+  \caption{The branching \texttt{LOOP+} program graph ($\tau_1$-cycle $s_0 \to s_1 \to s_2 \to s_0$, $\tau_2$-cycle $s_0 \to s_2 \to s_3 \to s_0$, and compassionate shortcut $s_1 \xrightarrow{\tau_3} s_3$).  Avoiding $s_1$ via $s_0 \xrightarrow{\tau_2} s_2 \xrightarrow{\tau_1} s_0$ prevents $\tau_3$ from ever becoming enabled, making $(s_0 s_2)^\omega$ fair.}
   \label{fig:loop-plus-system}
 \end{figure}
 
@@ -917,16 +927,16 @@ which satisfies $\psi = \Diamond\Box(x \neq 3)$ and serves as a genuine countere
       lbl/.style={font=\scriptsize\sffamily, fill=white, inner sep=1.5pt}
     ]
     % Left panel: MSCS S
-    \node[font=\small\sffamily\bfseries, text=graphite] at (2.3, 3.0)
+    \node[font=\small\sffamily\bfseries, text=graphite] at (2.3, 3.25)
       {Original MSCS $S$ (fulfilling, just, not compassionate)};
-    \node[st]  (s0) at (0, 0.2)    {$(s_0, A_7)$};
-    \node[bad] (s1) at (2.3, 1.35) {$(s_1, A_7)$};
-    \node[st]  (s2) at (4.6, 0.2)  {$(s_2, A_7)$};
+    \node[st]  (s0) at (0, 0.15)   {$(s_0, A_7)$};
+    \node[bad] (s1) at (2.3, 1.60) {$(s_1, A_7)$};
+    \node[st]  (s2) at (4.6, 0.15) {$(s_2, A_7)$};
 
-    \draw[arr] (s0) to[bend left=14] node[lbl, above left] {$\tau_2$} (s1);
-    \draw[arr] (s1) to[bend left=14] node[lbl, above right] {$\tau_1$} (s2);
-    \draw[arr] (s0) to[bend left=16] node[lbl, above] {$\tau_2$} (s2);
-    \draw[arr] (s2) to[bend left=22] node[lbl, below] {$\tau_1$} (s0);
+    \draw[arr] (s0) to[bend left=12] node[lbl, above left] {$\tau_1$} (s1);
+    \draw[arr] (s1) to[bend left=12] node[lbl, above right] {$\tau_1$} (s2);
+    \draw[arr] (s0) to[bend left=5]  node[lbl, above=1pt] {$\tau_2$} (s2);
+    \draw[arr] (s2) to[bend left=24] node[lbl, below] {$\tau_1$} (s0);
     \draw[darr] (s1.north) -- ++(0, 0.65)
       node[right=4pt, font=\scriptsize\sffamily, text=vvcounter!85!black]
       {$\tau_3 \in \mathcal{C}$ enabled (leaves $S$)};
@@ -1010,7 +1020,7 @@ Combining the pruned tableau $T_\phi$, the behavior graph $B(P, \phi)$, MSCS dec
 Construct the state-transition graph $G_P$ of $P$\;
 Construct the pruned tableau $T_\phi$ for $\phi$\;
 Construct the behavior graph $B(P, \phi)$ via \textsc{Behavior-Graph} (Definition~\ref{def:behavior-graph})\;
-Decompose $B(P, \phi)$ into its Maximal Strongly Connected Subgraphs $S_1, \dots, S_t$\;
+Decompose $B(P, \phi)$ into its nontrivial Maximal Strongly Connected Subgraphs $S_1, \dots, S_t$ (those containing at least one edge)\;
 \For{$i \leftarrow 1$ \KwTo $t$}{
   $V \leftarrow \textsc{Adequate-Sub}(S_i)$\;
   \If{$V \neq \emptyset$}{
@@ -1223,7 +1233,7 @@ the SCC could fail the check.
 \begin{proof}[Solution]
 \begin{center}
 \renewcommand{\arraystretch}{1.18}
-\begin{tabular}{@{}l p{0.34\linewidth} p{0.44\linewidth}@{}}
+\begin{tabular}{@{}l p{0.33\linewidth} p{0.40\linewidth}@{}}
 \toprule
 \textbf{Criterion} & \textbf{Condition on SCS $S$} & \textbf{Concrete failure reason} \\
 \midrule

@@ -62,7 +62,7 @@ As \cref{fig:protocol-taxonomy} summarizes, automated protocol verification
 sits across two fundamental axes:
 \begin{enumerate}[nosep]
   \item \textbf{Cryptographic abstraction:} \emph{computational models} analyze bitstrings, probabilities, and polynomial-time adversaries, whereas \emph{symbolic (Dolev--Yao) models} idealize messages as algebraic terms where fresh values have probability $0$ of being guessed and cryptography is black-box except for explicit equations.
-  \item \textbf{Axes of infinity:} Unbounded-session protocol verification is undecidable in general---indeed, combining unbounded nonces with unbounded sessions easily simulates a 2-counter Minsky machine!  Tools stay decidable either by bounding sessions (e.g., bounded model checking), restricting to \emph{at most one axis of infinity}, or---like \textsc{Tamarin}---providing a \emph{sound constraint-solving prover} that terminates with proofs or attack traces on almost all real protocols despite theoretical undecidability.
+  \item \textbf{Axes of infinity:} Unbounded-session protocol verification is undecidable in general---indeed, combining unbounded nonces with unbounded sessions easily simulates a 2-counter Minsky machine!  As a practical rule of thumb (rather than a theorem, mirroring 1D $\omega$-words vs.\ 2D grids in B\"uchi automata or 1-register vs.\ 2-register Minsky machines), tools stay decidable either by bounding sessions (analogous to bounded model checking) or restricting to at most one axis of infinity, whereas \textsc{Tamarin} takes the ambitious route of providing a \emph{sound constraint-solving prover} that terminates with proofs or attack traces on almost all real protocols despite theoretical undecidability.
 \end{enumerate}
 
 \begin{figure}[H]
@@ -118,10 +118,7 @@ sits across two fundamental axes:
 
 \subsection{Case study: Designing a secure key exchange (Attempts~1--5)}
 
-To see why subtle attacks slip past informal reasoning, we trace a classic
-five-step design evolution to distribute a session key $K_{AB}$ between
-Alice ($A$) and Bob ($B$) using a trusted server $S$ (sharing long-term keys
-$K_{AS}$ and $K_{BS}$).
+To avoid storing $\mathcal{O}(N^2)$ pairwise keys across $N$ users, we introduce a trusted key-distribution server $S$ holding only $\mathcal{O}(N)$ long-term keys ($K_{AS}, K_{BS}, \dots$) and trace a five-step design evolution to share a fresh session key $K_{AB}$ between Alice ($A$) and Bob ($B$):
 
 \subsubsection{Attempt 1: Plaintext exchange}
 $A \to S : A, B$; \quad $S \to A : K_{AB}$; \quad $A \to B : K_{AB}$.\\
@@ -136,7 +133,7 @@ The server encrypts $K_{AB}$ under long-term symmetric keys $K_{AS}$ and $K_{BS}
   \qquad
   A \to B : \{K_{AB}\}_{K_{BS}}.
 \]
-\textbf{Vulnerability (Man-in-the-Middle, \cref{fig:key-exchange-mitm}):} Any registered dishonest user $I$ (with valid key $K_{IS}$) intercepts $A \to S : A, B$ and swaps $B$ for $I$, tricking $S$ into issuing $K_{AI}$ wrapped as $\{K_{AI}\}_{K_{AS}}, \{K_{AI}\}_{K_{IS}}$.  Because $\{K_{AI}\}_{K_{AS}}$ omits the partner's identity, Alice mistakes $K_{AI}$ for her key with Bob, while $I$ decrypts $\{K_{AI}\}_{K_{IS}}$ to read every message Alice later sends!
+\textbf{Vulnerability (Man-in-the-Middle, \cref{fig:key-exchange-mitm}):} Any registered dishonest user $I$ (with valid key $K_{IS}$) intercepts $A \to S : A, B$ and swaps $B$ for $I$, tricking $S$ into issuing $K_{AI}$ wrapped as $\{K_{AI}\}_{K_{AS}}, \{K_{AI}\}_{K_{IS}}$.  Notice a subtle point about property formalization: secrecy of $K_{AB}$ for an honest session still holds, yet because $\{K_{AI}\}_{K_{AS}}$ omits the partner's identity, Alice mistakes $K_{AI}$ for her key with Bob, allowing $I$ to decrypt every subsequent payload Alice sends (and symmetrically tricking Bob).
 
 \begin{figure}[H]
   \centering
@@ -179,7 +176,7 @@ Binding identities inside the ciphertexts stops the MITM identity confusion:
   \qquad
   A \to B : \{K_{AB}, A\}_{K_{BS}}.
 \]
-\textbf{Vulnerability (Long-term replay):} If session key $K_{AB}$ is compromised five years later, $I$ replays the archived ticket $\{K_{AB}, A\}_{K_{BS}}$ to Bob; having no freshness proof, Bob accepts $K_{AB}$ as brand new!
+\textbf{Vulnerability (Long-term replay):} If session key $K_{AB}$ is compromised five years later, $I$ replays the archived ticket $\{K_{AB}, A\}_{K_{BS}}$ to Bob; because agents cannot cache every session key used over a lifetime, Bob has no freshness proof and accepts $K_{AB}$ as brand new!
 
 \subsubsection{Attempt 4: Needham--Schroeder symmetric key (with nonces $N_A, N_B$)}
 Needham and Schroeder added fresh nonces $N_A$ (Alice-to-Server freshness) and $N_B$ (Bob's handshake challenge):
@@ -190,18 +187,17 @@ Needham and Schroeder added fresh nonces $N_A$ (Alice-to-Server freshness) and $
   4.\quad B \to A &: \{N_B\}_{K_{AB}} \\
   5.\quad A \to B &: \{N_B - 1\}_{K_{AB}}
 \end{align*}
-\textbf{Vulnerability (Denning--Sacco compromise-and-replay attack):} Look closely at step~3!  The inner ticket $\{K_{AB}, A\}_{K_{BS}}$ \emph{still carries no freshness proof for Bob}.  If $I$ compromises an old $K_{AB}$ years later and replays $\{K_{AB}, A\}_{K_{BS}}$ in step~3, Bob sends challenge $\{N_B\}_{K_{AB}}$ in step~4---and because $I$ knows the leaked $K_{AB}$, $I$ decrypts $N_B$ and returns $\{N_B - 1\}_{K_{AB}}$ in step~5, impersonating Alice completely!
+\textbf{Vulnerability (Denning--Sacco compromise-and-replay attack):} Look closely at step~3!  The inner ticket $\{K_{AB}, A\}_{K_{BS}}$ \emph{still carries no freshness proof for Bob}.  Crucially, $I$ does not need $K_{BS}$ to replay the opaque ciphertext $\{K_{AB}, A\}_{K_{BS}}$ in step~3 after an old $K_{AB}$ leaks years later: Bob then sends $\{N_B\}_{K_{AB}}$ encrypted under the leaked $K_{AB}$, so $I$ decrypts $N_B$ and answers $\{N_B - 1\}_{K_{AB}}$, impersonating Alice automatically (an attack \textsc{Tamarin} discovers in milliseconds).
 
 \subsubsection{Attempt 5: Challenge-before-ticket (and key-confirmation subtlety)}
-To prove freshness to Bob \emph{inside} the server's ticket, Bob generates $N_B$ first and Alice asks the server to embed $N_B$ inside $\{K_{AB}, A, N_B\}_{K_{BS}}$:
+To embed Bob's freshness proof inside the server ticket, Bob first sends a fresh nonce $N_B$ so $S$ binds it directly inside $\{K_{AB}, A, N_B\}_{K_{BS}}$:
 \begin{align*}
-  1.\quad A \to B &: A \\
-  2.\quad B \to A &: \{A, N_B\}_{K_{BS}} \\
-  3.\quad A \to S &: A, B, N_A, \{A, N_B\}_{K_{BS}} \\
-  4.\quad S \to A &: \{N_A, B, K_{AB}\}_{K_{AS}},\; \{K_{AB}, A, N_B\}_{K_{BS}} \\
-  5.\quad A \to B &: \{K_{AB}, A, N_B\}_{K_{BS}}
+  1.\quad B \to A &: A, B, N_B \quad\text{(or encrypted } \{A, N_B\}_{K_{BS}} \text{ in the 1987 fix)} \\
+  2.\quad A \to S &: A, B, N_A, N_B \\
+  3.\quad S \to A &: \{K_{AB}, B, N_A\}_{K_{AS}},\; \{K_{AB}, A, N_B\}_{K_{BS}} \\
+  4.\quad A \to B &: \{K_{AB}, A, N_B\}_{K_{BS}}
 \end{align*}
-Now Bob checks $N_B$ inside $\{K_{AB}, A, N_B\}_{K_{BS}}$ and knows the key is fresh.  (One subtlety remains: after sending step~5, Alice knows Bob was alive in step~2, yet without an additional confirmation step encrypted under $K_{AB}$, Alice does not strictly know that Bob actually received step~5 and installed $K_{AB}$!)
+Now Bob checks $N_B$ inside $\{K_{AB}, A, N_B\}_{K_{BS}}$ and knows the key is fresh.  (One subtlety remains: just as in an online bank confirmation, Alice needs certainty not only that $S$ issued $K_{AB}$ for Bob, but that Bob actually received step~4 and installed $K_{AB}$---which requires a final key-confirmation handshake encrypted under $K_{AB}$.  Together, Attempts~1--5 motivate the \emph{Explicitness Principle}: include explicit partner identities, role/purpose tags, and fresh nonces inside every cryptographic message.)
 
 % =======================================================================
 \section{Multiset Rewriting: Terms, Facts, and Rules}
@@ -363,16 +359,12 @@ rule Respond:
   [ StateR(B, A, na, ~nb), Out(<na, ~nb>) ]
 \end{lstlisting}
 
-The first rule models an initiator session.  It creates a fresh nonce, records
-that the session started, stores a local state fact, and sends the first
-message.  The second rule models a responder session.  It receives a message
-from the network, creates its own fresh nonce, records a completion event,
-stores its local state, and sends a reply.
+The first rule models an initiator session.  It creates a fresh nonce, records that the session started, stores a local state fact, and sends the first message.  The second rule models a responder session.  It receives a message from the network, creates its own fresh nonce, records a completion event, stores its local state, and sends a reply.  Notice that under a Dolev--Yao attacker, \emph{neither} direction holds automatically: liveness ($\mathsf{Begin}(A, B, na) \Rightarrow \Diamond\,\mathsf{End}(B, A, na, nb)$) fails because the adversary can silently drop network messages, while integrity ($\mathsf{End}(B, A, na, nb) \Rightarrow \mathsf{Begin}(A, B, na)$ earlier) fails because the adversary can fabricate or replay unauthenticated messages!
 
 This is the key modelling pattern in Tamarin:
 \begin{itemize}[nosep]
   \item a \emph{role instance} is represented by a family of rules that keep
-        track of local state facts;
+        track of local state facts (with abstract rules instantiated against ground multiset facts by unification, much like Prolog, while banning unbound non-public variables on the RHS to avoid infinite single-step branching);
   \item a \emph{fresh value} is created by a rule with a $\mathsf{Fr}(\tilde n)$ premise;
   \item a \emph{network message} is represented by $\mathsf{In}$ and
         $\mathsf{Out}$ facts;
@@ -505,24 +497,24 @@ To match a rule premise $L$ against facts modulo $E$, Tamarin must solve \emph{$
 An equation $L = R$ is \emph{subterm-convergent} if orienting it left-to-right ($L \to R$) produces a terminating, confluent rewrite system where $R$ is either a strict subterm of $L$ or a constant.
 \end{definition}
 
-\begin{catalyst}{Why does Tamarin forbid arbitrary non-subterm-convergent user equations?}
-Suppose a user writes commutativity $x \cdot y = y \cdot x$ as an unrestricted rewrite rule: $x \cdot y \to y \cdot x \to x \cdot y \to \dots$ spins into an infinite rewrite loop!  How does Tamarin guarantee every term normalizes cleanly while still supporting real algebra like Diffie--Hellman?
+\begin{catalyst}{Why does Tamarin distinguish subterm-convergent equations from general algebra?}
+Suppose a user writes commutativity $x \cdot y = y \cdot x$ as an unrestricted rewrite rule: $x \cdot y \to y \cdot x \to x \cdot y \to \dots$ spins into an infinite rewrite loop!  How does Tamarin keep term normalization fast and terminating while still supporting real algebra like Diffie--Hellman?
 \end{catalyst}
 
 \begin{walkthrough}{Handling equations without losing termination}
-\wtstep{Subterm-convergent user rules}{User-defined \texttt{equations:} must be subterm-convergent (e.g., $\mathrm{dec}(\mathrm{enc}(m,k),k) = m$, where $m$ is strictly smaller than $\mathrm{enc}(m,k)$).}{Every rewrite strictly shrinks term size, guaranteeing unique normal forms in linear time.}
-\wtstep{Built-in algebraic theories}{Primitives whose equations do not shrink terms---such as associativity, commutativity, and Diffie--Hellman $(g^x)^y = (g^y)^x$---are hard-coded as specialized built-in theories (\texttt{diffie-hellman}, \texttt{bilinear-pairing}).}{Specialized AC/DH unification handles equivalence classes directly instead of naive term rewriting.}
+\wtstep{Subterm-convergent user rules}{Historically Tamarin required user-defined \texttt{equations:} to be subterm-convergent (e.g., $\mathrm{dec}(\mathrm{enc}(m,k),k) = m$, where $m$ is strictly smaller than $\mathrm{enc}(m,k)$); newer versions also permit more general user equations, at the risk of losing normalization termination.}{Every subterm-convergent rewrite strictly shrinks term size, guaranteeing unique normal forms in linear time.}
+\wtstep{Built-in algebraic theories}{Primitives whose equations do not shrink terms---such as associativity, commutativity, group inverses $(x^{-1})^{-1} = x$, and Diffie--Hellman $(g^x)^y = (g^y)^x$---are hard-coded as specialized built-in theories (\texttt{diffie-hellman}, \texttt{bilinear-pairing}).}{Specialized AC/DH unification handles equivalence classes directly instead of naive term rewriting.}
 \end{walkthrough}
 
 \begin{takeaway}
-Restricting user equations to subterm-convergent rules keeps term normalization finite, while built-in equational modules bring associative-commutative and Diffie--Hellman unification inside the core engine.
+Favoring subterm-convergent user rules preserves finite normalization, while built-in equational modules bring associative-commutative and Diffie--Hellman unification inside the core engine.
 \end{takeaway}
 
 \subsection{Inside Tamarin's Constraint Solver (\texttt{KU}/\texttt{KD} and Guarded Traces)}
 
 Under the hood, Tamarin does \emph{not} brute-force forward multiset runs.  Instead, it compiles protocol rules and Dolev--Yao attacker deduction into precompiled upward/downward knowledge rules ($\mathsf{KU}(x)$ for adversary message construction and $\mathsf{KD}(x)$ for decomposition of intercepted terms) and performs \textbf{backward constraint solving} from the negation of the security lemma:
 \begin{itemize}[nosep]
-  \item \textbf{Trace constraints \& guarded formulas:} Trace lemmas must sit in Tamarin's guarded first-order fragment (quantified timepoints/messages linked to action predicates such as $\forall x\,\#i.\; \mathsf{Secret}(x)@\#i \implies \dots$), which ensures validity checks over a resolved dependency graph are decidable.
+  \item \textbf{Trace constraints \& Tamarin's ``guarded'' syntax:} Trace lemmas must sit in Tamarin's guarded first-order syntax (where quantified timepoints/messages are linked to action predicates, e.g., $\forall x\,\#i.\; \mathsf{Secret}(x)@\#i \implies \dots$).  Crucially, do not confuse this with the \emph{decidable} semantic guarded fragment of logic: Tamarin's guarded syntax is only a syntactic normal form for search efficiency, retains the full expressive power of first-order trace logic, and remains \emph{undecidable}.
   \item \textbf{Soundness vs.\ termination:} Because unbounded-session verification is undecidable, Tamarin's search is \emph{sound} (if it says ``verified'', no attack exists; if it finds a concrete attack dependency graph, the counterexample is genuine), yet on complex unbounded loops it may occasionally fail to terminate without user-supplied helper lemmas or \texttt{sources} guidance.
 \end{itemize}
 
@@ -554,7 +546,7 @@ Three families of trace lemmas form the core verification suite for any protocol
         \[
           \forall s,\,\#i.\ \mathsf{Secret}(s)@\#i \longrightarrow \neg \exists \#j.\ \mathsf{K}(s)@\#j.
         \]
-  \item \textbf{Correspondence (Authentication):} Whenever a responder records $\mathsf{End}(B, A, na, nb)@\#i$, the initiator previously logged $\mathsf{Begin}(A, B, na)@\#j$ with $\#j < \#i$:
+  \item \textbf{Correspondence (Authentication):} Whenever a responder records completion with $\mathsf{End}(B, A, na, nb)$ at timepoint $\#i$, the initiator previously logged $\mathsf{Begin}(A, B, na)@\#j$ with $\#j < \#i$:
         \[
           \forall A, B, na, nb, \#i.\ \mathsf{End}(B,A,na,nb)@\#i \longrightarrow
           \exists \#j.\ \mathsf{Begin}(A,B,na)@\#j \land \#j < \#i.
@@ -565,18 +557,20 @@ Three families of trace lemmas form the core verification suite for any protocol
 \subsection{Case study: Modeling \texttt{SharedKey} step by step in \texttt{.spthy}}
 \label{subsec:tamarin-sharedkey-case}
 
-To see these ideas in action inside a concrete \textsc{Tamarin} specification,
-consider a simple protocol where Alice and Bob share a pre-distributed symmetric
-key $k$, and Alice sends a fresh secret $\tilde m$ encrypted under $k$.  Walking
-through three iterations mirrors how protocol engineers debug models in real life
-(\cref{fig:sharedkey-forgery}):
+To see these ideas in action inside a concrete \textsc{Tamarin} file (\texttt{theory SharedKey begin ... end}, loaded with \texttt{tamarin-prover interactive}), consider a simple protocol where Alice and Bob share a pre-distributed symmetric key $k$, and Alice sends a fresh secret $\tilde m$ encrypted under $k$.  Walking through three iterations mirrors how protocol engineers debug models interactively in the GUI (green rules vs.\ white adversary nodes in dependency graphs, proved via \texttt{AutoProof}; \cref{fig:sharedkey-forgery}):
 
 \begin{enumerate}
   \item \textbf{Iteration 1 --- Missing equation (vacuity trap):}
-        Suppose Alice outputs $\mathsf{Out}(\mathrm{enc}(\tilde m, k))$ and Bob tries to read $\mathsf{In}(\mathrm{enc}(m, k))$ or decrypt explicitly without declaring an equational theory.  If Bob's receive rule uses $\mathrm{dec}(c, k)$ while no rule reduces $\mathrm{dec}(\mathrm{enc}(m,k), k)$ to $m$---or if Bob pattern-matches plaintext incorrectly---the reachability sanity check \texttt{lemma possible\_success: exists-trace "Ex m \#i. Recv(m)@\#i"} \emph{fails}!  Yet a naive universal \texttt{secrecy} lemma would pass \emph{vacuously} because no completion event can occur.
+        Suppose Alice outputs $\mathsf{Out}(\mathrm{enc}(\tilde m, k))$ and Bob receives ciphertext $c$ logging $\mathsf{Recv}(B, A, \mathrm{dec}(c, k))$, without declaring \texttt{equations: dec(enc(m, k), k) = m}.  Wait: a naive sanity lemma $\exists m\,\#i.\;\mathsf{Recv}(B, A, m)@\#i$ would still pass (by plugging $c = \$0$ and $m = \mathrm{dec}(\$0, k)$)!  The true end-to-end reachability check requires Alice and Bob to agree on the \emph{same} message:
+\begin{lstlisting}
+lemma possible_success:
+  exists-trace
+  "Ex A B m #i #j. Send(A, B, m)@#i & Recv(B, A, m)@#j & #i < #j"
+\end{lstlisting}
+        Without the decryption equation, \texttt{dec(enc(\~{}m, k), k)} never normalizes to \texttt{\~{}m}, so \texttt{possible\_success} \emph{fails}---alerting us that any universal theorem would be vacuously true!
 
   \item \textbf{Iteration 2 --- Adding decryption exposes a forgery attack:}
-        We add \texttt{equations: dec(enc(m, k), k) = m} and let Bob accept any incoming ciphertext $c$ by binding $m = \mathrm{dec}(c, k)$:
+        We add \texttt{equations: dec(enc(m, k), k) = m} and let Bob accept any incoming ciphertext $c$ by computing \texttt{let m = dec(c, k) in} inside his rule:
 \begin{lstlisting}
 rule Alice_Send:
   [ !Shk(A, B, k), Fr(~m) ]
@@ -584,11 +578,12 @@ rule Alice_Send:
   [ Out(enc(~m, k)) ]
 
 rule Bob_Recv_Naive:
+  let m = dec(c, k) in
   [ !Shk(A, B, k), In(c) ]
-  --[ Recv(B, A, dec(c, k)) ]->
+  --[ Recv(B, A, m) ]->
   [ ]
 \end{lstlisting}
-        Now \texttt{possible\_success} succeeds and \texttt{Secret(~m)} holds (the attacker never learns $k$ or $\tilde m$).  However, testing \emph{authenticity} via the correspondence lemma
+        Now \texttt{possible\_success} succeeds and \texttt{Secret(~m)} holds (the attacker never learns $k$ or $\tilde m$).  (Notice also that without explicit \texttt{Start}/\texttt{End} role-state facts, the same agent could play both Alice and Bob unless roles are separated.)  However, testing \emph{authenticity} via the correspondence lemma
         \[
           \begin{aligned}
             \texttt{no\_forgery: All A B m \#i.}\;&\texttt{Recv(B, A, m)@\#i ==>}\\
@@ -598,7 +593,7 @@ rule Bob_Recv_Naive:
         \textbf{fails immediately}!  Why?  The adversary does not need to know $k$: it simply injects a public constant $\$0$ into $\mathsf{In}(c)$.  Bob computes $\mathrm{dec}(\$0, k)$, emits $\mathsf{Recv}(B, A, \mathrm{dec}(\$0, k))$, and accepts garbage as an authentic message from Alice!
 
   \item \textbf{Iteration 3 --- Integrity checksum and equality restriction:}
-        Symbolic decryption succeeds on any term unless Bob verifies plaintext structure.  We attach a cryptographic hash checksum $h(m)$ inside the ciphertext ($\mathrm{enc}(\langle m, h(m) \rangle, k)$) and verify equality inside Bob's rule using an action fact filtered by a Tamarin \emph{restriction}:
+        Symbolic decryption succeeds on any term unless Bob verifies plaintext structure.  Why can we not simply write $h(m) = \mathit{chk}$ inside Bob's rule premise \texttt{[ ... ]}?  Because equality is a \emph{first-order trace formula}, not a multiset fact on the fridge!  Instead, we emit an observable action fact \texttt{ShouldBeEqual(h(m), chk)} and discard invalid traces with a \texttt{restriction} (playing the exact role of \texttt{JUSTICE}/\texttt{FAIRNESS} trace filters in NuSMV):
 \begin{lstlisting}
 functions: h/1, enc/2, dec/2
 equations: dec(enc(m, k), k) = m
@@ -704,9 +699,8 @@ If an attacker learns $ltk$ only at $\#r$ with $\#i < \#r$, forward secrecy dema
 Properties like \emph{privacy} or \emph{untrackability} cannot be written as a
 property of a single trace: they compare whether an attacker can distinguish two
 parallel system configurations.  Tamarin checks this via \textbf{observational
-equivalence} using the special $\mathsf{diff}(x, y)$ operator, which splits the
-model into Left ($x$) and Right ($y$) worlds and tries to establish a
-transition-by-transition behavioral equivalence between them.
+equivalence} using the special $\mathsf{diff}(x, y)$ operator, which pairs the
+Left ($x$) and Right ($y$) configurations into a single \emph{bi-system} whose parallel rules must execute in lockstep without exposing any attacker-observable difference between the two worlds.
 
 \begin{example}[Mobile Device Tracking and Anonymity in 5G]
 Suppose a mobile device connects to Antenna~1 and then Antenna~2.  In System~$L$, the same identifier $D$ connects to both antennas; in System~$R$, two fresh identifiers $D$ and $D'$ connect:
@@ -772,7 +766,11 @@ Starting from $\mathsf{K}(\mathrm{aenc}(m, \mathrm{pk}(k)))$ and $\mathsf{K}(k)$
   \;\longrightarrow\;
   \mathsf{K}\Bigl(\mathrm{adec}\bigl(\mathrm{aenc}(m, \mathrm{pk}(k)),\, k\bigr)\Bigr).
 \]
-Reducing the derived term modulo the subterm-convergent equation $\mathrm{adec}(\mathrm{aenc}(x, \mathrm{pk}(y)), y) = x$ gives $\mathsf{K}(m)$.
+Reducing the derived term modulo the subterm-convergent decryption equation
+\[
+  \mathrm{adec}\bigl(\mathrm{aenc}(x, \mathrm{pk}(y)),\, y\bigr) \;=\; x
+\]
+immediately yields $\mathsf{K}(m)$.
 \end{proof}
 
 \begin{chapex}[Trace reading]
@@ -804,9 +802,10 @@ needed for \emph{injective} agreement.
 This allows two distinct completions $\mathsf{Commit}@\#i_1$ and $\mathsf{Commit}@\#i_2$ to match the same $\mathsf{Running}@\#j$ (failing to rule out replay).  \textbf{Injective agreement} adds a uniqueness clause ensuring that no earlier distinct completion matched the same run:
 \[
   \begin{aligned}
-    \forall A, B, k, \#i.\ \mathsf{Commit}(B, A, k)@\#i \longrightarrow
+    \forall A, B, k, \#i.\ \mathsf{Commit}(B, A, k)@\#i \longrightarrow{}
     &\exists \#j.\ \mathsf{Running}(A, B, k)@\#j \land \#j < \#i \\
-    &\land \neg\bigl(\exists A', B', \#i'.\ \mathsf{Commit}(B', A', k)@\#i' \land \neg(\#i' = \#i)\bigr).
+    &\land \neg\bigl(\exists A', B', \#i'.\ \mathsf{Commit}(B', A', k)@\#i' \\
+    &\qquad\qquad \land \neg(\#i' = \#i)\bigr).
   \end{aligned}
 \]
 \end{proof}

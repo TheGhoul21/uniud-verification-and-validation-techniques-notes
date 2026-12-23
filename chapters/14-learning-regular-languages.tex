@@ -32,7 +32,9 @@ This problem dates back to Edward Moore's 1956 paper \emph{Gedanken-experiments 
     \textbf{Dimension} & \textbf{Deep Neural Networks} & \textbf{Automata Learning ($L^*$)} \\
     \midrule
     Representation & Continuous real weights over fixed-size vectors & Discrete finite-state graph ($Q, \Sigma, \delta, q_0, F$) \\
+    Architecture & Fixed layer topology chosen ahead of training & Topology (states and transitions) discovered dynamically \\
     Input lengths & Typically bounded window or approximate recurrence & Unbounded strings $w \in \Sigma^*$ with exact memory \\
+    Hypothesis space & Continuous parameter tuning within fixed capacity & Bounded by minimal state count $|Q_{\min}|$ via Myhill--Nerode \\
     Interaction & Passive training batches; statistical loss & Active queries (MQ + EQ) to a teacher / black box \\
     Guarantee & Empirical generalization; opaque internals & Exact canonical minimal model; interpretable \& verifiable \\
     \bottomrule
@@ -145,10 +147,15 @@ The Myhill--Nerode theorem states that the regularity of a language is completel
 
 \begin{theorem}[Myhill--Nerode]
 \label{thm:myhill-nerode-learning}
-A language $L \subseteq \Sigma^*$ is regular if and only if the equivalence relation $\sim_L$ has a finite index (i.e., the quotient set $\Sigma^*/{\sim_L}$ is finite).
+For any language $L \subseteq \Sigma^*$, the following three statements are equivalent:
+\begin{enumerate}[nosep]
+  \item $L$ is regular (recognized by some DFA $A$);
+  \item $L$ is the union of classes of some finite-index right-invariant equivalence relation $\sim$ saturating $L$ (for instance, the Nerode automaton congruence $x \sim_A y \iff \delta^*(q_0, x) = \delta^*(q_0, y)$);
+  \item the language-intrinsic equivalence relation $\sim_L$ has a finite index (i.e., $|\Sigma^*/{\sim_L}| < \infty$).
+\end{enumerate}
 \end{theorem}
 
-Furthermore, if the index of $\sim_L$ is finite and equal to $n$, then $n$ is the exact number of states in the unique minimal deterministic finite automaton (DFA) recognizing $L$.
+Moreover, every right-invariant equivalence $\sim$ saturating $L$ refines $\sim_L$ ($\sim \;\subseteq\; \sim_L$, the \emph{refinement lemma}): thus $\sim_L$ is the \emph{coarsest} such equivalence, so its finite index $n = |\Sigma^*/{\sim_L}|$ is the exact number of states in the unique minimal DFA recognizing $L$.
 
 \begin{formaldetails}[Minimal DFA construction]
 If $\sim_L$ has finite index, we construct the canonical minimal DFA $A = (Q, \Sigma, \delta, q_0, F)$ recognizing $L$ directly from the equivalence classes:
@@ -247,12 +254,12 @@ To bypass passive intractability, Dana Angluin (1987) introduced the \textbf{Min
   \label{fig:mat-framework}
 \end{figure}
 
-Why does the learner need \emph{both} oracles?  \Cref{tab:query-power} compares all four oracle combinations: MQs alone can only probe a finite prefix tree (never ruling out hidden loops deeper than tested), while EQs alone allow brute-force enumeration of the countable set of all DFAs ($A_1, A_2, \dots$), guaranteeing termination eventually---but in \emph{exponential} time.  Combining MQs and EQs reduces learning to \emph{output-sensitive polynomial time}.
+Why does the learner need \emph{both} oracles?  \Cref{tab:query-power} compares all four oracle combinations: MQs alone (or MQs plus any fixed finite number of EQs) cannot rule out hidden loops deeper than tested, while EQs alone allow brute-force enumeration of the countable set of all DFAs ($A_1, A_2, \dots$) provided the teacher does not alter $L$ adaptively---but in \emph{exponential} time.  Combining MQs and EQs reduces learning (also known in verification and control as \emph{model learning}, \emph{system identification}, or \emph{diagram inference}) to \emph{output-sensitive polynomial time}: the learner receives only $\Sigma$ upfront, yet runs in time polynomial in the size $n$ of the \emph{minimal} DFA---even if the teacher internally stores a larger, non-minimal DFA!
 
 \begin{table}[H]
   \centering
   \renewcommand{\arraystretch}{1.16}
-  \begin{tabular}{@{}l p{0.22\linewidth} p{0.52\linewidth}@{}}
+  \begin{tabular}{@{}l p{0.22\linewidth} p{0.48\linewidth}@{}}
     \toprule
     \textbf{Available queries} & \textbf{Exact recovery?} & \textbf{Why} \\
     \midrule
@@ -314,7 +321,7 @@ Before looking at $L^*$'s finite data structure, consider the conceptual object 
     \node[lbl, font=\footnotesize\sffamily\bfseries] at (6.8, 3.95)
       {Infinite Hankel Matrix $H_L$ ($\Sigma^* \times \Sigma^*$)};
     \node[lbl] at (6.8, 1.55)
-      {$\mathrm{rank}(H_L) =$ \# distinct rows $= |\Sigma^*/{\sim_L}| = n$};
+      {distinct rows $= |\Sigma^*/{\sim_L}| = n$};
 
     % Finite observation table submatrix inside top-left
     \draw[thick, draw=vvteal!80!black, fill=vvteal!10] (0.15, 2.55) rectangle (4.2, 4.25);
@@ -334,7 +341,7 @@ Before looking at $L^*$'s finite data structure, consider the conceptual object 
       (0.2, 4.55) -- (4.15, 4.55) node[midway, above=4pt, lbl, text=vvviolet!85!black] {test suffixes $T$};
   \end{tikzpicture}%
   }
-  \caption{The observation table $(S \cup (S\cdot\Sigma)) \times T$ is a growing finite submatrix carved out of the top-left corner of the infinite Hankel matrix $H_L$.  The finite index of $\sim_L$ means $H_L$ has only $n$ distinct row vectors.}
+  \caption{The observation table $(S \cup (S\cdot\Sigma)) \times T$ is a growing finite submatrix carved out of the top-left corner of the infinite Hankel matrix $H_L$.  The finite index of $\sim_L$ means $H_L$ has only $n$ distinct row vectors (often loosely called its ``combinatorial rank,'' distinct from linear-algebraic rank over a field, which can be strictly smaller).}
   \label{fig:hankel-matrix}
 \end{figure}
 
@@ -351,6 +358,7 @@ Before defining row profiles, we formalize the \textbf{$T$-restricted equivalenc
 \[
   x \sim_{L,T} y \iff \forall t \in T,\; \bigl(xt \in L \iff yt \in L\bigr).
 \]
+Checking which Myhill--Nerode properties survive relativizing from $\Sigma^*$ to a finite $T$ explains the entire design of $L^*$: (1)~\emph{saturation} survives because $\epsilon \in T$; (2)~\emph{finite index} survives because $\sim_{L,T}$ coarsens $\sim_L$ ($|\Sigma^*/{\sim_{L,T}}| \le n$); but (3)~\textbf{right-invariance fails in general}---two prefixes $x \sim_{L,T} y$ can diverge after reading $a$ if $at \notin T$!  Hence a naive quotient transition $\delta([w]_{L,T}, a) = [wa]_{L,T}$ is ill-defined.  To build a well-defined candidate DFA anyway, $L^*$ anchors transitions on the finite representative set $S$ and enforces existence and uniqueness via $T$-completeness and $T$-minimality.
 
 \begin{intermezzo}{The Test Set as a Knob}
 Think of $T$ as a \emph{resolution knob}.  When $T = \{\epsilon\}$, $\sim_{L,T}$ coincides with the coarse two-class relation $=_L$.  Adding suffixes of counterexamples to $T$ turns the knob: each new column can shatter a merged puzzle piece into finer pieces until the table's rows match the exact $n$ distinct rows of $H_L$.
@@ -360,7 +368,7 @@ For any $s \in S \cup (S \cdot \Sigma)$, its \textbf{row profile} is the Boolean
 
 \subsection{Table properties: Minimality and Completeness}
 
-The algorithm relies on two structural properties of the observation table to decide when a well-defined candidate DFA can be extracted (in some textbooks these correspond to keeping the table \emph{consistent} and \emph{closed}):
+The algorithm relies on two structural properties of the observation table to decide when a well-defined candidate DFA can be extracted ($T$-completeness corresponds to Angluin's \emph{closed} property, while $T$-minimality keeps representatives unique per row so consistency is automatic):
 
 \begin{definition}[$T$-minimality]
 \label{def:t-minimality}
@@ -592,7 +600,7 @@ To establish the utility of $L^*$, we must prove that it always terminates with 
 
 Let $n = |\Sigma^*/{\sim_L}|$ be the number of states of the minimal DFA recognizing $L$, and let $m$ be the maximum length of any counterexample returned by the teacher during equivalence queries.
 \begin{itemize}[nosep]
-  \item \textbf{Size of $S$:} Because the table stays $T$-minimal, $S$ never contains two $\sim_L$-equivalent strings (if $s_1 \sim_L s_2$, they agree on all suffixes, including $T$).  By Theorem~\ref{thm:myhill-nerode-learning}, $|S| \le n$.
+  \item \textbf{Size of $S$:} $T$-minimality is a loop invariant across both phases: promoting an unmatched $s \cdot a$ adds a brand-new row profile, while refining $T \leftarrow T' = T \cup \mathrm{suffixes}(w)$ only makes rows finer (distinct rows remain distinct).  Hence $S$ never contains two $\sim_L$-equivalent strings, and $|S| \le |\Sigma^*/{\sim_{L,T}}| \le |\Sigma^*/{\sim_L}| = n$.
   \item \textbf{Number of Equivalence Queries:} Each failed $\mathrm{EQ}$ forces at least one new state representative to be added to $S$.  Since $|S|$ starts at $1$ and stays $\le n$, there are at most $n - 1$ failed equivalence queries and at most $n$ EQs in total.
   \item \textbf{Size of $T$:} Starting from $T = \{\epsilon\}$, at most $n - 1$ counterexamples of length $\le m$ add at most $(n - 1)m$ suffixes, so $|T| \le 1 + (n - 1)m = \mathcal{O}(nm)$.
   \item \textbf{Number of Membership Queries:} The observation table has $(|S| + |S|\cdot|\Sigma|) \times |T| \le n(1 + |\Sigma|)(1 + (n-1)m) = \mathcal{O}(|\Sigma| n^2 m)$ entries, each filled by at most one MQ.
@@ -600,7 +608,7 @@ Let $n = |\Sigma^*/{\sim_L}|$ be the number of states of the minimal DFA recogni
 
 \subsection{Proof of correctness and termination}
 
-The core theorem guarantees that every counterexample returned by $\mathrm{EQ}(A)$ breaks $T'$-completeness and forces $|S|$ to grow by at least one state.
+The core theorem guarantees that every counterexample returned by $\mathrm{EQ}(A)$ breaks $T'$-completeness and forces $|S|$ to grow by at least one state (by index pinching, $|S| \le |\Sigma^*/{\sim_{L,T}}| \le n$, when $\mathrm{EQ}(A)$ passes no fewer than $n$ states can capture $L$, forcing $A$ to be isomorphic to the unique minimal DFA).
 
 \begin{catalyst}{How do we prove that adding suffixes of $w$ \emph{must} discover a new state?}
 Suppose candidate DFA $A$ disagrees with $L$ on $w = a_1 \dots a_k$, yet adding $T' = T \cup \mathrm{suffixes}(w)$ magically left the table complete without adding any representative to $S$.  To derive a contradiction, we trace the run of $A$ on $w$ and compare the hybrid strings $s_i t_i$, where the prefix $a_1 \dots a_i$ has been swapped for $A$'s state representative $s_i$ before playing the remaining suffix $t_i = a_{i+1}\dots a_k$.
@@ -608,7 +616,7 @@ Suppose candidate DFA $A$ disagrees with $L$ on $w = a_1 \dots a_k$, yet adding 
 
 \begin{walkthrough}{Counterexample state-split proof ($s_i t_i$ invariance)}
 \wtstep{Decompose $w$ and track $s_i$}{Write $w = a_1 \dots a_k$, suffixes $t_i = a_{i+1}\dots a_k$ ($t_0 = w, t_k = \epsilon$), and candidate states $s_i = \delta^*(q_\epsilon, a_1 \dots a_i) \in S$ ($s_0 = \epsilon$).}{On $(ab)^*$ with $A_1$ and $w = bb$: $s_0=\epsilon, t_0=bb$;\; $s_1=a, t_1=b$;\; $s_2=\epsilon, t_2=\epsilon$.}
-\wtstep{Assume $T'$-completeness for contradiction}{Suppose adding $T' = T \cup \mathrm{suffixes}(w)$ keeps the table $T'$-complete with the same $S$.  Then for every $i < k$, since $\delta(s_i, a_{i+1}) = s_{i+1}$ came from $\mathrm{row}_T(s_i a_{i+1}) = \mathrm{row}_T(s_{i+1})$, the rows must also match on $T'$: $\mathrm{row}_{T'}(s_i a_{i+1}) = \mathrm{row}_{T'}(s_{i+1})$.}{Applied to $t_{i+1} \in T'$, we get $(s_i a_{i+1})t_{i+1} \in L \iff s_{i+1} t_{i+1} \in L$, i.e., $s_i t_i \in L \iff s_{i+1} t_{i+1} \in L$!}
+\wtstep{Assume $T'$-completeness for contradiction}{Suppose adding $T' = T \cup \mathrm{suffixes}(w)$ keeps the table $T'$-complete with the same $S$.  Then for every $i < k$, $T'$-completeness gives some $s'' \in S$ with $\mathrm{row}_{T'}(s_i a_{i+1}) = \mathrm{row}_{T'}(s'')$.  Since $T \subseteq T'$, restricting columns gives $\mathrm{row}_T(s_i a_{i+1}) = \mathrm{row}_T(s'')$; because $\delta(s_i, a_{i+1}) = s_{i+1}$ already satisfies $\mathrm{row}_T(s_i a_{i+1}) = \mathrm{row}_T(s_{i+1})$, $T$-minimality of $S$ forces $s'' = s_{i+1}$, hence $\mathrm{row}_{T'}(s_i a_{i+1}) = \mathrm{row}_{T'}(s_{i+1})$.}{Applied to $t_{i+1} \in T'$, we get $(s_i a_{i+1})t_{i+1} \in L \iff s_{i+1} t_{i+1} \in L$, i.e., $s_i t_i \in L \iff s_{i+1} t_{i+1} \in L$!}
 \wtstep{Chaining gives contradiction}{Chaining $i = 0$ to $k$ yields $w = s_0 t_0 \in L \iff s_k t_k = s_k \in L$.  By definition of $F$, $s_k \in L \iff s_k \in F \iff w \in L(A)$, contradicting that $w$ is a counterexample!}{On $A_1$ with $w=bb$, the chain breaks at $i=0$: $s_0 t_0 = bb \notin L$ while $s_1 t_1 = ab \in L$, proving $\mathrm{row}_{T'}(\epsilon \cdot b) \neq \mathrm{row}_{T'}(a)$ and forcing $b$ into $S$.}
 \end{walkthrough}
 
@@ -628,8 +636,10 @@ A \emph{deterministic sequential transducer} (Mealy-style string transducer) is 
 \[
   f_{\mathcal{T}}(w) \;=\; \lambda(q_0, a_1) \cdot \lambda(q_1, a_2) \cdots \lambda(q_{k-1}, a_k) \;\in\; \Gamma^*.
 \]
-(More generally, \emph{subsequential} transducers also allow a final tail function $\omega : Q \to \Gamma^*$ appended at the end of the word.)
+(Note that Mealy transducers with edge outputs and Moore transducers with state outputs are expressively equivalent, and allowing a final tail $\omega : Q \to \Gamma^*$ yields \emph{subsequential} transducers.)
 \end{definition}
+
+Because the target is now a total, prefix-monotone function $f : \Sigma^* \to \Gamma^*$, the teacher answers \textbf{Evaluation Queries} ($\mathrm{Eval}(w) = f(w) \in \Gamma^*$) in place of Boolean Membership Queries, while Equivalence Queries check $f_A = f$ and return a mismatch witness $w$ with $f_A(w) \neq f(w)$.
 
 As a concrete target, consider the ``insert $c$ after every two input letters'' function $f : \{a,b\}^* \to \{a,b,c\}^*$ (\cref{fig:transducer-insert-c}): for example, $f(a) = a$, $f(ab) = abc$, and $f(abaab) = abcaacb$.
 
@@ -663,13 +673,13 @@ To factor out the already-emitted prefix output, observe that sequential transdu
   \forall t \in \Sigma^*,\;
   f(u)^{-1} f(ut) \;=\; f(v)^{-1} f(vt).
 \]
-Under $\sim_f$, the identity function $f(w) = w$ has $f(u)^{-1} f(ut) = t$ for every $u$, collapsing immediately to $1$ equivalence class!  And for our ``insert $c$ every 2 symbols'' function $f$, every even-length prefix has residual $a^{-0}\dots$ matching $\epsilon$, while every odd-length prefix matches $a$---giving index $2$.
+Following the exact Myhill--Nerode recipe: $\sim_f$ is right-invariant ($u \sim_f v \implies ua \sim_f va$), and a total prefix-monotone function $f$ is computable by a deterministic sequential transducer if and only if $\sim_f$ has finite index---in which case $\Sigma^*/{\sim_f}$ yields the minimal sequential transducer.  Under $\sim_f$, the identity function $f(w) = w$ has $f(u)^{-1} f(ut) = t$ for every $u$, collapsing immediately to $1$ equivalence class!  And for our ``insert $c$ every 2 symbols'' function $f$, every even-length prefix $u$ leaves continuation pattern $f(u)^{-1}f(ut) = f(t) = f(\epsilon)^{-1}f(\epsilon t)$ (matching $\epsilon$), while every odd-length prefix $v$ triggers $c$ on the very next symbol and matches $a$ ($u \not\sim_f v$, giving index $2$).
 
 Putting $\mathrm{Table}(s, t) = f(s)^{-1} f(st) \in \Gamma^*$ in the Hankel observation table turns $L^*$ directly into a transducer learner (and for subsequential transducers with outputs delayed up to longest common prefixes $\mathrm{lcp}$, Oncina--Garc\'ia's OSTIA algorithm factors out $\mathrm{lcp}\{f(ut) \mid t \in \Sigma^*\}$ before taking quotients):
 
 \begin{example}[Two-round transducer learning trace on ``insert $c$ every 2 symbols'']
 \label{ex:transducer-lstar}
-Starting from empty prefix and suffix sets, active transducer learning converges in two rounds:
+Starting from singleton prefix and suffix sets $S = \{\epsilon\}, T = \{\epsilon\}$, active transducer learning converges in two rounds:
 \begin{enumerate}[nosep]
   \item \textbf{Round 1 ($S = \{\epsilon\}, T = \{\epsilon\}$):} Every string satisfies $f(s)^{-1} f(s\epsilon) = \epsilon$, so $\mathrm{row}(\epsilon) = \mathrm{row}(a) = \mathrm{row}(b) = \langle \epsilon \rangle$.  The 1-state candidate transducer $A_1$ learns transitions $\lambda(q_\epsilon, x) = f(\epsilon)^{-1}f(x) = x$, computing the identity $A_1(w) = w$.
   \item \textbf{Counterexample \& Round 2:} $\mathrm{EQ}(A_1)$ returns $w = aa$ ($A_1(aa) = aa \neq aac = f(aa)$), updating $T = \{\epsilon, a, aa\}$.  Now (\cref{tab:transducer-table}) $\mathrm{row}(\epsilon) = \langle \epsilon, a, aac \rangle$ while $\mathrm{row}(a) = \mathrm{row}(b) = \langle \epsilon, ac, aca \rangle$ (since $f(a)^{-1}f(aa) = a^{-1}(aac) = ac$).  Promoting $a$ into $S = \{\epsilon, a\}$ yields $f(aa)^{-1}f(aaa) = a$ and $f(aa)^{-1}f(aaaa) = aac$, matching $\mathrm{row}(\epsilon)$.  Extracting $\lambda(q_s, x) = f(s)^{-1}f(sx)$ recovers the exact 2-state transducer in \cref{fig:transducer-insert-c}!
@@ -697,7 +707,7 @@ Starting from empty prefix and suffix sets, active transducer learning converges
 \medskip\noindent
 \textbf{Further extensions.}  Replacing $\{0,1\}$ entries in the Hankel matrix $H_L$ with richer algebraic codomains opens an entire family of active-learning algorithms:
 \begin{itemize}[nosep]
-  \item \textbf{Probabilistic \& weighted automata:} matrix entries hold probabilities $p(w) \in [0,1]$ or semiring weights, and linear-algebraic rank $\mathrm{rank}(H_f)$ replaces finite index.
+  \item \textbf{Weighted vs.\ probabilistic automata:} in \emph{weighted automata} (values in a field or semiring), exact active learning recovers a minimal model via the linear-algebraic rank $\mathrm{rank}(H_f)$; in \emph{probabilistic automata} (where transitions must sum to $1$ per input), no exact Myhill--Nerode theorem exists and only approximate (PAC-style) inference is available.
   \item \textbf{Tree automata \& tree transducers:} rows are contexts with a single hole ($\square$) and columns are ground trees, modeling XML schemas and structured AST transformations.
   \item \textbf{Regular expression extraction:} once $L^*$ outputs a minimal DFA $A$, standard state elimination converts $A$ back into a compact regular expression for human inspection or parser synthesis.
 \end{itemize}
@@ -759,12 +769,17 @@ Initially $S = \{\epsilon\}, T = \{\epsilon\}$: $\mathrm{Table}(\epsilon, \epsil
 \end{proof}
 
 \begin{chapex}[Counterexample processing]
-Suppose a candidate DFA $A$ accepts all strings in $\{a,b\}^*$ (e.g., from a 1-state table where $\epsilon \in L$) while the target language is $L = \{\epsilon\} \cup \{w \in \{a,b\}^* \mid w \text{ ends in } a\}$.
-The teacher returns the counterexample $w = b$.  Show how the suffixes
-of $b$ are added to $T$ and which new state representative emerges.
+For $L = \{w \in \{a,b\}^* \mid |w| \neq 2\}$, the initial observation table with $S = \{\epsilon\}$ and $T = \{\epsilon\}$ has $\mathrm{Table}(\epsilon,\epsilon)=\mathrm{Table}(a,\epsilon)=\mathrm{Table}(b,\epsilon)=1$, so it is $T$-minimal and $T$-complete and produces a $1$-state candidate DFA $A_1$ accepting $\{a,b\}^*$.
+The teacher returns the counterexample $w = aa \notin L$.  Show how the suffixes of $aa$ are added to $T$ and which new state representative emerges.
 \end{chapex}
 \begin{proof}[Solution]
-Initially $S = \{\epsilon\}$, $T = \{\epsilon\}$, and $\mathrm{Table}(\epsilon, \epsilon) = \mathrm{Table}(a, \epsilon) = 1$, while $\mathrm{Table}(b, \epsilon) = 0$ immediately distinguishes $b$.  More generally, whenever $\mathrm{EQ}(A)$ returns $w = b$, $L^*$ inserts $\mathrm{suffixes}(b) = \{\epsilon, b\}$ into $T$, adding column $b$.  Querying $\mathrm{Table}(s, b) = \mathrm{MQ}(s \cdot b)$ tests whether each prefix $s$ followed by $b$ lies in $L$: any state representative or one-step extension $s \cdot c$ whose updated row $\langle \mathrm{MQ}(s\cdot c), \mathrm{MQ}(s\cdot c\cdot b)\rangle$ disagrees with every row currently in $S$ breaks $T'$-completeness and is promoted to $S$ as a new state representative.
+Since $T' = T \cup \mathrm{suffixes}(aa) = \{\epsilon, a, aa\}$, we add columns $a$ and $aa$ and fill them via membership queries:
+\begin{itemize}[nosep]
+  \item $\mathrm{row}_{T'}(\epsilon) = \langle \mathrm{MQ}(\epsilon), \mathrm{MQ}(a), \mathrm{MQ}(aa) \rangle = \langle 1, 1, 0 \rangle$;
+  \item $\mathrm{row}_{T'}(a) = \langle \mathrm{MQ}(a), \mathrm{MQ}(aa), \mathrm{MQ}(aaa) \rangle = \langle 1, 0, 1 \rangle$;
+  \item $\mathrm{row}_{T'}(b) = \langle 1, 0, 1 \rangle$.
+\end{itemize}
+Adding column $a$ breaks $T'$-completeness because $\mathrm{row}_{T'}(a) = \langle 1, 0, 1 \rangle$ no longer matches $\mathrm{row}_{T'}(\epsilon) = \langle 1, 1, 0 \rangle$.  Hence $L^*$ promotes $a$ into $S = \{\epsilon, a\}$ as a second state representative (representing length-$1$ prefixes).
 \end{proof}
 
 \begin{chapex}[Query complexity]

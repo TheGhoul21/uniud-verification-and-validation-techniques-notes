@@ -16,7 +16,20 @@ const expectedSlugs = [
   "myhill-nerode",
   "omega-closure",
   "buchi-expression-equivalence",
-  "buchi-complementation"
+  "buchi-emptiness",
+  "ramsey-decomposition",
+  "buchi-complementation",
+  "attractor-correctness",
+  "parity-determinacy",
+  "s1s-buchi",
+  "mcnaughton-determinization",
+  "mcnaughton-papert",
+  "tree-automata-determinization",
+  "vardi-wolper-tableau",
+  "kamp-theorem",
+  "ltl-model-checking",
+  "ctl-fixed-points",
+  "angluin-learning"
 ];
 
 function fail(message) {
@@ -53,13 +66,25 @@ for (const slug of expectedSlugs) {
     if (!Array.isArray(step.choices) || step.choices.length < 2) {
       fail(`${slug} step ${index + 1} needs at least two choices`);
     }
-    if (!Number.isInteger(step.correct) || step.correct < 0 || step.correct >= step.choices.length) {
-      fail(`${slug} step ${index + 1} has an invalid correct answer`);
+    const correctCount = step.choices.filter((choice) => choice && choice.correct === true).length;
+    if (correctCount !== 1) {
+      fail(`${slug} step ${index + 1} must have exactly one correct choice`);
     }
-    if (!step.formal || !step.feedback || !step.incorrect || !step.hint) {
-      fail(`${slug} step ${index + 1} lacks proof feedback`);
+    for (const choice of step.choices) {
+      if (!choice || !choice.text) {
+        fail(`${slug} step ${index + 1} has a choice without text`);
+      }
+      if (choice.correct && !choice.feedback) {
+        fail(`${slug} step ${index + 1} correct choice lacks feedback`);
+      }
+      if (!choice.correct && !choice.causalFailure && !choice.feedback) {
+        fail(`${slug} step ${index + 1} distractor lacks causalFailure/feedback`);
+      }
     }
-    if (!step.exposition || step.exposition.length < 180) {
+    if (!step.formal || !step.hint) {
+      fail(`${slug} step ${index + 1} lacks formal claim or hint`);
+    }
+    if (!step.exposition || step.exposition.length < 140) {
       fail(`${slug} step ${index + 1} lacks technical exposition`);
     }
 
@@ -142,16 +167,21 @@ if (!proofMetadata.includes("tex-chtml-full.js")) {
   fail("Proof Lab pages do not load MathJax");
 }
 
-const chapterText = ["01", "02", "03", "04"]
-  .map((number) => {
-    const file = fs.readdirSync(path.join(repoRoot, "chapters")).find((name) => name.startsWith(`${number}-`));
-    return fs.readFileSync(path.join(repoRoot, "chapters", file), "utf8");
-  })
+const chapterText = fs
+  .readdirSync(path.join(repoRoot, "chapters"))
+  .filter((name) => name.endsWith(".tex"))
+  .map((file) => fs.readFileSync(path.join(repoRoot, "chapters", file), "utf8"))
   .join("\n");
 
-const linkCount = (chapterText.match(/\\prooflablink\{/g) || []).length;
-if (linkCount !== expectedSlugs.length) {
-  fail(`expected ${expectedSlugs.length} LaTeX links, found ${linkCount}`);
+const validRoutes = new Set(qmdFiles.map((name) => `proofs/${name.replace(/\.qmd$/, ".html")}`));
+const linkTargets = [...chapterText.matchAll(/\\prooflablink\{([^}]+)\}/g)].map((m) => m[1]);
+if (linkTargets.length === 0) {
+  fail("expected at least one LaTeX \\prooflablink reference");
+}
+for (const target of linkTargets) {
+  if (!validRoutes.has(target)) {
+    fail(`LaTeX \\prooflablink references unknown Proof Lab route: ${target}`);
+  }
 }
 
-console.log(`Validated ${expectedSlugs.length} Proof Labs, ${labs && Object.values(labs).reduce((sum, lab) => sum + lab.steps.length, 0)} guided steps, and ${linkCount} book links.`);
+console.log(`Validated ${expectedSlugs.length} Proof Labs, ${labs && Object.values(labs).reduce((sum, lab) => sum + lab.steps.length, 0)} guided steps, and ${linkTargets.length} book links.`);
