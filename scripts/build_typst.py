@@ -528,8 +528,10 @@ def protect_custom_envs(tex: str) -> str:
     tex = replace_command_1arg(tex, "Om", lambda a, _o: f"\\Omega({a})")
     tex = replace_command_1arg(tex, "Th", lambda a, _o: f"\\Theta({a})")
     tex = replace_command_1arg(tex, "tto", lambda a, _o: f"\\xrightarrow{{{a}}}")
-    tex = replace_command_1arg(tex, "posmerge", lambda a, _o: f"\\mathrel{{\\overset{{\\sim}}{{=}}_{{{a}}}}}")
+    tex = replace_command_1arg(tex, "posmerge", lambda a, _o: f"\\simeq_{{{a}}}")
     tex = replace_command_1arg(tex, "textsc", lambda a, _o: f"\\text{{{a}}}")
+    tex = re.sub(r"\\(?:[Bb]igg?[lrm]?)(?![A-Za-z])", "", tex)
+    tex = re.sub(r"\\qedhere\b", "", tex)
     tex = tex.replace("\\protect", "")
     tex = re.sub(r"\\begin\{itemize\}\[[^\]]*\]", r"\\begin{itemize}", tex)
     tex = re.sub(r"\\begin\{enumerate\}\[[^\]]*\]", r"\\begin{enumerate}", tex)
@@ -677,8 +679,12 @@ def build_chapter(
     chapter_num: int | str | None = None,
 ) -> None:
     raw_tex = chapter_tex.read_text(encoding="utf-8")
-    m_title = re.search(r"\\chapter\*?\{([^}]+)\}", raw_tex)
-    title = m_title.group(1) if m_title else chapter_tex.stem
+    m_ch = re.search(r"\\chapter\*?\s*(?=\{)", raw_tex)
+    if m_ch:
+        raw_title, _ = read_balanced_arg(raw_tex, m_ch.end(), "{", "}")
+        title = re.sub(r"\\(?:textsc|emph|textbf|textrm)\{([^}]*)\}", r"\1", raw_title).strip()
+    else:
+        title = chapter_tex.stem
 
     tex = expand_chapter_macros(raw_tex)
     tex = extract_visual_blocks(tex)
