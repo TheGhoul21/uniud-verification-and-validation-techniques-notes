@@ -1209,8 +1209,79 @@ We now turn to the algorithmic core of the chapter: given an LTL formula $\phi$,
 Unlike tree-shaped tableaux for propositional SAT, LTL satisfiability procedures construct graphs and are classified along two orthogonal axes:
 \begin{itemize}[nosep]
   \item \textbf{Implicit vs.\ explicit}: in an \emph{implicit} tableau (our construction below), the temporal step relation is encoded directly as directed edges in the graph; in an \emph{explicit} tableau (used, for example, for interval temporal logics), temporal accessibility must be tracked by an external structure.
-  \item \textbf{Declarative vs.\ incremental}: a \emph{declarative} algorithm first materializes the candidate universe of consistent atoms and iteratively prunes dead or unfulfilling components; an \emph{incremental} algorithm lazily expands only promising, reachable fragments on demand.
+  \item \textbf{Declarative vs.\ incremental}: a \emph{declarative} algorithm first materializes the candidate universe of consistent atoms and iteratively prunes dead or unfulfilling components; an \emph{incremental} algorithm lazily expands only promising, reachable fragments on demand (\cref{fig:tableau-taxonomy}).
 \end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[
+      panel/.style={draw=graphite!45, rounded corners=5pt, fill=gray!3},
+      st/.style={vv state, minimum size=0.56cm, inner sep=1pt, font=\scriptsize},
+      acc/.style={vv accepting, minimum size=0.56cm, inner sep=1pt, font=\scriptsize},
+      dead/.style={vv counterexample, circle, minimum size=0.52cm, inner sep=1pt, font=\scriptsize},
+      prn/.style={vv sink, minimum size=0.52cm, inner sep=1pt, font=\scriptsize, dashed},
+      arr/.style={vv edge}
+    ]
+    % Left panel: Implicit vs Explicit
+    \draw[panel] (0, -1.75) rectangle (6.6, 2.35);
+    \node[font=\small\sffamily\bfseries, color=graphite] at (3.3, 2.02) {Time encoding: Implicit vs.\ Explicit};
+
+    \node[anchor=west, font=\scriptsize\sffamily\bfseries, color=vvaccept!80!black] at (0.2, 1.15) {Implicit};
+    \node[anchor=west, font=\scriptsize\sffamily, color=graphite!75] at (0.2, 0.80) {(edges = step)};
+    \node[acc] (im0) at (2.4, 1.05) {$A_0$};
+    \node[acc] (im1) at (4.1, 1.05) {$A_1$};
+    \node[acc] (im2) at (5.8, 1.05) {$A_2$};
+    \draw[arr] (im0) -- node[above=1pt, font=\scriptsize] {$+1$} (im1);
+    \draw[arr] (im1) -- node[above=1pt, font=\scriptsize] {$+1$} (im2);
+
+    \draw[dashed, color=graphite!30] (0.25, 0.28) -- (6.35, 0.28);
+
+    \node[anchor=west, font=\scriptsize\sffamily\bfseries, color=vvlogic!85!black] at (0.2, -0.45) {Explicit};
+    \node[anchor=west, font=\scriptsize\sffamily, color=graphite!75] at (0.2, -0.80) {(external order)};
+    \node[st] (ex0) at (2.4, -0.35) {$S_0$};
+    \node[st] (ex1) at (4.1, -0.35) {$S_1$};
+    \node[st] (ex2) at (5.8, -0.35) {$S_2$};
+    \draw[draw=vvlogic!70, fill=vvlogic!8, rounded corners=3pt] (2.0, -1.45) rectangle (6.2, -0.92);
+    \node[font=\scriptsize\sffamily, color=vvlogic!85!black] at (4.1, -1.18) {external timeline: $t_0 < t_1 < t_2$};
+    \draw[vv dashed edge, draw=vvlogic!80] (ex0) -- (2.4, -0.92);
+    \draw[vv dashed edge, draw=vvlogic!80] (ex1) -- (4.1, -0.92);
+    \draw[vv dashed edge, draw=vvlogic!80] (ex2) -- (5.8, -0.92);
+
+    % Right panel: Declarative vs Incremental
+    \draw[panel] (7.1, -1.75) rectangle (13.9, 2.35);
+    \node[font=\small\sffamily\bfseries, color=graphite] at (10.5, 2.02) {Search: Declarative vs.\ Incremental};
+
+    \node[anchor=west, font=\scriptsize\sffamily\bfseries, color=graphite] at (7.3, 1.25) {Declarative};
+    \node[anchor=west, font=\scriptsize\sffamily, color=graphite!75] at (7.3, 0.90) {(build, then prune)};
+    \node[acc] (d0) at (10.1, 1.28) {$A_0$};
+    \node[acc] (d1) at (11.6, 1.28) {$A_1$};
+    \node[acc] (d2) at (13.1, 1.28) {$A_2$};
+    \node[prn] (dp1) at (10.1, 0.56) {$\times$};
+    \node[dead] (dp2) at (11.6, 0.56) {$\times$};
+    \node[prn] (dp3) at (13.1, 0.56) {$\times$};
+    \draw[arr] (d0) -- (d1);
+    \draw[arr] (d1) -- (d2);
+    \draw[vv dashed edge] (d0) -- (dp2);
+
+    \draw[dashed, color=graphite!30] (7.35, 0.14) -- (13.65, 0.14);
+
+    \node[anchor=west, font=\scriptsize\sffamily\bfseries, color=vvaccept!80!black] at (7.3, -0.55) {Incremental};
+    \node[anchor=west, font=\scriptsize\sffamily, color=graphite!75] at (7.3, -0.90) {(expand on demand)};
+    \node[acc] (in0) at (10.1, -0.52) {$A_0$};
+    \node[acc] (in1) at (11.6, -0.52) {$A_1$};
+    \node[acc] (in2) at (13.1, -0.52) {$A_2$};
+    \node[draw=graphite!30, dotted, circle, minimum size=0.48cm, font=\tiny, color=graphite!50] (un1) at (11.6, -1.28) {?};
+    \node[draw=graphite!30, dotted, circle, minimum size=0.48cm, font=\tiny, color=graphite!50] (un2) at (13.1, -1.28) {?};
+    \draw[arr] (in0) -- (in1);
+    \draw[arr] (in1) -- (in2);
+    \draw[dotted, thick, color=graphite!40] (in0) -- (un1);
+    \draw[dotted, thick, color=graphite!40] (in1) -- (un2);
+  \end{tikzpicture}%
+  }
+  \caption{The two design axes for LTL tableaux. Our construction is \emph{implicit} (edges represent temporal steps) and \emph{declarative} (build the full atom graph first, then prune unreachable and non-fulfilling regions).}
+  \label{fig:tableau-taxonomy}
+\end{figure}
 Switching from first-order logic over $(\mathbb{N}, <)$ to modal LTL yields a dramatic algorithmic payoff despite identical expressive power (\cref{tab:ltl-complexity}): deciding validity in $S1S$ or $FO(S1S)$ is non-elementary (an unbounded tower of exponentials), whereas LTL and $\text{LTL}+\text{P}$ satisfiability and model checking drop to $\mathrm{PSPACE}$-complete. For comparison, branching-time CTL (\cref{ch:ctl-symbolic}) raises satisfiability to $\mathrm{EXPTIME}$-complete while lowering model checking to polynomial time $\mathrm{P}$.
 
 \begin{table}[H]
@@ -1254,6 +1325,65 @@ The recursive translation $\mathrm{nnf}(\cdot)$ maps every LTL formula to an equ
 \end{align*}
 On derived modalities $F$ and $G$, pushing negation inward swaps them via $\mathrm{nnf}(\neg G\psi) = F\,\mathrm{nnf}(\neg\psi)$ and $\mathrm{nnf}(\neg F\psi) = G\,\mathrm{nnf}(\neg\psi)$. For instance, $\mathrm{nnf}(\neg G F P) = F G \neg P$ (``not infinitely often $P$'' means ``eventually always $\neg P$'').
 \end{definition}
+
+\Cref{fig:nnf-push-inward} shows this inward cascade on the syntax tree of $\neg G(\neg r \lor F g)$, the negation of our running liveness specification.
+
+\begin{figure}[H]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[
+      op/.style={draw=graphite!70, circle, minimum size=0.62cm, inner sep=1pt, font=\small, fill=gray!5},
+      neg/.style={op, vv counterexample},
+      dual/.style={op, vv logic},
+      leaf/.style={op, draw=vvaccept!80!black, fill=vvaccept!14, line width=1.1pt},
+      edge/.style={thick, draw=graphite!75}
+    ]
+    % Left tree: ~G(~r \/ F g)
+    \node[font=\small\sffamily\bfseries, color=vvcounter!85!black] at (1.7, 2.75) {Input: $\neg G(\neg r \lor F g)$};
+    \node[neg] (n1) at (1.7, 2.05) {$\neg$};
+    \node[op] (g1) at (1.7, 1.15) {$G$};
+    \node[op] (o1) at (1.7, 0.25) {$\lor$};
+    \node[op] (nr1) at (0.7, -0.65) {$\neg r$};
+    \node[op] (f1) at (2.7, -0.65) {$F$};
+    \node[op] (gl1) at (2.7, -1.55) {$g$};
+    \draw[edge] (n1) -- (g1);
+    \draw[edge] (g1) -- (o1);
+    \draw[edge] (o1) -- (nr1);
+    \draw[edge] (o1) -- (f1);
+    \draw[edge] (f1) -- (gl1);
+    \draw[->, >=Stealth, dashed, thick, color=vvcounter!85!black] (1.15, 2.0) to[bend right=28] node[left, font=\scriptsize\sffamily, align=right] {push $\neg$\\downward} (0.95, 0.35);
+
+    % Transition arrow
+    \draw[->, >=Stealth, line width=1.4pt, color=vvlogic] (3.65, 0.55) -- node[above, font=\scriptsize\sffamily] {$\mathrm{nnf}$} (4.95, 0.55);
+
+    % Right tree: F(r /\ G ~g)
+    \node[font=\small\sffamily\bfseries, color=vvaccept!80!black] at (6.9, 2.75) {NNF: $F(r \land G\neg g)$};
+    \node[dual] (f2) at (6.9, 1.65) {$F$};
+    \node[op] (a2) at (6.9, 0.70) {$\land$};
+    \node[leaf] (r2) at (5.9, -0.25) {$r$};
+    \node[dual] (g2) at (7.9, -0.25) {$G$};
+    \node[leaf] (ng2) at (7.9, -1.20) {$\neg g$};
+    \draw[edge] (f2) -- (a2);
+    \draw[edge] (a2) -- (r2);
+    \draw[edge] (a2) -- (g2);
+    \draw[edge] (g2) -- (ng2);
+
+    % Dual-flip reference box
+    \draw[draw=graphite!45, rounded corners=5pt, fill=gray!3] (9.2, -1.75) rectangle (14.1, 2.35);
+    \node[font=\small\sffamily\bfseries, color=graphite] at (11.65, 1.98) {Dual flips under $\neg$};
+    \node[anchor=west, font=\scriptsize, align=left] at (9.45, 0.15) {%
+      $\neg(\psi_1 \land \psi_2) \;\mapsto\; \neg\psi_1 \lor \neg\psi_2$\\[5pt]
+      $\neg(\psi_1 \lor \psi_2) \;\mapsto\; \neg\psi_1 \land \neg\psi_2$\\[5pt]
+      $\neg X\psi \;\mapsto\; X\neg\psi$\\[5pt]
+      $\neg(\psi_1 U \psi_2) \;\mapsto\; \neg\psi_1 R \neg\psi_2$\\[5pt]
+      $\neg(\psi_1 R \psi_2) \;\mapsto\; \neg\psi_1 U \neg\psi_2$\\[5pt]
+      $\neg G\psi \;\mapsto\; F\neg\psi,\quad \neg F\psi \;\mapsto\; G\neg\psi$
+    };
+  \end{tikzpicture}%
+  }
+  \caption{Negation Normal Form as pushing $\neg$ down the syntax tree. Each negation flips its connective to its dual until $\neg$ rests exclusively on atomic leaves (teal).}
+  \label{fig:nnf-push-inward}
+\end{figure}
 
 Once in NNF, every compound formula in the closure falls into one of two operational classes based on its unrolling behavior (\cref{fig:alpha-beta-branching}):
 \begin{itemize}[nosep]
@@ -1313,13 +1443,65 @@ Once in NNF, every compound formula in the closure falls into one of two operati
   \label{fig:alpha-beta-branching}
 \end{figure}
 
-Semantically, $\sigma, j \models \alpha \iff \forall \chi \in K(\alpha),\; \sigma, j \models \chi$, and $\sigma, j \models \beta \iff (\forall \chi \in K_1(\beta),\; \sigma, j \models \chi) \lor (\forall \chi \in K_2(\beta),\; \sigma, j \models \chi)$.
+Semantically, $\sigma, j \models \alpha \iff \forall \chi \in K(\alpha),\; \sigma, j \models \chi$, and $\sigma, j \models \beta \iff (\forall \chi \in K_1(\beta),\; \sigma, j \models \chi) \lor (\forall \chi \in K_2(\beta),\; \sigma, j \models \chi)$. \Cref{fig:alpha-beta-concrete-unrolling} unpacks these constituent sets concretely across ``today'' and ``tomorrow'' for $G$, $U$, and $R$.
+
+\begin{figure}[H]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[
+      hdr/.style={font=\scriptsize\sffamily\bfseries, color=graphite!80},
+      box/.style={draw=graphite!60, rounded corners, align=center, font=\small, minimum height=0.68cm, fill=gray!5},
+      det/.style={box, draw=vvaccept!80!black, fill=vvaccept!14, line width=1.1pt},
+      br/.style={box, vv logic},
+      tom/.style={box, draw=graphite!55, fill=gray!8, minimum width=2.1cm},
+      arr/.style={vv edge}
+    ]
+    \node[hdr] at (1.0, 2.55) {Formula};
+    \node[hdr] at (5.6, 2.55) {Today (atom $A_i$)};
+    \node[hdr] at (11.2, 2.55) {Tomorrow (atom $A_{i+1}$)};
+
+    % Row 1: G P (alpha)
+    \node[box, minimum width=1.8cm] (gp) at (1.0, 1.75) {$G P$ \scriptsize($\alpha$)};
+    \node[det, minimum width=3.3cm] (gpt) at (5.6, 1.75) {$P \in A_i$ \;\textbf{and}\; $X G P \in A_i$};
+    \node[tom] (gpn) at (11.2, 1.75) {$G P \in A_{i+1}$};
+    \draw[arr] (gp) -- node[above, font=\scriptsize] {$\land$} (gpt);
+    \draw[arr] (gpt) -- node[above, font=\scriptsize, color=vvlogic] {$X$-edge} (gpn);
+
+    \draw[dashed, color=graphite!25] (0, 1.1) -- (12.8, 1.1);
+
+    % Row 2: P U Q (beta)
+    \node[box, minimum width=1.8cm] (puq) at (1.0, 0.1) {$P U Q$ \scriptsize($\beta$)};
+    \node[det, minimum width=3.3cm] (puq1) at (5.6, 0.55) {$Q \in A_i$ \;\scriptsize(done now)};
+    \node[br, minimum width=3.3cm] (puq2) at (5.6, -0.35) {$P \in A_i,\; X(P U Q) \in A_i$};
+    \node[tom] (puqn) at (11.2, -0.35) {$P U Q \in A_{i+1}$};
+    \draw[arr] (puq.east) -- (puq1.west);
+    \draw[arr] (puq.east) -- (puq2.west);
+    \node[font=\scriptsize\sffamily\bfseries, color=vvcounter!85!black] at (2.7, 0.1) {$\lor$};
+    \draw[arr] (puq2) -- node[above, font=\scriptsize, color=vvlogic] {$X$-edge} (puqn);
+
+    \draw[dashed, color=graphite!25] (0, -1.0) -- (12.8, -1.0);
+
+    % Row 3: P R Q (beta)
+    \node[box, minimum width=1.8cm] (prq) at (1.0, -2.0) {$P R Q$ \scriptsize($\beta$)};
+    \node[det, minimum width=3.3cm] (prq1) at (5.6, -1.55) {$P, Q \in A_i$ \;\scriptsize(released)};
+    \node[br, minimum width=3.3cm] (prq2) at (5.6, -2.45) {$Q \in A_i,\; X(P R Q) \in A_i$};
+    \node[tom] (prqn) at (11.2, -2.45) {$P R Q \in A_{i+1}$};
+    \draw[arr] (prq.east) -- (prq1.west);
+    \draw[arr] (prq.east) -- (prq2.west);
+    \node[font=\scriptsize\sffamily\bfseries, color=vvcounter!85!black] at (2.7, -2.0) {$\lor$};
+    \draw[arr] (prq2) -- node[above, font=\scriptsize, color=vvlogic] {$X$-edge} (prqn);
+  \end{tikzpicture}%
+  }
+  \caption{Concrete Alpha and Beta unrollings across ``today'' and ``tomorrow''. Notice the contrast between Until and Release: $P U Q$ needs $P$ only when postponing, whereas $P R Q$ demands $Q$ today in \emph{both} branches.}
+  \label{fig:alpha-beta-concrete-unrolling}
+\end{figure}
 
 \subsection{Closure, Atoms, and the Tableau Graph}
 
 To build finite state cards, we first collect all subformulas—together with their negations and next-step unrollings—that can ever matter when evaluating $\phi$.
 
 \begin{definition}[Closure]
+\label{def:ltl-closure}
 The \emph{closure} $Cl(\phi)$ of an LTL formula $\phi$ in NNF is the smallest set containing $\phi$ such that:
 \begin{enumerate}[nosep]
     \item If $\chi \in Cl(\phi)$, then $\neg\chi \in Cl(\phi)$ (identifying $\neg\neg\alpha \equiv \alpha$).
@@ -1327,6 +1509,7 @@ The \emph{closure} $Cl(\phi)$ of an LTL formula $\phi$ in NNF is the smallest se
     \item If $X \chi \in Cl(\phi)$, then $\chi \in Cl(\phi)$.
     \item If $\chi_1 U \chi_2 \in Cl(\phi)$, then $\chi_1, \chi_2 \in Cl(\phi)$ and $X(\chi_1 U \chi_2) \in Cl(\phi)$.
     \item If $\chi_1 R \chi_2 \in Cl(\phi)$, then $\chi_1, \chi_2 \in Cl(\phi)$ and $X(\chi_1 R \chi_2) \in Cl(\phi)$.
+    \item If $G\chi$ or $F\chi \in Cl(\phi)$, then $\chi \in Cl(\phi)$ and $X G\chi \in Cl(\phi)$ (resp.\ $X F\chi \in Cl(\phi)$), matching the unrolling rules of \cref{tab:alpha-beta}.
 \end{enumerate}
 \end{definition}
 
@@ -1335,7 +1518,109 @@ The closure has linear size $|Cl(\phi)| \le 4|\phi|$ (with the factor of~$4$ acc
   Cl^+(\phi) &= \{\phi,\; GP,\; F\neg P,\; P,\; X GP,\; X F\neg P\}, \\
   Cl^-(\phi) &= \{\neg\phi,\; \neg GP,\; \neg F\neg P,\; \neg P,\; \neg X GP,\; \neg X F\neg P\}
 \end{align*}
-(a complete 8-atom worked example appears in \cref{sec:ltl-fulfilling}). While $Cl(\phi)$ itself stays linear, forming consistent subsets is the source of the exponential state space. A \emph{$\phi$-atom} is a maximal, locally consistent subset of $Cl(\phi)$ representing one candidate state.
+(a complete 8-atom worked example appears in \cref{sec:ltl-fulfilling}).
+
+\begin{example}[Closure of the Running Liveness Formula and What Stays Out]
+\label{ex:closure-response}
+Consider the running request/grant specification $\psi_1 = G(r \to F g)$ over $AP = \{r, g\}$. Pushing negation inward via \cref{def:ltl-nnf} rewrites the implication into NNF as $\phi_1 = \mathrm{nnf}(\psi_1) = G(\neg r \lor F g)$. Closing $\phi_1$ under rules~1--6 proceeds step by step:
+\begin{enumerate}[nosep]
+  \item Seed with $\phi_1 = G(\neg r \lor F g)$.
+  \item Applying rule~6 to the $G$-formula (whose body $\chi = \neg r \lor F g$ is compound, not atomic) adds both $\neg r \lor F g$ and $X G(\neg r \lor F g)$.
+  \item Applying rule~2 to $\neg r \lor F g$ adds $\neg r$ and $F g$.
+  \item Applying rule~6 to $F g$ adds $g$ and $X F g$.
+  \item Applying rule~1 to every formula collected so far (identifying $\neg\neg r \equiv r$) closes under negation, yielding $14$ formulas (well within $|Cl(\phi_1)| \le 4|\phi_1|$):
+\end{enumerate}
+\begin{align*}
+  Cl^+(\phi_1) &= \{\, G(\neg r \lor F g),\; \neg r \lor F g,\; F g,\; X G(\neg r \lor F g),\; X F g,\; r,\; g \,\}, \\
+  Cl^-(\phi_1) &= \{\, \neg G(\neg r \lor F g),\; \neg(\neg r \lor F g),\; \neg F g,\\
+               &\qquad \neg X G(\neg r \lor F g),\; \neg X F g,\; \neg r,\; \neg g \,\}.
+\end{align*}
+
+Equally instructive is what does \emph{not} belong to $Cl(\phi_1)$, even though it is closely tied to $\phi_1$ or semantically equivalent to elements inside it:
+\begin{itemize}[nosep]
+  \item \textbf{Next-step pushes on non-temporal subformulas:} $X(\neg r \lor F g), X r, X g \notin Cl(\phi_1)$. Even though $G(\neg r \lor F g)$ forces $\neg r \lor F g$ at the next instant too, rules~4--6 attach $X$ only to temporal subformulas ($U, R, G, F$), never to boolean bodies or atomic propositions. Tomorrow's invariant stays packaged as $X G(\neg r \lor F g)$, which hands $G(\neg r \lor F g)$ to the next state, where the $\alpha$-rule of \cref{tab:alpha-beta} unpacks it back into $\neg r \lor F g$.
+  \item \textbf{Iterated next operators:} $X X G(\neg r \lor F g), X X F g \notin Cl(\phi_1)$. Rule~3 unwraps $X\chi$ back to $\chi$ and never wraps a second $X$ around an existing $X$-formula; otherwise the closure would grow infinitely.
+  \item \textbf{Pushing negation past $X$:} $X\neg F g, X\neg G(\neg r \lor F g) \notin Cl(\phi_1)$. Although $\neg X F g \in Cl^-(\phi_1)$ and $\neg X F g \equiv X\neg F g$ semantically, rule~1 places $\neg$ outside $X F g$, while rule~6 applies only to positive $F$- and $G$-formulas (never to $\neg F g$).
+  \item \textbf{Re-normalized negations:} $r \land \neg F g, F(r \land G\neg g) \notin Cl(\phi_1)$. These are the De Morgan and NNF equivalents of $\neg(\neg r \lor F g)$ and $\neg G(\neg r \lor F g)$ in $Cl^-(\phi_1)$; NNF is applied once up front to $\psi_1$, and $Cl(\phi_1)$ keeps the syntactic negations added by rule~1 without re-normalizing them.
+  \item \textbf{The expanded formulas themselves:} $(\neg r \lor F g) \land X G(\neg r \lor F g), g \lor X F g \notin Cl(\phi_1)$. The temporal unrolling laws dictate which \emph{constituent} formulas must hold together in a state, rather than inserting the newly built conjunction or disjunction into $Cl(\phi_1)$.
+\end{itemize}
+
+\Cref{fig:closure-dag-inside-outside} visualizes how the syntactic closure rules generate the $14$ elements of $Cl(\phi_1)$ while blocking these five common traps outside it.
+
+\begin{figure}[H]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[
+      innode/.style={draw=graphite!70, rounded corners=4pt, fill=vvaccept!10, minimum height=0.6cm, inner xsep=6pt, font=\scriptsize},
+      xnode/.style={draw=vvlogic!85!black, rounded corners=4pt, fill=vvlogic!12, minimum height=0.6cm, inner xsep=6pt, font=\scriptsize},
+      outnode/.style={draw=vvcounter!85!black, rounded corners=4pt, fill=vvcounter!10, minimum height=0.56cm, inner xsep=6pt, font=\scriptsize, align=left},
+      arr/.style={vv edge},
+      ret/.style={-Stealth, thick, draw=vvlogic, dashed}
+    ]
+    % Inside Cl frame
+    \draw[draw=vvaccept!75!black, rounded corners=6pt, fill=vvaccept!3] (0, -3.5) rectangle (8.3, 3.0);
+    \node[font=\small\sffamily\bfseries, color=vvaccept!80!black] at (4.15, 2.66) {Inside $Cl(\phi_1)$: finite syntactic generation ($7 + 7 = 14$)};
+
+    \node[innode, draw=vvaccept!80!black, line width=1pt] (g) at (2.8, 1.45) {$G(\neg r \lor F g)$};
+    \node[xnode] (xg) at (6.4, 1.45) {$X G(\neg r \lor F g)$};
+    \node[innode] (or) at (2.8, 0.2) {$\neg r \lor F g$};
+    \node[innode] (nr) at (1.1, -1.05) {$\neg r$ \scriptsize($\leftrightarrow r$)};
+    \node[innode] (fg) at (3.9, -1.05) {$F g$};
+    \node[xnode] (xfg) at (6.6, -1.05) {$X F g$};
+    \node[innode] (apg) at (3.9, -2.3) {$g$};
+
+    \draw[arr] (g) -- node[above, font=\tiny\sffamily] {r6} (xg);
+    \draw[ret] (xg.north) to[bend right=20] node[above=1pt, font=\tiny\sffamily, color=vvlogic] {r3 (loops back)} (g.north);
+    \draw[arr] (g) -- node[left, font=\tiny\sffamily] {r6} (or);
+    \draw[arr] (or) -- node[above left, font=\tiny\sffamily] {r2} (nr);
+    \draw[arr] (or) -- node[above right, font=\tiny\sffamily] {r2} (fg);
+    \draw[arr] (fg) -- node[above, font=\tiny\sffamily] {r6} (xfg);
+    \draw[ret] (xfg.north) to[bend right=22] node[above=1pt, font=\tiny\sffamily, color=vvlogic] {r3 (loops back)} (fg.north);
+    \draw[arr] (fg) -- node[left, font=\tiny\sffamily] {r6} (apg);
+
+    \node[draw=graphite!45, rounded corners=3pt, fill=white, font=\scriptsize\sffamily, align=center] at (4.15, -3.05)
+      {Rule~1 ($\neg$): add one outer $\neg\psi$ per node above $\implies Cl^-(\phi_1)$};
+
+    % Outside Cl frame
+    \draw[draw=vvcounter!85!black, dashed, thick, rounded corners=6pt, fill=vvcounter!4] (8.9, -3.5) rectangle (14.4, 3.0);
+    \node[font=\small\sffamily\bfseries, color=vvcounter!85!black] at (11.65, 2.66) {Outside $Cl(\phi_1)$ (traps)};
+
+    \node[outnode, anchor=west] (t1) at (9.15, 1.55) {$X(\neg r \lor F g),\; X r,\; X g$\\\tiny\sffamily no $X$ on bool/AP};
+    \node[outnode, anchor=west] (t2) at (9.15, 0.55) {$X X G(\dots),\; X X F g$\\\tiny\sffamily r3 unwraps, never nests $X$};
+    \node[outnode, anchor=west] (t3) at (9.15, -0.45) {$X\neg F g,\; X\neg G(\dots)$\\\tiny\sffamily no swapping $\neg$ past $X$};
+    \node[outnode, anchor=west] (t4) at (9.15, -1.45) {$r \land \neg F g,\; F(r \land G\neg g)$\\\tiny\sffamily no re-NNF on $Cl^-$};
+    \node[outnode, anchor=west] (t5) at (9.15, -2.45) {$(\neg r \lor F g) \land X G(\dots),\; g \lor X F g$\\\tiny\sffamily constituents only};
+
+    \draw[vv dashed edge, draw=vvcounter!85!black] (8.3, 0.3) -- node[above, font=\tiny\sffamily] {$\notin$} (8.9, 0.3);
+  \end{tikzpicture}%
+  }
+  \caption{Closure generation DAG for $\phi_1 = G(\neg r \lor F g)$ versus five non-trivial formulas outside $Cl(\phi_1)$. Rule~3 loops $X$-unrollings back to existing temporal subformulas, keeping $Cl(\phi_1)$ finite.}
+  \label{fig:closure-dag-inside-outside}
+\end{figure}
+\end{example}
+
+\begin{example}[Closure with Next, Until, and Release]
+\label{ex:closure-next-until-release}
+Consider $\psi_2 = X(P U Q) \land \neg(Q U P)$ over $AP = \{P, Q\}$, which requires $P U Q$ to hold from step~$1$ onward while $Q U P$ fails at step~$0$ (satisfied, for instance, by $\sigma = \emptyset \{P\} \{Q\}^\omega$). Converting $\neg(Q U P)$ to Release via \cref{def:ltl-nnf} gives the NNF formula
+\[
+  \phi_2 = \mathrm{nnf}(\psi_2) = X(P U Q) \land (\neg Q R \neg P).
+\]
+Closing $\phi_2$ under rules~1--5 proceeds as follows:
+\begin{enumerate}[nosep]
+  \item Rule~2 splits the conjunction $\phi_2$ into $X(P U Q)$ and $\neg Q R \neg P$.
+  \item Rule~3 unwraps $X(P U Q)$ to add $P U Q$, and rule~4 then adds $P$, $Q$, and $X(P U Q)$ (already present).
+  \item Rule~5 unrolls $\neg Q R \neg P$ into $\neg Q$, $\neg P$, and $X(\neg Q R \neg P)$ (unwrapping the latter via rule~3 returns to $\neg Q R \neg P$).
+  \item Rule~1 closes under negation (using $\neg\neg P \equiv P$ and $\neg\neg Q \equiv Q$), yielding $14$ formulas (again well within $4|\phi_2|$):
+\end{enumerate}
+\begin{align*}
+  Cl^+(\phi_2) &= \{\, \phi_2,\; X(P U Q),\; P U Q,\; \neg Q R \neg P,\; X(\neg Q R \neg P),\; P,\; Q \,\}, \\
+  Cl^-(\phi_2) &= \{\, \neg\phi_2,\; \neg X(P U Q),\; \neg(P U Q),\; \neg(\neg Q R \neg P),\\
+               &\qquad \neg X(\neg Q R \neg P),\; \neg P,\; \neg Q \,\}.
+\end{align*}
+Notice that although $\neg(Q U P)$ appeared in the original formula $\psi_2$, neither $Q U P$ nor $\neg(Q U P)$ belongs to $Cl(\phi_2)$: once NNF replaces $\neg(Q U P)$ with $\neg Q R \neg P$, the closure tracks $\neg Q R \neg P$ and its syntactic negation $\neg(\neg Q R \neg P)$ instead.
+\end{example}
+
+While $Cl(\phi)$ itself stays linear, forming consistent subsets is the source of the exponential state space. A \emph{$\phi$-atom} is a maximal, locally consistent subset of $Cl(\phi)$ representing one candidate state.
 
 \begin{definition}[$\phi$-Atom]
 A $\phi$-atom is a subset $A \subseteq Cl(\phi)$ satisfying three consistency conditions:
@@ -1346,7 +1631,65 @@ A $\phi$-atom is a subset $A \subseteq Cl(\phi)$ satisfying three consistency co
 \end{enumerate}
 \end{definition}
 
-Call a formula \emph{basic} if it is an atomic proposition $p \in AP$ or a next-step formula $X\psi$. Because every alpha and beta formula is an equivalence over its constituent sets, a $\phi$-atom is \emph{uniquely determined} by the truth values of its basic formulas: all compound formulas in $Cl(\phi)$ are reconstructed bottom-up from the basic bits. This immediately bounds the number of atoms by $2^k$, where $k$ is the number of basic formulas in $Cl(\phi)$, rather than $2^{|Cl(\phi)|}$.
+Call a formula \emph{basic} if it is an atomic proposition $p \in AP$ or a next-step formula $X\psi$. Because every alpha and beta formula is an equivalence over its constituent sets, a $\phi$-atom is \emph{uniquely determined} by the truth values of its basic formulas: all compound formulas in $Cl(\phi)$ are reconstructed bottom-up from the basic bits. This immediately bounds the number of atoms by $2^k$, where $k$ is the number of basic formulas in $Cl(\phi)$, rather than $2^{|Cl(\phi)|}$ (for example, both \cref{ex:closure-response} and \cref{ex:closure-next-until-release} have $14$ closure formulas yet only $k = 4$ basic bits, leaving at most $2^4 = 16$ atoms instead of $2^{14}$). \Cref{fig:atom-bottom-up-reconstruction} shows this bottom-up evaluation on $\phi = G P \land F\neg P$, contrasting two valid atoms with an inconsistent non-atom.
+
+\begin{figure}[H]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[
+      bit/.style={draw=graphite!70, rounded corners=3pt, minimum width=1.15cm, minimum height=0.52cm, font=\scriptsize, fill=gray!8},
+      bit1/.style={bit, draw=vvaccept!80!black, fill=vvaccept!16},
+      bit0/.style={bit, draw=vvcounter!85!black, fill=vvcounter!14},
+      gate/.style={draw=graphite!70, rounded corners=4pt, minimum width=1.45cm, minimum height=0.55cm, font=\scriptsize, fill=white},
+      arr/.style={vv edge}
+    ]
+    % Panel 1: A_5 = (1,0,1)
+    \draw[draw=graphite!40, rounded corners=5pt, fill=gray!3] (0, -0.5) rectangle (4.5, 3.05);
+    \node[font=\small\sffamily\bfseries, color=graphite] at (2.25, 2.75) {Atom $A_5$: $(1, 0, 1)$};
+    \node[bit1] (a5p) at (0.75, 0.0) {$P{=}1$};
+    \node[bit0] (a5xg) at (2.25, 0.0) {$X GP{=}0$};
+    \node[bit1] (a5xf) at (3.75, 0.0) {$X F\neg P{=}1$};
+    \node[gate, fill=vvcounter!14, draw=vvcounter!85!black] (a5g) at (1.35, 1.1) {$GP{=}0$ \tiny($\alpha$)};
+    \node[gate, fill=vvaccept!14, draw=vvaccept!80!black] (a5f) at (3.35, 1.1) {$F\neg P{=}1$ \tiny($\beta$)};
+    \node[gate, fill=vvcounter!18, draw=vvcounter!85!black, line width=1pt] (a5r) at (2.25, 2.05) {$\phi{=}0$ ($\neg\phi \in A_5$)};
+    \draw[arr] (a5p) -- (a5g);
+    \draw[arr] (a5xg) -- (a5g);
+    \draw[arr] (a5p) -- (a5f);
+    \draw[arr] (a5xf) -- (a5f);
+    \draw[arr] (a5g) -- (a5r);
+    \draw[arr] (a5f) -- (a5r);
+
+    % Panel 2: A_7 = (1,1,1)
+    \draw[draw=vvaccept!70!black, rounded corners=5pt, fill=vvaccept!3] (4.9, -0.5) rectangle (9.4, 3.05);
+    \node[font=\small\sffamily\bfseries, color=vvaccept!80!black] at (7.15, 2.75) {Atom $A_7$: $(1, 1, 1)$};
+    \node[bit1] (a7p) at (5.65, 0.0) {$P{=}1$};
+    \node[bit1] (a7xg) at (7.15, 0.0) {$X GP{=}1$};
+    \node[bit1] (a7xf) at (8.65, 0.0) {$X F\neg P{=}1$};
+    \node[gate, fill=vvaccept!14, draw=vvaccept!80!black] (a7g) at (6.25, 1.1) {$GP{=}1$ \tiny($\alpha$)};
+    \node[gate, fill=vvaccept!14, draw=vvaccept!80!black] (a7f) at (8.25, 1.1) {$F\neg P{=}1$ \tiny($\beta$)};
+    \node[gate, fill=vvaccept!20, draw=vvaccept!80!black, line width=1.1pt] (a7r) at (7.15, 2.05) {$\phi{=}1$ ($\phi \in A_7$)};
+    \draw[arr] (a7p) -- (a7g);
+    \draw[arr] (a7xg) -- (a7g);
+    \draw[arr] (a7p) -- (a7f);
+    \draw[arr] (a7xf) -- (a7f);
+    \draw[arr] (a7g) -- (a7r);
+    \draw[arr] (a7f) -- (a7r);
+
+    % Panel 3: Illegal subset
+    \draw[draw=vvcounter!85!black, dashed, thick, rounded corners=5pt, fill=vvcounter!4] (9.8, -0.5) rectangle (14.2, 3.05);
+    \node[font=\small\sffamily\bfseries, color=vvcounter!85!black] at (12.0, 2.75) {Rejected subset};
+    \node[gate, fill=white, draw=graphite!60] (badg) at (12.0, 1.85) {$G P \in A$};
+    \node[bit1] (badp) at (10.95, 0.75) {$P \in A$};
+    \node[bit0] (badnp) at (13.05, 0.75) {$\neg P \in A$};
+    \draw[arr] (badg) -- node[above left, font=\tiny\sffamily, fill=vvcounter!4, inner sep=1pt] {$\alpha$} (badp);
+    \draw[vv dashed edge, draw=vvcounter!85!black] (badp) -- node[above, font=\scriptsize\sffamily, color=vvcounter!85!black] {$\bot$} (badnp);
+    \node[font=\scriptsize\sffamily, align=center, color=graphite!85] at (12.0, -0.05)
+      {Inconsistent! Only $2^3 = 8$\\of $2^{12}$ subsets survive.};
+  \end{tikzpicture}%
+  }
+  \caption{Bottom-up determination of $\phi$-atoms for $\phi = GP \land F\neg P$. Fixing the three basic bits $(P, X GP, X F\neg P)$ uniquely forces every compound formula above; subsets violating $\alpha/\beta$/propositional consistency are discarded.}
+  \label{fig:atom-bottom-up-reconstruction}
+\end{figure}
 
 \begin{definition}[Tableau]
 The \emph{tableau} $T(\phi)$ is the directed graph $(V, E)$ where $V$ is the set of all $\phi$-atoms and $(A, B) \in E$ if and only if
@@ -1382,11 +1725,88 @@ The \emph{tableau} $T(\phi)$ is the directed graph $(V, E)$ where $V$ is the set
   \label{fig:tableau-edge-handoff}
 \end{figure}
 
+\Cref{fig:tableau-valid-vs-blocked-edges} tests this handoff rule on concrete atoms of $\phi = G P \land F\neg P$, showing why both directions of the equivalence ($\implies$ and $\Longleftarrow$) matter.
+
+\begin{figure}[H]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[
+      card/.style={draw=graphite!65, rounded corners=4pt, minimum width=1.9cm, minimum height=1.15cm, align=center, font=\scriptsize, fill=gray!5},
+      okcard/.style={card, draw=vvaccept!80!black, fill=vvaccept!10},
+      badcard/.style={card, draw=vvcounter!85!black, fill=vvcounter!10},
+      arr/.style={vv edge}
+    ]
+    % Panel 1: Valid A5 -> A1
+    \draw[draw=vvaccept!70!black, rounded corners=5pt, fill=vvaccept!3] (0, -1.0) rectangle (4.5, 1.55);
+    \node[font=\scriptsize\sffamily\bfseries, color=vvaccept!80!black] at (2.25, 1.25) {Allowed: $A_5 \to A_1$};
+    \node[okcard] (v1a) at (1.05, 0.05) {\textbf{$A_5$}\\$X GP{=}0$\\$X F\neg P{=}1$};
+    \node[okcard] (v1b) at (3.45, 0.05) {\textbf{$A_1$}\\$GP{=}0$\\$F\neg P{=}1$};
+    \draw[arr, draw=vvaccept!80!black] (v1a) -- node[above, font=\tiny\sffamily, color=vvaccept!80!black] {match} (v1b);
+    \node[font=\tiny\sffamily, color=graphite!80] at (2.25, -0.78) {both $X$-bits agree};
+
+    % Panel 2: Blocked <= A5 -/-> A7
+    \draw[draw=vvcounter!85!black, rounded corners=5pt, fill=vvcounter!3] (4.85, -1.0) rectangle (9.35, 1.55);
+    \node[font=\scriptsize\sffamily\bfseries, color=vvcounter!85!black] at (7.1, 1.25) {Blocked ($\Longleftarrow$): $A_5 \not\to A_7$};
+    \node[card] (b1a) at (5.9, 0.05) {\textbf{$A_5$}\\\textcolor{vvcounter!85!black}{$\neg X GP$ ($0$)}\\$X F\neg P{=}1$};
+    \node[badcard] (b1b) at (8.3, 0.05) {\textbf{$A_7$}\\\textcolor{vvcounter!85!black}{$GP$ ($1$)}\\$F\neg P{=}1$};
+    \draw[vv dashed edge, draw=vvcounter!85!black] (b1a) -- node[above, font=\tiny\sffamily, color=vvcounter!85!black] {$\times$} (b1b);
+    \node[font=\tiny\sffamily, color=vvcounter!85!black] at (7.1, -0.78) {unpromised $GP$ in target};
+
+    % Panel 3: Blocked => A7 -/-> A6
+    \draw[draw=vvcounter!85!black, rounded corners=5pt, fill=vvcounter!3] (9.7, -1.0) rectangle (14.2, 1.55);
+    \node[font=\scriptsize\sffamily\bfseries, color=vvcounter!85!black] at (11.95, 1.25) {Blocked ($\Longrightarrow$): $A_7 \not\to A_6$};
+    \node[card] (b2a) at (10.75, 0.05) {\textbf{$A_7$}\\$X GP{=}1$\\\textcolor{vvcounter!85!black}{$X F\neg P$ ($1$)}};
+    \node[badcard] (b2b) at (13.15, 0.05) {\textbf{$A_6$}\\$GP{=}1$\\\textcolor{vvcounter!85!black}{$\neg F\neg P$ ($0$)}};
+    \draw[vv dashed edge, draw=vvcounter!85!black] (b2a) -- node[above, font=\tiny\sffamily, color=vvcounter!85!black] {$\times$} (b2b);
+    \node[font=\tiny\sffamily, color=vvcounter!85!black] at (11.95, -0.78) {broken $X F\neg P$ promise};
+  \end{tikzpicture}%
+  }
+  \caption{Concrete edge check on atoms of $\phi = GP \land F\neg P$ (see \cref{tab:case-study-atoms}). An edge exists only when every $X\chi$ in the source equals $\chi$ in the target.}
+  \label{fig:tableau-valid-vs-blocked-edges}
+\end{figure}
+
 % =======================================================================
 \section{Fulfilling Paths, SCS Reduction, and Case Study}
 \label{sec:ltl-fulfilling}
 
-An infinite path in $T(\phi)$ is a sequence of atoms $\pi = A_0 A_1 A_2 \dots$ with $(A_i, A_{i+1}) \in E$ for all $i \ge 0$. Every genuine model $\sigma$ of $\phi$ induces a valid path in $T(\phi)$ by collecting the closure formulas true at each step: $A_i = \{\psi \in Cl(\phi) \mid \sigma, i \models \psi\}$. Thus, the tableau never loses a real model.
+An infinite path in $T(\phi)$ is a sequence of atoms $\pi = A_0 A_1 A_2 \dots$ with $(A_i, A_{i+1}) \in E$ for all $i \ge 0$. Every genuine model $\sigma$ of $\phi$ induces a valid path in $T(\phi)$ by collecting the closure formulas true at each step: $A_i = \{\psi \in Cl(\phi) \mid \sigma, i \models \psi\}$ (\cref{fig:induced-path-correspondence}). Thus, the tableau never loses a real model.
+
+\begin{figure}[H]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[
+      st/.style={draw=graphite!70, rounded corners=4pt, minimum width=2.15cm, minimum height=0.68cm, align=center, font=\scriptsize, fill=gray!5},
+      atom/.style={draw=graphite!70, rounded corners=4pt, minimum width=2.15cm, minimum height=0.98cm, align=center, font=\scriptsize, fill=white},
+      acc/.style={atom, draw=vvaccept!80!black, fill=vvaccept!12, line width=1.1pt},
+      arr/.style={vv edge}
+    ]
+    \node[anchor=east, font=\scriptsize\sffamily\bfseries, color=graphite] at (0.3, 1.55) {Trace $\sigma$};
+    \node[st] (s0) at (1.8, 1.55) {$s_0 = \{P\}$};
+    \node[st] (s1) at (4.8, 1.55) {$s_1 = \{P\}$};
+    \node[st, fill=vvaccept!10, draw=vvaccept!75!black] (s2) at (7.8, 1.55) {$s_2 = \emptyset$};
+    \node[st, fill=vvaccept!10, draw=vvaccept!75!black] (s3) at (10.8, 1.55) {$s_3 = \emptyset$};
+    \node[font=\small] (sd) at (12.8, 1.55) {$\cdots$};
+
+    \node[anchor=east, font=\scriptsize\sffamily\bfseries, color=vvlogic!85!black] at (0.3, 0.0) {Path $\pi$};
+    \node[atom] (a0) at (1.8, 0.0) {\textbf{$A_5$} $(1,0,1)$\\$P,\; F\neg P,\; X F\neg P$};
+    \node[atom] (a1) at (4.8, 0.0) {\textbf{$A_5$} $(1,0,1)$\\$P,\; F\neg P,\; X F\neg P$};
+    \node[acc] (a2) at (7.8, 0.0) {\textbf{$A_1$} $(0,0,1)$\\$\neg P,\; F\neg P,\; X F\neg P$};
+    \node[acc] (a3) at (10.8, 0.0) {\textbf{$A_1$} $(0,0,1)$\\$\neg P,\; F\neg P,\; X F\neg P$};
+    \node[font=\small] (ad) at (12.8, 0.0) {$\cdots$};
+
+    \draw[arr] (a0) -- (a1);
+    \draw[arr] (a1) -- (a2);
+    \draw[arr] (a2) -- (a3);
+    \draw[arr, dashed] (a3) -- (ad);
+
+    \foreach \s/\a in {s0/a0, s1/a1, s2/a2, s3/a3} {
+      \draw[vv dashed edge, draw=vvlogic!80] (\s) -- node[right, font=\tiny\sffamily, color=vvlogic!85!black] {$A_i$} (\a);
+    }
+  \end{tikzpicture}%
+  }
+  \caption{An induced path in the tableau of $\phi = GP \land F\neg P$ (\cref{tab:case-study-atoms}) for $\sigma = \{P\}\{P\}\emptyset^\omega$ (a model of $\neg\phi$). Each position $i$ projects to the atom $A_i = \{\psi \in Cl(\phi) \mid \sigma, i \models \psi\}$, here producing $A_5 \to A_5 \to A_1^\omega$.}
+  \label{fig:induced-path-correspondence}
+\end{figure}
 
 \subsection{Induced Paths, Infinite Postponement, and Fulfilling Paths}
 
@@ -1456,6 +1876,50 @@ An LTL formula $\phi$ is satisfiable if and only if there exists a fulfilling pa
 A tableau path represents a true LTL model if and only if every promised Until formula is eventually discharged—turning satisfiability into a fairness-constrained graph search.
 \end{takeaway}
 
+\Cref{fig:until-propagation-lemma} traces Step~3 of \cref{thm:fulfilling-path} visually: fulfillingness bounds postponement by an earliest witness atom $A_j$, whereas $\neg(\alpha U \beta)$ locks $\neg\beta$ forever.
+
+\begin{figure}[H]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[
+      st/.style={draw=graphite!70, rounded corners=4pt, minimum width=2.2cm, minimum height=0.95cm, align=center, font=\scriptsize, fill=gray!5},
+      acc/.style={st, draw=vvaccept!80!black, fill=vvaccept!14, line width=1.1pt},
+      bad/.style={st, draw=vvcounter!85!black, fill=vvcounter!12},
+      arr/.style={vv edge}
+    ]
+    % Positive chain
+    \draw[draw=vvaccept!65!black, rounded corners=5pt, fill=vvaccept!3] (0, 0.25) rectangle (14.2, 2.35);
+    \node[anchor=west, font=\scriptsize\sffamily\bfseries, color=vvaccept!80!black] at (0.2, 2.05) {Case $\alpha U \beta \in A_i$: finite postponement bounded by earliest fulfilling atom $A_j$};
+
+    \node[st] (p0) at (1.35, 1.0) {$A_i$\\\scriptsize$\alpha U \beta,\; \neg\beta$\\[-1pt]\tiny$\implies \alpha, X(\alpha U \beta)$};
+    \node[st] (p1) at (4.5, 1.0) {$A_{i+1}$\\\scriptsize$\alpha U \beta,\; \neg\beta$\\[-1pt]\tiny$\implies \alpha, X(\alpha U \beta)$};
+    \node[font=\small] (pd) at (6.7, 1.0) {$\cdots$};
+    \node[st] (pm) at (8.9, 1.0) {$A_{j-1}$\\\scriptsize$\alpha U \beta,\; \neg\beta$\\[-1pt]\tiny$\implies \alpha, X(\alpha U \beta)$};
+    \node[acc] (pj) at (12.45, 1.0) {$A_j$ \tiny(fulfilling)\\\scriptsize$\alpha U \beta \in A_j$\\[-1pt]\tiny$\implies \beta \in A_j$!};
+
+    \draw[arr] (p0) -- node[above, font=\tiny\sffamily, color=vvlogic] {$X$} (p1);
+    \draw[arr] (p1) -- (pd);
+    \draw[arr] (pd) -- (pm);
+    \draw[arr, draw=vvaccept!80!black] (pm) -- node[above, font=\tiny\sffamily, color=vvaccept!80!black] {$X$} (pj);
+
+    % Negative chain
+    \draw[draw=vvcounter!85!black, rounded corners=5pt, fill=vvcounter!3] (0, -2.1) rectangle (14.2, -0.05);
+    \node[anchor=west, font=\scriptsize\sffamily\bfseries, color=vvcounter!85!black] at (0.2, -0.35) {Case $\alpha U \beta \notin A_i$ ($\neg(\alpha U \beta) \in A_i$): $\neg\beta$ and $\neg X(\alpha U \beta)$ propagate forever};
+
+    \node[bad] (n0) at (1.5, -1.25) {$A_i$\\\scriptsize$\neg(\alpha U \beta)$\\[-1pt]\tiny$\implies \neg\beta, \neg X(\alpha U \beta)$};
+    \node[bad] (n1) at (5.0, -1.25) {$A_{i+1}$\\\scriptsize$\neg(\alpha U \beta)$\\[-1pt]\tiny$\implies \neg\beta, \neg X(\alpha U \beta)$};
+    \node[bad] (n2) at (8.5, -1.25) {$A_{i+2}$\\\scriptsize$\neg(\alpha U \beta)$\\[-1pt]\tiny$\implies \neg\beta, \neg X(\alpha U \beta)$};
+    \node[font=\small, color=vvcounter!85!black] (nd) at (11.7, -1.25) {$\cdots\;\; (\beta \text{ never holds})$};
+
+    \draw[arr, draw=vvcounter!85!black] (n0) -- node[above, font=\tiny\sffamily] {$\neg X$} (n1);
+    \draw[arr, draw=vvcounter!85!black] (n1) -- node[above, font=\tiny\sffamily] {$\neg X$} (n2);
+    \draw[arr, dashed, draw=vvcounter!85!black] (n2) -- (nd);
+  \end{tikzpicture}%
+  }
+  \caption{Visualizing Step~3 of \cref{thm:fulfilling-path}. Top: fulfillingness forces a first atom $A_j$ containing $\beta$ while $\alpha$ holds on $[i, j-1]$. Bottom: $\neg(\alpha U \beta)$ locks out both $\beta$ and $X(\alpha U \beta)$ at every future step.}
+  \label{fig:until-propagation-lemma}
+\end{figure}
+
 \subsection{SCS Reduction and Tableau Pruning}
 
 On a finite graph $T(\phi)$, searching for an infinite fulfilling path reduces to finding a \emph{strongly connected subgraph (SCS)} that can be entered from a $\phi$-atom and visited forever.
@@ -1507,6 +1971,70 @@ Whenever such a reachable fulfilling SCS $S$ exists, we can walk from $A_0$ into
   }
   \caption{SCS reduction and tableau pruning. Unreachable states (gray) and terminal non-fulfilling MSCSs (orange) are pruned; any reachable fulfilling SCS (teal) yields an ultimately periodic model $u \cdot v^\omega$.}
   \label{fig:scs-pruning}
+\end{figure}
+
+\Cref{fig:scs-to-lasso-extraction} zooms in on two practical subtleties of SCS search: how a single cycle inside a multi-node fulfilling SCS discharges multiple promising formulas to extract $u \cdot v^\omega$, and why pruning must delete \emph{transient} or \emph{terminal} non-fulfilling components only—never a non-fulfilling MSCS that still leads to a fulfilling one.
+
+\begin{figure}[H]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[
+      st/.style={vv state, minimum size=0.82cm, font=\scriptsize, align=center},
+      acc/.style={vv accepting, minimum size=0.82cm, font=\scriptsize, align=center},
+      bad/.style={vv counterexample, circle, minimum size=0.82cm, font=\scriptsize, align=center},
+      cell/.style={draw=graphite!55, minimum width=0.9cm, minimum height=0.52cm, font=\scriptsize, fill=gray!5},
+      arr/.style={vv edge}
+    ]
+    % Left panel: Multi-promise SCS -> lasso trace
+    \draw[draw=vvaccept!70!black, rounded corners=5pt, fill=vvaccept!3] (0, -2.05) rectangle (8.3, 2.55);
+    \node[font=\small\sffamily\bfseries, color=vvaccept!80!black] at (4.15, 2.22) {Fulfilling SCS with two promises $\implies$ lasso $u \cdot v^\omega$};
+
+    \node[st, initial, initial where=left, initial text={}] (a0) at (0.9, 1.15) {$A_0$\\$\phi$};
+    \node[st] (u1) at (2.6, 1.15) {$u_1$};
+    \draw[draw=vvaccept!75!black, dashed, rounded corners=6pt, fill=white] (3.75, 0.05) rectangle (8.0, 1.92);
+    \node[font=\tiny\sffamily\bfseries, color=vvaccept!80!black] at (5.88, 1.70) {fulfilling SCS $S$};
+    \node[acc, rounded corners=8pt, rectangle, minimum width=1.1cm, minimum height=0.62cm] (v1) at (4.55, 1.08) {$v_1$\\[-1pt]\tiny$\beta_1 \in v_1$};
+    \node[st, minimum size=0.68cm] (v2) at (7.25, 1.08) {$v_2$};
+    \node[acc, rounded corners=8pt, rectangle, minimum width=1.1cm, minimum height=0.62cm] (v3) at (5.9, 0.45) {$v_3$\\[-1pt]\tiny$\beta_2 \in v_3$};
+
+    \draw[arr] (a0) -- (u1);
+    \draw[arr] (u1) -- (v1);
+    \draw[arr, draw=vvaccept!80!black] (v1) -- (v2);
+    \draw[arr, draw=vvaccept!80!black] (v2) -- (v3);
+    \draw[arr, draw=vvaccept!80!black] (v3) -- (v1);
+
+    % Extracted lasso word
+    \node[anchor=east, font=\scriptsize\sffamily\bfseries, color=graphite] at (1.3, -0.95) {$\sigma =$};
+    \node[cell] (c0) at (1.85, -0.95) {$s_0$};
+    \node[cell] (c1) at (2.8, -0.95) {$s_1$};
+    \node[cell, fill=vvaccept!14, draw=vvaccept!80!black] (c2) at (4.0, -0.95) {$s_2$};
+    \node[cell, fill=vvaccept!14, draw=vvaccept!80!black] (c3) at (4.95, -0.95) {$s_3$};
+    \node[cell, fill=vvaccept!14, draw=vvaccept!80!black] (c4) at (5.9, -0.95) {$s_4$};
+    \node[font=\scriptsize] at (7.05, -0.95) {$(v_1 v_2 v_3)^\omega$};
+    \draw[decorate, decoration={brace, amplitude=3pt, mirror}, thick, color=graphite!70] (1.42, -1.32) -- (3.22, -1.32) node[midway, below=3pt, font=\tiny\sffamily] {prefix $u$};
+    \draw[decorate, decoration={brace, amplitude=3pt, mirror}, thick, color=vvaccept!80!black] (3.57, -1.32) -- (6.33, -1.32) node[midway, below=3pt, font=\tiny\sffamily] {cycle $v$};
+    \draw[vv dashed edge, draw=vvlogic!75] (4.55, 0.75) -- (4.55, -0.58);
+
+    % Right panel: Transient and Non-terminal traps
+    \draw[draw=graphite!45, rounded corners=5pt, fill=gray!3] (8.75, -2.05) rectangle (14.3, 2.55);
+    \node[font=\small\sffamily\bfseries, color=graphite] at (11.52, 2.22) {Two pruning boundaries};
+
+    \node[font=\scriptsize\sffamily\bfseries, color=vvsink!90!black, anchor=west] at (9.0, 1.55) {1. Transient SCS (no cycle)};
+    \node[vv sink, minimum size=0.68cm, font=\scriptsize] (tr) at (9.8, 0.78) {$t$};
+    \node[font=\tiny\sffamily, color=graphite!75] (tr2) at (12.1, 0.78) {no self-loop: exits $t$};
+    \draw[arr] (tr) -- (tr2);
+
+    \draw[dashed, color=graphite!30] (9.0, 0.2) -- (14.05, 0.2);
+
+    \node[font=\scriptsize\sffamily\bfseries, color=vvcounter!85!black, anchor=west] at (9.0, -0.25) {2. Non-terminal non-fulfilling MSCS};
+    \node[bad, minimum size=0.72cm] (m1) at (10.2, -1.05) {$M_1$};
+    \node[acc, minimum size=0.72cm] (m2) at (12.8, -1.05) {$M_2$};
+    \draw[arr] (m1) -- (m2);
+    \node[font=\tiny\sffamily, color=vvaccept!80!black] at (11.52, -1.72) {keep $M_1$: still reaches fulfilling $M_2$};
+  \end{tikzpicture}%
+  }
+  \caption{Extracting a periodic model from a fulfilling SCS (left) and avoiding over-pruning (right). A single cycle $v_1 \to v_2 \to v_3 \to v_1$ visits every fulfilling node infinitely often; meanwhile, non-fulfilling MSCSs with outgoing edges ($M_1 \to M_2$) must be kept for reachability.}
+  \label{fig:scs-to-lasso-extraction}
 \end{figure}
 
 \subsection{Detailed Case Study: $\phi = \Box P \land \Diamond \neg P$}
@@ -1580,7 +2108,66 @@ Applying the transition rule $(A, B) \in E \iff (X\Box P \in A \iff \Box P \in B
   \label{fig:tableau-case-study}
 \end{figure}
 
-As \cref{fig:tableau-case-study} shows, $A_7$ is the unique atom containing $\phi$, and every other atom is unreachable from $A_7$. The only infinite path starting at $A_7$ is the self-loop $A_7^\omega$. However, $A_7$ contains the promising formula $\Diamond\neg P$ while setting $P = 1$, so $\neg P \notin A_7$ and the promise is never fulfilled. Hence $\{A_7\}$ is a terminal non-fulfilling MSCS, it is pruned, and $\phi$ is unsatisfiable.
+As \cref{fig:tableau-case-study} shows, $A_7$ is the unique atom containing $\phi$, and every other atom is unreachable from $A_7$. The only infinite path starting at $A_7$ is the self-loop $A_7^\omega$. However, $A_7$ contains the promising formula $\Diamond\neg P$ while setting $P = 1$, so $\neg P \notin A_7$ and the promise is never fulfilled. Hence $\{A_7\}$ is a terminal non-fulfilling MSCS, it is pruned, and $\phi$ is unsatisfiable. Moreover, because $T(\phi)$ and $T(\neg\phi)$ share the same underlying graph, decomposing \cref{fig:tableau-case-study} into MSCSs simultaneously proves $\neg\phi$ satisfiable (indeed valid), as illustrated in \cref{fig:case-study-mscs-and-negation}.
+
+\begin{figure}[H]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[
+      st/.style={vv state, minimum size=0.8cm, font=\scriptsize, align=center},
+      acc/.style={vv accepting, minimum size=0.8cm, font=\scriptsize, align=center},
+      bad/.style={vv counterexample, circle, minimum size=0.8cm, font=\scriptsize, align=center},
+      sink/.style={vv sink, minimum size=0.72cm, font=\scriptsize, align=center, dashed},
+      arr/.style={vv edge}
+    ]
+    % Left: Testing phi (from A_7)
+    \draw[draw=vvcounter!85!black, rounded corners=5pt, fill=vvcounter!3] (0, -2.2) rectangle (5.1, 2.55);
+    \node[font=\small\sffamily\bfseries, color=vvcounter!85!black] at (2.55, 2.2) {Testing $\phi$ ($\phi \in A_7$)};
+
+    \node[bad, initial, initial where=left, initial text={}] (la7) at (2.4, 1.2) {$A_7$};
+    \draw[arr, draw=vvcounter!85!black] (la7) edge[loop right] node[right, font=\tiny\sffamily, color=vvcounter!85!black] {not fulfilling} (la7);
+
+    \draw[draw=graphite!40, dashed, rounded corners=4pt, fill=gray!8] (0.55, -1.15) rectangle (4.55, 0.15);
+    \node[font=\scriptsize\sffamily, color=vvsink!90!black, align=center] at (2.55, -0.5)
+      {$A_0, A_1, A_2, A_3, A_4, A_5, A_6$\\unreachable from $A_7$ (pruned)};
+
+    \node[font=\scriptsize\sffamily\bfseries, color=vvcounter!85!black, align=center] at (2.55, -1.7)
+      {Terminal $\{A_7\}$ pruned $\implies \phi$ unsat.};
+
+    % Right: Testing ~phi (from A_0..A_6)
+    \draw[draw=vvaccept!70!black, rounded corners=5pt, fill=vvaccept!3] (5.45, -2.2) rectangle (14.45, 2.55);
+    \node[font=\small\sffamily\bfseries, color=vvaccept!80!black] at (9.95, 2.2) {Testing $\neg\phi$ ($\neg\phi \in \{A_0, \dots, A_6\}$): MSCS view};
+
+    \node[sink] (ra3) at (6.15, 1.3) {$A_3$};
+    \node[bad, minimum size=0.72cm] (ra7) at (6.15, -0.25) {$A_7$};
+    \draw[arr] (ra3) -- (ra7);
+    \draw[arr, draw=vvcounter!85!black] (ra7) edge[loop below] (ra7);
+
+    \node[sink] (ra2) at (7.65, 1.3) {$A_2$};
+    \node[acc] (ra6) at (9.35, 1.3) {$A_6$};
+    \draw[arr] (ra2) -- (ra6);
+    \draw[arr, draw=vvaccept!80!black] (ra6) edge[loop right] node[right, font=\tiny\sffamily, color=vvaccept!80!black] {$\{P\}^\omega$} (ra6);
+
+    \node[sink] (ra0) at (7.65, -0.25) {$A_0$};
+    \node[bad, minimum size=0.72cm] (ra4) at (9.35, -0.25) {$A_4$};
+    \draw[arr] (ra0) -- (ra4);
+    \draw[arr, draw=vvcounter!85!black] (ra4) edge[loop right] node[below=2pt, font=\tiny\sffamily, color=vvcounter!85!black] {fails $\neg\Box P$} (ra4);
+
+    \draw[draw=vvaccept!75!black, dashed, rounded corners=5pt, fill=white] (11.75, -0.9) rectangle (14.2, 1.75);
+    \node[acc] (ra1) at (12.65, 1.15) {$A_1$};
+    \node[acc] (ra5) at (12.65, -0.3) {$A_5$};
+    \draw[arr, draw=vvaccept!80!black] (ra1) to[bend left=22] (ra5);
+    \draw[arr, draw=vvaccept!80!black] (ra5) to[bend left=22] (ra1);
+    \draw[arr, draw=vvaccept!80!black] (ra1) edge[loop right] (ra1);
+    \node[font=\tiny\sffamily, color=vvaccept!80!black] at (12.98, -1.22) {model $(\emptyset\{P\})^\omega$};
+
+    \node[font=\scriptsize\sffamily\bfseries, color=vvaccept!80!black, align=center] at (9.95, -1.78)
+      {Fulfilling MSCSs $\{A_6\}, \{A_1, A_5\}$ survive ($\{A_4\}, \{A_7\}$ pruned) $\implies \neg\phi$ valid!};
+  \end{tikzpicture}%
+  }
+  \caption{Duality on the same 8-atom tableau of \cref{fig:tableau-case-study}. Starting from $\phi$-atom $A_7$ leaves only the non-fulfilling terminal MSCS $\{A_7\}$; starting from $\neg\phi$-atoms prunes $\{A_4\}$ (which fails $\neg\Box P$) and $\{A_7\}$, leaving the fulfilling terminal MSCSs $\{A_6\}$ and $\{A_1, A_5\}$.}
+  \label{fig:case-study-mscs-and-negation}
+\end{figure}
 
 % =======================================================================
 \section{Automata-Theoretic Translation}
@@ -1594,7 +2181,12 @@ Given an $\text{LTL}+\text{P}$ formula $\psi$, we define the GNBA $\mathcal{A}_\
 \begin{enumerate}[nosep]
     \item $\Sigma = 2^{AP}$.
     \item $Q$ is the set of all propositionally, locally, and temporally consistent atoms over $Cl_{ex}(\psi)$.
-    \item $I = \{\, S \in Q \mid \psi \in S,\; \forall Y_s\alpha \in Cl_{ex}(\psi),\, Y_s\alpha \notin S, \text{ and } \forall Y_w\alpha \in Cl_{ex}(\psi),\, \neg Y_w\alpha \notin S \,\}$.
+    \item The initial state set enforces the origin boundary:
+          \begin{align*}
+            I = \{\, S \in Q \mid \psi \in S,\;
+            &\forall Y_s\alpha \in Cl_{ex}(\psi),\, Y_s\alpha \notin S,\\
+            &\forall Y_w\alpha \in Cl_{ex}(\psi),\, \neg Y_w\alpha \notin S \,\}.
+          \end{align*}
     \item $(S, a, S') \in \Delta$ iff $p \in a \iff p \in S$ for all $p \in AP$, $X\alpha \in S \iff \alpha \in S'$ for all $X\alpha \in Cl_{ex}(\psi)$, and both $Y_s\alpha \in S' \iff \alpha \in S$ and $Y_w\alpha \in S' \iff \alpha \in S$ for all past-next formulas in $Cl_{ex}(\psi)$.
     \item For every until-formula $\alpha = \alpha_1 U \alpha_2 \in Cl_{ex}(\psi)$, a state $S \in Q$ is \emph{$\alpha$-fulfilling} if $\alpha \in S \implies \alpha_2 \in S$ (equivalently, $\alpha_2 \in S \lor \neg\alpha \in S$). The acceptance family is
           \[
@@ -1605,7 +2197,49 @@ Given an $\text{LTL}+\text{P}$ formula $\psi$, we define the GNBA $\mathcal{A}_\
 \end{definition}
 
 \medskip\noindent
-\textbf{How to read it.} The initial-state condition $I$ enforces the boundary semantics at position $0$: $\psi$ must hold at the start, every strong yesterday $Y_s\alpha$ is false at $0$, and every weak yesterday $Y_w\alpha$ is true at $0$ (so $\neg Y_w\alpha \notin S$). Transitions $\Delta$ read the current letter $a$ matching $S \cap AP$ and synchronize both forward ($X$) and backward ($Y_s, Y_w$) obligations between $S$ and $S'$. Finally, visiting each $F_\alpha \in \mathcal{F}$ infinitely often guarantees that no Until promise is postponed forever.
+\textbf{How to read it.} The initial-state condition $I$ enforces the boundary semantics at position $0$: $\psi$ must hold at the start, every strong yesterday $Y_s\alpha$ is false at $0$, and every weak yesterday $Y_w\alpha$ is true at $0$ (so $\neg Y_w\alpha \notin S$). Transitions $\Delta$ read the current letter $a$ matching $S \cap AP$ and synchronize both forward ($X$) and backward ($Y_s, Y_w$) obligations between $S$ and $S'$. Finally, visiting each $F_\alpha \in \mathcal{F}$ infinitely often guarantees that no Until promise is postponed forever (\cref{fig:tableau-to-gnba-anatomy}).
+
+\begin{figure}[H]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[
+      panel/.style={draw=graphite!45, rounded corners=5pt, fill=gray!3},
+      card/.style={draw=graphite!70, rounded corners=4pt, minimum width=1.65cm, minimum height=1.25cm, align=center, font=\scriptsize, fill=white},
+      arr/.style={vv edge}
+    ]
+    % Left: Initial boundary I
+    \draw[panel] (0, -1.7) rectangle (3.65, 2.38);
+    \node[font=\scriptsize\sffamily\bfseries, color=graphite] at (1.82, 2.04) {1. Initial set $I$};
+    \node[card, draw=vvaccept!80!black, fill=vvaccept!8, minimum width=3.1cm, minimum height=2.1cm, align=left] at (1.82, 0.12) {%
+      $\psi \in S_0$\\[4pt]
+      \textcolor{vvcounter!85!black}{$Y_s\alpha \notin S_0$}\\[-1pt]
+      \tiny\quad(no step $-1$)\\[3pt]
+      \textcolor{vvaccept!80!black}{$\neg Y_w\alpha \notin S_0$}\\[-1pt]
+      \tiny\quad($Y_w\alpha$ vacuously true)
+    };
+
+    % Center: Labeled transition Delta
+    \draw[panel] (3.95, -1.7) rectangle (9.95, 2.38);
+    \node[font=\scriptsize\sffamily\bfseries, color=graphite] at (6.95, 2.04) {2. Labeled step $\Delta$};
+    \node[card] (cs) at (5.05, 0.12) {\textbf{$S$}\\$S \cap AP = a$\\$X\alpha \in S$\\$\alpha \in S$};
+    \node[card] (csp) at (8.85, 0.12) {\textbf{$S'$}\\$\alpha \in S'$\\$Y_s\alpha, Y_w\alpha \in S'$};
+    \draw[arr] (cs) -- node[above, font=\scriptsize\sffamily, fill=gray!3, inner sep=1pt] {$a$} (csp);
+    \draw[->, >=Stealth, thick, color=vvlogic] (5.05, 0.85) to[bend left=14] node[above=1pt, font=\tiny\sffamily, color=vvlogic] {$X\alpha \in S \iff \alpha \in S'$} (8.85, 0.85);
+    \draw[->, >=Stealth, thick, color=vvlogic, dashed] (8.85, -0.60) to[bend left=14] node[below=1pt, font=\tiny\sffamily, color=vvlogic] {$\alpha \in S \iff Y_s\alpha, Y_w\alpha \in S'$} (5.05, -0.60);
+
+    % Right: Acceptance family F
+    \draw[panel] (10.25, -1.7) rectangle (14.4, 2.38);
+    \node[font=\scriptsize\sffamily\bfseries, color=vvaccept!80!black] at (12.32, 2.04) {3. Acceptance $\mathcal{F}$};
+    \draw[draw=vvaccept!80!black, fill=vvaccept!14, thick] (11.72, 0.35) ellipse (1.05cm and 0.65cm);
+    \draw[draw=vvlogic!80!black, fill=vvlogic!12, thick, opacity=0.85] (12.92, 0.05) ellipse (1.05cm and 0.65cm);
+    \node[font=\scriptsize\sffamily\bfseries, color=vvaccept!80!black] at (11.35, 0.45) {$F_{\alpha_1}$};
+    \node[font=\scriptsize\sffamily\bfseries, color=vvlogic!85!black] at (13.28, -0.05) {$F_{\alpha_2}$};
+    \node[font=\tiny\sffamily, align=center, color=graphite!85] at (12.32, -1.08) {$S \in F_\alpha \iff \alpha_2 \in S \lor \neg\alpha \in S$\\hit every $F_\alpha \in \mathcal{F}$ i.o.};
+  \end{tikzpicture}%
+  }
+  \caption{Anatomy of the $\text{LTL}+\text{P}$ GNBA $\mathcal{A}_\psi$ (\cref{def:gnba-ltlp}). Compared to the pure-future tableau $T(\phi)$, $I$ clamps past formulas at step~$0$, transitions move $S \cap AP$ onto the edge label $a$, and $\Delta$ locks both forward ($X$) and backward ($Y_s, Y_w$) obligations.}
+  \label{fig:tableau-to-gnba-anatomy}
+\end{figure}
 
 To convert the GNBA with acceptance family $\{F_1, \dots, F_k\}$ into an equivalent standard NBA, we apply the standard counter (degeneralization) construction:
 \[
@@ -1636,6 +2270,38 @@ As illustrated in \cref{fig:gnba-degeneralization}, the transition relation adva
   \label{fig:gnba-degeneralization}
 \end{figure}
 
+\Cref{fig:gnba-degen-concrete-trace} traces this layer counter on a concrete two-set example ($k = 2$), highlighting why encountering $F_2$ prematurely while still waiting for $F_1$ keeps the run in Layer~$1$.
+
+\begin{figure}[H]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[
+      st/.style={vv state, minimum width=1.45cm, minimum height=0.72cm, rounded corners=12pt, rectangle, font=\scriptsize, align=center},
+      acc/.style={vv accepting, minimum width=1.55cm, minimum height=0.75cm, rounded corners=12pt, rectangle, font=\scriptsize, align=center},
+      arr/.style={vv edge}
+    ]
+    % Layer bands
+    \draw[draw=graphite!35, rounded corners=5pt, fill=gray!4] (0, 0.75) rectangle (14.2, 2.35);
+    \node[anchor=west, font=\scriptsize\sffamily\bfseries, color=graphite] at (0.2, 2.08) {Layer 1 ($Q \times \{1\}$): waiting to hit $F_1$};
+
+    \draw[draw=vvaccept!70!black, rounded corners=5pt, fill=vvaccept!5] (0, -1.1) rectangle (14.2, 0.45);
+    \node[anchor=west, font=\scriptsize\sffamily\bfseries, color=vvaccept!80!black] at (2.25, -0.82) {Layer 2 ($Q \times \{2\} = F'$): single B\"uchi accepting layer (waiting to hit $F_2$)};
+
+    \node[st, initial, initial where=left, initial text={}] (q0) at (1.7, 1.4) {$(q_0, 1)$};
+    \node[st, draw=vvcounter!85!black, fill=vvcounter!10] (q1) at (5.2, 1.4) {$(q_1, 1)$\\[-1pt]\tiny$q_1 \in F_2 \setminus F_1$};
+    \node[st, draw=vvlogic!85!black, fill=vvlogic!10] (q2) at (8.7, 1.4) {$(q_2, 1)$\\[-1pt]\tiny$q_2 \in F_1$};
+    \node[acc] (q3) at (12.2, -0.25) {$(q_3, 2)$\\[-1pt]\tiny$q_3 \in F_2$};
+
+    \draw[arr] (q0) -- node[above, font=\tiny\sffamily] {$a_0$} (q1);
+    \draw[arr] (q1) -- node[above, font=\tiny\sffamily, color=vvcounter!85!black] {stays in 1!} (q2);
+    \draw[arr, draw=vvaccept!80!black] (q2) -- node[above right, font=\tiny\sffamily, color=vvaccept!80!black] {hit $F_1 \to 2$} (q3);
+    \draw[arr, draw=vvaccept!80!black] (q3.south) -- (12.2, -1.45) -- node[below, font=\tiny\sffamily, color=vvaccept!80!black] {hit $F_2$: reset to Layer 1 (closes accepting cycle through $F'$)} (1.7, -1.45) -- (q0.south);
+  \end{tikzpicture}%
+  }
+  \caption{Concrete $k=2$ degeneralization trace. Seeing $F_2$ early at $(q_1,1)$ does \emph{not} advance the counter; only hitting $F_1$ moves to Layer~2 ($F'$), and hitting $F_2$ there resets back to Layer~1.}
+  \label{fig:gnba-degen-concrete-trace}
+\end{figure}
+
 \begin{theorem}[Single-Exponential Translation from $\text{LTL}+\text{P}$ to NBA]
 \label{thm:ltlp-to-nba}
 Every $\text{LTL}+\text{P}$ formula $\psi$ of size $n$ can be translated into an equivalent NBA $\mathcal{A}_\psi$ with $2^{\Oh{n}}$ states.
@@ -1644,7 +2310,51 @@ Every $\text{LTL}+\text{P}$ formula $\psi$ of size $n$ can be translated into an
 The extended closure satisfies $|Cl_{ex}(\psi)| \in \Oh{n}$, so the GNBA of \cref{def:gnba-ltlp} has at most $2^{\Oh{n}}$ states and at most $k \in \Oh{n}$ acceptance sets (one per until-subformula). Degeneralization multiplies the state space by $k$, yielding at most $k \cdot 2^{\Oh{n}} = 2^{\Oh{n}}$ states.
 \end{proof}
 
-This translation yields an automata-based decision procedure for $\text{LTL}+\text{P}$ satisfiability: construct $\mathcal{A}_\psi$ on the fly and test whether $\mathcal{L}(\mathcal{A}_\psi) = \emptyset$. Because NBA non-emptiness runs in $\mathrm{NLOGSPACE}$ in the size of the automaton and states of $\mathcal{A}_\psi$ have polynomial description size $\Oh{n}$, the combined procedure runs in $\mathrm{NPSPACE} = \mathrm{PSPACE}$ by Savitch's Theorem.
+This translation yields an automata-based decision procedure for $\text{LTL}+\text{P}$ satisfiability: construct $\mathcal{A}_\psi$ on the fly and test whether $\mathcal{L}(\mathcal{A}_\psi) = \emptyset$. Because NBA non-emptiness runs in $\mathrm{NLOGSPACE}$ in the size of the automaton and states of $\mathcal{A}_\psi$ have polynomial description size $\Oh{n}$, the combined procedure runs in $\mathrm{NPSPACE} = \mathrm{PSPACE}$ by Savitch's Theorem (\cref{fig:pspace-on-the-fly-search}).
+
+\begin{figure}[H]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[
+      ghost/.style={draw=graphite!30, dotted, circle, minimum size=0.45cm, font=\tiny, color=graphite!45},
+      st/.style={vv state, minimum width=1.25cm, minimum height=0.68cm, rounded corners=10pt, rectangle, font=\scriptsize, align=center},
+      acc/.style={vv accepting, minimum width=1.35cm, minimum height=0.72cm, rounded corners=10pt, rectangle, font=\scriptsize, align=center},
+      arr/.style={vv edge}
+    ]
+    % Virtual exponential cloud
+    \draw[draw=graphite!45, dashed, rounded corners=8pt, fill=gray!3] (0, -1.55) rectangle (14.2, 2.35);
+    \node[font=\small\sffamily\bfseries, color=graphite!85] at (7.1, 2.02)
+      {Virtual NBA $\mathcal{A}_\psi$ of size $2^{\Oh{n}}$ (never materialized in memory)};
+
+    % Faint unmaterialized background states
+    \node[ghost] at (1.5, 1.35) {};
+    \node[ghost] at (3.8, -0.45) {};
+    \node[ghost] at (6.0, 1.45) {};
+    \node[ghost] at (10.5, 1.45) {};
+    \node[ghost] at (12.8, -0.45) {};
+
+    % Guessed lasso path
+    \node[st, initial, initial where=left, initial text={}] (s0) at (1.6, 0.55) {$(S_0, 1)$};
+    \node[font=\small] (dots1) at (3.4, 0.55) {$\cdots$};
+    \node[st, draw=vvlogic!85!black, fill=vvlogic!12, line width=1.1pt] (sr) at (5.4, 0.55) {$(S_r, c_r)$\\[-1pt]\tiny loop anchor};
+    \node[st] (sr1) at (8.3, 1.15) {$(S_{r+1}, c')$};
+    \node[acc] (sacc) at (11.6, 0.55) {$(S_{\mathrm{acc}}, k)$\\[-1pt]\tiny$\in F'$};
+
+    \draw[arr] (s0) -- (dots1);
+    \draw[arr] (dots1) -- (sr);
+    \draw[arr, draw=vvaccept!80!black] (sr) to[bend left=12] (sr1);
+    \draw[arr, draw=vvaccept!80!black] (sr1) to[bend left=12] (sacc);
+    \draw[arr, draw=vvaccept!80!black] (sacc) to[bend left=22] node[below, font=\tiny\sffamily, color=vvaccept!80!black] {cycle back to $(S_r, c_r)$} (sr);
+
+    % Working memory bar
+    \draw[draw=vvlogic!75!black, rounded corners=4pt, fill=vvlogic!8] (0.35, -1.32) rectangle (13.85, -0.68);
+    \node[font=\scriptsize\sffamily, color=graphite] at (7.1, -1.0)
+      {\textbf{In RAM ($\Oh{n}$):} only $(S_{\mathrm{curr}}, c_{\mathrm{curr}})$, anchor $(S_r, c_r)$, and step counter $\implies \mathrm{NLOGSPACE}(2^{\Oh{n}}) = \mathrm{PSPACE}$};
+  \end{tikzpicture}%
+  }
+  \caption{Why $\text{LTL}+\text{P}$ satisfiability stays in $\mathrm{PSPACE}$ despite the $2^{\Oh{n}}$ automaton size. An on-the-fly search guesses transitions one atom at a time and keeps only two $\Oh{n}$-sized state descriptors plus a step counter in memory.}
+  \label{fig:pspace-on-the-fly-search}
+\end{figure}
 
 \subsection{Alternative M\"uller Acceptance View and Translation Tools}
 \label{subsec:ltl-muller-tools}
@@ -1655,7 +2365,55 @@ Instead of degeneralizing the GNBA $\mathcal{A}_\psi$ with a counter, one can ke
     \forall \alpha = (\alpha_1 U \alpha_2) \in Cl_{ex}(\psi),\;
     \exists S_\alpha \in F \text{ such that } S_\alpha \text{ is } \alpha\text{-fulfilling} \,\bigr\}
 \]
-enforces the exact same fairness requirement directly over the infinity set $\mathrm{Inf}(\pi)$ without duplicating states.
+enforces the exact same fairness requirement directly over the infinity set $\mathrm{Inf}(\pi)$ without duplicating states (\cref{fig:gnba-vs-muller-acceptance}).
+
+\begin{figure}[H]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[
+      panel/.style={draw=graphite!45, rounded corners=5pt, fill=gray!3},
+      st/.style={vv state, minimum size=0.72cm, font=\scriptsize},
+      acc/.style={vv accepting, minimum size=0.72cm, font=\scriptsize},
+      arr/.style={vv edge}
+    ]
+    % Left: Degeneralized NBA
+    \draw[panel] (0, -1.55) rectangle (5.6, 2.35);
+    \node[font=\small\sffamily\bfseries, color=graphite] at (2.8, 2.02) {Degeneralized NBA ($k \cdot |Q|$ states)};
+    \draw[draw=graphite!50, rounded corners=4pt, fill=white] (0.6, 0.75) rectangle (5.0, 1.5);
+    \node[font=\scriptsize] at (2.8, 1.12) {Layer $1$: $Q \times \{1\}$};
+    \node[font=\scriptsize] at (2.8, 0.35) {$\vdots$};
+    \draw[draw=vvaccept!80!black, rounded corners=4pt, fill=vvaccept!14, line width=1pt] (0.6, -0.7) rectangle (5.0, 0.05);
+    \node[font=\scriptsize\sffamily\bfseries, color=vvaccept!80!black] at (2.8, -0.32) {Layer $k$: $Q \times \{k\} = F'$};
+    \node[font=\tiny\sffamily, color=graphite!80, align=center] at (2.8, -1.18) {duplicates $Q$ across $k$ layers;\\single B\"uchi set $F'$};
+
+    % Right: Muller acceptance on single Q
+    \draw[panel] (6.1, -1.55) rectangle (14.2, 2.35);
+    \node[font=\small\sffamily\bfseries, color=vvlogic!85!black] at (10.15, 2.02) {M\"uller view $\mathcal{F}_{\mathrm{M}}$ (single copy of $Q$)};
+
+    \draw[draw=vvaccept!75!black, dashed, rounded corners=6pt, fill=vvaccept!8] (6.5, -0.65) rectangle (8.45, 1.5);
+    \node[font=\tiny\sffamily\bfseries, color=vvaccept!80!black] at (7.48, 1.25) {$F_{\alpha_1}$};
+    \draw[draw=vvlogic!75!black, dashed, rounded corners=6pt, fill=vvlogic!8] (9.15, 0.2) rectangle (11.2, 1.5);
+    \node[font=\tiny\sffamily\bfseries, color=vvlogic!85!black] at (10.18, 1.25) {$F_{\alpha_2}$};
+
+    \node[acc] (s1) at (7.48, 0.4) {$S_1$};
+    \node[acc] (s2) at (10.18, 0.55) {$S_2$};
+    \node[st, draw=vvcounter!85!black, fill=vvcounter!12] (s3) at (10.18, -0.5) {$S_3$};
+
+    \draw[arr, draw=vvaccept!80!black] (s1) to[bend left=18] (s2);
+    \draw[arr, draw=vvaccept!80!black] (s2) to[bend left=18] (s1);
+    \draw[arr, draw=vvcounter!85!black] (s1) to[bend left=16] (s3);
+    \draw[arr, draw=vvcounter!85!black] (s3) to[bend left=16] (s1);
+
+    \node[anchor=west, font=\tiny\sffamily, color=vvaccept!80!black, align=left] at (11.45, 0.72)
+      {$\{S_1, S_2\} \in \mathcal{F}_{\mathrm{M}}$\\hits $F_{\alpha_1}$ \& $F_{\alpha_2}$};
+    \node[anchor=west, font=\tiny\sffamily, color=vvcounter!85!black, align=left] at (11.45, -0.45)
+      {$\{S_1, S_3\} \notin \mathcal{F}_{\mathrm{M}}$\\misses $F_{\alpha_2}$};
+    \node[font=\tiny\sffamily, color=graphite!80] at (10.15, -1.18) {keeps $|Q|$ unchanged; tests $\mathrm{Inf}(\pi) \in \mathcal{F}_{\mathrm{M}}$};
+  \end{tikzpicture}%
+  }
+  \caption{Comparing GNBA degeneralization (left) with the M\"uller condition $\mathcal{F}_{\mathrm{M}}$ (right). The M\"uller view keeps the original state set $Q$ intact by accepting precisely those infinity sets $\mathrm{Inf}(\pi)$ that intersect every $F_\alpha$.}
+  \label{fig:gnba-vs-muller-acceptance}
+\end{figure}
 
 \begin{remark}[Practical LTL-to-Automata Translation Tools]
 \label{rem:ltl-tools}
