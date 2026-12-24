@@ -332,6 +332,7 @@ Given a trace $\sigma = s_0 s_1 s_2 \dots \in (2^{AP})^\omega$ and a position $i
 
 \medskip\noindent
 \textbf{How to read it.} Evaluating $p$, $\neg\phi$, or $\phi_1 \land \phi_2$ at position $i$ inspects only the current state $s_i$. The temporal operators move the evaluation pointer forward: $X\phi$ shifts it by one step to $i+1$, whereas $\phi_1 U \phi_2$ acts as a bounded search loop—it looks for a future witness $j \ge i$ where the goal $\phi_2$ holds while verifying that the guard $\phi_1$ remains unbroken at every step $k \in [i, j-1]$ strictly before $j$. Notice that if $j = i$, the interval $[i, i-1]$ is empty, so $\phi_2$ holding right now immediately satisfies $\phi_1 U \phi_2$ regardless of $\phi_1$.
+\aside{Model vs.\ state: $\sigma = s_0 s_1 \dots \in (2^{AP})^\omega$ is an infinite trace (candidate \emph{model}); each state $s_i \subseteq AP$ lists only the atomic propositions true at step~$i$, while $\sigma, i \models \phi$ asks whether $\phi$ holds from step~$i$ onward.}
 
 \subsection{Derived Temporal Operators and Trace Satisfaction}
 
@@ -379,6 +380,7 @@ More importantly for algorithmic compilation, every temporal operator satisfies 
   \phi_1 U \phi_2 &\equiv \phi_2 \lor \bigl(\phi_1 \land X (\phi_1 U \phi_2)\bigr).
 \end{align*}
 \Cref{fig:unrolling-split} shows the geometry of these laws: $G\phi$ forces a single deterministic requirement ($\phi$ now \emph{and} $G\phi$ tomorrow), whereas $F\phi$ and $\phi_1 U \phi_2$ offer a choice between fulfilling the goal immediately today or postponing it via $X$ to tomorrow. This ``now vs.\ tomorrow'' split is the engine behind the tableau construction in \cref{sec:ltl-tableau}.
+\aside{Languages vs.\ models: $\mathcal{L}(\phi) = \{\sigma \in (2^{AP})^\omega \mid \sigma \models \phi\}$ collects every trace whose origin ($i=0$) satisfies $\phi$. Deciding satisfiability simply asks whether $\mathcal{L}(\phi) \neq \emptyset$.}
 
 \begin{figure}[H]
   \centering
@@ -990,6 +992,7 @@ Like future operators, past operators unroll backward in time:
 Notice that $H\phi$ uses $Y_w$ rather than $Y_s$ so that it remains true at the origin $i = 0$ whenever $\phi$ holds at $s_0$.
 
 To compile $\text{LTL}+\text{P}$ formulas into automata in \cref{sec:ltl-automata}, we define the \emph{extended closure} $Cl_{ex}(\psi)$ of an $\text{LTL}+\text{P}$ formula $\psi$ as the smallest set containing $\psi$ closed under negation (identifying $\neg\neg\alpha \equiv \alpha$), boolean subformulas, single-step unwrapping of $X\chi$, $Y_s\chi$, and $Y_w\chi$ (adding $\chi$), and temporal unrolling: for $\chi_1 U \chi_2$ or $\chi_1 R \chi_2$ in $Cl_{ex}(\psi)$, it includes $\chi_1, \chi_2$ and $X(\chi_1 U \chi_2)$ (resp.\ $X(\chi_1 R \chi_2)$); for $\chi_1 S \chi_2 \in Cl_{ex}(\psi)$, it includes $\chi_1, \chi_2$ and both $Y_s(\chi_1 S \chi_2)$ and $Y_w(\chi_1 S \chi_2)$.
+\aside{What is $Cl_{ex}(\psi)$? It is the same finite ``menu'' of relevant subformulas as $Cl(\phi)$ in \cref{sec:ltl-tableau}, extended with the backward unrollings $Y_s, Y_w$ needed when past operators appear.}
 
 \subsection{Gabbay's Equivalence and Markey's Succinctness Theorem}
 \label{subsec:ltl-past-succinctness}
@@ -1204,6 +1207,7 @@ Past operators do not enlarge the class of expressible properties, but they can 
 \label{sec:ltl-tableau}
 
 We now turn to the algorithmic core of the chapter: given an LTL formula $\phi$, how do we decide whether $\phi$ is satisfiable (or valid, by testing unsatisfiability of $\neg\phi$)? As outlined in \cref{fig:ltl-tableau-roadmap}, we build a finite directed graph called the \emph{tableau} $T(\phi)$. Each vertex—called an \emph{atom}—is a locally consistent snapshot of subformulas claimed to hold at one instant, and each directed edge connects two snapshots whose ``tomorrow'' promises ($X\chi$) match ``today's'' reality ($\chi$). Finding a model for $\phi$ then reduces to finding a valid infinite path through $T(\phi)$ starting from an atom containing $\phi$.
+\aside{Cast of objects ahead: a \textbf{model} (trace) $\sigma = s_0 s_1 \dots \in (2^{AP})^\omega$ fixes atomic propositions at each step $s_i \subseteq AP$, and $\sigma \models \phi$ means $\sigma, 0 \models \phi$. The tableau replaces infinite traces with paths over finite formula sets (\emph{atoms}).}
 
 \paragraph{Taxonomy of tableau procedures and complexity landscape.}
 Unlike tree-shaped tableaux for propositional SAT, LTL satisfiability procedures construct graphs and are classified along two orthogonal axes:
@@ -1325,6 +1329,7 @@ The recursive translation $\mathrm{nnf}(\cdot)$ maps every LTL formula to an equ
 \end{align*}
 On derived modalities $F$ and $G$, pushing negation inward swaps them via $\mathrm{nnf}(\neg G\psi) = F\,\mathrm{nnf}(\neg\psi)$ and $\mathrm{nnf}(\neg F\psi) = G\,\mathrm{nnf}(\neg\psi)$. For instance, $\mathrm{nnf}(\neg G F P) = F G \neg P$ (``not infinitely often $P$'' means ``eventually always $\neg P$'').
 \end{definition}
+\aside{Why NNF and $\alpha/\beta$? Pushing $\neg$ onto atomic propositions lets every compound formula split into present demands and single-step obligations $X(\cdot)$, so tableau edges only need to match adjacent instants.}
 
 \Cref{fig:nnf-push-inward} shows this inward cascade on the syntax tree of $\neg G(\neg r \lor F g)$, the negation of our running liveness specification.
 
@@ -1512,6 +1517,7 @@ The \emph{closure} $Cl(\phi)$ of an LTL formula $\phi$ in NNF is the smallest se
     \item If $G\chi$ or $F\chi \in Cl(\phi)$, then $\chi \in Cl(\phi)$ and $X G\chi \in Cl(\phi)$ (resp.\ $X F\chi \in Cl(\phi)$), matching the unrolling rules of \cref{tab:alpha-beta}.
 \end{enumerate}
 \end{definition}
+\aside{What is the closure $Cl(\phi)$? Think of $Cl(\phi)$ as the finite ``menu'' of all formulas (subformulas, their negations, and one-step $X$-unrollings) whose truth value can matter for $\phi$. Every tableau atom will be a subset of $Cl(\phi)$.}
 
 The closure has linear size $|Cl(\phi)| \le 4|\phi|$ (with the factor of~$4$ accounting for subformulas, their negations, and the $X$-unrollings of temporal operators; note that in rules like $G\chi \equiv \chi \land X G\chi$, $\chi$ ranges over arbitrary subformulas, not only atomic propositions). For clarity, one often partitions $Cl(\phi) = Cl^+(\phi) \cup Cl^-(\phi)$ into positive formulas and their negations: for $\phi = G P \land F \neg P$,
 \begin{align*}
@@ -1630,6 +1636,7 @@ A $\phi$-atom is a subset $A \subseteq Cl(\phi)$ satisfying three consistency co
     \item \textbf{Beta consistency}: For every $\beta \in Cl(\phi)$, $\beta \in A \iff K_1(\beta) \subseteq A \text{ or } K_2(\beta) \subseteq A$.
 \end{enumerate}
 \end{definition}
+\aside{Trace state vs.\ atom: a trace state $s_i \subseteq AP$ fixes only atomic propositions at step~$i$, whereas a $\phi$-atom $A \subseteq Cl(\phi)$ assigns a consistent truth value to \emph{every} formula in the closure menu---atomic and temporal alike.}
 
 Call a formula \emph{basic} if it is an atomic proposition $p \in AP$ or a next-step formula $X\psi$. Because every alpha and beta formula is an equivalence over its constituent sets, a $\phi$-atom is \emph{uniquely determined} by the truth values of its basic formulas: all compound formulas in $Cl(\phi)$ are reconstructed bottom-up from the basic bits. This immediately bounds the number of atoms by $2^k$, where $k$ is the number of basic formulas in $Cl(\phi)$, rather than $2^{|Cl(\phi)|}$ (for example, both \cref{ex:closure-response} and \cref{ex:closure-next-until-release} have $14$ closure formulas yet only $k = 4$ basic bits, leaving at most $2^4 = 16$ atoms instead of $2^{14}$). \Cref{fig:atom-bottom-up-reconstruction} shows this bottom-up evaluation on $\phi = G P \land F\neg P$, contrasting two valid atoms with an inconsistent non-atom.
 
@@ -1776,6 +1783,7 @@ The \emph{tableau} $T(\phi)$ is the directed graph $(V, E)$ where $V$ is the set
 
 \medskip\noindent
 \textbf{How to read the tableau.} Think of each atom $A$ as a candidate system state together with its local temporal commitments. A directed edge $A \to B$ exists precisely when every ``tomorrow'' promise $X\chi$ made in $A$ is kept ``today'' in $B$ ($\chi \in B$), and conversely no unpromised $\chi \in B$ violates $\neg X\chi \in A$ (\cref{fig:tableau-edge-handoff}).
+\aside{How paths map to traces: vertices $A \in V$ of $T(\phi)$ are candidate snapshots from $Cl(\phi)$, while edges $(A, B) \in E$ enforce one-step agreement ($X\chi \in A \iff \chi \in B$). Only paths starting at an atom with $\phi \in A_0$ can represent models of $\phi$.}
 
 \begin{figure}[H]
   \centering
@@ -1921,24 +1929,25 @@ Unfortunately, the converse fails: not every infinite path in $T(\phi)$ correspo
 A formula $\psi \in Cl(\phi)$ is \emph{promising} if it has the form $\alpha U \beta$ (it promises $\beta$). An atom $A$ \emph{fulfills} $\psi$ if $\neg \psi \in A$ or $\beta \in A$. A path $\pi$ is \emph{fulfilling} if for every promising formula $\psi \in Cl(\phi)$, $\pi$ visits infinitely many atoms that fulfill $\psi$.
 \end{definition}
 
-Induced paths show that satisfiability always yields a tableau path, while the infinite postponement loop of \cref{fig:infinite-postponement} blocks the converse. Restricting attention to fulfilling paths closes that soundness gap.
+Why does ``$\neg\psi \in A$ or $\beta \in A$'' capture fulfillment? Because $\psi = \alpha U \beta$ creates a pending obligation only when $\psi \in A$; whenever $\neg\psi \in A$ (no promise is active) or $\beta \in A$ (the promise is discharged), nothing is left postponed. Induced paths show that satisfiability always yields a tableau path, while the infinite postponement loop of \cref{fig:infinite-postponement} blocks the converse. Restricting attention to fulfilling paths closes that soundness gap.
 
 \begin{theorem}[Fulfilling Path Theorem]
 \label{thm:fulfilling-path}
 An LTL formula $\phi$ is satisfiable if and only if there exists a fulfilling path $\pi = A_0 A_1 \dots$ in $T(\phi)$ such that $\phi \in A_0$.
 \end{theorem}
+\aside{Proof symbol guide: $\sigma = s_0 s_1 \dots$ is a trace ($s_i \subseteq AP$); $\sigma, i \models \psi$ means $\psi$ holds on $\sigma$ from step~$i$; $A_i \subseteq Cl(\phi)$ is the $i$-th atom of $\pi$; and $s_i = A_i \cap AP$ extracts its atomic propositions.}
 
 \begin{proof}
 We establish the equivalence in three stages:
 \begin{enumerate}[nosep]
-  \item \textbf{Model $\implies$ Fulfilling Path.} Given a model $\sigma \models \phi$, define $A_i = \{\chi \in Cl(\phi) \mid \sigma, i \models \chi\}$. Propositional, Alpha, and Beta consistency hold by LTL semantics, and $(A_i, A_{i+1}) \in E$ because $X\chi \in A_i \iff \sigma, i+1 \models \chi \iff \chi \in A_{i+1}$. Moreover, if $\alpha U \beta \in A_i$, then $\sigma, j \models \beta$ for some $j \ge i$, so $\beta \in A_j$ fulfills the promise (for example, on $\sigma = \{P\}\{\neg P\}^\omega$ and $F\neg P$, $A_0$ contains $F\neg P$ and $XF\neg P$, while $A_1$ contains $\neg P$ and fulfills $F\neg P$ at step~$1$).
+  \item \textbf{Model $\implies$ Fulfilling Path.} Given a model $\sigma \models \phi$ (a trace $\sigma = s_0 s_1 \dots \in (2^{AP})^\omega$ satisfying $\sigma, 0 \models \phi$), define the induced atom $A_i = \{\chi \in Cl(\phi) \mid \sigma, i \models \chi\} \subseteq Cl(\phi)$ at each step $i \ge 0$. Propositional, Alpha, and Beta consistency hold by LTL semantics, and $(A_i, A_{i+1}) \in E$ because $X\chi \in A_i \iff \sigma, i+1 \models \chi \iff \chi \in A_{i+1}$. Moreover, if $\alpha U \beta \in A_i$, then $\sigma, j \models \beta$ for some $j \ge i$, so $\beta \in A_j$ fulfills the promise (for example, on $\sigma = \{P\}\{\neg P\}^\omega$ and $F\neg P$, $A_0$ contains $F\neg P$ and $XF\neg P$, while $A_1$ contains $\neg P$ and fulfills $F\neg P$ at step~$1$).
 
-  \item \textbf{Fulfilling Path $\implies$ Model (Base and Next).} Conversely, given a fulfilling path $\pi = A_0 A_1 \dots$ with $\phi \in A_0$, define $\sigma = s_0 s_1 \dots$ by $s_i = A_i \cap AP$. We prove $\sigma, i \models \psi \iff \psi \in A_i$ by structural induction on $\psi \in Cl(\phi)$. Atomic propositions, negations, and boolean connectives follow directly from atom consistency and the definition of $s_i$. For $\psi = X\chi$, edge consistency $(A_i, A_{i+1}) \in E$ gives
+  \item \textbf{Fulfilling Path $\implies$ Model (Base and Next).} Conversely, given a fulfilling path $\pi = A_0 A_1 \dots$ of atoms in $T(\phi)$ with $\phi \in A_0$, define a candidate trace (model) $\sigma = s_0 s_1 \dots$ by keeping only the atomic propositions in each atom: $s_i = A_i \cap AP$. We prove $\sigma, i \models \psi \iff \psi \in A_i$ by structural induction on $\psi \in Cl(\phi)$. Atomic propositions, negations, and boolean connectives follow directly from atom consistency and the definition of $s_i$. For $\psi = X\chi$, edge consistency $(A_i, A_{i+1}) \in E$ gives
   \[
     \sigma, i \models X\chi \iff \sigma, i+1 \models \chi \iff \chi \in A_{i+1} \iff X\chi \in A_i.
   \]
 
-  \item \textbf{Until Case (Fulfilling Guarantee).} If $\alpha U \beta \in A_i$, fulfillingness yields a smallest $j \ge i$ where $A_j$ fulfills $\alpha U \beta$ (\cref{fig:until-propagation-lemma}, top). For every $k \in [i, j-1]$, we have $\beta \notin A_k$, forcing $\alpha \in A_k$ and $X(\alpha U \beta) \in A_k$; edge consistency propagates $\alpha U \beta$ along the prefix to $A_j$, ruling out $\neg(\alpha U \beta) \in A_j$ and forcing $\beta \in A_j$. By induction, $\sigma, j \models \beta$ and $\sigma, k \models \alpha$ for $k < j$, so $\sigma, i \models \alpha U \beta$. Conversely, if $\alpha U \beta \notin A_i$, then $\neg\beta$ and $\neg X(\alpha U \beta)$ propagate forever (\cref{fig:until-propagation-lemma}, bottom), so $\beta$ never holds and $\sigma, i \not\models \alpha U \beta$.
+  \item \textbf{Until Case (Fulfilling Guarantee).} If $\alpha U \beta \in A_i$, fulfillingness yields a smallest $j \ge i$ where atom $A_j$ fulfills $\alpha U \beta$ (\cref{fig:until-propagation-lemma}, top). For every $k \in [i, j-1]$, we have $\beta \notin A_k$, forcing $\alpha \in A_k$ and $X(\alpha U \beta) \in A_k$; edge consistency propagates $\alpha U \beta$ along the prefix to $A_j$, ruling out $\neg(\alpha U \beta) \in A_j$ and forcing $\beta \in A_j$. By induction, $\sigma, j \models \beta$ and $\sigma, k \models \alpha$ for $k < j$, so $\sigma, i \models \alpha U \beta$. Conversely, if $\alpha U \beta \notin A_i$, then $\neg\beta$ and $\neg X(\alpha U \beta)$ propagate forever (\cref{fig:until-propagation-lemma}, bottom), so $\beta$ never holds and $\sigma, i \not\models \alpha U \beta$.
 \end{enumerate}
 \end{proof}
 
@@ -1996,6 +2005,7 @@ A strongly connected subgraph $S \subseteq T(\phi)$ is \emph{non-transient} if i
   \alpha U \beta \in u \implies \exists v \in S \text{ such that } \beta \in v.
 \]
 \end{definition}
+\aside{From paths to finite graphs: an SCS is a strongly connected subgraph of atoms in $T(\phi)$; \emph{non-transient} means it contains a cycle, and \emph{fulfilling} means touring that cycle discharges every active $\alpha U \beta$ promise, giving a periodic model $u \cdot v^\omega$.}
 
 \begin{theorem}
 An LTL formula $\phi$ is satisfiable if and only if the tableau $T(\phi)$ contains a fulfilling SCS $S$ reachable from some initial atom $A_0$ containing $\phi$.
@@ -2271,6 +2281,7 @@ Given an $\text{LTL}+\text{P}$ formula $\psi$, we define the GNBA $\mathcal{A}_\
 
 \medskip\noindent
 \textbf{How to read it.} The initial-state condition $I$ enforces the boundary semantics at position $0$: $\psi$ must hold at the start, every strong yesterday $Y_s\alpha$ is false at $0$, and every weak yesterday $Y_w\alpha$ is true at $0$ (so $\neg Y_w\alpha \notin S$). Transitions $\Delta$ read the current letter $a$ matching $S \cap AP$ and synchronize both forward ($X$) and backward ($Y_s, Y_w$) obligations between $S$ and $S'$. Finally, visiting each $F_\alpha \in \mathcal{F}$ infinitely often guarantees that no Until promise is postponed forever (\cref{fig:tableau-to-gnba-anatomy}).
+\aside{Tableau vs.\ GNBA: the states $Q$ are still consistent atoms, now over the extended closure $Cl_{ex}(\psi)$ (adding past unrollings $Y_s, Y_w, S$), while each edge label $a = S \cap AP \in 2^{AP}$ exposes the trace letter at the source atom.}
 
 \begin{figure}[H]
   \centering
@@ -2384,6 +2395,7 @@ The extended closure satisfies $|Cl_{ex}(\psi)| \in \Oh{n}$, so the GNBA of \cre
 \end{proof}
 
 This translation yields an automata-based decision procedure for $\text{LTL}+\text{P}$ satisfiability: construct $\mathcal{A}_\psi$ on the fly and test whether $\mathcal{L}(\mathcal{A}_\psi) = \emptyset$. Because NBA non-emptiness runs in $\mathrm{NLOGSPACE}$ in the size of the automaton and states of $\mathcal{A}_\psi$ have polynomial description size $\Oh{n}$, the combined procedure runs in $\mathrm{NPSPACE} = \mathrm{PSPACE}$ by Savitch's Theorem (\cref{fig:pspace-on-the-fly-search}).
+\aside{Why an atom fits in $\Oh{n}$ memory: since $|Cl_{ex}(\psi)| \in \Oh{n}$, each atom $S \subseteq Cl_{ex}(\psi)$ is just a bitvector of $\Oh{n}$ truth values, so on-the-fly search never materializes the $2^{\Oh{n}}$ graph.}
 
 \begin{figure}[H]
   \centering
