@@ -1643,35 +1643,35 @@ Call a formula \emph{basic} if it is an atomic proposition $p \in AP$ or a next-
       gate/.style={draw=graphite!70, rounded corners=4pt, minimum width=1.45cm, minimum height=0.55cm, font=\scriptsize, fill=white},
       arr/.style={vv edge}
     ]
-    % Panel 1: A_5 = (1,0,1)
+    % Panel 1: A_3 = (0,1,1)
     \draw[draw=graphite!40, rounded corners=5pt, fill=gray!3] (0, -0.5) rectangle (4.5, 3.05);
-    \node[font=\small\sffamily\bfseries, color=graphite] at (2.25, 2.75) {Atom $A_5$: $(1, 0, 1)$};
-    \node[bit1] (a5p) at (0.75, 0.0) {$P{=}1$};
-    \node[bit0] (a5xg) at (2.25, 0.0) {$X GP{=}0$};
-    \node[bit1] (a5xf) at (3.75, 0.0) {$X F\neg P{=}1$};
-    \node[gate, fill=vvcounter!14, draw=vvcounter!85!black] (a5g) at (1.35, 1.1) {$GP{=}0$ \tiny($\alpha$)};
-    \node[gate, fill=vvaccept!14, draw=vvaccept!80!black] (a5f) at (3.35, 1.1) {$F\neg P{=}1$ \tiny($\beta$)};
-    \node[gate, fill=vvcounter!18, draw=vvcounter!85!black, line width=1pt] (a5r) at (2.25, 2.05) {$\phi{=}0$ ($\neg\phi \in A_5$)};
-    \draw[arr] (a5p) -- (a5g);
-    \draw[arr] (a5xg) -- (a5g);
-    \draw[arr] (a5p) -- (a5f);
-    \draw[arr] (a5xf) -- (a5f);
-    \draw[arr] (a5g) -- (a5r);
-    \draw[arr] (a5f) -- (a5r);
+    \node[font=\small\sffamily\bfseries, color=graphite] at (2.25, 2.75) {Atom $A_3$: $(0, 1, 1)$};
+    \node[bit0] (a3xg) at (0.75, 0.0) {$X GP{=}0$};
+    \node[bit1] (a3xf) at (2.25, 0.0) {$X F\neg P{=}1$};
+    \node[bit1] (a3p) at (3.75, 0.0) {$P{=}1$};
+    \node[gate, fill=vvcounter!14, draw=vvcounter!85!black] (a3g) at (1.35, 1.1) {$GP{=}0$ \tiny($\alpha$)};
+    \node[gate, fill=vvaccept!14, draw=vvaccept!80!black] (a3f) at (3.35, 1.1) {$F\neg P{=}1$ \tiny($\beta$)};
+    \node[gate, fill=vvcounter!18, draw=vvcounter!85!black, line width=1pt] (a3r) at (2.25, 2.05) {$\phi{=}0$ ($\neg\phi \in A_3$)};
+    \draw[arr] (a3xg) -- (a3g);
+    \draw[arr] (a3p) -- (a3g);
+    \draw[arr] (a3xf) -- (a3f);
+    \draw[arr] (a3p) -- (a3f);
+    \draw[arr] (a3g) -- (a3r);
+    \draw[arr] (a3f) -- (a3r);
 
     % Panel 2: A_7 = (1,1,1)
     \draw[draw=vvaccept!70!black, rounded corners=5pt, fill=vvaccept!3] (4.9, -0.5) rectangle (9.4, 3.05);
     \node[font=\small\sffamily\bfseries, color=vvaccept!80!black] at (7.15, 2.75) {Atom $A_7$: $(1, 1, 1)$};
-    \node[bit1] (a7p) at (5.65, 0.0) {$P{=}1$};
-    \node[bit1] (a7xg) at (7.15, 0.0) {$X GP{=}1$};
-    \node[bit1] (a7xf) at (8.65, 0.0) {$X F\neg P{=}1$};
+    \node[bit1] (a7xg) at (5.65, 0.0) {$X GP{=}1$};
+    \node[bit1] (a7xf) at (7.15, 0.0) {$X F\neg P{=}1$};
+    \node[bit1] (a7p) at (8.65, 0.0) {$P{=}1$};
     \node[gate, fill=vvaccept!14, draw=vvaccept!80!black] (a7g) at (6.25, 1.1) {$GP{=}1$ \tiny($\alpha$)};
     \node[gate, fill=vvaccept!14, draw=vvaccept!80!black] (a7f) at (8.25, 1.1) {$F\neg P{=}1$ \tiny($\beta$)};
     \node[gate, fill=vvaccept!20, draw=vvaccept!80!black, line width=1.1pt] (a7r) at (7.15, 2.05) {$\phi{=}1$ ($\phi \in A_7$)};
-    \draw[arr] (a7p) -- (a7g);
     \draw[arr] (a7xg) -- (a7g);
-    \draw[arr] (a7p) -- (a7f);
+    \draw[arr] (a7p) -- (a7g);
     \draw[arr] (a7xf) -- (a7f);
+    \draw[arr] (a7p) -- (a7f);
     \draw[arr] (a7g) -- (a7r);
     \draw[arr] (a7f) -- (a7r);
 
@@ -1687,7 +1687,7 @@ Call a formula \emph{basic} if it is an atomic proposition $p \in AP$ or a next-
       {Inconsistent! Only $2^3 = 8$\\of $2^{12}$ subsets survive.};
   \end{tikzpicture}%
   }
-  \caption{Bottom-up determination of $\phi$-atoms for $\phi = GP \land F\neg P$. Fixing the three basic bits $(P, X GP, X F\neg P)$ uniquely forces every compound formula above; subsets violating $\alpha/\beta$/propositional consistency are discarded.}
+  \caption{Bottom-up determination of $\phi$-atoms for $\phi = GP \land F\neg P$. Fixing the three basic bits $(X GP, X F\neg P, P)$ uniquely forces every compound formula above; subsets violating $\alpha/\beta$/propositional consistency are discarded.}
   \label{fig:atom-bottom-up-reconstruction}
 \end{figure}
 
@@ -1739,12 +1739,12 @@ Why keep spurious atoms in the node set? Deciding up front which subsets of $Cl(
     \draw[draw=vvcounter!85!black, dashed, thick, rounded corners=5pt, fill=vvcounter!8] (0.30, -1.58) rectangle (6.80, 1.66);
     \node[font=\scriptsize\sffamily\bfseries, color=vvcounter!85!black] at (3.55, 1.36) {$\phi$-atoms $V \subseteq 2^{Cl(\phi)}$ (locally consistent)};
     \node[font=\scriptsize\sffamily, align=center, color=vvcounter!85!black] at (3.55, 0.76)
-      {Spurious atoms (mutually unsatisfiable):\\e.g., $A_0, A_3, A_4, A_7$};
+      {Spurious atoms (mutually unsatisfiable):\\e.g., $A_0, A_1, A_6, A_7$};
 
     \draw[draw=vvaccept!80!black, line width=1.1pt, rounded corners=4pt, fill=vvaccept!14] (0.60, -1.36) rectangle (6.50, 0.22);
     \node[font=\scriptsize\sffamily\bfseries, color=vvaccept!80!black] at (3.55, -0.10) {Maximal mutually satisfiable sets};
     \node[font=\scriptsize, color=graphite] at (3.55, -0.62) {$A_{\sigma, j} = \{\psi \in Cl(\phi) \mid \sigma, j \models \psi\}$};
-    \node[font=\scriptsize\sffamily, color=graphite!85] at (3.55, -1.06) {realized states: $A_1, A_2, A_5, A_6$};
+    \node[font=\scriptsize\sffamily, color=graphite!85] at (3.55, -1.06) {realized states: $A_2, A_3, A_4, A_5$};
 
     % Right panel: Anatomy of a spurious atom
     \draw[panel] (7.45, -1.90) rectangle (14.55, 2.38);
@@ -1812,27 +1812,27 @@ The \emph{tableau} $T(\phi)$ is the directed graph $(V, E)$ where $V$ is the set
       badcard/.style={card, draw=vvcounter!85!black, fill=vvcounter!10},
       arr/.style={vv edge}
     ]
-    % Panel 1: Valid A5 -> A1
+    % Panel 1: Valid A3 -> A2
     \draw[draw=vvaccept!70!black, rounded corners=5pt, fill=vvaccept!3] (0, -1.0) rectangle (4.5, 1.55);
-    \node[font=\scriptsize\sffamily\bfseries, color=vvaccept!80!black] at (2.25, 1.25) {Allowed: $A_5 \to A_1$};
-    \node[okcard] (v1a) at (1.05, 0.05) {\textbf{$A_5$}\\$X GP{=}0$\\$X F\neg P{=}1$};
-    \node[okcard] (v1b) at (3.45, 0.05) {\textbf{$A_1$}\\$GP{=}0$\\$F\neg P{=}1$};
+    \node[font=\scriptsize\sffamily\bfseries, color=vvaccept!80!black] at (2.25, 1.25) {Allowed: $A_3 \to A_2$};
+    \node[okcard] (v1a) at (1.05, 0.05) {\textbf{$A_3$}\\$X GP{=}0$\\$X F\neg P{=}1$};
+    \node[okcard] (v1b) at (3.45, 0.05) {\textbf{$A_2$}\\$GP{=}0$\\$F\neg P{=}1$};
     \draw[arr, draw=vvaccept!80!black] (v1a) -- node[above, font=\tiny\sffamily, color=vvaccept!80!black] {match} (v1b);
     \node[font=\tiny\sffamily, color=graphite!80] at (2.25, -0.78) {both $X$-bits agree};
 
-    % Panel 2: Blocked <= A5 -/-> A7
+    % Panel 2: Blocked <= A3 -/-> A7
     \draw[draw=vvcounter!85!black, rounded corners=5pt, fill=vvcounter!3] (4.85, -1.0) rectangle (9.35, 1.55);
-    \node[font=\scriptsize\sffamily\bfseries, color=vvcounter!85!black] at (7.1, 1.25) {Blocked ($\Longleftarrow$): $A_5 \not\to A_7$};
-    \node[card] (b1a) at (5.9, 0.05) {\textbf{$A_5$}\\\textcolor{vvcounter!85!black}{$\neg X GP$ ($0$)}\\$X F\neg P{=}1$};
+    \node[font=\scriptsize\sffamily\bfseries, color=vvcounter!85!black] at (7.1, 1.25) {Blocked ($\Longleftarrow$): $A_3 \not\to A_7$};
+    \node[card] (b1a) at (5.9, 0.05) {\textbf{$A_3$}\\\textcolor{vvcounter!85!black}{$\neg X GP$ ($0$)}\\$X F\neg P{=}1$};
     \node[badcard] (b1b) at (8.3, 0.05) {\textbf{$A_7$}\\\textcolor{vvcounter!85!black}{$GP$ ($1$)}\\$F\neg P{=}1$};
     \draw[vv dashed edge, draw=vvcounter!85!black] (b1a) -- node[above, font=\tiny\sffamily, color=vvcounter!85!black] {$\times$} (b1b);
     \node[font=\tiny\sffamily, color=vvcounter!85!black] at (7.1, -0.78) {unpromised $GP$ in target};
 
-    % Panel 3: Blocked => A7 -/-> A6
+    % Panel 3: Blocked => A7 -/-> A5
     \draw[draw=vvcounter!85!black, rounded corners=5pt, fill=vvcounter!3] (9.7, -1.0) rectangle (14.2, 1.55);
-    \node[font=\scriptsize\sffamily\bfseries, color=vvcounter!85!black] at (11.95, 1.25) {Blocked ($\Longrightarrow$): $A_7 \not\to A_6$};
+    \node[font=\scriptsize\sffamily\bfseries, color=vvcounter!85!black] at (11.95, 1.25) {Blocked ($\Longrightarrow$): $A_7 \not\to A_5$};
     \node[card] (b2a) at (10.75, 0.05) {\textbf{$A_7$}\\$X GP{=}1$\\\textcolor{vvcounter!85!black}{$X F\neg P$ ($1$)}};
-    \node[badcard] (b2b) at (13.15, 0.05) {\textbf{$A_6$}\\$GP{=}1$\\\textcolor{vvcounter!85!black}{$\neg F\neg P$ ($0$)}};
+    \node[badcard] (b2b) at (13.15, 0.05) {\textbf{$A_5$}\\$GP{=}1$\\\textcolor{vvcounter!85!black}{$\neg F\neg P$ ($0$)}};
     \draw[vv dashed edge, draw=vvcounter!85!black] (b2a) -- node[above, font=\tiny\sffamily, color=vvcounter!85!black] {$\times$} (b2b);
     \node[font=\tiny\sffamily, color=vvcounter!85!black] at (11.95, -0.78) {broken $X F\neg P$ promise};
   \end{tikzpicture}%
@@ -1864,10 +1864,10 @@ An infinite path in $T(\phi)$ is a sequence of atoms $\pi = A_0 A_1 A_2 \dots$ w
     \node[font=\small] (sd) at (12.8, 1.55) {$\cdots$};
 
     \node[anchor=east, font=\scriptsize\sffamily\bfseries, color=vvlogic!85!black] at (0.3, 0.0) {Path $\pi$};
-    \node[atom] (a0) at (1.8, 0.0) {\textbf{$A_5$} $(1,0,1)$\\$P,\; F\neg P,\; X F\neg P$};
-    \node[atom] (a1) at (4.8, 0.0) {\textbf{$A_5$} $(1,0,1)$\\$P,\; F\neg P,\; X F\neg P$};
-    \node[acc] (a2) at (7.8, 0.0) {\textbf{$A_1$} $(0,0,1)$\\$\neg P,\; F\neg P,\; X F\neg P$};
-    \node[acc] (a3) at (10.8, 0.0) {\textbf{$A_1$} $(0,0,1)$\\$\neg P,\; F\neg P,\; X F\neg P$};
+    \node[atom] (a0) at (1.8, 0.0) {\textbf{$A_3$} $(0,1,1)$\\$P,\; F\neg P,\; X F\neg P$};
+    \node[atom] (a1) at (4.8, 0.0) {\textbf{$A_3$} $(0,1,1)$\\$P,\; F\neg P,\; X F\neg P$};
+    \node[acc] (a2) at (7.8, 0.0) {\textbf{$A_2$} $(0,1,0)$\\$\neg P,\; F\neg P,\; X F\neg P$};
+    \node[acc] (a3) at (10.8, 0.0) {\textbf{$A_2$} $(0,1,0)$\\$\neg P,\; F\neg P,\; X F\neg P$};
     \node[font=\small] (ad) at (12.8, 0.0) {$\cdots$};
 
     \draw[arr] (a0) -- (a1);
@@ -1880,7 +1880,7 @@ An infinite path in $T(\phi)$ is a sequence of atoms $\pi = A_0 A_1 A_2 \dots$ w
     }
   \end{tikzpicture}%
   }
-  \caption{An induced path in the tableau of $\phi = GP \land F\neg P$ (\cref{tab:case-study-atoms}) for $\sigma = \{P\}\{P\}\emptyset^\omega$ (a model of $\neg\phi$). Each position $i$ projects to the atom $A_i = \{\psi \in Cl(\phi) \mid \sigma, i \models \psi\}$, here producing $A_5 \to A_5 \to A_1^\omega$.}
+  \caption{An induced path in the tableau of $\phi = GP \land F\neg P$ (\cref{tab:case-study-atoms}) for $\sigma = \{P\}\{P\}\emptyset^\omega$ (a model of $\neg\phi$). Each position $i$ projects to the atom $A_i = \{\psi \in Cl(\phi) \mid \sigma, i \models \psi\}$, here producing $A_3 \to A_3 \to A_2^\omega$.}
   \label{fig:induced-path-correspondence}
 \end{figure}
 
@@ -2109,7 +2109,7 @@ To see the entire construction in action, we verify the unsatisfiability of $\ph
 \[
   Cl(\phi) = \{ \phi, \neg\phi, \Box P, \neg\Box P, \Diamond\neg P, \neg\Diamond\neg P, P, \neg P, X\Box P, \neg X\Box P, X\Diamond\neg P, \neg X\Diamond\neg P \}.
 \]
-Because the three basic formulas are $P$, $X\Box P$, and $X\Diamond\neg P$, there are $2^3 = 8$ atoms $A_0, \dots, A_7$, listed in \cref{tab:case-study-atoms}.
+Because the three basic formulas are $X\Box P$, $X\Diamond\neg P$, and $P$, there are $2^3 = 8$ atoms $A_0, \dots, A_7$, listed in \cref{tab:case-study-atoms}.
 
 \begin{table}[H]
   \centering
@@ -2117,25 +2117,25 @@ Because the three basic formulas are $P$, $X\Box P$, and $X\Diamond\neg P$, ther
   \renewcommand{\arraystretch}{1.15}
   \begin{tabular}{@{}c|ccc|ccc|l@{}}
     \toprule
-    Atom & $P$ & $X\Box P$ & $X\Diamond\neg P$ & $\Box P$ & $\Diamond\neg P$ & $\phi$ & Promises \\
+    Atom & $X\Box P$ & $X\Diamond\neg P$ & $P$ & $\Box P$ & $\Diamond\neg P$ & $\phi$ & Promises \\
     \midrule
     $A_0$ & 0 & 0 & 0 & 0 & 1 & 0 & $\Diamond\neg P, \neg\Box P$ \\
-    $A_1$ & 0 & 0 & 1 & 0 & 1 & 0 & $\Diamond\neg P, \neg\Box P$ \\
+    $A_1$ & 0 & 0 & 1 & 0 & 0 & 0 & $\neg\Box P$ \\
     $A_2$ & 0 & 1 & 0 & 0 & 1 & 0 & $\Diamond\neg P, \neg\Box P$ \\
     $A_3$ & 0 & 1 & 1 & 0 & 1 & 0 & $\Diamond\neg P, \neg\Box P$ \\
-    $A_4$ & 1 & 0 & 0 & 0 & 0 & 0 & $\neg\Box P$ \\
-    $A_5$ & 1 & 0 & 1 & 0 & 1 & 0 & $\Diamond\neg P, \neg\Box P$ \\
-    $A_6$ & 1 & 1 & 0 & 1 & 0 & 0 & None \\
+    $A_4$ & 1 & 0 & 0 & 0 & 1 & 0 & $\Diamond\neg P, \neg\Box P$ \\
+    $A_5$ & 1 & 0 & 1 & 1 & 0 & 0 & None \\
+    $A_6$ & 1 & 1 & 0 & 0 & 1 & 0 & $\Diamond\neg P, \neg\Box P$ \\
     $A_7$ & 1 & 1 & 1 & 1 & 1 & 1 & $\Diamond\neg P$ \\
     \bottomrule
   \end{tabular}
-  \caption{The 8 $\phi$-atoms for $\phi = \Box P \land \Diamond \neg P$, uniquely determined by the basic bits $(P, X\Box P, X\Diamond\neg P)$.}
+  \caption{The 8 $\phi$-atoms for $\phi = \Box P \land \Diamond \neg P$, uniquely determined by the basic bits $(X\Box P, X\Diamond\neg P, P)$.}
   \label{tab:case-study-atoms}
 \end{table}
 
-Only four of these eight atoms---namely $A_1, A_2, A_5$, and $A_6$---are mutually satisfiable (realized, respectively, by position~$0$ of $\emptyset^\omega$, $\emptyset \{P\}^\omega$, $\{P\}\emptyset^\omega$, and $\{P\}^\omega$). The other four ($A_0, A_3, A_4, A_7$) are spurious, mutually unsatisfiable atoms: $A_7$ asserts both $\Box P$ and $\Diamond\neg P$, $A_4$ asserts both $\neg\Box P$ and $\neg\Diamond\neg P$, and $A_0, A_3$ force those same contradictions at the next step via their $X$-bits.
+Only four of these eight atoms---namely $A_2, A_3, A_4$, and $A_5$---are mutually satisfiable (realized, respectively, by position~$0$ of $\emptyset^\omega$, $\{P\}\emptyset^\omega$, $\emptyset\{P\}^\omega$, and $\{P\}^\omega$). The other four ($A_0, A_1, A_6, A_7$) are spurious, mutually unsatisfiable atoms: $A_7$ asserts both $\Box P$ and $\Diamond\neg P$, $A_1$ asserts both $\neg\Box P$ and $\neg\Diamond\neg P$, and $A_0, A_6$ force those same contradictions at the next step via their $X$-bits.
 
-Applying the transition rule $(A, B) \in E \iff (X\Box P \in A \iff \Box P \in B) \text{ and } (X\Diamond\neg P \in A \iff \Diamond\neg P \in B)$ partitions the outgoing edges by the two $X$-bits of the source atom: atoms $\{A_0, A_4\}$ (where $(X\Box P, X\Diamond\neg P) = (0,0)$) transition solely to $A_4$; atoms $\{A_2, A_6\}$ ($(1,0)$) transition solely to $A_6$; atoms $\{A_3, A_7\}$ ($(1,1)$) transition solely to $A_7$; and atoms $\{A_1, A_5\}$ ($(0,1)$) transition to every atom with $\Box P = 0$ and $\Diamond\neg P = 1$, namely $\{A_0, A_1, A_2, A_3, A_5\}$.
+Applying the transition rule $(A, B) \in E \iff (X\Box P \in A \iff \Box P \in B) \text{ and } (X\Diamond\neg P \in A \iff \Diamond\neg P \in B)$ partitions the outgoing edges by the two $X$-bits of the source atom: atoms $\{A_0, A_1\}$ (where $(X\Box P, X\Diamond\neg P) = (0,0)$) transition solely to $A_1$; atoms $\{A_4, A_5\}$ ($(1,0)$) transition solely to $A_5$; atoms $\{A_6, A_7\}$ ($(1,1)$) transition solely to $A_7$; and atoms $\{A_2, A_3\}$ ($(0,1)$) transition to every atom with $\Box P = 0$ and $\Diamond\neg P = 1$, namely $\{A_0, A_2, A_3, A_4, A_6\}$.
 
 \begin{figure}[H]
   \centering
@@ -2144,35 +2144,39 @@ Applying the transition rule $(A, B) \in E \iff (X\Box P \in A \iff \Box P \in B
       bad/.style={vv counterexample, circle, minimum size=1.35cm, font=\scriptsize, align=center},
       arr/.style={vv edge}
     ]
-    \node[bad, initial, initial where=above, initial text={$\phi \in A_7$}] (A7) at (0, 0) {$A_7$\\$(1,1,1)$};
-    \node[st] (A6) at (4.2, 0) {$A_6$\\$(1,1,0)$};
-    \node[st] (A3) at (0, -2.7) {$A_3$\\$(0,1,1)$};
-    \node[st] (A2) at (4.2, -2.7) {$A_2$\\$(0,1,0)$};
-    \node[st] (A1) at (0, -5.4) {$A_1$\\$(0,0,1)$};
-    \node[st] (A5) at (4.2, -5.4) {$A_5$\\$(1,0,1)$};
-    \node[st] (A0) at (0, -8.1) {$A_0$\\$(0,0,0)$};
-    \node[st] (A4) at (4.2, -8.1) {$A_4$\\$(1,0,0)$};
+    \node[st] (A2) at (0, 0) {$A_2$\\$(0,1,0)$};
+    \node[st] (A3) at (4.4, 0) {$A_3$\\$(0,1,1)$};
+    \node[st] (A0) at (0, -2.6) {$A_0$\\$(0,0,0)$};
+    \node[st] (A1) at (4.4, -2.6) {$A_1$\\$(0,0,1)$};
+    \node[st] (A4) at (0, -5.2) {$A_4$\\$(1,0,0)$};
+    \node[st] (A5) at (4.4, -5.2) {$A_5$\\$(1,0,1)$};
+    \node[st] (A6) at (0, -7.8) {$A_6$\\$(1,1,0)$};
+    \node[bad, initial, initial where=right, initial text={$\phi \in A_7$}] (A7) at (4.4, -7.8) {$A_7$\\$(1,1,1)$};
 
-    \draw[arr, draw=vvcounter!85!black] (A7) edge[loop left] node[left, font=\scriptsize, color=vvcounter!85!black] {never fulfills $\Diamond\neg P$} (A7);
-    \draw[arr] (A6) edge[loop right] (A6);
-    \draw[arr] (A4) edge[loop right] (A4);
-    \draw[arr] (A3) -- (A7);
-    \draw[arr] (A2) -- (A6);
-    \draw[arr] (A0) -- (A4);
+    % Top row loops and mutual edges
+    \draw[arr] (A2) edge[loop above] (A2);
+    \draw[arr] (A3) edge[loop above] (A3);
+    \draw[arr] (A2) to[bend left=12] (A3);
+    \draw[arr] (A3) to[bend left=12] (A2);
 
-    \draw[arr] (A1) edge[loop left] (A1);
-    \draw[arr] (A1) to[bend left=14] (A5);
-    \draw[arr] (A1) -- (A3);
-    \draw[arr] (A1) -- (A2);
-    \draw[arr] (A1) -- (A0);
+    % Shared bus from {A_2, A_3} to {A_0, A_4, A_6}
+    \draw[thick, draw=graphite] (A2.west) -- (-1.6, 0);
+    \draw[thick, draw=graphite] (A3.east) -- (5.75, 0) -- (5.75, 1.75) -- (-1.6, 1.75) -- (-1.6, -7.8);
+    \draw[arr] (-1.6, -2.6) -- (A0.west);
+    \draw[arr] (-1.6, -5.2) -- (A4.west);
+    \draw[arr] (-1.6, -7.8) -- (A6.west);
 
-    \draw[arr] (A5) edge[loop right] (A5);
-    \draw[arr] (A5) to[bend left=14] (A1);
-    \draw[arr] (A5) -- (A3);
-    \draw[arr] (A5) -- (A2);
-    \draw[arr] (A5) -- (A0);
+    % Horizontal row transitions and right-column self-loops
+    \draw[arr] (A0) -- (A1);
+    \draw[arr] (A1) edge[loop above] (A1);
+
+    \draw[arr] (A4) -- (A5);
+    \draw[arr] (A5) edge[loop above] (A5);
+
+    \draw[arr] (A6) -- (A7);
+    \draw[arr, draw=vvcounter!85!black] (A7) edge[loop below] node[below, font=\scriptsize, color=vvcounter!85!black] {never fulfills $\Diamond\neg P$} (A7);
   \end{tikzpicture}
-  \caption{Tableau graph for $\phi = \Box P \land \Diamond \neg P$, labeled by $(P, X\Box P, X\Diamond\neg P)$. All gray atoms are unreachable from the unique $\phi$-atom $A_7$, whose self-loop $A_7^\omega$ (orange) fails to fulfill $\Diamond\neg P$.}
+  \caption{Tableau graph for $\phi = \Box P \land \Diamond \neg P$, labeled by $(X\Box P, X\Diamond\neg P, P)$. All gray atoms are unreachable from the unique $\phi$-atom $A_7$, whose self-loop $A_7^\omega$ (orange) fails to fulfill $\Diamond\neg P$.}
   \label{fig:tableau-case-study}
 \end{figure}
 
@@ -2206,34 +2210,35 @@ As \cref{fig:tableau-case-study} shows, $A_7$ is the unique atom containing $\ph
     \draw[draw=vvaccept!70!black, rounded corners=5pt, fill=vvaccept!3] (5.45, -2.2) rectangle (14.45, 2.55);
     \node[font=\small\sffamily\bfseries, color=vvaccept!80!black] at (9.95, 2.2) {Testing $\neg\phi$ ($\neg\phi \in \{A_0, \dots, A_6\}$): MSCS view};
 
-    \node[sink] (ra3) at (6.15, 1.3) {$A_3$};
-    \node[bad, minimum size=0.72cm] (ra7) at (6.15, -0.25) {$A_7$};
-    \draw[arr] (ra3) -- (ra7);
+    \node[sink] (ra6) at (6.05, 1.3) {$A_6$};
+    \node[bad, minimum size=0.72cm] (ra7) at (6.05, -0.25) {$A_7$};
+    \draw[arr] (ra6) -- (ra7);
     \draw[arr, draw=vvcounter!85!black] (ra7) edge[loop below] (ra7);
 
-    \node[sink] (ra2) at (7.65, 1.3) {$A_2$};
-    \node[acc] (ra6) at (9.35, 1.3) {$A_6$};
-    \draw[arr] (ra2) -- (ra6);
-    \draw[arr, draw=vvaccept!80!black] (ra6) edge[loop right] node[right, font=\tiny\sffamily, color=vvaccept!80!black] {$\{P\}^\omega$} (ra6);
+    \node[sink] (ra4) at (7.45, 1.3) {$A_4$};
+    \node[acc] (ra5) at (9.05, 1.3) {$A_5$};
+    \draw[arr] (ra4) -- (ra5);
+    \draw[arr, draw=vvaccept!80!black] (ra5) edge[loop right] node[right, font=\tiny\sffamily, color=vvaccept!80!black] {$\{P\}^\omega$} (ra5);
 
-    \node[sink] (ra0) at (7.65, -0.25) {$A_0$};
-    \node[bad, minimum size=0.72cm] (ra4) at (9.35, -0.25) {$A_4$};
-    \draw[arr] (ra0) -- (ra4);
-    \draw[arr, draw=vvcounter!85!black] (ra4) edge[loop right] node[below=2pt, font=\tiny\sffamily, color=vvcounter!85!black] {fails $\neg\Box P$} (ra4);
+    \node[sink] (ra0) at (7.45, -0.25) {$A_0$};
+    \node[bad, minimum size=0.72cm] (ra1) at (9.05, -0.25) {$A_1$};
+    \draw[arr] (ra0) -- (ra1);
+    \draw[arr, draw=vvcounter!85!black] (ra1) edge[loop right] node[below=2pt, font=\tiny\sffamily, color=vvcounter!85!black] {fails $\neg\Box P$} (ra1);
 
-    \draw[draw=vvaccept!75!black, dashed, rounded corners=5pt, fill=white] (11.75, -0.9) rectangle (14.2, 1.75);
-    \node[acc] (ra1) at (12.65, 1.15) {$A_1$};
-    \node[acc] (ra5) at (12.65, -0.3) {$A_5$};
-    \draw[arr, draw=vvaccept!80!black] (ra1) to[bend left=22] (ra5);
-    \draw[arr, draw=vvaccept!80!black] (ra5) to[bend left=22] (ra1);
-    \draw[arr, draw=vvaccept!80!black] (ra1) edge[loop right] (ra1);
-    \node[font=\tiny\sffamily, color=vvaccept!80!black] at (12.98, -1.22) {model $(\emptyset\{P\})^\omega$};
+    \draw[draw=vvaccept!75!black, dashed, rounded corners=5pt, fill=white] (11.35, -0.9) rectangle (14.15, 1.75);
+    \node[acc] (ra2) at (12.35, 1.15) {$A_2$};
+    \node[acc] (ra3) at (12.35, -0.3) {$A_3$};
+    \draw[arr, draw=vvaccept!80!black] (ra2) to[bend left=22] (ra3);
+    \draw[arr, draw=vvaccept!80!black] (ra3) to[bend left=22] (ra2);
+    \draw[arr, draw=vvaccept!80!black] (ra2) edge[loop right] (ra2);
+    \draw[arr, draw=vvaccept!80!black] (ra3) edge[loop right] (ra3);
+    \node[font=\tiny\sffamily, color=vvaccept!80!black] at (12.75, -1.22) {model $(\emptyset\{P\})^\omega$};
 
     \node[font=\scriptsize\sffamily\bfseries, color=vvaccept!80!black, align=center] at (9.95, -1.78)
-      {Fulfilling MSCSs $\{A_6\}, \{A_1, A_5\}$ survive ($\{A_4\}, \{A_7\}$ pruned) $\implies \neg\phi$ valid!};
+      {Fulfilling MSCSs $\{A_5\}, \{A_2, A_3\}$ survive ($\{A_1\}, \{A_7\}$ pruned) $\implies \neg\phi$ valid!};
   \end{tikzpicture}%
   }
-  \caption{Duality on the same 8-atom tableau of \cref{fig:tableau-case-study}. Starting from $\phi$-atom $A_7$ leaves only the non-fulfilling terminal MSCS $\{A_7\}$; starting from $\neg\phi$-atoms prunes $\{A_4\}$ (which fails $\neg\Box P$) and $\{A_7\}$, leaving the fulfilling terminal MSCSs $\{A_6\}$ and $\{A_1, A_5\}$.}
+  \caption{Duality on the same 8-atom tableau of \cref{fig:tableau-case-study}. Starting from $\phi$-atom $A_7$ leaves only the non-fulfilling terminal MSCS $\{A_7\}$; starting from $\neg\phi$-atoms prunes $\{A_1\}$ (which fails $\neg\Box P$) and $\{A_7\}$, leaving the fulfilling terminal MSCSs $\{A_5\}$ and $\{A_2, A_3\}$.}
   \label{fig:case-study-mscs-and-negation}
 \end{figure}
 
