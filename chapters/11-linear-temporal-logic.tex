@@ -1691,6 +1691,82 @@ Call a formula \emph{basic} if it is an atomic proposition $p \in AP$ or a next-
   \label{fig:atom-bottom-up-reconstruction}
 \end{figure}
 
+Having constructed all $\phi$-atoms syntactically, we ask a fundamental semantic question: which subsets of $Cl(\phi)$ can actually occur at some instant along a real trace? To make the relationship between $\phi$-atoms and genuine trace states precise, we introduce the notion of \emph{mutual satisfiability}.
+
+\begin{definition}[Mutually Satisfiable Set]
+\label{def:mutually-satisfiable}
+A set of formulas $S \subseteq Cl(\phi)$ is \emph{mutually satisfiable} if there exist a trace $\sigma \in (2^{AP})^\omega$ and a position $j \ge 0$ such that $\sigma, j \models \psi$ for every $\psi \in S$ simultaneously. Otherwise, $S$ is \emph{mutually unsatisfiable}.
+\end{definition}
+
+\medskip\noindent
+\textbf{How to read it.} Propositional consistency only rules out immediate contradictions at the atomic level (such as containing both $p$ and $\neg p$). Mutual satisfiability demands far more: all formulas in $S$, including their temporal obligations about the future, must be jointly realized at one and the same position $(\sigma, j)$ of an actual trace.
+
+Every position of a genuine trace induces a locally consistent snapshot of $Cl(\phi)$, so restricting attention to $\phi$-atoms never discards any mutually satisfiable set.
+
+\begin{proposition}[Completeness of $\phi$-Atoms]
+\label{prop:atoms-completeness}
+For every trace $\sigma \in (2^{AP})^\omega$ and every position $j \ge 0$, the subset
+\[
+  A_{\sigma, j} = \{\, \psi \in Cl(\phi) \mid \sigma, j \models \psi \,\}
+\]
+is a $\phi$-atom. Consequently, every maximal mutually satisfiable subset of $Cl(\phi)$ is a $\phi$-atom.
+\end{proposition}
+\begin{proof}
+Fix a trace $\sigma$ and a position $j \ge 0$. For every $\psi \in Cl(\phi)$, LTL semantics assigns a unique truth value at $(\sigma, j)$, so $\sigma, j \models \neg\psi \iff \sigma, j \not\models \psi$; hence exactly one of $\{\psi, \neg\psi\}$ belongs to $A_{\sigma, j}$, with $\top \in A_{\sigma, j}$ and $\bot \notin A_{\sigma, j}$. Moreover, by the unrolling equivalences of \cref{tab:alpha-beta}, $\sigma, j \models \alpha \iff \forall \chi \in K(\alpha),\; \sigma, j \models \chi$ and $\sigma, j \models \beta \iff (\forall \chi \in K_1(\beta),\; \sigma, j \models \chi) \lor (\forall \chi \in K_2(\beta),\; \sigma, j \models \chi)$, which yield Alpha and Beta consistency directly. Finally, if $S \subseteq Cl(\phi)$ is mutually satisfiable at $(\sigma, j)$, then $S \subseteq A_{\sigma, j}$; if $S$ is maximal among mutually satisfiable subsets of $Cl(\phi)$, then $S = A_{\sigma, j}$ is itself a $\phi$-atom.
+\end{proof}
+
+\begin{counterpoint}{Local $\phi$-atom consistency does not guarantee mutual satisfiability}
+The converse of \cref{prop:atoms-completeness} fails: a $\phi$-atom can satisfy all local consistency rules and still be \emph{mutually unsatisfiable} (a \emph{spurious atom}). For example, a closure containing $P, Q, F P, G\neg P$ admits a $\phi$-atom $A$ containing
+\[
+  \{\,\neg P,\; Q,\; F P,\; X F P,\; G\neg P,\; X G\neg P\,\}.
+\]
+Locally, every condition holds: $\neg P \land Q$ is propositionally satisfiable, the $\alpha$-rule for $G\neg P$ is satisfied ($\neg P, X G\neg P \in A$), and the $\beta$-rule for $F P$ is satisfied by postponing via $X F P \in A$. Yet $F P$ and $G\neg P$ are mutually unsatisfiable---no trace position $(\sigma, j)$ can promise $P$ at some $k \ge j$ while forcing $\neg P$ at every $k \ge j$.
+
+Why keep spurious atoms in the node set? Deciding up front which subsets of $Cl(\phi)$ are mutually satisfiable is equivalent to solving LTL satisfiability itself. Instead, the tableau keeps every $\phi$-atom as a candidate vertex (\cref{fig:atoms-vs-mutually-satisfiable}) and eliminates unfulfillable temporal commitments later via global path filtering (\cref{sec:ltl-fulfilling}).
+\end{counterpoint}
+
+\begin{figure}[H]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[
+      panel/.style={draw=graphite!45, rounded corners=5pt, fill=gray!3},
+      arr/.style={vv edge}
+    ]
+    % Left panel: Inclusion hierarchy
+    \draw[panel] (0, -1.90) rectangle (7.10, 2.38);
+    \node[font=\small\sffamily\bfseries, color=graphite] at (3.55, 2.04) {All subsets $2^{Cl(\phi)}$};
+
+    \draw[draw=vvcounter!85!black, dashed, thick, rounded corners=5pt, fill=vvcounter!8] (0.30, -1.58) rectangle (6.80, 1.66);
+    \node[font=\scriptsize\sffamily\bfseries, color=vvcounter!85!black] at (3.55, 1.36) {$\phi$-atoms $V \subseteq 2^{Cl(\phi)}$ (locally consistent)};
+    \node[font=\scriptsize\sffamily, align=center, color=vvcounter!85!black] at (3.55, 0.76)
+      {Spurious atoms (mutually unsatisfiable):\\e.g., $A_0, A_3, A_4, A_7$};
+
+    \draw[draw=vvaccept!80!black, line width=1.1pt, rounded corners=4pt, fill=vvaccept!14] (0.60, -1.36) rectangle (6.50, 0.22);
+    \node[font=\scriptsize\sffamily\bfseries, color=vvaccept!80!black] at (3.55, -0.10) {Maximal mutually satisfiable sets};
+    \node[font=\scriptsize, color=graphite] at (3.55, -0.62) {$A_{\sigma, j} = \{\psi \in Cl(\phi) \mid \sigma, j \models \psi\}$};
+    \node[font=\scriptsize\sffamily, color=graphite!85] at (3.55, -1.06) {realized states: $A_1, A_2, A_5, A_6$};
+
+    % Right panel: Anatomy of a spurious atom
+    \draw[panel] (7.45, -1.90) rectangle (14.55, 2.38);
+    \node[font=\small\sffamily\bfseries, color=graphite] at (11.00, 2.04) {Anatomy of a spurious atom};
+
+    \draw[draw=graphite!55, rounded corners=4pt, fill=white] (7.75, 0.14) rectangle (14.25, 1.56);
+    \node[font=\scriptsize, anchor=west] at (7.95, 1.22) {Propositional ok: $\neg P, Q \in A$ ($\neg P \land Q$ is sat.)};
+    \node[font=\scriptsize, anchor=west] at (7.95, 0.84) {$\alpha$-rule ok: $G\neg P \in A \implies \neg P, X G\neg P \in A$};
+    \node[font=\scriptsize, anchor=west] at (7.95, 0.46) {$\beta$-rule ok: $F P \in A \implies X F P \in A$ (postponed)};
+
+    \draw[draw=vvcounter!85!black, thick, rounded corners=4pt, fill=vvcounter!12] (7.75, -1.26) rectangle (14.25, -0.22);
+    \node[font=\scriptsize\sffamily\bfseries, color=vvcounter!85!black] at (11.00, -0.52) {Mutually unsatisfiable!};
+    \node[font=\scriptsize, color=graphite] at (11.00, -0.96) {$FP$ needs $\exists k \ge j: P$, but $G\neg P$ forces $\forall k \ge j: \neg P$};
+
+    \draw[vv dashed edge, draw=vvcounter!85!black] (11.00, 0.14) -- (11.00, -0.22);
+    \node[font=\tiny\sffamily, color=graphite!80] at (11.00, -1.58) {Every $A_{\sigma,j}$ is an atom, but local consistency cannot catch global clashes.};
+  \end{tikzpicture}%
+  }
+  \caption{Relationship between $\phi$-atoms and mutually satisfiable subsets of $Cl(\phi)$ (illustrated with the case-study atoms of \cref{tab:case-study-atoms} and the conflict $F P$ vs.\ $G\neg P$). Local rules ensure completeness (\cref{prop:atoms-completeness}) while still admitting mutually unsatisfiable spurious atoms.}
+  \label{fig:atoms-vs-mutually-satisfiable}
+\end{figure}
+
 \begin{definition}[Tableau]
 The \emph{tableau} $T(\phi)$ is the directed graph $(V, E)$ where $V$ is the set of all $\phi$-atoms and $(A, B) \in E$ if and only if
 \[
@@ -1769,7 +1845,7 @@ The \emph{tableau} $T(\phi)$ is the directed graph $(V, E)$ where $V$ is the set
 \section{Fulfilling Paths, SCS Reduction, and Case Study}
 \label{sec:ltl-fulfilling}
 
-An infinite path in $T(\phi)$ is a sequence of atoms $\pi = A_0 A_1 A_2 \dots$ with $(A_i, A_{i+1}) \in E$ for all $i \ge 0$. Every genuine model $\sigma$ of $\phi$ induces a valid path in $T(\phi)$ by collecting the closure formulas true at each step: $A_i = \{\psi \in Cl(\phi) \mid \sigma, i \models \psi\}$ (\cref{fig:induced-path-correspondence}). Thus, the tableau never loses a real model.
+An infinite path in $T(\phi)$ is a sequence of atoms $\pi = A_0 A_1 A_2 \dots$ with $(A_i, A_{i+1}) \in E$ for all $i \ge 0$. By \cref{prop:atoms-completeness}, every genuine model $\sigma$ of $\phi$ collects into a valid $\phi$-atom $A_i = A_{\sigma, i} = \{\psi \in Cl(\phi) \mid \sigma, i \models \psi\}$ at each step, and edge consistency holds because $X\chi \in A_i \iff \sigma, i+1 \models \chi \iff \chi \in A_{i+1}$ (\cref{fig:induced-path-correspondence}). Thus, the tableau never loses a real model.
 
 \begin{figure}[H]
   \centering
@@ -2056,6 +2132,8 @@ Because the three basic formulas are $P$, $X\Box P$, and $X\Diamond\neg P$, ther
   \caption{The 8 $\phi$-atoms for $\phi = \Box P \land \Diamond \neg P$, uniquely determined by the basic bits $(P, X\Box P, X\Diamond\neg P)$.}
   \label{tab:case-study-atoms}
 \end{table}
+
+Only four of these eight atoms---namely $A_1, A_2, A_5$, and $A_6$---are mutually satisfiable (realized, respectively, by position~$0$ of $\emptyset^\omega$, $\emptyset \{P\}^\omega$, $\{P\}\emptyset^\omega$, and $\{P\}^\omega$). The other four ($A_0, A_3, A_4, A_7$) are spurious, mutually unsatisfiable atoms: $A_7$ asserts both $\Box P$ and $\Diamond\neg P$, $A_4$ asserts both $\neg\Box P$ and $\neg\Diamond\neg P$, and $A_0, A_3$ force those same contradictions at the next step via their $X$-bits.
 
 Applying the transition rule $(A, B) \in E \iff (X\Box P \in A \iff \Box P \in B) \text{ and } (X\Diamond\neg P \in A \iff \Diamond\neg P \in B)$ partitions the outgoing edges by the two $X$-bits of the source atom: atoms $\{A_0, A_4\}$ (where $(X\Box P, X\Diamond\neg P) = (0,0)$) transition solely to $A_4$; atoms $\{A_2, A_6\}$ ($(1,0)$) transition solely to $A_6$; atoms $\{A_3, A_7\}$ ($(1,1)$) transition solely to $A_7$; and atoms $\{A_1, A_5\}$ ($(0,1)$) transition to every atom with $\Box P = 0$ and $\Diamond\neg P = 1$, namely $\{A_0, A_1, A_2, A_3, A_5\}$.
 
