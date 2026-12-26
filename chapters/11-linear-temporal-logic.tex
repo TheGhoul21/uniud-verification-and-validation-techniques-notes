@@ -1212,8 +1212,8 @@ We now turn to the algorithmic core of the chapter: given an LTL formula $\phi$,
 \paragraph{Taxonomy of tableau procedures and complexity landscape.}
 Unlike tree-shaped tableaux for propositional SAT, LTL satisfiability procedures construct graphs and are classified along two orthogonal axes:
 \begin{itemize}[nosep]
-  \item \textbf{Implicit vs.\ explicit}: in an \emph{implicit} tableau (our construction below), the temporal step relation is encoded directly as directed edges in the graph; in an \emph{explicit} tableau (used, for example, for interval temporal logics), temporal accessibility must be tracked by an external structure.
-  \item \textbf{Declarative vs.\ incremental}: a \emph{declarative} algorithm first materializes the candidate universe of consistent atoms and iteratively prunes dead or unfulfilling components; an \emph{incremental} algorithm lazily expands only promising, reachable fragments on demand (\cref{fig:tableau-taxonomy}).
+  \item \textbf{Implicit vs.\ explicit}: in an \emph{implicit} tableau (such as Wolper (1985), Lichtenstein and Pnueli (2000) for $\text{LTL}+\text{P}$, and our primary reference, Manna and Pnueli (1995)), the temporal step relation is encoded directly as directed edges in the graph; in an \emph{explicit} (or labeled) tableau (used, for example, for interval temporal logics, or by Schmitt and Goubault-Larrecq (1997) for $\mathrm{LTL}[F]$), temporal accessibility must be tracked by an external structure.
+  \item \textbf{Declarative vs.\ incremental}: a \emph{declarative} algorithm (Wolper, 1985; Manna and Pnueli, 1995) first materializes the candidate universe of consistent atoms and iteratively prunes dead or unfulfilling components; an \emph{incremental} algorithm (such as Kesten, Manna, McGuire, and Pnueli (1993) for $\text{LTL}+\text{P}$, or the bounded-model tableaux of Cerrito and Cialdea Mayer (1998, 1999)) lazily expands only promising, reachable fragments on demand (\cref{fig:tableau-taxonomy}).
 \end{itemize}
 
 \begin{figure}[H]
@@ -1286,7 +1286,7 @@ Unlike tree-shaped tableaux for propositional SAT, LTL satisfiability procedures
   \caption{The two design axes for LTL tableaux. Our construction is \emph{implicit} (edges represent temporal steps) and \emph{declarative} (build the full atom graph first, then prune unreachable and non-fulfilling regions).}
   \label{fig:tableau-taxonomy}
 \end{figure}
-Switching from first-order logic over $(\mathbb{N}, <)$ to modal LTL yields a dramatic algorithmic payoff despite identical expressive power (\cref{tab:ltl-complexity}): deciding validity in $S1S$ or $FO(S1S)$ is non-elementary (an unbounded tower of exponentials), whereas LTL and $\text{LTL}+\text{P}$ satisfiability and model checking drop to $\mathrm{PSPACE}$-complete. For comparison, branching-time CTL (\cref{ch:ctl-symbolic}) raises satisfiability to $\mathrm{EXPTIME}$-complete while lowering model checking to polynomial time $\mathrm{P}$.
+Switching from first-order logic over $(\mathbb{N}, <)$ to modal LTL yields a dramatic algorithmic payoff despite identical expressive power (\cref{tab:ltl-complexity}): deciding validity in $S1S$ or $FO(S1S)$ is non-elementary (an unbounded tower of exponentials), whereas full $\mathrm{LTL}$ and $\text{LTL}+\text{P}$ satisfiability and model checking drop to $\mathrm{PSPACE}$-complete (Sistla and Clarke, 1985). Restricting future temporal operators to $\mathrm{LTL}[F]$ (using $F$ and $G$ without $X$ or $U$) or bounding models to polynomial length (Cerrito and Cialdea Mayer, 1998) lowers satisfiability even further to $\mathrm{NP}$-complete. For comparison, branching-time CTL (\cref{ch:ctl-symbolic}) raises satisfiability to $\mathrm{EXPTIME}$-complete via Emerson and Halpern's (1985) generalization of Wolper's tableau, while lowering model checking to polynomial time $\mathrm{P}$.
 
 \begin{table}[H]
   \centering
@@ -1298,6 +1298,7 @@ Switching from first-order logic over $(\mathbb{N}, <)$ to modal LTL yields a dr
     \midrule
     $S1S$ and $FO(S1S)$ & Non-elementary & Non-elementary \\
     $\mathrm{LTL}$ and $\text{LTL}+\text{P}$ & $\mathrm{PSPACE}$-complete & $\mathrm{PSPACE}$-complete \\
+    $\mathrm{LTL}[F]$ / poly-bounded PLTL & $\mathrm{NP}$-complete (sat.) & --- \\
     $\mathrm{CTL}$ & $\mathrm{EXPTIME}$-complete & $\mathrm{P}$ (polynomial time) \\
     \bottomrule
   \end{tabular}
@@ -1723,7 +1724,7 @@ Fix a trace $\sigma$ and a position $j \ge 0$. For every $\psi \in Cl(\phi)$, LT
 \end{proof}
 
 \begin{counterpoint}{Local $\phi$-atom consistency does not guarantee mutual satisfiability}
-The converse of \cref{prop:atoms-completeness} fails: a $\phi$-atom can satisfy all local consistency rules and still be \emph{mutually unsatisfiable} (a \emph{spurious atom}). For example, a closure containing $P, Q, F P, G\neg P$ admits a $\phi$-atom $A$ containing
+The converse of \cref{prop:atoms-completeness} fails: a $\phi$-atom can satisfy all local consistency rules and still be \emph{mutually unsatisfiable} (a \emph{spurious atom}). Even at a one-step horizon, the formula $\phi = X P \land X\neg P$ treats $X P$ and $X\neg P$ as distinct basic formulas in $Cl(\phi)$ (since neither is an $\alpha$ or $\beta$ rule, and local atom checks never match $X\neg P$ against $\neg X P$), so there exists a valid $\phi$-atom containing $\{X P, X\neg P, \phi\}$ despite having no successor trace. More subtly, over an unbounded horizon, a closure containing $P, Q, F P, G\neg P$ admits a $\phi$-atom $A$ containing
 \[
   \{\,\neg P,\; Q,\; F P,\; X F P,\; G\neg P,\; X G\neg P\,\}.
 \]
@@ -1926,10 +1927,15 @@ Unfortunately, the converse fails: not every infinite path in $T(\phi)$ correspo
 \end{figure}
 
 \begin{definition}[Promising Formulas and Fulfilling Paths]
-A formula $\psi \in Cl(\phi)$ is \emph{promising} if it has the form $\alpha U \beta$ (it promises $\beta$). An atom $A$ \emph{fulfills} $\psi$ if $\neg \psi \in A$ or $\beta \in A$. A path $\pi$ is \emph{fulfilling} if for every promising formula $\psi \in Cl(\phi)$, $\pi$ visits infinitely many atoms that fulfill $\psi$.
+A formula $\psi \in Cl(\phi)$ is \emph{promising} (and \emph{promises} $r$) if it has one of the forms $F r$, $\alpha U r$, or $\neg G\neg r$ (in NNF closures, every promise takes the form $\alpha U r$, with $F r \equiv \top U r$; in un-normalized closures we also keep derived forms $F r$ and $\neg G\neg r$). An atom $A$ \emph{fulfills} $\psi$ if $\neg \psi \in A$ or $r \in A$. A path $\pi$ is \emph{fulfilling} if for every promising formula $\psi \in Cl(\phi)$, $\pi$ visits infinitely many atoms that fulfill $\psi$.
 \end{definition}
 
-Why does ``$\neg\psi \in A$ or $\beta \in A$'' capture fulfillment? Because $\psi = \alpha U \beta$ creates a pending obligation only when $\psi \in A$; whenever $\neg\psi \in A$ (no promise is active) or $\beta \in A$ (the promise is discharged), nothing is left postponed. Induced paths show that satisfiability always yields a tableau path, while the infinite postponement loop of \cref{fig:infinite-postponement} blocks the converse. Restricting attention to fulfilling paths closes that soundness gap.
+Why does ``$\neg\psi \in A$ or $r \in A$'' capture fulfillment? Because a promising formula $\psi$ creates a pending obligation only when $\psi \in A$; whenever $\neg\psi \in A$ (no promise is active) or $r \in A$ (the promise is discharged), nothing is left postponed. Two immediate semantic properties explain why every trace respects this condition:
+\begin{itemize}[nosep]
+  \item \textbf{Property~1 (Eventual realization):} if $\sigma, j \models \psi$, then $\sigma, k \models r$ for some $k \ge j$.
+  \item \textbf{Property~2 (Infinitely many discharging positions):} every trace $\sigma$ contains infinitely many positions $j \ge 0$ such that $\sigma, j \models \neg\psi$ or $\sigma, j \models r$ (either $r$ holds infinitely often, or past the last position where $r$ holds, $\neg\psi$ holds at every subsequent step).
+\end{itemize}
+Induced paths show that satisfiability always yields a tableau path, while the infinite postponement loop of \cref{fig:infinite-postponement} blocks the converse. Restricting attention to fulfilling paths closes that soundness gap.
 
 \begin{theorem}[Fulfilling Path Theorem]
 \label{thm:fulfilling-path}
@@ -1940,7 +1946,7 @@ An LTL formula $\phi$ is satisfiable if and only if there exists a fulfilling pa
 \begin{proof}
 We establish the equivalence in three stages:
 \begin{enumerate}[nosep]
-  \item \textbf{Model $\implies$ Fulfilling Path.} Given a model $\sigma \models \phi$ (a trace $\sigma = s_0 s_1 \dots \in (2^{AP})^\omega$ satisfying $\sigma, 0 \models \phi$), define the induced atom $A_i = \{\chi \in Cl(\phi) \mid \sigma, i \models \chi\} \subseteq Cl(\phi)$ at each step $i \ge 0$. Propositional, Alpha, and Beta consistency hold by LTL semantics, and $(A_i, A_{i+1}) \in E$ because $X\chi \in A_i \iff \sigma, i+1 \models \chi \iff \chi \in A_{i+1}$. Moreover, if $\alpha U \beta \in A_i$, then $\sigma, j \models \beta$ for some $j \ge i$, so $\beta \in A_j$ fulfills the promise (for example, on $\sigma = \{P\}\{\neg P\}^\omega$ and $F\neg P$, $A_0$ contains $F\neg P$ and $XF\neg P$, while $A_1$ contains $\neg P$ and fulfills $F\neg P$ at step~$1$).
+  \item \textbf{Model $\implies$ Fulfilling Path.} Given a model $\sigma \models \phi$ (a trace $\sigma = s_0 s_1 \dots \in (2^{AP})^\omega$ satisfying $\sigma, 0 \models \phi$), define the induced atom $A_i = \{\chi \in Cl(\phi) \mid \sigma, i \models \chi\} \subseteq Cl(\phi)$ at each step $i \ge 0$. Propositional, Alpha, and Beta consistency hold by LTL semantics, and $(A_i, A_{i+1}) \in E$ because $X\chi \in A_i \iff \sigma, i+1 \models \chi \iff \chi \in A_{i+1}$. Moreover, for any formula $\psi \in Cl(\phi)$ promising $r$, Property~2 yields infinitely many positions $j \ge 0$ with $\sigma, j \models \neg\psi$ or $\sigma, j \models r$, hence infinitely many induced atoms $A_j$ satisfying $\neg\psi \in A_j$ or $r \in A_j$ (for example, on $\sigma = \{P\}\{\neg P\}^\omega$ and $F\neg P$, $A_0$ postpones $F\neg P$ via $X F\neg P$, $A_1$ fulfills it with $\neg P \in A_1$, and all later atoms $A_j$ ($j \ge 1$) also contain $\neg P \in A_j$).
 
   \item \textbf{Fulfilling Path $\implies$ Model (Base and Next).} Conversely, given a fulfilling path $\pi = A_0 A_1 \dots$ of atoms in $T(\phi)$ with $\phi \in A_0$, define a candidate trace (model) $\sigma = s_0 s_1 \dots$ by keeping only the atomic propositions in each atom: $s_i = A_i \cap AP$. We prove $\sigma, i \models \psi \iff \psi \in A_i$ by structural induction on $\psi \in Cl(\phi)$. Atomic propositions, negations, and boolean connectives follow directly from atom consistency and the definition of $s_i$. For $\psi = X\chi$, edge consistency $(A_i, A_{i+1}) \in E$ gives
   \[
@@ -1999,19 +2005,16 @@ In short, a tableau path represents a true LTL model if and only if every promis
 
 On a finite graph $T(\phi)$, searching for an infinite fulfilling path reduces to finding a \emph{strongly connected subgraph (SCS)} that can be entered from a $\phi$-atom and visited forever.
 
-\begin{definition}[Fulfilling SCS]
-A strongly connected subgraph $S \subseteq T(\phi)$ is \emph{non-transient} if it contains at least one cycle. A non-transient SCS $S$ is \emph{fulfilling} if for every promising formula $\alpha U \beta \in Cl(\phi)$ and every node $u \in S$,
-\[
-  \alpha U \beta \in u \implies \exists v \in S \text{ such that } \beta \in v.
-\]
+\begin{definition}[Fulfilling and $\phi$-Reachable SCS]
+A strongly connected subgraph $S \subseteq T(\phi)$ is \emph{transient} if it consists of a single node with no self-loop, and \emph{non-transient} otherwise (meaning $S$ contains at least one cycle). A non-transient SCS $S$ is \emph{fulfilling} if every promising formula $\psi \in Cl(\phi)$ (promising $r$, i.e., $F r$, $\alpha U r$, or $\neg G\neg r$) is fulfilled by some atom $v \in S$ ($\neg\psi \in v$ or $r \in v$; equivalently, whenever $\psi \in u$ for some $u \in S$, there exists $v \in S$ with $r \in v$). An SCS $S$ is \emph{$\phi$-reachable} if there is a finite path $B_0, B_1, \dots, B_k$ in $T(\phi)$ with $\phi \in B_0$ and $B_k \in S$.
 \end{definition}
-\aside{From paths to finite graphs: an SCS is a strongly connected subgraph of atoms in $T(\phi)$; \emph{non-transient} means it contains a cycle, and \emph{fulfilling} means touring that cycle discharges every active $\alpha U \beta$ promise, giving a periodic model $u \cdot v^\omega$.}
+\aside{From paths to finite graphs: an SCS is a strongly connected subgraph of atoms in $T(\phi)$; \emph{non-transient} excludes loop-free singletons, and \emph{fulfilling} means touring that cycle discharges every active promise, giving a periodic model $u \cdot v^\omega$.}
 
 \begin{theorem}
-An LTL formula $\phi$ is satisfiable if and only if the tableau $T(\phi)$ contains a fulfilling SCS $S$ reachable from some initial atom $A_0$ containing $\phi$.
+An LTL formula $\phi$ is satisfiable if and only if the tableau $T(\phi)$ contains a $\phi$-reachable fulfilling SCS $S$ (equivalently, a $\phi$-reachable fulfilling MSCS).
 \end{theorem}
 
-Whenever such a reachable fulfilling SCS $S$ exists, we can walk from $A_0$ into $S$ along a finite prefix $u$ and cycle through every node of $S$ along a loop $v$, producing an \emph{ultimately periodic model} of the form $u \cdot v^\omega$. In practice, instead of inspecting all subgraphs, we decompose $T(\phi)$ into Maximal Strongly Connected Subgraphs (MSCS) and apply two pruning rules (\cref{fig:scs-pruning}): first, \textbf{reachability pruning} deletes all atoms not reachable from any $\phi$-atom; second, \textbf{terminal MSCS pruning} deletes any terminal MSCS (one with no outgoing edges to other components) that is not fulfilling, since a path entering it can never leave and can never fulfill all promises inside it.
+Whenever such a $\phi$-reachable fulfilling SCS $S$ exists, we can walk from a $\phi$-atom $B_0$ into $S$ along a finite prefix $u$ and cycle through every node of $S$ along a loop $v$, producing an \emph{ultimately periodic model} of the form $u \cdot v^\omega$. In practice, instead of inspecting all subgraphs, we decompose $T(\phi)$ into Maximal Strongly Connected Subgraphs (MSCS) and apply two pruning rules (\cref{fig:scs-pruning}): first, \textbf{reachability pruning} deletes all atoms not reachable from any $\phi$-atom; second, \textbf{terminal MSCS pruning} deletes any terminal MSCS (one with no outgoing edges to other components) that is not fulfilling, since a path entering it can never leave and can never fulfill all promises inside it. Because $T(\phi)$ and $T(\neg\phi)$ share the same underlying atom graph, the same algorithm also checks \emph{validity}: to decide whether $\phi$ is valid, run the procedure on $\neg\phi$---if it fails, then $\neg\phi$ is unsatisfiable and $\phi$ is valid; if it succeeds, any extracted periodic trace $\sigma$ is a counterexample falsifying $\phi$.
 
 \begin{figure}[H]
   \centering
@@ -2190,7 +2193,9 @@ Applying the transition rule $(A, B) \in E \iff (X\Box P \in A \iff \Box P \in B
   \label{fig:tableau-case-study}
 \end{figure}
 
-As \cref{fig:tableau-case-study} shows, $A_7$ is the unique atom containing $\phi$, and every other atom is unreachable from $A_7$. The only infinite path starting at $A_7$ is the self-loop $A_7^\omega$. However, $A_7$ contains the promising formula $\Diamond\neg P$ while setting $P = 1$, so $\neg P \notin A_7$ and the promise is never fulfilled. Hence $\{A_7\}$ is a terminal non-fulfilling MSCS, it is pruned, and $\phi$ is unsatisfiable. Moreover, because $T(\phi)$ and $T(\neg\phi)$ share the same underlying graph, decomposing \cref{fig:tableau-case-study} into MSCSs simultaneously proves $\neg\phi$ satisfiable (indeed valid), as illustrated in \cref{fig:case-study-mscs-and-negation}.
+As \cref{fig:tableau-case-study} shows, $A_7$ is the unique atom containing $\phi$, and every other atom is unreachable from $A_7$. The only infinite path starting at $A_7$ is the self-loop $A_7^\omega$. However, $A_7$ contains the promising formula $\Diamond\neg P$ while setting $P = 1$, so neither $\neg P$ nor $\neg\Diamond\neg P$ belongs to $A_7$ and the promise is never fulfilled. Hence $\{A_7\}$ is a terminal non-fulfilling MSCS, it is pruned, and $\phi$ is unsatisfiable.
+
+Moreover, because $T(\phi)$ and $T(\neg\phi)$ share the same underlying graph, decomposing \cref{fig:tableau-case-study} into MSCSs simultaneously tests satisfiability of $\neg\phi \equiv \neg\Box P \lor \neg\Diamond\neg P$ (and hence validity of $\neg\phi$, \cref{fig:case-study-mscs-and-negation}). Every atom is $(\neg\phi)$-reachable (from $A_2$ or $A_3$, edges reach $\{A_0, A_4, A_6\}$ and therefore $\{A_1, A_5, A_7\}$), leaving seven MSCSs: three \emph{transient} singletons $\{A_0\}, \{A_4\}, \{A_6\}$; two \emph{non-fulfilling} singletons $\{A_1\}$ (fails $\neg\Box P$) and $\{A_7\}$ (fails $\Diamond\neg P$); and two \emph{fulfilling} components $\{A_2, A_3\}$ and $\{A_5\}$. Note that $\{A_7\}$ and $\{A_5\}$ are \emph{terminal} MSCSs, whereas $\{A_6\}$ and $\{A_2, A_3\}$ are non-terminal. Consequently, three concrete periodic paths illustrate how fulfillment works here: $A_2^\omega$ (realized by $\emptyset^\omega$) and $(A_2 \cdot A_3)^\omega$ (realized by $(\emptyset\{P\})^\omega$) both fulfill $\Diamond\neg P$ and $\neg\Box P$ via $\neg P \in A_2$; meanwhile, $A_4 \cdot A_5^\omega$ (realized by $\emptyset\{P\}^\omega$) is fulfilling even though $\neg P \notin A_5$, because $A_5$ contains $\neg\Diamond\neg P$ ($= \Box P$) and $\neg\neg\Box P$ ($= \Box P$), discharging every promise by its negated disjunct $\neg\psi \in A_5$. Because $\{A_5\}$ and $\{A_2, A_3\}$ survive pruning, $\neg\phi$ is satisfiable (and valid, since $\phi$ is unsatisfiable).
 
 \begin{figure}[H]
   \centering
@@ -2248,7 +2253,7 @@ As \cref{fig:tableau-case-study} shows, $A_7$ is the unique atom containing $\ph
       {Fulfilling MSCSs $\{A_5\}, \{A_2, A_3\}$ survive ($\{A_1\}, \{A_7\}$ pruned) $\implies \neg\phi$ valid!};
   \end{tikzpicture}%
   }
-  \caption{Duality on the same 8-atom tableau of \cref{fig:tableau-case-study}. Starting from $\phi$-atom $A_7$ leaves only the non-fulfilling terminal MSCS $\{A_7\}$; starting from $\neg\phi$-atoms prunes $\{A_1\}$ (which fails $\neg\Box P$) and $\{A_7\}$, leaving the fulfilling terminal MSCSs $\{A_5\}$ and $\{A_2, A_3\}$.}
+  \caption{Duality on the same 8-atom tableau of \cref{fig:tableau-case-study}. Starting from $\phi$-atom $A_7$ leaves only the non-fulfilling terminal MSCS $\{A_7\}$; starting from $\neg\phi$-atoms prunes $\{A_1\}$ (which fails $\neg\Box P$) and $\{A_7\}$, leaving the fulfilling MSCSs $\{A_5\}$ and $\{A_2, A_3\}$.}
   \label{fig:case-study-mscs-and-negation}
 \end{figure}
 
@@ -2271,11 +2276,11 @@ Given an $\text{LTL}+\text{P}$ formula $\psi$, we define the GNBA $\mathcal{A}_\
             &\forall Y_w\alpha \in Cl_{ex}(\psi),\, \neg Y_w\alpha \notin S \,\}.
           \end{align*}
     \item $(S, a, S') \in \Delta$ iff $p \in a \iff p \in S$ for all $p \in AP$, $X\alpha \in S \iff \alpha \in S'$ for all $X\alpha \in Cl_{ex}(\psi)$, and both $Y_s\alpha \in S' \iff \alpha \in S$ and $Y_w\alpha \in S' \iff \alpha \in S$ for all past-next formulas in $Cl_{ex}(\psi)$.
-    \item For every until-formula $\alpha = \alpha_1 U \alpha_2 \in Cl_{ex}(\psi)$, a state $S \in Q$ is \emph{$\alpha$-fulfilling} if $\alpha \in S \implies \alpha_2 \in S$ (equivalently, $\alpha_2 \in S \lor \neg\alpha \in S$). The acceptance family is
-          \[
-            \mathcal{F} = \{\, F_\alpha \mid \alpha = (\alpha_1 U \alpha_2) \in Cl_{ex}(\psi) \,\}, \quad
-            F_\alpha    = \{\, S \in Q \mid S \text{ is } \alpha\text{-fulfilling} \,\}.
-          \]
+    \item For every promising formula $\alpha \in Cl_{ex}(\psi)$ of the form $\alpha_1 U \alpha_2$ or $\neg G\neg \alpha_2$, a state $S \in Q$ is \emph{$\alpha$-fulfilling} if $\alpha \in S \implies \alpha_2 \in S$ (equivalently, $\alpha_2 \in S \lor \neg\alpha \in S$). The acceptance family is
+          \begin{align*}
+            \mathcal{F} &= \{\, F_\alpha \mid \alpha \in Cl_{ex}(\psi) \text{ is } \alpha_1 U \alpha_2 \text{ or } \neg G\neg \alpha_2 \,\}, \\
+            F_\alpha    &= \{\, S \in Q \mid S \text{ is } \alpha\text{-fulfilling} \,\}.
+          \end{align*}
 \end{enumerate}
 \end{definition}
 
@@ -2325,7 +2330,7 @@ Given an $\text{LTL}+\text{P}$ formula $\psi$, we define the GNBA $\mathcal{A}_\
   \label{fig:tableau-to-gnba-anatomy}
 \end{figure}
 
-To convert the GNBA with acceptance family $\{F_1, \dots, F_k\}$ into an equivalent standard NBA, we apply the standard counter (degeneralization) construction:
+To convert the GNBA with acceptance family $\{F_1, \dots, F_k\}$ into an equivalent standard NBA, we apply the standard counter (degeneralization) construction (see Baier and Katoen, 2008):
 \[
   Q' = Q \times \{1, \dots, k\}, \qquad I' = I \times \{1\}, \qquad F' = Q \times \{k\}.
 \]
@@ -2391,7 +2396,7 @@ As illustrated in \cref{fig:gnba-degeneralization}, the transition relation adva
 Every $\text{LTL}+\text{P}$ formula $\psi$ of size $n$ can be translated into an equivalent NBA $\mathcal{A}_\psi$ with $2^{\Oh{n}}$ states.
 \end{theorem}
 \begin{proof}
-The extended closure satisfies $|Cl_{ex}(\psi)| \in \Oh{n}$, so the GNBA of \cref{def:gnba-ltlp} has at most $2^{\Oh{n}}$ states and at most $k \in \Oh{n}$ acceptance sets (one per until-subformula). Degeneralization multiplies the state space by $k$, yielding at most $k \cdot 2^{\Oh{n}} = 2^{\Oh{n}}$ states.
+The extended closure satisfies $|Cl_{ex}(\psi)| \in \Oh{n}$, so the GNBA of \cref{def:gnba-ltlp} has at most $2^{\Oh{n}}$ states and at most $k \in \Oh{n}$ acceptance sets (one per promising subformula). Degeneralization multiplies the state space by $k$, yielding at most $k \cdot 2^{\Oh{n}} = 2^{\Oh{n}}$ states.
 \end{proof}
 
 This translation yields an automata-based decision procedure for $\text{LTL}+\text{P}$ satisfiability: construct $\mathcal{A}_\psi$ on the fly and test whether $\mathcal{L}(\mathcal{A}_\psi) = \emptyset$. Because NBA non-emptiness runs in $\mathrm{NLOGSPACE}$ in the size of the automaton and states of $\mathcal{A}_\psi$ have polynomial description size $\Oh{n}$, the combined procedure runs in $\mathrm{NPSPACE} = \mathrm{PSPACE}$ by Savitch's Theorem (\cref{fig:pspace-on-the-fly-search}).
@@ -2447,7 +2452,7 @@ This translation yields an automata-based decision procedure for $\text{LTL}+\te
 Instead of degeneralizing the GNBA $\mathcal{A}_\psi$ with a counter, one can keep the state space $Q$ unchanged and replace the generalized B\"uchi condition with a \emph{M\"uller acceptance condition}. Recall that a M\"uller automaton specifies a family $\mathcal{F}_{\mathrm{M}}$ of subsets of $Q$ and accepts a run $\pi$ iff $\mathrm{Inf}(\pi) \in \mathcal{F}_{\mathrm{M}}$. Equipping $(Q, \Sigma, I, \Delta)$ from \cref{def:gnba-ltlp} with
 \[
   \mathcal{F}_{\mathrm{M}} = \bigl\{\, F \subseteq Q \;\big|\;
-    \forall \alpha = (\alpha_1 U \alpha_2) \in Cl_{ex}(\psi),\;
+    \forall \text{ promising } \alpha \in Cl_{ex}(\psi),\;
     \exists S_\alpha \in F \text{ such that } S_\alpha \text{ is } \alpha\text{-fulfilling} \,\bigr\}
 \]
 enforces the exact same fairness requirement directly over the infinity set $\mathrm{Inf}(\pi)$ without duplicating states (\cref{fig:gnba-vs-muller-acceptance}).
@@ -2502,7 +2507,7 @@ enforces the exact same fairness requirement directly over the infinity set $\ma
 
 \begin{remark}[Practical LTL-to-Automata Translation Tools]
 \label{rem:ltl-tools}
-While \cref{def:gnba-ltlp} establishes the $2^{\Oh{n}}$ theoretical upper bound, practical verification tools avoid materializing the full closure automaton and instead rely on syntactic simplifications, alternating automata, and on-the-fly pruning. Widely used translators include \textbf{LTL2BA} (Gastin and Oddoux), a fast translator to NBA via very weak alternating automata; \textbf{Rabinizer~4} (K\v{r}et\'insk\'y, Meggendorfer, Sickert, et al.), which targets deterministic Rabin/parity automata as well as GNBAs for synthesis and probabilistic model checking; and \textbf{OWL}, a modern modular library and toolset for LTL-to-$\omega$-automata manipulation.
+While \cref{def:gnba-ltlp} establishes the $2^{\Oh{n}}$ theoretical upper bound, practical verification tools avoid materializing the full closure automaton and instead rely on syntactic simplifications, alternating automata, and on-the-fly pruning. Widely used translators include \textbf{LTL2BA} (Gastin and Oddoux), a fast translator to NBA via very weak alternating automata; \textbf{Rabinizer~4} (K\v{r}et\'insk\'y, Meggendorfer, Sickert, et al.), which targets deterministic Rabin/parity automata as well as GNBAs for synthesis and probabilistic model checking; and \textbf{OWL}, a modern modular library and toolset for LTL-to-$\omega$-automata manipulation. As quick exercises on \textbf{LTL2BA}, try translating $p \land G(p \leftrightarrow \neg X p)$ (strict alternation) and $F(p) \land F(q)$ (two independent eventualities) to inspect and compare their resulting B\"uchi automata.
 \end{remark}
 
 % =======================================================================
