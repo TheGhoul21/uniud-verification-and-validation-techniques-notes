@@ -1049,7 +1049,127 @@ For each $n \ge 1$, fix $n+1$ atomic propositions $AP_n = \{p_0, p_1, \dots, p_n
     \Bigl(\bigwedge_{j=1}^n (p_j \in \sigma_i \iff p_j \in \sigma_0)\Bigr)
     \implies (p_0 \in \sigma_i \iff p_0 \in \sigma_0) \,\Bigr\}.
 \]
-For example, when $n = 2$ ($AP_2 = \{p_0, p_1, p_2\}$), the trace $\{p_0, p_2\} \cdot (\{p_1\} \cdot \{p_1, p_2\} \cdot \emptyset)^\omega$ belongs to $A_2$ vacuously (no later position has address $\{p_2\}$), and $\{p_0, p_2\} \cdot (\{p_1\} \cdot \{p_0, p_2\} \cdot \emptyset)^\omega \in A_2$ because every position with address $\{p_2\}$ also has $p_0$; however, $\{p_0, p_1, p_2\} \cdot (\{p_1\} \cdot \{p_1, p_2\} \cdot \emptyset)^\omega \notin A_2$ because positions $0$ and $2$ share address $\{p_1, p_2\}$ while $p_0$ holds at position $0$ and not at position $2$.
+For example, when $n = 2$ ($AP_2 = \{p_0, p_1, p_2\}$), the trace $\{p_0, p_2\} \cdot (\{p_1\} \cdot \{p_1, p_2\} \cdot \emptyset)^\omega$ belongs to $A_2$ vacuously (no later position has address $\{p_2\}$), and $\{p_0, p_2\} \cdot (\{p_1\} \cdot \{p_0, p_2\} \cdot \emptyset)^\omega \in A_2$ because every position with address $\{p_2\}$ also has $p_0$; however, $\{p_0, p_1, p_2\} \cdot (\{p_1\} \cdot \{p_1, p_2\} \cdot \emptyset)^\omega \notin A_2$ because positions $0$ and $2$ share address $\{p_1, p_2\}$ while $p_0$ holds at position $0$ and not at position $2$. \Cref{fig:an-blackboard-examples} unrolls these three traces on a timeline with their repeating suffix brackets $[\,\cdots\,]^\omega$, following the lecture's blackboard sketch.
+
+\begin{figure}[H]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[
+      panel/.style={draw=graphite!40, rounded corners=5pt, fill=gray!3},
+      tline/.style={draw=graphite!65, thick},
+      tdash/.style={draw=graphite!65, thick, dashed},
+      dot/.style={circle, fill=graphite!80, inner sep=0pt, minimum size=4.6pt},
+      orig/.style={circle, draw=graphite!90, fill=white, line width=1.1pt, inner sep=0pt, minimum size=5.6pt},
+      matchdot/.style={circle, draw=vvaccept!85!black, fill=vvaccept!25, line width=1.1pt, inner sep=0pt, minimum size=6.0pt},
+      baddot/.style={circle, draw=vvcounter!90!black, fill=vvcounter!25, line width=1.1pt, inner sep=0pt, minimum size=6.0pt},
+      lbl/.style={font=\scriptsize, align=center, anchor=north, inner sep=2pt},
+      rowtag/.style={font=\scriptsize\sffamily\bfseries, anchor=west, align=left},
+      badge/.style={draw=graphite!55, rounded corners=3pt, minimum width=3.25cm, minimum height=0.88cm, font=\scriptsize\sffamily, align=center, fill=white},
+      okbadge/.style={badge, draw=vvaccept!80!black, fill=vvaccept!10},
+      badbadge/.style={badge, draw=vvcounter!85!black, fill=vvcounter!10}
+    ]
+    % Column coordinates: x0=1.95; period 1: 3.35, 4.55, 5.75; period 2: 7.00, 8.20, 9.40
+    \node[font=\scriptsize\sffamily\bfseries, color=graphite] at (0.65, 0.72) {Trace};
+    \foreach \x/\pos in {1.95/{i=0}, 3.35/{i=1}, 4.55/{i=2}, 5.75/{i=3}, 7.00/{i=4}, 8.20/{i=5}, 9.40/{i=6}} {
+      \node[font=\scriptsize\sffamily, color=graphite!85] at (\x, 0.72) {$\pos$};
+    }
+    % Blackboard-style repeating block bracket above Period 1
+    \draw[draw=vvlogic!80!black, thick] (2.82, 0.96) -- (2.82, 1.12) -- (6.26, 1.12) -- (6.26, 0.96);
+    \node[font=\scriptsize\sffamily, color=vvlogic!85!black, fill=white, inner sep=2pt] at (4.54, 1.12) {repeating suffix};
+    \node[font=\scriptsize, color=vvlogic!85!black] at (6.44, 1.10) {$\omega$};
+
+    % Origin separator across header/panels
+    \draw[dashed, color=graphite!35] (2.63, 0.95) -- (2.63, -7.30);
+
+    % ---- Panel 1: sigma^(1) in A_2 (vacuous) ----
+    \draw[panel] (-0.15, 0.42) rectangle (14.05, -1.58);
+    \node[rowtag, color=graphite] at (0.02, -0.30) {$\sigma^{(1)}$\\[-1pt]\tiny\color{graphite!75}vacuous};
+    \draw[tline] (1.60, -0.15) -- (9.40, -0.15);
+    \draw[tdash] (9.40, -0.15) -- (10.12, -0.15) node[right, font=\scriptsize, color=graphite] {$\cdots$};
+    % Chalk-like [ ... ]^w ticks around period 1 on the timeline
+    \draw[draw=graphite!55, thick] (2.85, 0.04) -- (2.78, 0.04) -- (2.78, -0.34) -- (2.85, -0.34);
+    \draw[draw=graphite!55, thick] (6.16, 0.04) -- (6.23, 0.04) -- (6.23, -0.34) -- (6.16, -0.34);
+    \node[font=\tiny, color=graphite!85] at (6.36, 0.06) {$\omega$};
+
+    \node[orig] (r1p0) at (1.95, -0.15) {};
+    \node[dot]  (r1p1) at (3.35, -0.15) {};
+    \node[dot]  (r1p2) at (4.55, -0.15) {};
+    \node[dot]  (r1p3) at (5.75, -0.15) {};
+    \node[dot]  (r1p4) at (7.00, -0.15) {};
+    \node[dot]  (r1p5) at (8.20, -0.15) {};
+    \node[dot]  (r1p6) at (9.40, -0.15) {};
+
+    \node[lbl] at (1.95, -0.30) {\textcolor{vvcounter!85!black}{$p_0$}\\$p_2$};
+    \node[lbl] at (3.35, -0.30) {$p_1$};
+    \node[lbl] at (4.55, -0.30) {$p_1$\\$p_2$};
+    \node[lbl, color=graphite!65] at (5.75, -0.30) {$\emptyset$};
+    \node[lbl] at (7.00, -0.30) {$p_1$};
+    \node[lbl] at (8.20, -0.30) {$p_1$\\$p_2$};
+    \node[lbl, color=graphite!65] at (9.40, -0.30) {$\emptyset$};
+    \node[okbadge] at (12.22, -0.58) {\textbf{$\in A_2$} (vacuous)\\\tiny no $i \ge 1$ has addr $\{p_2\}$};
+
+    % ---- Panel 2: sigma^(2) in A_2 (agrees on p_0) ----
+    \draw[panel, draw=vvaccept!65!black, fill=vvaccept!3] (-0.15, -1.78) rectangle (14.05, -4.38);
+    \node[rowtag, color=vvaccept!80!black] at (0.02, -3.12) {$\sigma^{(2)}$\\[-1pt]\tiny\color{graphite!75}agrees};
+    \draw[tline] (1.60, -2.95) -- (9.40, -2.95);
+    \draw[tdash] (9.40, -2.95) -- (10.12, -2.95) node[right, font=\scriptsize, color=graphite] {$\cdots$};
+    \draw[draw=graphite!55, thick] (2.85, -2.76) -- (2.78, -2.76) -- (2.78, -3.14) -- (2.85, -3.14);
+    \draw[draw=graphite!55, thick] (6.16, -2.76) -- (6.23, -2.76) -- (6.23, -3.14) -- (6.16, -3.14);
+    \node[font=\tiny, color=graphite!85] at (6.36, -2.74) {$\omega$};
+
+    \node[matchdot] (r2p0) at (1.95, -2.95) {};
+    \node[dot]      (r2p1) at (3.35, -2.95) {};
+    \node[matchdot] (r2p2) at (4.55, -2.95) {};
+    \node[dot]      (r2p3) at (5.75, -2.95) {};
+    \node[dot]      (r2p4) at (7.00, -2.95) {};
+    \node[matchdot] (r2p5) at (8.20, -2.95) {};
+    \node[dot]      (r2p6) at (9.40, -2.95) {};
+
+    \node[lbl] at (1.95, -3.10) {\textcolor{vvcounter!85!black}{$p_0$}\\$p_2$};
+    \node[lbl] at (3.35, -3.10) {$p_1$};
+    \node[lbl] at (4.55, -3.10) {\textcolor{vvcounter!85!black}{$p_0$}\\$p_2$};
+    \node[lbl, color=graphite!65] at (5.75, -3.10) {$\emptyset$};
+    \node[lbl] at (7.00, -3.10) {$p_1$};
+    \node[lbl] at (8.20, -3.10) {\textcolor{vvcounter!85!black}{$p_0$}\\$p_2$};
+    \node[lbl, color=graphite!65] at (9.40, -3.10) {$\emptyset$};
+    \draw[<->, >=Stealth, thick, color=vvaccept!80!black] (r2p0.north) to[bend left=20]
+      node[above=2pt, font=\tiny\sffamily, color=vvaccept!80!black] {same addr $\{p_2\}$, both keep $p_0$} (r2p2.north);
+    \node[font=\tiny\sffamily, color=vvaccept!80!black] at (8.20, -2.62) {also matches};
+    \node[okbadge] at (12.22, -3.08) {\textbf{$\in A_2$} (holds)\\\tiny $i = 2, 5, \dots$ keep $p_0$};
+
+    % ---- Panel 3: sigma^(3) not in A_2 (counterexample) ----
+    \draw[panel, draw=vvcounter!75!black, fill=vvcounter!3] (-0.15, -4.58) rectangle (14.05, -7.30);
+    \node[rowtag, color=vvcounter!85!black] at (0.02, -5.92) {$\sigma^{(3)}$\\[-1pt]\tiny\color{graphite!75}fails};
+    \draw[tline] (1.60, -5.75) -- (9.40, -5.75);
+    \draw[tdash] (9.40, -5.75) -- (10.12, -5.75) node[right, font=\scriptsize, color=graphite] {$\cdots$};
+    \draw[draw=graphite!55, thick] (2.85, -5.56) -- (2.78, -5.56) -- (2.78, -5.94) -- (2.85, -5.94);
+    \draw[draw=graphite!55, thick] (6.16, -5.56) -- (6.23, -5.56) -- (6.23, -5.94) -- (6.16, -5.94);
+    \node[font=\tiny, color=graphite!85] at (6.36, -5.54) {$\omega$};
+
+    \node[orig, draw=vvlogic!85!black] (r3p0) at (1.95, -5.75) {};
+    \node[dot]    (r3p1) at (3.35, -5.75) {};
+    \node[baddot] (r3p2) at (4.55, -5.75) {};
+    \node[dot]    (r3p3) at (5.75, -5.75) {};
+    \node[dot]    (r3p4) at (7.00, -5.75) {};
+    \node[baddot] (r3p5) at (8.20, -5.75) {};
+    \node[dot]    (r3p6) at (9.40, -5.75) {};
+
+    \node[lbl] at (1.95, -5.90) {\textcolor{vvcounter!85!black}{$p_0$}\\$p_1$\\$p_2$};
+    \node[lbl] at (3.35, -5.90) {$p_1$};
+    \node[lbl] at (4.55, -5.90) {$p_1$\\$p_2$};
+    \node[lbl, color=graphite!65] at (5.75, -5.90) {$\emptyset$};
+    \node[lbl] at (7.00, -5.90) {$p_1$};
+    \node[lbl] at (8.20, -5.90) {$p_1$\\$p_2$};
+    \node[lbl, color=graphite!65] at (9.40, -5.90) {$\emptyset$};
+    \draw[<->, >=Stealth, thick, color=vvcounter!85!black] (r3p0.north) to[bend left=20]
+      node[above=2pt, font=\tiny\sffamily, color=vvcounter!85!black] {same addr $\{p_1, p_2\}$, $p_0$ missing!} (r3p2.north);
+    \node[font=\tiny\sffamily, color=vvcounter!85!black] at (8.20, -5.42) {clashes again};
+    \node[badbadge] at (12.22, -5.94) {\textbf{$\notin A_2$} (fails)\\\tiny clash at $i = 2, 5, \dots$};
+  \end{tikzpicture}%
+  }
+  \caption{Unrolling the three $n=2$ example traces for $A_2$ ($AP_2 = \{p_0, p_1, p_2\}$) as trace timelines with repeating $[\,\cdots\,]^\omega$ blocks. Each position stacks the propositions holding at that step: $\sigma^{(1)}$ belongs to $A_2$ vacuously (no later position matches address $\{p_2\}$), $\sigma^{(2)}$ matches address $\{p_2\}$ at $i = 2, 5, \dots$ while preserving $p_0$, and $\sigma^{(3)}$ fails because $i = 2, 5, \dots$ match address $\{p_1, p_2\}$ without $p_0$.}
+  \label{fig:an-blackboard-examples}
+\end{figure}
 
 \begin{proposition}[Linear $\text{LTL}+\text{P}$ Definition of $A_n$]
 \label{prop:an-succinct}
@@ -1076,7 +1196,124 @@ Define $B_n \subseteq (2^{AP_n})^\omega$ by replacing ``position $0$'' with ``an
     \Bigl(\bigwedge_{k=1}^n (p_k \in \sigma_i \iff p_k \in \sigma_j)\Bigr)
     \implies (p_0 \in \sigma_i \iff p_0 \in \sigma_j) \,\Bigr\}.
 \]
-In other words, $B_n$ requires $p_0$ to behave as a consistent function of the address bits $(p_1, \dots, p_n)$ across the entire trace (\cref{fig:an-vs-bn-traces}). For instance, when $n = 2$, $(\{p_0, p_2\}\cdot\{p_1\}\cdot\{p_0, p_2\}\cdot\emptyset\cdot\{p_1\})^\omega \in B_2$, whereas changing the fifth letter to $\{p_0, p_1\}$ violates $B_2$ because positions $1$ and $4$ share address $\{p_1\}$ yet disagree on $p_0$.
+In other words, $B_n$ requires $p_0$ to behave as a consistent function of the address bits $(p_1, \dots, p_n)$ across \emph{every} pair of positions in the trace. For instance, when $n = 2$ ($AP_2 = \{p_0, p_1, p_2\}$), $\{p_0, p_2\}\cdot(\{p_1\}\cdot\{p_1, p_2\}\cdot\emptyset)^\omega \in B_2$ and $(\{p_0, p_2\}\cdot\{p_1\}\cdot\{p_0, p_2\}\cdot\emptyset\cdot\{p_1\})^\omega \in B_2$, whereas changing the fifth letter to $\{p_0, p_1\}$ yields a trace still in $A_2$ (every position matching $0$ agrees on $p_0$) that violates $B_2$ because positions $1$ and $4$ share address $\{p_1\}$ while disagreeing on $p_0$ (\cref{fig:bn-blackboard-examples}). \Cref{fig:an-vs-bn-traces} summarizes how this moves the check from a fixed anchor at $s_0$ to all pairs $(i, j)$.
+
+\begin{figure}[H]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[
+      panel/.style={draw=graphite!40, rounded corners=5pt, fill=gray!3},
+      tline/.style={draw=graphite!65, thick},
+      tdash/.style={draw=graphite!65, thick, dashed},
+      dot/.style={circle, fill=graphite!80, inner sep=0pt, minimum size=4.6pt},
+      orig/.style={circle, draw=graphite!90, fill=white, line width=1.1pt, inner sep=0pt, minimum size=5.6pt},
+      matchdot/.style={circle, draw=vvaccept!85!black, fill=vvaccept!25, line width=1.1pt, inner sep=0pt, minimum size=6.0pt},
+      baddot/.style={circle, draw=vvcounter!90!black, fill=vvcounter!25, line width=1.1pt, inner sep=0pt, minimum size=6.0pt},
+      lbl/.style={font=\scriptsize, align=center, anchor=north, inner sep=2pt},
+      rowtag/.style={font=\scriptsize\sffamily\bfseries, anchor=west, align=left},
+      badge/.style={draw=graphite!55, rounded corners=3pt, minimum width=3.25cm, minimum height=0.92cm, font=\scriptsize\sffamily, align=center, fill=white},
+      okbadge/.style={badge, draw=vvaccept!80!black, fill=vvaccept!10},
+      badbadge/.style={badge, draw=vvcounter!85!black, fill=vvcounter!10}
+    ]
+    % Column coordinates: x0=1.95; x1=3.20; x2=4.45; x3=5.70; x4=6.95; x5=8.20; x6=9.45
+    \node[font=\scriptsize\sffamily\bfseries, color=graphite] at (0.65, 1.02) {Trace};
+    \foreach \x/\pos in {1.95/{i=0}, 3.20/{i=1}, 4.45/{i=2}, 5.70/{i=3}, 6.95/{i=4}, 8.20/{i=5}, 9.45/{i=6}} {
+      \node[font=\scriptsize\sffamily, color=graphite!85] at (\x, 1.02) {$\pos$};
+    }
+
+    % ---- Panel 1: tau^(1) in B_2 ----
+    \draw[panel] (-0.15, 0.72) rectangle (14.05, -1.72);
+    \node[rowtag, color=graphite] at (0.02, -0.55) {$\tau^{(1)}$\\[-1pt]\tiny\color{graphite!75}all pairs ok};
+    \draw[tline] (1.60, -0.38) -- (9.45, -0.38);
+    \draw[tdash] (9.45, -0.38) -- (10.12, -0.38) node[right, font=\scriptsize, color=graphite] {$\cdots$};
+    % Repeating bracket [ ... ]^w around i=1..3
+    \draw[draw=graphite!55, thick] (2.78, -0.19) -- (2.71, -0.19) -- (2.71, -0.57) -- (2.78, -0.57);
+    \draw[draw=graphite!55, thick] (6.10, -0.19) -- (6.17, -0.19) -- (6.17, -0.57) -- (6.10, -0.57);
+    \node[font=\tiny, color=graphite!85] at (6.30, -0.24) {$\omega$};
+
+    \node[orig]     (b1p0) at (1.95, -0.38) {};
+    \node[matchdot] (b1p1) at (3.20, -0.38) {};
+    \node[dot]      (b1p2) at (4.45, -0.38) {};
+    \node[dot]      (b1p3) at (5.70, -0.38) {};
+    \node[matchdot] (b1p4) at (6.95, -0.38) {};
+    \node[dot]      (b1p5) at (8.20, -0.38) {};
+    \node[dot]      (b1p6) at (9.45, -0.38) {};
+
+    \node[lbl] at (1.95, -0.53) {\textcolor{vvcounter!85!black}{$p_0$}\\$p_2$};
+    \node[lbl] at (3.20, -0.53) {$p_1$};
+    \node[lbl] at (4.45, -0.53) {$p_1$\\$p_2$};
+    \node[lbl, color=graphite!65] at (5.70, -0.53) {$\emptyset$};
+    \node[lbl] at (6.95, -0.53) {$p_1$};
+    \node[lbl] at (8.20, -0.53) {$p_1$\\$p_2$};
+    \node[lbl, color=graphite!65] at (9.45, -0.53) {$\emptyset$};
+    \draw[<->, >=Stealth, thick, color=vvaccept!80!black] (b1p1.north) to[bend left=28]
+      node[above=2pt, font=\tiny\sffamily, color=vvaccept!80!black] {same addr $\{p_1\}$, both omit $p_0$} (b1p4.north);
+    \node[okbadge] at (12.22, -0.52) {\textbf{$\in B_2$} (holds)\\\tiny each addr fixes $p_0$};
+
+    % ---- Panel 2: tau^(2) in B_2 ----
+    \draw[panel, draw=vvaccept!65!black, fill=vvaccept!3] (-0.15, -1.92) rectangle (14.05, -4.75);
+    \node[rowtag, color=vvaccept!80!black] at (0.02, -3.02) {$\tau^{(2)}$\\[-1pt]\tiny\color{graphite!75}agrees};
+    \draw[tline] (1.60, -2.85) -- (9.45, -2.85);
+    \draw[tdash] (9.45, -2.85) -- (10.12, -2.85) node[right, font=\scriptsize, color=graphite] {$\cdots$};
+    % Repeating bracket [ ... ]^w around i=0..4
+    \draw[draw=graphite!55, thick] (1.53, -2.66) -- (1.46, -2.66) -- (1.46, -3.04) -- (1.53, -3.04);
+    \draw[draw=graphite!55, thick] (7.36, -2.66) -- (7.43, -2.66) -- (7.43, -3.04) -- (7.36, -3.04);
+    \node[font=\tiny, color=graphite!85] at (7.56, -2.64) {$\omega$};
+
+    \node[matchdot] (b2p0) at (1.95, -2.85) {};
+    \node[dot, draw=vvlogic!85!black, fill=vvlogic!25] (b2p1) at (3.20, -2.85) {};
+    \node[matchdot] (b2p2) at (4.45, -2.85) {};
+    \node[dot]      (b2p3) at (5.70, -2.85) {};
+    \node[dot, draw=vvlogic!85!black, fill=vvlogic!25] (b2p4) at (6.95, -2.85) {};
+    \node[matchdot] (b2p5) at (8.20, -2.85) {};
+    \node[dot]      (b2p6) at (9.45, -2.85) {};
+
+    \node[lbl] at (1.95, -3.00) {\textcolor{vvcounter!85!black}{$p_0$}\\$p_2$};
+    \node[lbl] (b2l1) at (3.20, -3.00) {$p_1$};
+    \node[lbl] at (4.45, -3.00) {\textcolor{vvcounter!85!black}{$p_0$}\\$p_2$};
+    \node[lbl, color=graphite!65] at (5.70, -3.00) {$\emptyset$};
+    \node[lbl] (b2l4) at (6.95, -3.00) {$p_1$};
+    \node[lbl] at (8.20, -3.00) {\textcolor{vvcounter!85!black}{$p_0$}\\$p_2$};
+    \node[lbl, color=graphite!65] at (9.45, -3.00) {$\emptyset$};
+    \draw[<->, >=Stealth, thick, color=vvaccept!80!black] (b2p0.north) to[bend left=20]
+      node[above=2pt, font=\tiny\sffamily, color=vvaccept!80!black] {same addr $\{p_2\}$, both keep $p_0$} (b2p2.north);
+    \draw[<->, >=Stealth, thick, color=vvlogic!85!black] (3.20, -3.48) -- (3.20, -4.16) -- (6.95, -4.16) -- (6.95, -3.48);
+    \node[font=\tiny\sffamily, color=vvlogic!85!black, fill=vvaccept!3, inner sep=2pt] at (5.08, -4.16) {same addr $\{p_1\}$, both omit $p_0$};
+    \node[okbadge] at (12.22, -3.28) {\textbf{$\in B_2$} (holds)\\\tiny all $(i,j)$ pairs agree};
+
+    % ---- Panel 3: tau^(3) not in B_2 (yet in A_2) ----
+    \draw[panel, draw=vvcounter!75!black, fill=vvcounter!3] (-0.15, -4.95) rectangle (14.05, -7.58);
+    \node[rowtag, color=vvcounter!85!black] at (0.02, -6.12) {$\tau^{(3)}$\\[-1pt]\tiny\color{graphite!75}fails};
+    \draw[tline] (1.60, -5.98) -- (9.45, -5.98);
+    \draw[tdash] (9.45, -5.98) -- (10.12, -5.98) node[right, font=\scriptsize, color=graphite] {$\cdots$};
+    % Repeating bracket [ ... ]^w around i=0..4
+    \draw[draw=graphite!55, thick] (1.53, -5.79) -- (1.46, -5.79) -- (1.46, -6.17) -- (1.53, -6.17);
+    \draw[draw=graphite!55, thick] (7.36, -5.79) -- (7.43, -5.79) -- (7.43, -6.17) -- (7.36, -6.17);
+    \node[font=\tiny, color=graphite!85] at (7.56, -5.77) {$\omega$};
+
+    \node[orig]   (b3p0) at (1.95, -5.98) {};
+    \node[baddot] (b3p1) at (3.20, -5.98) {};
+    \node[dot]    (b3p2) at (4.45, -5.98) {};
+    \node[dot]    (b3p3) at (5.70, -5.98) {};
+    \node[baddot] (b3p4) at (6.95, -5.98) {};
+    \node[dot]    (b3p5) at (8.20, -5.98) {};
+    \node[dot]    (b3p6) at (9.45, -5.98) {};
+
+    \node[lbl] at (1.95, -6.13) {\textcolor{vvcounter!85!black}{$p_0$}\\$p_2$};
+    \node[lbl] at (3.20, -6.13) {$p_1$};
+    \node[lbl] at (4.45, -6.13) {\textcolor{vvcounter!85!black}{$p_0$}\\$p_2$};
+    \node[lbl, color=graphite!65] at (5.70, -6.13) {$\emptyset$};
+    \node[lbl] at (6.95, -6.13) {\textcolor{vvcounter!85!black}{$p_0$}\\$p_1$};
+    \node[lbl] at (8.20, -6.13) {\textcolor{vvcounter!85!black}{$p_0$}\\$p_2$};
+    \node[lbl] at (9.45, -6.13) {$p_1$};
+    \draw[<->, >=Stealth, thick, color=vvcounter!85!black] (b3p1.north) to[bend left=18]
+      node[above=2pt, font=\tiny\sffamily, color=vvcounter!85!black] {same addr $\{p_1\}$: $p_0$ absent at $1$, present at $4$!} (b3p4.north);
+    \node[badbadge] at (12.22, -6.22) {\textbf{$\notin B_2$} (fails)\\\tiny clash at $(1,4)$ ($\in A_2$!)};
+  \end{tikzpicture}%
+  }
+  \caption{Unrolling the three $n=2$ example traces for $B_2$ ($AP_2 = \{p_0, p_1, p_2\}$). Unlike $A_2$, where only matches against $i=0$ count, $B_2$ checks \emph{all} position pairs: $\tau^{(1)}$ and $\tau^{(2)}$ preserve $p_0$ across every repeated address, whereas $\tau^{(3)}$ still lies in $A_2$ (positions $0$ and $2$ agree) yet fails $B_2$ because the interior pair $(1, 4)$ shares address $\{p_1\}$ while disagreeing on $p_0$.}
+  \label{fig:bn-blackboard-examples}
+\end{figure}
 
 \begin{figure}[H]
   \centering
