@@ -1489,49 +1489,136 @@ Because there are $2^n$ distinct $n$-bit addresses, there are $2^{2^n}$ distinct
 For every $n \ge 1$, any NBA $\mathcal{A}$ over $\Sigma_n = 2^{AP_n}$ recognizing $B_n$ has at least $2^{2^n}$ states.
 \end{lemma}
 \begin{proof}
-Fix an enumeration $a = \langle a_0, a_1, \dots, a_{2^n - 1} \rangle$ of all $2^n$ addresses (subsets of $\{p_1, \dots, p_n\}$). For instance, for $n = 3$, one such enumeration is
-\[
-  a = \langle \{p_1\},\, \{p_1, p_2\},\, \emptyset,\, \{p_3\},\, \{p_2, p_3\},\, \{p_1, p_2, p_3\},\, \{p_2\},\, \{p_1, p_3\} \rangle.
-\]
-For every subset $K \subseteq \{0, 1, \dots, 2^n - 1\}$, define a finite block $a_K = \langle a_0^K, \dots, a_{2^n - 1}^K \rangle$ of length $2^n$ over $2^{AP_n}$ by setting $a_i^K = a_i \cup \{p_0\}$ if $i \in K$ and $a_i^K = a_i$ otherwise. Operationally, $a_K$ streams an entire lookup table $K$ across the tape, writing $p_0 = 1$ at the addresses indexed by $K$ and $p_0 = 0$ elsewhere (for $n = 3$ and $K = \{1, 7\}$, $p_0$ is stored at addresses $a_1$ and $a_7$). Distinct subsets $K \neq K'$ encode distinct lookup tables $a_K \neq a_{K'}$, giving $2^{2^n}$ blocks.
+Fix an enumeration $\bar{a} = \langle a_0, a_1, \dots, a_{2^n - 1} \rangle$ of all $2^n$ distinct addresses (subsets of $\{p_1, \dots, p_n\}$), illustrated below for $n = 3$ ($2^3 = 8$ slots):
+\begin{center}
+\resizebox{0.96\linewidth}{!}{%
+\begin{tikzpicture}[
+    slot/.style={draw=graphite!50, rounded corners=2pt, minimum width=1.34cm, minimum height=0.44cm, font=\tiny, align=center, fill=gray!4, inner sep=1pt}
+  ]
+  \node[font=\scriptsize, anchor=east] at (1.15, 0) {$\bar{a} =$};
+  \node[font=\tiny\sffamily, text=graphite!70] at (1.95, 0.36) {$0$};
+  \node[font=\tiny\sffamily, text=graphite!70] at (3.39, 0.36) {$1$};
+  \node[font=\tiny\sffamily, text=graphite!70] at (4.83, 0.36) {$2$};
+  \node[font=\tiny\sffamily, text=graphite!70] at (6.27, 0.36) {$3$};
+  \node[font=\tiny\sffamily, text=graphite!70] at (7.71, 0.36) {$4$};
+  \node[font=\tiny\sffamily, text=graphite!70] at (9.15, 0.36) {$5$};
+  \node[font=\tiny\sffamily, text=graphite!70] at (10.59, 0.36) {$6$};
+  \node[font=\tiny\sffamily, text=graphite!70] at (12.03, 0.36) {$7$};
+  \node[slot] at (1.95, 0) {$\{p_1\}$};
+  \node[slot] at (3.39, 0) {$\{p_1,p_2\}$};
+  \node[slot] at (4.83, 0) {$\emptyset$};
+  \node[slot] at (6.27, 0) {$\{p_3\}$};
+  \node[slot] at (7.71, 0) {$\{p_2,p_3\}$};
+  \node[slot] at (9.15, 0) {$\{p_1,p_2,p_3\}$};
+  \node[slot] at (10.59, 0) {$\{p_2\}$};
+  \node[slot] at (12.03, 0) {$\{p_1,p_3\}$};
+\end{tikzpicture}%
+}
+\end{center}
+Next, for each index subset $K \subseteq \{0, 1, \dots, 2^n - 1\}$ (one of $2^{2^n}$ possible lookup tables), form the block $a_K = \langle a_0^K, \dots, a_{2^n - 1}^K \rangle$ by setting $a_i^K = a_i \cup \{p_0\}$ if $i \in K$ and $a_i^K = a_i$ otherwise. Whenever $K \neq K'$, any differing slot $r \in K \triangle K'$ keeps the exact same base address $a_r$ while flipping $p_0$, so $a_K \neq a_{K'}$:
+\begin{center}
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+    slot/.style={draw=graphite!45, rounded corners=2pt, minimum width=1.40cm, minimum height=0.44cm, font=\tiny, align=center, fill=white, inner sep=1pt},
+    hit/.style={slot, draw=vvaccept!75!black, fill=vvaccept!12},
+    clash/.style={slot, draw=vvcounter!85!black, fill=vvcounter!14, line width=0.9pt},
+    soft/.style={slot, draw=vvcounter!75!black, dashed, fill=vvcounter!4}
+  ]
+  \node[font=\scriptsize, anchor=east] at (1.15, 0.34) {$a_K\,(K=\{1,7\}):$};
+  \node[slot]  at (1.95, 0.34) {$\{p_1\}$};
+  \node[hit]   at (3.44, 0.34) {$\{p_1,p_2,{\color{vvcounter!85!black}p_0}\}$};
+  \node[soft]  at (4.93, 0.34) {$\emptyset$};
+  \node[slot]  at (6.42, 0.34) {$\{p_3\}$};
+  \node[slot]  at (7.91, 0.34) {$\{p_2,p_3\}$};
+  \node[slot]  at (9.40, 0.34) {$\{p_1,p_2,p_3\}$};
+  \node[slot]  at (10.89, 0.34) {$\{p_2\}$};
+  \node[hit]   at (12.38, 0.34) {$\{p_1,p_3,{\color{vvcounter!85!black}p_0}\}$};
 
-For each $K$, the periodic word $(a_K)^\omega$ belongs to $B_n$: because $a$ lists each address once, two positions in $(a_K)^\omega$ query the same address iff they occupy the same offset $i \pmod{2^n}$, where table $K$ consistently returns $p_0 = 1$ if $i \in K$ and $p_0 = 0$ if $i \notin K$.
+  \node[font=\scriptsize, anchor=east] at (1.15, -0.26) {$a_{K'}\,(K'=\{1,2\}):$};
+  \node[slot]  at (1.95, -0.26) {$\{p_1\}$};
+  \node[hit]   at (3.44, -0.26) {$\{p_1,p_2,{\color{vvcounter!85!black}p_0}\}$};
+  \node[clash] at (4.93, -0.26) {$\{{\color{vvcounter!85!black}p_0}\}$};
+  \node[slot]  at (6.42, -0.26) {$\{p_3\}$};
+  \node[slot]  at (7.91, -0.26) {$\{p_2,p_3\}$};
+  \node[slot]  at (9.40, -0.26) {$\{p_1,p_2,p_3\}$};
+  \node[slot]  at (10.89, -0.26) {$\{p_2\}$};
+  \node[slot, draw=graphite!60, dashed] at (12.38, -0.26) {$\{p_1,p_3\}$};
 
-Now let $\mathcal{A}$ be an NBA recognizing $B_n$. Pick an accepting run $\pi^K$ of $\mathcal{A}$ on $(a_K)^\omega$, and let $q^K$ be the state reached by $\pi^K$ immediately after loading the first table $a_K$. If $q^K = q^{K'}$ for two distinct $K \neq K'$ (meaning $\mathcal{A}$ forgets which table it just read), we can splice the prefix of $\pi^{K'}$ reading $a_{K'}$ (ending at $q^{K'} = q^K$) with the infinite accepting suffix of $\pi^K$ starting from $q^K$ (reading $(a_K)^\omega$), as shown in \cref{fig:run-merging-ex}. This spliced run accepts the hybrid word $w^* = a_{K'} \cdot (a_K)^\omega$. However, since $K \neq K'$, some index $r \in \{0, \dots, 2^n - 1\}$ belongs to exactly one of $K$ and $K'$, so positions $r$ and $2^n + r$ of $w^*$ query the same address $a_r$ while returning opposite values of $p_0$. Thus $w^* \notin B_n$, contradicting $\mathcal{L}(\mathcal{A}) = B_n$. Hence all $2^{2^n}$ states $q^K$ are distinct.
+  \node[font=\tiny\sffamily, color=vvcounter!85!black, anchor=west] at (4.45, -0.72)
+    {$\uparrow$ slot $r=2$: same address $a_2=\emptyset$, opposite $p_0 \implies a_{K'} \neq a_K$ (and $a_{K'}\!\cdot(a_K)^\omega \notin B_n$)};
+\end{tikzpicture}%
+}
+\end{center}
+For each $K$, the periodic word $(a_K)^\omega$ belongs to $B_n$: because $\bar{a}$ lists each address once, two positions in $(a_K)^\omega$ query the same address iff they occupy the same offset $i \pmod{2^n}$, where table $K$ consistently returns $p_0 = 1$ if $i \in K$ and $p_0 = 0$ if $i \notin K$.
+
+Now let $\mathcal{A}$ be an NBA recognizing $B_n$. Pick an accepting run $\pi^K$ of $\mathcal{A}$ on $(a_K)^\omega$, and let $q^K$ be the $2^n$-th state reached by $\pi^K$ immediately after loading the first block $a_K$. Because future transitions from a state depend \emph{only} on that state and not on its past history, if $q^K = q^{K'}$ for two distinct $K \neq K'$ then they are the very same node of $\mathcal{A}$: we can swap the length-$2^n$ prefix of $\pi^K$ (which read $a_K$) for that of $\pi^{K'}$ (which reads $a_{K'}$ and arrives at the same state $q^{K'} = q^K$), and keep the accepting suffix of $\pi^K$ (reading $(a_K)^\omega$ and still visiting $F$ infinitely often). Splicing the two halves yields a valid accepting run on $w^* = a_{K'} \cdot (a_K)^\omega$ (\cref{fig:run-merging-ex}). Yet any index $r \in K \triangle K'$ clashes at positions $r$ and $2^n + r$ of $w^*$ (same address $a_r$, opposite $p_0$), so $w^* \notin B_n$, contradicting $\mathcal{L}(\mathcal{A}) = B_n$. Hence all $2^{2^n}$ states $q^K$ are distinct.
 \end{proof}
 
 \begin{figure}[H]
   \centering
   \resizebox{\textwidth}{!}{%
   \begin{tikzpicture}[
-      st/.style={vv state, minimum size=1.15cm},
+      panel/.style={draw=graphite!40, rounded corners=4pt, fill=gray!2},
+      st/.style={vv state, minimum size=0.70cm, font=\scriptsize},
+      qmid/.style={vv state, draw=vvlogic!85!black, fill=vvlogic!12, minimum size=0.64cm, font=\scriptsize, inner sep=1pt},
+      entry/.style={circle, fill=graphite!75, minimum size=3.8pt, inner sep=0pt},
+      entrybad/.style={circle, fill=vvcounter!85!black, minimum size=4.2pt, inner sep=0pt},
+      acc/.style={vv accepting, minimum size=0.52cm, font=\tiny, inner sep=0pt},
+      bad/.style={vv counterexample, circle, minimum size=0.84cm, font=\scriptsize, align=center, inner sep=1pt},
       arr/.style={vv edge}
     ]
-    \begin{scope}
-      \node[font=\scriptsize\sffamily\bfseries, color=graphite] at (1.5, 2.6) {Required: distinct states $q^K \neq q^{K'}$};
-      \node[st, initial, initial where=left, initial text={}] (q0) at (0,0) {$q_0$};
-      \node[st] (qk) at (2.4, 0.85) {$q^K$};
-      \node[st] (qkp) at (2.4, -0.85) {$q^{K'}$};
+    % Left panel: Distinct 2^n-th states -> eventual accepting lassos
+    \draw[panel] (0, 1.94) rectangle (6.75, -1.36);
+    \node[font=\scriptsize\sffamily\bfseries, color=graphite] at (3.38, 1.62)
+      {Required: $2^{2^n}$ distinct $2^n$-th states $q^K$};
 
-      \draw[arr] (q0) to[bend left=18] node[above, font=\small] {$a_K$} (qk);
-      \draw[arr] (q0) to[bend right=18] node[below, font=\small] {$a_{K'}$} (qkp);
-      \draw[arr] (qk) edge[loop right] node[font=\small] {$(a_K)^\omega$} (qk);
-      \draw[arr] (qkp) edge[loop right] node[font=\small] {$(a_{K'})^\omega$} (qkp);
-    \end{scope}
+    \node[st, initial, initial where=left, initial text={}] (q0) at (1.02, -0.10) {$q_0$};
+    \node[qmid] (qk)  at (2.40, 0.52) {$q^K$};
+    \node[font=\scriptsize, color=graphite!75] at (2.40, -0.10) {$\vdots$};
+    \node[qmid] (qkp) at (2.40, -0.76) {$q^{K'}$};
 
-    \begin{scope}[xshift=6.8cm]
-      \node[font=\scriptsize\sffamily\bfseries, color=vvcounter!85!black] at (1.7, 2.6) {Collision $q^K = q^{K'}$ accepts $a_{K'}\cdot(a_K)^\omega \notin B_n$};
-      \node[st, initial, initial where=left, initial text={}] (q0m) at (0,0) {$q_0$};
-      \node[st, vv counterexample] (qm) at (2.7, 0) {$q^K{=}q^{K'}$};
+    \draw[arr] (q0) -- node[above left, font=\tiny, inner sep=1pt] {$a_K$} (qk);
+    \draw[arr] (q0) -- node[below left, font=\tiny, inner sep=1pt] {$a_{K'}$} (qkp);
 
-      \draw[arr] (q0m) to[bend left=22] node[above, font=\small] {$a_K$} (qm);
-      \draw[arr, draw=vvcounter!85!black] (q0m) to[bend right=22] node[below, font=\small, text=vvcounter!85!black] {$a_{K'}$} (qm);
-      \draw[arr, draw=vvcounter!85!black] (qm) edge[loop above] node[font=\small, text=vvcounter!85!black] {$(a_K)^\omega$} (qm);
-      \draw[arr] (qm) edge[loop below] node[font=\small] {$(a_{K'})^\omega$} (qm);
-    \end{scope}
+    \node[entry] (uk) at (3.92, 0.52) {};
+    \node[entry] (up) at (3.92, -0.76) {};
+    \node[acc] (fk) at (5.68, 0.52) {$F$};
+    \node[acc] (fp) at (5.68, -0.76) {$F$};
+
+    \draw[arr] (qk)  -- (uk);
+    \draw[arr] (qkp) -- (up);
+    \draw[arr] (uk) to[bend left=20] node[above=1pt, font=\tiny] {$(a_K)^\omega$} (fk);
+    \draw[arr] (fk) to[bend left=20] (uk);
+    \draw[arr] (up) to[bend left=20] node[above=1pt, font=\tiny] {$(a_{K'})^\omega$} (fp);
+    \draw[arr] (fp) to[bend left=20] (up);
+
+    % Right panel: Collision q^K = q^K' splices prefix of pi^K' into lasso of pi^K
+    \draw[panel, draw=vvcounter!70!black, fill=vvcounter!2] (7.05, 1.94) rectangle (14.15, -1.36);
+    \node[font=\scriptsize\sffamily\bfseries, color=vvcounter!85!black] at (10.60, 1.62)
+      {Collision $q^K = q^{K'}$ accepts $a_{K'}\!\cdot(a_K)^\omega \notin B_n$};
+
+    \node[st, initial, initial where=left, initial text={}] (q0m) at (8.10, -0.10) {$q_0$};
+    \node[bad] (qm) at (9.85, -0.10) {$q^K{=}q^{K'}$};
+
+    \node[entrybad] (ubad) at (11.60, 0.52) {};
+    \node[acc, draw=vvcounter!85!black, fill=vvcounter!14] (facc) at (13.35, 0.52) {$F$};
+    \node[entry, fill=graphite!45] (udim) at (11.60, -0.72) {};
+    \node[st, double, minimum size=0.52cm, font=\tiny, color=graphite!60, draw=graphite!45, fill=gray!5, inner sep=0pt] (fdim) at (13.35, -0.72) {$F$};
+
+    \draw[arr, draw=graphite!55] (q0m) to[bend left=22] node[above=1pt, font=\tiny, text=graphite!65] {$a_K$} (qm);
+    \draw[arr, thick, draw=vvcounter!85!black] (q0m) to[bend right=22]
+      node[below=1pt, font=\tiny, text=vvcounter!85!black] {$a_{K'}$ (prefix)} (qm);
+
+    \draw[arr, thick, draw=vvcounter!85!black] (qm) -- node[above=1.5pt, sloped, font=\tiny, text=vvcounter!85!black] {$\pi^K$ suffix} (ubad);
+    \draw[arr, thick, draw=vvcounter!85!black] (ubad) to[bend left=20] node[above=1pt, font=\tiny, text=vvcounter!85!black] {$(a_K)^\omega$} (facc);
+    \draw[arr, thick, draw=vvcounter!85!black] (facc) to[bend left=20] (ubad);
+
+    \draw[arr, draw=graphite!45] (qm) -- (udim);
+    \draw[arr, draw=graphite!45] (udim) to[bend left=20] (fdim);
+    \draw[arr, draw=graphite!45] (fdim) to[bend left=20] node[below=1pt, font=\tiny, text=graphite!55] {$(a_{K'})^\omega$} (udim);
   \end{tikzpicture}%
   }
-  \caption{Run-splicing argument for \cref{lem:bn-nba-lower-bound}. A collision $q^K = q^{K'}$ after the first block lets $\mathcal{A}$ accept the invalid hybrid word $a_{K'} \cdot (a_K)^\omega \notin B_n$ (orange).}
+  \caption{Run-splicing argument for \cref{lem:bn-nba-lower-bound}: if any two $2^n$-th states collide ($q^K = q^{K'}$), $\mathcal{A}$ accepts $a_{K'}\cdot(a_K)^\omega \notin B_n$ (orange).}
   \label{fig:run-merging-ex}
 \end{figure}
 
