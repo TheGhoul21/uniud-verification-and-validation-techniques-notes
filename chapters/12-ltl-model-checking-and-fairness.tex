@@ -141,6 +141,54 @@ Consider the tiny Kripke structure $\mathcal{M}$ in \cref{fig:kripke-3state} wit
   \label{fig:kripke-3state}
 \end{figure}
 
+\begin{example}[Checking three LTL specifications on a four-state model]
+\label{ex:kripke-p0-p3}
+To see counterexamples in action over mutually exclusive state labels $AP = \{P_0, P_1, P_2, P_3\}$, consider the Kripke structure $\mathcal{M}'$ in \cref{fig:kripke-p0-p3} with initial state $s_0$ ($L(s_i) = \{P_i\}$).
+\begin{itemize}[nosep]
+  \item \textbf{Forced alternation:} $\varphi_1 = \mathbf{G}\big(\bigwedge_{i=0}^{3}(P_i \to \bigcirc \bigvee_{j \neq i} P_j)\big)$ (``the active proposition changes at every step'').  \emph{False:} the initialized run $s_0 s_1 s_2^\omega$ enters $s_2$ and idles there forever, repeating $P_2$ on consecutive steps.
+  \item \textbf{Eventual reachability:} $\varphi_2 = \mathbf{F}\,P_3$ (``every execution eventually visits $P_3$'').  \emph{False:} the exact same counterexample $s_0 s_1 s_2^\omega$ stays in $s_2$ forever and never reaches $s_3$.
+  \item \textbf{Stabilization:} $\varphi_3 = \mathbf{F}\mathbf{G}\,P_2$ (``every execution eventually stabilizes in $P_2$'').  \emph{False:} the run $s_0 s_1 s_2 s_3^\omega$ moves past $s_2$ and stabilizes in $P_3$ instead.
+\end{itemize}
+\end{example}
+
+\begin{figure}[H]
+  \centering
+  \resizebox{0.96\linewidth}{!}{%
+  \begin{tikzpicture}[
+      st/.style={vv state, minimum size=0.98cm, font=\small},
+      bad/.style={vv state, draw=vvcounter!85!black, fill=vvcounter!12, minimum size=0.98cm, font=\small},
+      init/.style={-Stealth, thick, draw=graphite},
+      arr/.style={vv edge},
+      badarr/.style={-Stealth, thick, draw=vvcounter!85!black},
+      lbl/.style={font=\scriptsize\sffamily, text=graphite!85, align=center}
+    ]
+    \node[st]  (s0) at (0,0)   {$s_0$};
+    \node[st]  (s1) at (2.4,0) {$s_1$};
+    \node[bad] (s2) at (4.8,0) {$s_2$};
+    \node[bad] (s3) at (7.2,0) {$s_3$};
+
+    \draw[init] (-0.95, 0) -- (s0);
+    \node[lbl, below=0.26cm of s0] {$\{P_0\}$};
+    \node[lbl, below=0.26cm of s1] {$\{P_1\}$};
+    \node[lbl, below=0.26cm of s2] {$\{P_2\}$};
+    \node[lbl, below=0.26cm of s3] {$\{P_3\}$};
+
+    \draw[arr] (s0) -- (s1);
+    \draw[arr] (s1) -- (s2);
+    \draw[badarr] (s2) edge[loop above] node[lbl, above=2pt, text=vvcounter!85!black] {traps $s_0 s_1 s_2^\omega$} (s2);
+    \draw[arr] (s2) -- (s3);
+    \draw[badarr] (s3) edge[loop above] node[lbl, above=2pt, text=vvcounter!85!black] {traps $s_0 s_1 s_2 s_3^\omega$} (s3);
+
+    \node[lbl, right=0.85cm of s3, text width=4.6cm, align=left]
+      {\textbf{Counterexamples:}\\
+       $s_0 s_1 s_2^\omega \not\models \varphi_1$ and $\not\models \varphi_2$\\[2pt]
+       $s_0 s_1 s_2 s_3^\omega \not\models \varphi_3$};
+  \end{tikzpicture}%
+  }
+  \caption{The four-state structure $\mathcal{M}'$ of \cref{ex:kripke-p0-p3}: a single self-loop on $s_2$ refutes both step-wise alternation ($\varphi_1$) and $\mathbf{F}\,P_3$ ($\varphi_2$), while $s_0 s_1 s_2 s_3^\omega$ refutes stabilization to $P_2$ ($\varphi_3$).}
+  \label{fig:kripke-p0-p3}
+\end{figure}
+
 \subsection{Why Counterexamples and Sanity Checks Matter}
 
 Why invest in automated model checking rather than manual code review?  Even simple concurrent programs generate interleavings that defeat human intuition.  Consider three asynchronous non-terminating processes looping forever around a shared integer $x$ initialized to $199$:
@@ -215,13 +263,62 @@ Unlike testing---which samples a tiny fraction of scenarios biased toward expect
   \label{fig:mc-workflow}
 \end{figure}
 
+Notice how the universal-to-existential pattern ($P \models \varphi \iff P \not\models_{\mathrm{sat}} \neg\varphi$) unifies both classical automata/tableau checkers and modern SAT-based \emph{Bounded Model Checking} (\cref{ch:ctl-symbolic}): in every case, proving correctness is recast as searching for an execution violating $\varphi$.
+
+\Needspace{14\baselineskip}
+\begin{formaldetails}[Strengths, boundaries, and abstraction quality]
+\begin{itemize}[nosep]
+  \item \textbf{Where model checking excels:} beyond being automatic, exhaustive, and counterexample-producing, it supports \emph{partial verification}---we can isolate and check one critical module (for instance, only the solar-array controller of a spacecraft) without proving the entire system at once.
+  \item \textbf{Where it does not fit:} model checking is built for \emph{reactive, control-intensive} systems, not data-intensive functional arithmetic (such as proving input--output correctness of a Fast Fourier Transform routine).
+  \item \textbf{Model and specification quality:} a verifier is only as trustworthy as its model and property.  Every finite model involves \emph{abstraction}: abstracting away essential behavior yields false ``safe'' verdicts that mask real bugs, whereas overly restrictive under-approximations reject valid runs or trigger spurious counterexamples.  Translating informal user-manual requirements into accurate temporal logic is equally delicate (and an active area for LLM-assisted formalization).
+  \item \textbf{Standard references:} for comprehensive treatments, see Clarke, Henzinger, Veith, and Bloem (\emph{Handbook of Model Checking}) and Baier and Katoen (\emph{Principles of Model Checking}).
+\end{itemize}
+\end{formaldetails}
+
 \begin{counterpoint}{Fairness as an LTL implication vs.\ algorithmic fairness}
 Could we avoid building fairness into the model checker by simply checking the LTL implication
 \[
   P \models \Big(\bigwedge_{\tau \in \mathcal{J}} \mathbf{G}\mathbf{F}(\neg \mathrm{en}(\tau) \lor \mathrm{taken}(\tau)) \;\land\; \bigwedge_{\tau \in \mathcal{C}} (\mathbf{G}\mathbf{F}\,\mathrm{en}(\tau) \to \mathbf{G}\mathbf{F}\,\mathrm{taken}(\tau))\Big) \;\longrightarrow\; \varphi \, ?
 \]
-Semantically, yes---every fair path makes the antecedent true, so the implication holds on all paths iff $\varphi$ holds on all fair paths.  \textbf{Algorithmically, this is a trap.} Adding $k$ justice and compassion clauses inside the formula blows up the tableau/automaton exponentially in $k$ ($2^{\Omega(k)}$ extra states), whereas checking justice and compassion directly on strongly connected subgraphs of $B(P,\psi)$ leaves the automaton small and inspects transitions on the graph in polynomial time.
+Semantically, yes---every fair path makes the antecedent true, so the implication holds on all paths iff $\varphi$ holds on all fair paths (\cref{fig:fairness-implication-regions}).  \textbf{Algorithmically, this is a trap.} Adding $k$ justice and compassion clauses inside the formula blows up the tableau/automaton exponentially in $k$ ($2^{\Omega(k)}$ extra states), whereas checking justice and compassion directly on strongly connected subgraphs of $B(P,\psi)$ leaves the automaton small and inspects transitions on the graph in polynomial time.
 \end{counterpoint}
+
+\begin{figure}[H]
+  \centering
+  \resizebox{0.92\linewidth}{!}{%
+  \begin{tikzpicture}[
+      lbl/.style={font=\scriptsize\sffamily, align=center},
+      hdr/.style={font=\footnotesize\sffamily\bfseries}
+    ]
+    % Outer set: all paths of P
+    \draw[rounded corners=10pt, draw=graphite!75, fill=vvgray!10, thick]
+      (-4.2, -1.6) rectangle (4.2, 1.85);
+    \node[hdr, text=graphite] at (-2.45, 1.48) {$\mathrm{Paths}(P)$};
+    \node[lbl, text=graphite!85, anchor=west] at (-3.85, 0.25)
+      {\textbf{Unfair paths}\\antecedent $= \bot$\\[-1pt]$\implies \text{fair} \to \varphi$\\is \emph{trivially true}};
+
+    % Inner set: fair paths
+    \draw[rounded corners=8pt, draw=vvteal!80!black, fill=vvteal!14, line width=1pt]
+      (0.15, -1.25) rectangle (3.85, 1.35);
+    \node[hdr, text=vvteal!80!black] at (2.0, 0.92) {Fair paths};
+    \node[lbl, text=vvteal!85!black] at (2.0, -0.18)
+      {antecedent $= \top$\\[-1pt]checks $\varphi$ only here};
+
+    % Right arrow: trade-off summary
+    \draw[-Stealth, very thick, draw=vvcounter!85!black] (4.5, 0.15) -- (6.1, 0.15)
+      node[midway, above=3pt, lbl, text=vvcounter!85!black] {cost};
+    \node[draw=vvcounter!80!black, fill=vvcounter!8, rounded corners=5pt,
+          align=left, font=\scriptsize\sffamily, inner sep=7pt, anchor=west]
+      at (6.3, 0.15)
+      {\textbf{Semantic reduction:} exact,\\[2pt]
+       \textbf{Tableau blow-up:} $2^{\Omega(|\mathcal{J}|+|\mathcal{C}|)}$\\[3pt]
+       $\Rightarrow$ filter fairness directly on\\
+       SCCs of $B(P,\neg\varphi)$ instead};
+  \end{tikzpicture}%
+  }
+  \caption{Why encoding fairness into the LTL specification works semantically yet fails algorithmically: unfair paths make $\text{fair} \to \varphi$ vacuously true, leaving $\varphi$ checked only on fair paths, but stuffing $|\mathcal{J}|+|\mathcal{C}|$ constraints into $\neg\varphi$ inflates the tableau exponentially.}
+  \label{fig:fairness-implication-regions}
+\end{figure}
 
 \subsection{The Automata-Theoretic View}
 
@@ -315,7 +412,7 @@ Let $P$ be a finite-state program and let $T_\psi$ be a tableau for an LTL formu
 \end{itemize}
 \end{definition}
 
-Operationally, an atom represents a set of logical claims about the present and the future, whereas a program state records the physical truth values of the present.  If an atom claims $x \neq 3$ today while the program is in state $s_3$ (where $x = 3$), the pair $(s_3, A)$ is inconsistent and cannot occur along any real execution.
+Operationally, an atom represents a set of logical claims about the present and the future, whereas a program state records the physical truth values of the present.  For example, a program state $s$ where $p$ and $q$ both hold is consistent with any atom containing $p \land q$ or $p \lor q$, and inconsistent with any atom asserting $\neg p$; similarly, if an atom claims $x \neq 3$ today while the program is in state $s_3$ (where $x = 3$), the pair $(s_3, A)$ is inconsistent and cannot occur along any real execution.
 
 \medskip\noindent
 \textbf{Pruning the tableau before taking the product.}
@@ -417,6 +514,57 @@ Look at why $A_3$ is pruned even though $\psi \in A_3$: atom $A_3$ asserts $\big
   }
   \caption{Pruning the complete tableau for $\psi = \Diamond\Box(x \neq 3)$: unreachable atoms $A_0, A_1, A_2$ and dead-end initial atom $A_3$ are removed (left), leaving the four-state pruned tableau $T_\psi$ (right) where only $A_7$ fulfills $\Diamond\Box(x \neq 3)$.}
   \label{fig:pruned-tableau-psi}
+\end{figure}
+
+\paragraph{Macro-state notation in Manna--Pnueli tableaux.}
+In Manna--Pnueli presentations, the $8$-atom tableau of \cref{tab:pruned-tableau-psi} is often drawn compactly using \emph{macro-states} (\cref{fig:macro-state-tableau}): rounded boxes that factor out shared temporal commitments while listing only the differing state conditions inside.  An arrow attached to the outer border of a macro-state stands for transitions between \emph{every} inner atom (so a self-loop on $M_1 = \{A_4, A_5\}$ denotes all four edges $A_4 \circlearrowleft$, $A_5 \circlearrowleft$, $A_4 \to A_5$, and $A_5 \to A_4$).  Conversely, a self-loop drawn on a single inner atom (such as $A_7$) applies only to that atom; any inner atom with no outgoing edge (such as the upper component $M_0$ lacking $\psi$, or dead-end atom $A_3$ with $\delta(A_3)=\emptyset$) is pruned away, leaving the exact four-atom graph $T_\psi$ of \cref{fig:pruned-tableau-psi}.
+
+\begin{figure}[H]
+  \centering
+  \resizebox{0.96\linewidth}{!}{%
+  \begin{tikzpicture}[
+      inner/.style={vv state, minimum size=0.82cm, font=\scriptsize, fill=white},
+      fulf/.style={vv accepting, minimum size=0.82cm, font=\scriptsize},
+      dead/.style={vv counterexample, dashed, minimum size=0.82cm, font=\scriptsize},
+      macro/.style={draw=graphite!70, rounded corners=7pt, fill=graphite!3, thick},
+      deadmacro/.style={draw=vvcounter!60, rounded corners=7pt, fill=vvcounter!4, dashed, thick},
+      arr/.style={vv edge},
+      lbl/.style={font=\scriptsize\sffamily, align=center, text=graphite!85},
+      hdr/.style={font=\footnotesize\sffamily\bfseries, text=graphite}
+    ]
+    % Top disconnected / pruned component
+    \node[hdr, text=vvcounter!85!black] at (0.3, 3.15) {Pruned component ($\psi \notin A_i$) \& dead end};
+    \draw[deadmacro] (-2.25, 0.85) rectangle (0.95, 2.30);
+    \node[lbl, anchor=north west, text=vvcounter!85!black] at (-2.12, 2.22) {$M_0$: $\neg\psi$, $\neg\bigcirc\psi$};
+    \node[dead] (ma0) at (-1.45, 1.38) {$A_0$};
+    \node[dead] (ma1) at (0.15, 1.38)  {$A_1$};
+    \draw[arr, draw=vvcounter!70, dashed] (-0.90, 2.30) to[out=115, in=65, looseness=3.8] (-0.40, 2.30);
+
+    \node[dead] (ma3) at (2.25, 1.48) {$A_3$};
+    \node[lbl, right=0.2cm of ma3, text=vvcounter!85!black, align=left]
+      {$\psi \in A_3$,\\$\delta(A_3)=\emptyset$};
+
+    % Bottom surviving macro-state view
+    \node[hdr, text=vvteal!80!black] at (1.5, -0.05) {Surviving macro-state view of $T_\psi$};
+    \draw[macro] (-2.25, -2.15) rectangle (0.95, -0.60);
+    \node[lbl, anchor=north west] at (-2.15, -0.66) {$M_1$: $\psi$, $\neg\bigcirc\Box(x\neq 3)$};
+    \node[inner] (ma4) at (-1.45, -1.55) {$A_4$};
+    \node[inner] (ma5) at (0.15, -1.55)  {$A_5$};
+    % Self-loop on outer macro-state M1
+    \draw[arr] (-0.85, -2.15) to[out=-115, in=-65, looseness=3.6] node[lbl, below=2pt] {all-to-all self-loop} (-0.45, -2.15);
+
+    \node[inner] (ma6) at (2.65, -1.55) {$A_6$};
+    \node[lbl, below=0.24cm of ma6] {$x=3$};
+    \node[fulf]  (ma7) at (4.85, -1.55) {$A_7$};
+    \node[lbl, below=0.24cm of ma7, text=vvteal!80!black] {$x\neq 3$\\$\Box(x\neq 3)$};
+
+    \draw[arr] (0.95, -1.55) -- (ma6);
+    \draw[arr] (ma6) -- (ma7);
+    \draw[arr] (ma7) edge[loop right] node[lbl, right=2pt, text=vvteal!80!black] {inner loop\\only on $A_7$} (ma7);
+  \end{tikzpicture}%
+  }
+  \caption{Macro-state notation for $\psi = \Diamond\Box(x \neq 3)$: an edge on the border of $M_1 = \{A_4, A_5\}$ applies to all atoms inside (all-to-all transitions among $A_4, A_5$ and outgoing edges from both to $A_6$), whereas the upper disconnected box $M_0$ and dead-end $A_3$ are pruned.}
+  \label{fig:macro-state-tableau}
 \end{figure}
 
 With $T_\psi$ in hand, we now build the behavior graph $B(P, \psi)$ by taking the reachable synchronous product of $G_P$ and $T_\psi$.
@@ -556,6 +704,65 @@ By contrast, if we check $\varphi = \Box\Diamond(x = 3)$ directly for $P$-satisf
   }
   \caption{Left: program graph $G_{\texttt{LOOP}}$ with $\mathcal{J}=\{\tau\}$.  Right: complete reachable behavior graph $B(\texttt{LOOP}, \Diamond\Box(x \neq 3))$.  The top cycle $S_1$ is fair ($\tau$ taken) but non-fulfilling; the bottom singletons $(s_i, A_7)$ are fulfilling but violate justice ($\tau$ enabled yet never taken, and $s_3$ blocks $\tau$ from $(s_2,A_7)$).}
   \label{fig:loop-behavior-graph}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \resizebox{0.96\linewidth}{!}{%
+  \begin{tikzpicture}[
+      st/.style={vv state, minimum size=0.92cm, font=\scriptsize},
+      fulf/.style={vv accepting, minimum size=0.92cm, font=\scriptsize},
+      bnode/.style={draw=graphite!75, rounded corners=6pt, minimum width=1.6cm,
+                    minimum height=0.72cm, align=center, font=\scriptsize\sffamily, fill=white},
+      good/.style={bnode, draw=vvteal!85!black, fill=vvteal!14, line width=1pt},
+      arr/.style={vv edge},
+      idarr/.style={-Stealth, thick, dashed, draw=vvgray},
+      init/.style={-Stealth, thick, draw=graphite},
+      lbl/.style={font=\tiny\sffamily, fill=white, inner sep=1.2pt},
+      hdr/.style={font=\footnotesize\sffamily\bfseries, text=graphite}
+    ]
+    % Left panel: Pruned tableau T_phi for GF(x=3)
+    \node[hdr] at (1.5, 2.55) {Pruned tableau $T_\varphi$ for $\varphi = \Box\Diamond(x = 3)$};
+    \node[fulf] (b0) at (0.3, 0.55) {$B_0$};
+    \node[st]   (b1) at (2.7, 0.55) {$B_1$};
+
+    \node[font=\scriptsize\sffamily, text=vvteal!80!black, align=center, below=0.3cm of b0]
+      {$x = 3$\\fulfills $\Diamond(x=3)$};
+    \node[font=\scriptsize\sffamily, text=graphite!85, align=center, below=0.3cm of b1]
+      {$x \neq 3$\\$\bigcirc\Diamond(x=3)$};
+
+    \draw[arr] (b0) edge[loop above] (b0);
+    \draw[arr] (b1) edge[loop above] (b1);
+    \draw[arr] (b0) edge[bend left=18] (b1);
+    \draw[arr] (b1) edge[bend left=18] (b0);
+
+    % Separator
+    \draw[dashed, graphite!30, thick] (4.35, 2.75) -- (4.35, -1.65);
+
+    % Right panel: B(LOOP, phi)
+    \node[hdr] at (9.65, 2.55) {Behavior graph $B(\texttt{LOOP}, \varphi)$: adequate cycle $S$};
+    \node[bnode] (l0) at (5.85, 0.55)  {$(s_0, B_1)$};
+    \node[bnode] (l1) at (8.35, 0.55)  {$(s_1, B_1)$};
+    \node[bnode] (l2) at (10.85, 0.55) {$(s_2, B_1)$};
+    \node[good]  (l3) at (13.35, 0.55) {$(s_3, B_0)$};
+
+    \draw[init] (4.75, 0.55) -- (l0);
+    \draw[arr] (l0) -- node[lbl, above=2pt] {$\tau$} (l1);
+    \draw[arr] (l1) -- node[lbl, above=2pt] {$\tau$} (l2);
+    \draw[arr] (l2) -- node[lbl, above=2pt] {$\tau$} (l3);
+    \draw[arr] (l3.north) to[out=160, in=20] node[lbl, above=2pt] {$\tau$} (l0.north);
+
+    \draw[idarr] (l0) edge[loop below] node[lbl, below=1pt] {$\tau_I$} (l0);
+    \draw[idarr] (l1) edge[loop below] node[lbl, below=1pt] {$\tau_I$} (l1);
+    \draw[idarr] (l2) edge[loop below] node[lbl, below=1pt] {$\tau_I$} (l2);
+    \draw[idarr] (l3) edge[loop below] node[lbl, below=1pt] {$\tau_I$} (l3);
+
+    \node[font=\scriptsize\sffamily, text=vvteal!80!black] at (9.6, -1.15)
+      {Both fair ($\tau$ taken) and fulfilling ($x = 3 \in B_0$) $\implies$ witness $(s_0 s_1 s_2 s_3)^\omega \models \Box\Diamond(x=3)$};
+  \end{tikzpicture}%
+  }
+  \caption{Dual positive $P$-satisfiability check for $\varphi = \Box\Diamond(x = 3)$ on \texttt{LOOP}.  Unlike $B(\texttt{LOOP}, \Diamond\Box(x \neq 3))$, the entire 4-node cycle $S = \{(s_0,B_1), (s_1,B_1), (s_2,B_1), (s_3,B_0)\}$ is adequate, directly exhibiting the fair periodic run $(s_0 s_1 s_2 s_3)^\omega$.}
+  \label{fig:loop-positive-sat}
 \end{figure}
 
 \begin{example}[A lasso counterexample]
@@ -769,22 +976,62 @@ Searching for an infinite fair computation satisfying $\psi$ reduces cleanly to 
 \subsection{Why MSCSs Are Not Enough and Algorithm \texttt{ADEQUATE-SUB}}
 \label{subsec:adequate-sub}
 
-At first glance, Proposition~\ref{prop:adequate-scs} seems to suggest a one-shot algorithm: decompose $B(P, \psi)$ into its Maximal Strongly Connected Subgraphs (MSCSs) and check whether any MSCS is adequate.  Surprisingly, \textbf{checking MSCSs alone is not enough}.  The obstruction comes from an asymmetry in how the three adequacy conditions behave when we pass from a smaller SCS $S'$ to a larger SCS $S \supset S'$:
+At first glance, Proposition~\ref{prop:adequate-scs} seems to suggest a one-shot algorithm: decompose $B(P, \psi)$ into its Maximal Strongly Connected Subgraphs (MSCSs) and check whether any MSCS is adequate.  Surprisingly, \textbf{checking MSCSs alone is not enough}.  The obstruction comes from the quantifier structure of the three adequacy conditions when passing from a smaller SCS $S'$ to a larger SCS $S \supset S'$:
 \begin{itemize}
-  \item $S'$ fulfilling $\implies S$ fulfilling (adding nodes can only add fulfillments or keep existing ones);
-  \item $S'$ just $\implies S$ just (any $\tau \in \mathcal{J}$ taken in $S'$ is still taken in $S$, and any $\tau \in \mathcal{J}$ disabled at some node of $S'$ is still disabled at that node in $S$);
-  \item \textbf{but} $S'$ compassionate $\not\implies S$ compassionate!
+  \item \textbf{Fulfilling ($\exists$ witness node in $S$):} $S'$ fulfilling $\implies S$ fulfilling, because adding nodes can only preserve or add fulfilling atoms.  By \emph{contraposition}, if an MSCS $S$ is not fulfilling, then no subgraph $S' \subseteq S$ can be fulfilling---we can discard $S$ immediately without recursing inside it.
+  \item \textbf{Just ($\exists$ edge taking $\tau$ or $\exists$ node disabling $\tau$):} $S'$ just $\implies S$ just, because any $\tau \in \mathcal{J}$ taken in $S'$ is still taken in $S$, and any $\tau \in \mathcal{J}$ disabled at some node of $S'$ remains disabled at that node in $S$.  Again, by \emph{contraposition}, if an MSCS $S$ fails justice, no subgraph $S' \subseteq S$ can be just---we stop immediately.
+  \item \textbf{Compassionate ($\exists$ edge taking $\tau$ or $\forall$ nodes disabling $\tau$):} $S'$ compassionate $\not\implies S$ compassionate!  The universal clause ``disabled on \emph{all} nodes of $S$'' breaks upward monotonicity: enlarging $S'$ to $S$ can bring in an extra node where $\tau \in \mathcal{C}$ is enabled.  Contrapositively, a non-compassionate MSCS $S$ \emph{can} still contain a strictly smaller adequate SCS $S' \subset S$, so we must recurse inside $S$.
 \end{itemize}
 
 \begin{example}[Compassion is not upward-monotone]
 \label{ex:compassion-nonmonotone}
-Suppose the behavior graph contains an idling self-loop $(s_1, A_3) \xrightarrow{\tau_I} (s_1, A_3)$ together with a two-state cycle $(s_1, A_3) \leftrightarrow (s_2, A_4)$, while a compassionate transition $\tau_2 \in \mathcal{C}$ is disabled on $s_1$, enabled on $s_2$, and leaves $S = \{(s_1, A_3), (s_2, A_4)\}$ without appearing on any edge inside $S$.  Then:
+Suppose the behavior graph contains an idling self-loop $(s_1, A_3) \xrightarrow{\tau_I} (s_1, A_3)$ together with a two-state cycle $(s_1, A_3) \leftrightarrow (s_2, A_4)$, while a compassionate transition $\tau_2 \in \mathcal{C}$ is disabled on $s_1$, enabled on $s_2$, and leaves $S = \{(s_1, A_3), (s_2, A_4)\}$ without appearing on any edge inside $S$ (\cref{fig:compassion-nonmonotone}).  Then:
 \begin{itemize}
   \item The smaller (nontrivial) SCS $S' = \{(s_1, A_3)\}$ \emph{is} compassionate, because $\tau_2$ is disabled on all nodes of $S'$.
   \item The larger SCS $S = \{(s_1, A_3), (s_2, A_4)\} \supset S'$ is \emph{not} compassionate, because $\tau_2$ is enabled on $(s_2, A_4) \in S$ yet never taken in $S$.
 \end{itemize}
 Thus an MSCS $S$ can fail adequacy even when it contains a strictly smaller adequate SCS $S' \subset S$.
 \end{example}
+
+\begin{figure}[H]
+  \centering
+  \resizebox{0.82\linewidth}{!}{%
+  \begin{tikzpicture}[
+      bnode/.style={draw=graphite!75, rounded corners=8pt, minimum width=1.85cm,
+                    minimum height=0.82cm, align=center, font=\small, fill=white},
+      good/.style={bnode, draw=vvteal!85!black, fill=vvteal!14, line width=1pt},
+      warn/.style={bnode, draw=vvcounter!85!black, fill=vvcounter!12, line width=1pt},
+      arr/.style={vv edge},
+      idarr/.style={-Stealth, thick, dashed, draw=vvgray},
+      carr/.style={-Stealth, very thick, dashed, draw=vvcounter!85!black},
+      lbl/.style={font=\scriptsize\sffamily, fill=white, inner sep=1.5pt}
+    ]
+    % Outer MSCS S
+    \draw[rounded corners=10pt, draw=vvcounter!70, fill=vvcounter!3, dashed, thick]
+      (-2.35, -1.35) rectangle (5.65, 1.55);
+    \node[font=\footnotesize\sffamily\bfseries, text=vvcounter!85!black, anchor=north west]
+      at (-2.15, 1.42) {MSCS $S$ ($\tau_2 \in \mathcal{C}$ enabled at $s_2$, never taken in $S$)};
+
+    % Inner adequate SCS S'
+    \draw[rounded corners=8pt, draw=vvteal!75!black, fill=vvteal!5, thick]
+      (-2.05, -1.08) rectangle (1.20, 0.78);
+    \node[font=\scriptsize\sffamily\bfseries, text=vvteal!80!black, anchor=south]
+      at (-0.42, -1.02) {$S'$ (compassionate)};
+
+    \node[good] (n1) at (0, 0.05)   {$(s_1, A_3)$};
+    \node[warn] (n2) at (3.7, 0.05) {$(s_2, A_4)$};
+
+    \draw[idarr] (n1) edge[loop left] node[lbl, left=2pt] {$\tau_I$} (n1);
+    \draw[arr] (n1) to[bend left=16] (n2);
+    \draw[arr] (n2) to[bend left=16] (n1);
+    \draw[carr] (n2.east) -- ++(1.35, 0)
+      node[right=3pt, font=\scriptsize\sffamily, text=vvcounter!85!black, align=left]
+      {$\tau_2 \in \mathcal{C}$ enabled\\(exits $S$)};
+  \end{tikzpicture}%
+  }
+  \caption{Manna's two-node counterexample (\cref{ex:compassion-nonmonotone}) showing why checking MSCSs alone is insufficient under compassion.  The inner cycle $S' = \{(s_1, A_3)\}$ respects $\tau_2 \in \mathcal{C}$ vacuously, whereas the enclosing MSCS $S = \{(s_1, A_3), (s_2, A_4)\}$ violates compassion.}
+  \label{fig:compassion-nonmonotone}
+\end{figure}
 
 To recover any adequate subgraph hidden inside a non-compassionate SCS $S$, we introduce the enabled-node set
 \[
