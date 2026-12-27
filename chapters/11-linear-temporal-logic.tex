@@ -1043,12 +1043,18 @@ Before diving into the technical lemmas, the proof map below outlines Markey's f
 \end{proofmap}
 
 \paragraph{Step 1: The candidate family $A_n$ and its $\Oh{n}$ $\text{LTL}+\text{P}$ formula.}
-For each $n \ge 1$, fix $n+1$ atomic propositions $AP_n = \{p_0, p_1, \dots, p_n\}$. Think of $(p_1, \dots, p_n)$ as an $n$-bit \emph{address} and $p_0$ as a single \emph{value} bit. We define $A_n \subseteq (2^{AP_n})^\omega$ as the set of infinite traces in which every position $i$ that matches position $0$ on the address bits $p_1, \dots, p_n$ must also match position $0$ on the value bit $p_0$:
+For each $n \ge 1$, fix $n+1$ atomic propositions $AP_n = \{p_0, p_1, \dots, p_n\}$. Think of each trace state $\sigma_i \subseteq AP_n$ as a key--value memory entry $(\mathrm{addr}(i), p_0(i))$:
+\begin{itemize}[nosep]
+  \item the subset $\mathrm{addr}(i) = \sigma_i \cap \{p_1, \dots, p_n\}$---equivalently, the $n$-bit vector recording which of $p_1, \dots, p_n$ hold at timestep $i$---acts as an $n$-bit \emph{address} (giving $2^n$ distinct addresses);
+  \item the remaining proposition $p_0 \in \sigma_i$ acts as the single \emph{value bit} stored at that address.
+\end{itemize}
+Under this memory lens, $A_n \subseteq (2^{AP_n})^\omega$ checks consistency against a single entry written at timestep $0$: if position $i$ queries the same address $\mathrm{addr}(i) = \mathrm{addr}(0)$ (with the same active $p_1, \dots, p_n$), it must return the same value bit $p_0$:
 \[
   A_n = \Bigl\{\, \sigma \in (2^{AP_n})^\omega \;\Big|\; \forall i \ge 0,\;
     \Bigl(\bigwedge_{j=1}^n (p_j \in \sigma_i \iff p_j \in \sigma_0)\Bigr)
     \implies (p_0 \in \sigma_i \iff p_0 \in \sigma_0) \,\Bigr\}.
 \]
+\aside{Reading a state as an address: for $n=2$, $\mathrm{addr}(i)$ picks from the $2^2 = 4$ subsets $\{\emptyset, \{p_1\}, \{p_2\}, \{p_1, p_2\}\}$ of $\{p_1, p_2\}$, while $p_0 \in \sigma_i$ stores the bit $1$ or $0$ at that address.}
 For example, when $n = 2$ ($AP_2 = \{p_0, p_1, p_2\}$), the trace $\{p_0, p_2\} \cdot (\{p_1\} \cdot \{p_1, p_2\} \cdot \emptyset)^\omega$ belongs to $A_2$ vacuously (no later position has address $\{p_2\}$), and $\{p_0, p_2\} \cdot (\{p_1\} \cdot \{p_0, p_2\} \cdot \emptyset)^\omega \in A_2$ because every position with address $\{p_2\}$ also has $p_0$; however, $\{p_0, p_1, p_2\} \cdot (\{p_1\} \cdot \{p_1, p_2\} \cdot \emptyset)^\omega \notin A_2$ because positions $0$ and $2$ share address $\{p_1, p_2\}$ while $p_0$ holds at position $0$ and not at position $2$. \Cref{fig:an-blackboard-examples} unrolls these three traces on a timeline with their repeating suffix brackets $[\,\cdots\,]^\omega$, following the lecture's blackboard sketch.
 
 \begin{figure}[H]
@@ -1187,7 +1193,7 @@ Since $\sigma, k \models Y_w \bot \iff k = 0$, the subformula $O(Y_w \bot \land 
 \end{proof}
 
 \medskip\noindent
-\textbf{Why past operators help.} Using $Y_w \bot$, every position $i$ has direct random access back to position $0$ and can compare $(p_1, \dots, p_n)$ one bit at a time. A pure-future formula cannot look backward; to express $A_n$ without past operators, it must branch over all $2^n$ valuations of $(p_1, \dots, p_n)$ at position $0$.
+\textbf{Why past operators help.} Using $Y_w \bot$, every position $i$ has direct random access back to position $0$ and can compare $\mathrm{addr}(i)$ against $\mathrm{addr}(0)$ one address bit at a time ($j = 1, \dots, n$, costing only $\Oh{n}$). A pure-future formula cannot jump backward to inspect $\mathrm{addr}(0)$ on demand, so without past operators it must hard-code a separate branch for each of the $2^n$ possible addresses at step $0$.
 
 \paragraph{Step 2: Generalizing to $B_n$ and the Connection Lemma.}
 Define $B_n \subseteq (2^{AP_n})^\omega$ by replacing ``position $0$'' with ``any two positions $i$ and $j$'':
@@ -1196,7 +1202,7 @@ Define $B_n \subseteq (2^{AP_n})^\omega$ by replacing ``position $0$'' with ``an
     \Bigl(\bigwedge_{k=1}^n (p_k \in \sigma_i \iff p_k \in \sigma_j)\Bigr)
     \implies (p_0 \in \sigma_i \iff p_0 \in \sigma_j) \,\Bigr\}.
 \]
-In other words, $B_n$ requires $p_0$ to behave as a consistent function of the address bits $(p_1, \dots, p_n)$ across \emph{every} pair of positions in the trace. For instance, when $n = 2$ ($AP_2 = \{p_0, p_1, p_2\}$), $\{p_0, p_2\}\cdot(\{p_1\}\cdot\{p_1, p_2\}\cdot\emptyset)^\omega \in B_2$ and $(\{p_0, p_2\}\cdot\{p_1\}\cdot\{p_0, p_2\}\cdot\emptyset\cdot\{p_1\})^\omega \in B_2$, whereas changing the fifth letter to $\{p_0, p_1\}$ yields a trace still in $A_2$ (every position matching $0$ agrees on $p_0$) that violates $B_2$ because positions $1$ and $4$ share address $\{p_1\}$ while disagreeing on $p_0$ (\cref{fig:bn-blackboard-examples}). \Cref{fig:an-vs-bn-traces} summarizes how this moves the check from a fixed anchor at $s_0$ to all pairs $(i, j)$.
+In other words, $B_n$ upgrades the single-origin check to a full \emph{key--value memory invariant}: $p_0$ must behave as a deterministic lookup table $f : 2^{\{p_1,\dots,p_n\}} \to \{0,1\}$ over all $2^n$ addresses across the entire trace, so any two timesteps $i, j$ hitting $\mathrm{addr}(i) = \mathrm{addr}(j)$ return the same value bit $p_0$. For instance, when $n = 2$ ($AP_2 = \{p_0, p_1, p_2\}$), $\{p_0, p_2\}\cdot(\{p_1\}\cdot\{p_1, p_2\}\cdot\emptyset)^\omega \in B_2$ and $(\{p_0, p_2\}\cdot\{p_1\}\cdot\{p_0, p_2\}\cdot\emptyset\cdot\{p_1\})^\omega \in B_2$, whereas changing the fifth letter to $\{p_0, p_1\}$ yields a trace still in $A_2$ (every position matching $0$ agrees on $p_0$) that violates $B_2$ because positions $1$ and $4$ share address $\{p_1\}$ while disagreeing on $p_0$ (\cref{fig:bn-blackboard-examples}). \Cref{fig:an-vs-bn-traces} summarizes how this moves the check from a fixed anchor at $s_0$ to all pairs $(i, j)$.
 
 \begin{figure}[H]
   \centering
@@ -1346,7 +1352,7 @@ In other words, $B_n$ requires $p_0$ to behave as a consistent function of the a
     \draw[<->, >=Stealth, thick, color=vvlogic] (b1.south) to[bend right=20] node[below, font=\scriptsize] {any $i, j$ sharing address must agree on $p_0$} (b4.south);
   \end{tikzpicture}%
   }
-  \caption{Comparing $A_n$ and $B_n$. In $A_n$, every position compares its address against the fixed origin $s_0$; in $B_n$, any two positions $i, j$ sharing an address must agree on $p_0$.}
+  \caption{Comparing $A_n$ and $B_n$ (where $x$ and $y$ stand for two concrete $n$-bit addresses in $2^{\{p_1,\dots,p_n\}}$). In $A_n$, every position compares its address against the fixed origin $s_0$; in $B_n$, any two positions $i, j$ sharing an address must agree on $p_0$.}
   \label{fig:an-vs-bn-traces}
 \end{figure}
 
@@ -1359,30 +1365,139 @@ Because $\phi_n$ contains only future operators, evaluating $\phi_n$ at position
 \[
   \sigma \models G\phi_n \iff \forall i \ge 0,\; \sigma, i \models \phi_n \iff \forall i \ge 0,\; \sigma[i..] \models \phi_n.
 \]
-Since $\mathcal{L}(\phi_n) = A_n$, $\sigma[i..] \models \phi_n$ states that every $j \ge i$ agreeing with $i$ on $p_1, \dots, p_n$ agrees with $i$ on $p_0$. Quantifying over all $i \ge 0$ covers every pair $\{i, j\}$, so $\mathcal{L}(G\phi_n) = B_n$ and $|\psi_n| = |\phi_n| + 1$.
+Since $\mathcal{L}(\phi_n) = A_n$, $\sigma[i..] \models \phi_n$ states that every $j \ge i$ agreeing with $i$ on $p_1, \dots, p_n$ agrees with $i$ on $p_0$. Quantifying over all $i \ge 0$ covers every pair $\{i, j\}$ (\cref{fig:lemma-suffix-shift}, left), so $\mathcal{L}(G\phi_n) = B_n$ and $|\psi_n| = |\phi_n| + 1$.
 \end{proof}
 
 \begin{counterpoint}{Why $\phi_n$ must be pure-future in \cref{lem:an-to-bn}}
-Why cannot we wrap the $\Oh{n}$ $\text{LTL}+\text{P}$ formula from \cref{prop:an-succinct} in $G$ to obtain a linear formula for $B_n$? Because past operators break suffix invariance: evaluating $O(Y_w \bot \land p_j)$ at position $i$ inside $G(\dots)$ still reaches all the way back to the global origin $0$, \emph{not} to the start of $\sigma[i..]$. Hence wrapping the past formula in $G$ still defines $A_n$, not $B_n$.
+Why cannot we wrap the $\Oh{n}$ $\text{LTL}+\text{P}$ formula from \cref{prop:an-succinct} in $G$ to obtain a linear formula for $B_n$? Because past operators break suffix invariance: evaluating $O(Y_w \bot \land p_j)$ at position $i$ inside $G(\dots)$ still reaches all the way back to the global origin $0$, \emph{not} to the start of $\sigma[i..]$ (\cref{fig:lemma-suffix-shift}, right). Hence wrapping the past formula in $G$ still defines $A_n$, not $B_n$.
 \end{counterpoint}
 
+\begin{figure}[H]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[
+      panel/.style={draw=graphite!45, rounded corners=5pt, fill=gray!3},
+      cell/.style={draw=graphite!50, rounded corners=2pt, minimum width=0.68cm, minimum height=0.44cm, font=\scriptsize, fill=white},
+      cutcell/.style={cell, draw=graphite!28, fill=gray!8, text=graphite!42},
+      futcell/.style={cell, draw=vvaccept!50!black, fill=vvaccept!6},
+      origcell/.style={cell, draw=vvaccept!85!black, fill=vvaccept!20, line width=1pt, font=\scriptsize\bfseries},
+      pastorig/.style={cell, draw=vvcounter!85!black, fill=vvcounter!18, line width=1pt, font=\scriptsize\bfseries},
+      currcell/.style={cell, draw=vvlogic!85!black, fill=vvlogic!14, line width=1pt, font=\scriptsize\bfseries},
+      rlbl/.style={font=\scriptsize\sffamily, anchor=west},
+      sbar/.style={rounded corners=3pt, minimum width=6.6cm, minimum height=0.48cm, font=\tiny\sffamily, align=center}
+    ]
+    % ==== LEFT PANEL: Pure-future phi_n shifts origin to i ====
+    \draw[panel, draw=vvaccept!65!black, fill=vvaccept!2] (0, 2.12) rectangle (7.00, -2.78);
+    \node[font=\scriptsize\sffamily\bfseries, color=vvaccept!80!black] at (3.50, 1.80)
+      {Pure-future $\phi_n \in \mathrm{LTL}$: $G\phi_n$ shifts origin};
+
+    % Row 0 (i=0)
+    \node[rlbl, color=graphite] at (0.12, 0.80) {$\sigma[0..]$};
+    \node[origcell] (l00) at (1.55, 0.80) {$s_0$};
+    \node[futcell]  (l01) at (2.33, 0.80) {$s_1$};
+    \node[futcell]  (l02) at (3.11, 0.80) {$s_2$};
+    \node[futcell]  (l03) at (3.89, 0.80) {$s_3$};
+    \node[futcell]  (l04) at (4.67, 0.80) {$s_4$};
+    \node[font=\scriptsize, color=graphite] at (5.24, 0.80) {$\cdots$};
+    \node[font=\tiny\sffamily, color=vvaccept!80!black, anchor=west] at (5.52, 0.80) {covers $(0,j)$};
+    \draw[<->, >=Stealth, thin, color=vvaccept!80!black] (l00.north) to[bend left=18]
+      node[above=1.5pt, font=\tiny\sffamily, color=vvaccept!80!black] {anchor $0' = s_0$} (l02.north);
+
+    % Row 1 (i=1)
+    \node[rlbl, color=graphite] at (0.12, -0.35) {$\sigma[1..]$};
+    \node[cutcell]  (l10) at (1.55, -0.35) {$s_0$};
+    \node[origcell] (l11) at (2.33, -0.35) {$s_1$};
+    \node[futcell]  (l12) at (3.11, -0.35) {$s_2$};
+    \node[futcell]  (l13) at (3.89, -0.35) {$s_3$};
+    \node[futcell]  (l14) at (4.67, -0.35) {$s_4$};
+    \node[font=\scriptsize, color=graphite] at (5.24, -0.35) {$\cdots$};
+    \node[font=\tiny\sffamily, color=vvaccept!80!black, anchor=west] at (5.52, -0.35) {covers $(1,j)$};
+    \draw[dashed, thick, color=graphite!55] (1.94, -0.07) -- (1.94, -0.63);
+    \draw[<->, >=Stealth, thin, color=vvaccept!80!black] (l11.north) to[bend left=18]
+      node[above=1.5pt, font=\tiny\sffamily, color=vvaccept!80!black] {new $0' = s_1$} (l13.north);
+
+    % Row 2 (i=2)
+    \node[rlbl, color=graphite] at (0.12, -1.52) {$\sigma[2..]$};
+    \node[cutcell]  (l20) at (1.55, -1.52) {$s_0$};
+    \node[cutcell]  (l21) at (2.33, -1.52) {$s_1$};
+    \node[origcell] (l22) at (3.11, -1.52) {$s_2$};
+    \node[futcell]  (l23) at (3.89, -1.52) {$s_3$};
+    \node[futcell]  (l24) at (4.67, -1.52) {$s_4$};
+    \node[font=\scriptsize, color=graphite] at (5.24, -1.52) {$\cdots$};
+    \node[font=\tiny\sffamily, color=vvaccept!80!black, anchor=west] at (5.52, -1.52) {covers $(2,j)$};
+    \draw[dashed, thick, color=graphite!55] (2.72, -1.24) -- (2.72, -1.80);
+    \draw[<->, >=Stealth, thin, color=vvaccept!80!black] (l22.north) to[bend left=18]
+      node[above=1.5pt, font=\tiny\sffamily, color=vvaccept!80!black] {new $0' = s_2$} (l24.north);
+
+    \node[sbar, draw=vvaccept!65!black, fill=vvaccept!12] at (3.50, -2.36)
+      {Every $i \ge 0$ starts a fresh suffix $\sigma[i..] \in A_n \implies \mathcal{L}(G\phi_n) = B_n$};
+
+    % ==== RIGHT PANEL: LTL+P stays pinned to global s_0 ====
+    \draw[panel, draw=vvcounter!75!black, fill=vvcounter!2] (7.25, 2.12) rectangle (14.25, -2.78);
+    \node[font=\scriptsize\sffamily\bfseries, color=vvcounter!85!black] at (10.75, 1.80)
+      {Past $\phi_n^{\mathrm{past}} \in \text{LTL}+\text{P}$: $G\phi_n^{\mathrm{past}}$ stays pinned to $s_0$};
+
+    % Row 0 (i=0)
+    \node[rlbl, color=graphite] at (7.40, 0.80) {$i=0$:};
+    \node[pastorig] (r00) at (8.75, 0.80) {$s_0$};
+    \node[cell]     (r01) at (9.53, 0.80) {$s_1$};
+    \node[cell]     (r02) at (10.31, 0.80) {$s_2$};
+    \node[cell]     (r03) at (11.09, 0.80) {$s_3$};
+    \node[cell]     (r04) at (11.87, 0.80) {$s_4$};
+    \node[font=\scriptsize, color=graphite] at (12.44, 0.80) {$\cdots$};
+    \node[font=\tiny\sffamily, color=vvcounter!85!black, anchor=west] at (12.70, 0.80) {reads $s_0$};
+
+    % Row 1 (i=1)
+    \node[rlbl, color=graphite] at (7.40, -0.35) {$i=1$:};
+    \node[pastorig] (r10) at (8.75, -0.35) {$s_0$};
+    \node[currcell] (r11) at (9.53, -0.35) {$s_1$};
+    \node[cell]     (r12) at (10.31, -0.35) {$s_2$};
+    \node[cell]     (r13) at (11.09, -0.35) {$s_3$};
+    \node[cell]     (r14) at (11.87, -0.35) {$s_4$};
+    \node[font=\scriptsize, color=graphite] at (12.44, -0.35) {$\cdots$};
+    \node[font=\tiny\sffamily, color=vvcounter!85!black, anchor=west] at (12.70, -0.35) {reads $s_0$!};
+    \draw[dashed, thick, color=graphite!55] (9.14, -0.07) -- (9.14, -0.63);
+    \draw[->, >=Stealth, thick, color=vvcounter!85!black] (r11.north) to[bend right=26]
+      node[above=1.5pt, font=\tiny\sffamily, color=vvcounter!85!black] {$O(Y_w\bot)$} (r10.north);
+
+    % Row 2 (i=2)
+    \node[rlbl, color=graphite] at (7.40, -1.52) {$i=2$:};
+    \node[pastorig] (r20) at (8.75, -1.52) {$s_0$};
+    \node[cutcell]  (r21) at (9.53, -1.52) {$s_1$};
+    \node[currcell] (r22) at (10.31, -1.52) {$s_2$};
+    \node[cell]     (r23) at (11.09, -1.52) {$s_3$};
+    \node[cell]     (r24) at (11.87, -1.52) {$s_4$};
+    \node[font=\scriptsize, color=graphite] at (12.44, -1.52) {$\cdots$};
+    \node[font=\tiny\sffamily, color=vvcounter!85!black, anchor=west] at (12.70, -1.52) {reads $s_0$!};
+    \draw[dashed, thick, color=graphite!55] (9.92, -1.24) -- (9.92, -1.80);
+    \draw[->, >=Stealth, thick, color=vvcounter!85!black] (r22.north) to[bend right=20]
+      node[above=1.5pt, font=\tiny\sffamily, color=vvcounter!85!black] {$O(Y_w\bot \land p_j)$} (r20.north);
+
+    \node[sbar, draw=vvcounter!75!black, fill=vvcounter!10] at (10.75, -2.36)
+      {Past anchor ignores prefix cut and jumps back to $s_0 \implies$ stuck in $A_n$};
+  \end{tikzpicture}%
+  }
+  \caption{Visualizing \cref{lem:an-to-bn} and its counterpoint. Left: because a pure-future formula $\phi_n$ cannot inspect positions before $i$, evaluating $G\phi_n$ resets the origin to $s_i$ on each suffix $\sigma[i..]$, checking all pairs $(i, j)$ for $B_n$. Right: wrapping the past formula $\phi_n^{\mathrm{past}}$ in $G$ still reaches across the suffix boundary back to $s_0$ via $O(Y_w\bot \land p_j)$, so it stays $A_n$.}
+  \label{fig:lemma-suffix-shift}
+\end{figure}
+
 \paragraph{Step 3: Doubly-exponential NBA lower bound for $B_n$.}
-The heart of the lower bound is a state-counting argument due to Etessami, Vardi, and Wilke (2002): any NBA recognizing $B_n$ must remember the entire truth table mapping each of the $2^n$ addresses to a bit $p_0 \in \{0, 1\}$, and there are $2^{2^n}$ such truth tables.
+Because there are $2^n$ distinct $n$-bit addresses, there are $2^{2^n}$ distinct lookup tables assigning a value bit $p_0 \in \{0,1\}$ to each address. The lower bound of Etessami, Vardi, and Wilke (2002) turns this observation into a state-counting argument: to verify $B_n$, any NBA must remember the \emph{entire} $2^n$-bit truth table after seeing every address once, forcing at least $2^{2^n}$ states.
 
 \begin{lemma}[Doubly-Exponential NBA Lower Bound for $B_n$]
 \label{lem:bn-nba-lower-bound}
 For every $n \ge 1$, any NBA $\mathcal{A}$ over $\Sigma_n = 2^{AP_n}$ recognizing $B_n$ has at least $2^{2^n}$ states.
 \end{lemma}
 \begin{proof}
-Fix an enumeration $a = \langle a_0, a_1, \dots, a_{2^n - 1} \rangle$ of all $2^n$ subsets of $\{p_1, \dots, p_n\}$. For instance, for $n = 3$, one such enumeration is
+Fix an enumeration $a = \langle a_0, a_1, \dots, a_{2^n - 1} \rangle$ of all $2^n$ addresses (subsets of $\{p_1, \dots, p_n\}$). For instance, for $n = 3$, one such enumeration is
 \[
   a = \langle \{p_1\},\, \{p_1, p_2\},\, \emptyset,\, \{p_3\},\, \{p_2, p_3\},\, \{p_1, p_2, p_3\},\, \{p_2\},\, \{p_1, p_3\} \rangle.
 \]
-For every subset $K \subseteq \{0, 1, \dots, 2^n - 1\}$, define a finite block $a_K = \langle a_0^K, \dots, a_{2^n - 1}^K \rangle$ of length $2^n$ over $2^{AP_n}$ by setting $a_i^K = a_i \cup \{p_0\}$ if $i \in K$ and $a_i^K = a_i$ otherwise. For $n = 3$ and $K = \{1, 7\}$, $p_0$ is attached precisely at indices $1$ and $7$. Distinct subsets $K \neq K'$ produce distinct blocks $a_K \neq a_{K'}$, giving $2^{2^n}$ blocks.
+For every subset $K \subseteq \{0, 1, \dots, 2^n - 1\}$, define a finite block $a_K = \langle a_0^K, \dots, a_{2^n - 1}^K \rangle$ of length $2^n$ over $2^{AP_n}$ by setting $a_i^K = a_i \cup \{p_0\}$ if $i \in K$ and $a_i^K = a_i$ otherwise. Operationally, $a_K$ streams an entire lookup table $K$ across the tape, writing $p_0 = 1$ at the addresses indexed by $K$ and $p_0 = 0$ elsewhere (for $n = 3$ and $K = \{1, 7\}$, $p_0$ is stored at addresses $a_1$ and $a_7$). Distinct subsets $K \neq K'$ encode distinct lookup tables $a_K \neq a_{K'}$, giving $2^{2^n}$ blocks.
 
-For each $K$, the periodic word $(a_K)^\omega$ belongs to $B_n$: because $a$ lists each address once, two positions in $(a_K)^\omega$ share an address iff they occupy the same offset $i \pmod{2^n}$, where $p_0$ holds in both if $i \in K$ and in neither if $i \notin K$.
+For each $K$, the periodic word $(a_K)^\omega$ belongs to $B_n$: because $a$ lists each address once, two positions in $(a_K)^\omega$ query the same address iff they occupy the same offset $i \pmod{2^n}$, where table $K$ consistently returns $p_0 = 1$ if $i \in K$ and $p_0 = 0$ if $i \notin K$.
 
-Now let $\mathcal{A}$ be an NBA recognizing $B_n$. Pick an accepting run $\pi^K$ of $\mathcal{A}$ on $(a_K)^\omega$, and let $q^K$ be the state reached by $\pi^K$ immediately after reading the first block $a_K$. If $q^K = q^{K'}$ for two distinct $K \neq K'$, we can splice the prefix of $\pi^{K'}$ reading $a_{K'}$ (ending at $q^{K'} = q^K$) with the infinite accepting suffix of $\pi^K$ starting from $q^K$ (reading $(a_K)^\omega$), as shown in \cref{fig:run-merging-ex}. This spliced run accepts the hybrid word $w^* = a_{K'} \cdot (a_K)^\omega$. However, since $K \neq K'$, some index $r \in \{0, \dots, 2^n - 1\}$ belongs to exactly one of $K$ and $K'$, so positions $r$ and $2^n + r$ of $w^*$ share address $a_r$ while disagreeing on $p_0$. Thus $w^* \notin B_n$, contradicting $\mathcal{L}(\mathcal{A}) = B_n$. Hence all $2^{2^n}$ states $q^K$ are distinct.
+Now let $\mathcal{A}$ be an NBA recognizing $B_n$. Pick an accepting run $\pi^K$ of $\mathcal{A}$ on $(a_K)^\omega$, and let $q^K$ be the state reached by $\pi^K$ immediately after loading the first table $a_K$. If $q^K = q^{K'}$ for two distinct $K \neq K'$ (meaning $\mathcal{A}$ forgets which table it just read), we can splice the prefix of $\pi^{K'}$ reading $a_{K'}$ (ending at $q^{K'} = q^K$) with the infinite accepting suffix of $\pi^K$ starting from $q^K$ (reading $(a_K)^\omega$), as shown in \cref{fig:run-merging-ex}. This spliced run accepts the hybrid word $w^* = a_{K'} \cdot (a_K)^\omega$. However, since $K \neq K'$, some index $r \in \{0, \dots, 2^n - 1\}$ belongs to exactly one of $K$ and $K'$, so positions $r$ and $2^n + r$ of $w^*$ query the same address $a_r$ while returning opposite values of $p_0$. Thus $w^* \notin B_n$, contradicting $\mathcal{L}(\mathcal{A}) = B_n$. Hence all $2^{2^n}$ states $q^K$ are distinct.
 \end{proof}
 
 \begin{figure}[H]
