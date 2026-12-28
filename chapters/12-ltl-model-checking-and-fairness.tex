@@ -10,10 +10,9 @@
   \textbf{What this chapter adds.} We move from arbitrary traces to the computations of a specific finite-state program $P$. We reduce universal verification ($P$-validity, $P \models \varphi$) to existential counterexample search ($P$-satisfiability, $P \models_{\mathrm{sat}} \neg\varphi$), build the pruned tableau $T_\psi$ and synchronous behavior graph $B(P,\psi)$, and handle transition-based justice and compassion via strongly connected subgraphs and \textsc{Adequate-Sub}.\\
   \textbf{Where it leads.} Chapter~\ref{ch:ctl-symbolic} contrasts this linear-time view with branching-time CTL and tackles the exponential state explosion using symbolic OBDDs and fixed-point transformers.\\[4pt]
   \textbf{Chapter map.}
-  Section~\ref{sec:ltl-mc-pipeline}: $P$-validity, $P$-satisfiability, and the model-checking workflow $\;\to\;$
-  Section~\ref{subsec:pruned-tableau-behavior-graph}: pruned tableau $T_\psi$ and behavior graph $B(P,\psi)$ $\;\to\;$
-  Section~\ref{sec:ltl-mc-direct}: on-the-fly emptiness, SCCs, and PSPACE-completeness $\;\to\;$
-  Section~\ref{sec:ltl-mc-fairness}: justice, compassion, \textsc{Adequate-Sub}, and \textsc{P-Sat}.
+  Section~\ref{sec:ltl-mc-pipeline}: $P$-validity, $P$-satisfiability, workflow, and the automata-theoretic reduction $\;\to\;$
+  Section~\ref{sec:ltl-mc-direct}: on-the-fly emptiness, lasso witnesses, SCCs, and PSPACE-completeness $\;\to\;$
+  Section~\ref{sec:ltl-mc-fairness}: fairness and Manna--Pnueli direct checking ($T_\psi$, $B(P,\psi)$, \textsc{Adequate-Sub}, and \textsc{P-Sat}).
 \end{chapteropening}
 
 \aside{An LTL formula becomes useful to an engineer only when it can be
@@ -30,13 +29,14 @@ B\"uchi automaton) for the negation to the executions of the system, and
 searching for an accepting lasso.  If such a lasso exists, it is the
 counterexample.  If it does not, the system satisfies the property.
 
-The lecture material for this chapter has two layers.  First comes the
-classical automata-theoretic and tableau-based model checking pipeline.  Then
-comes the fairness refinement: justice and compassion are path filters that
-discard unrealistic scheduler behaviours before the property is judged.  On a
-finite graph, fairness is handled by strongly connected component search,
-which is why the practical algorithms look so much like the emptiness test for
-B\"uchi automata from Part~I.
+The material falls cleanly into two layers.  First comes the classical
+automata-theoretic reduction and on-the-fly SCC search without fairness, which
+already settles complexity (\textsf{PSPACE}-completeness) and explains why
+counterexamples are always lassos.  Then comes the full Manna--Pnueli direct
+pipeline with fairness: we build the pruned tableau $T_\psi$ and behavior graph
+$B(P,\psi)$, formalize transition-based justice and compassion on strongly
+connected subgraphs, and handle non-monotonicity via \textsc{Adequate-Sub} and
+\textsc{P-Sat}.
 
 \constructionpipeline{5}
 
@@ -394,6 +394,168 @@ Logical negation replaces automaton complementation: checking $L(\mathcal{M}) \c
   \label{fig:ltl-mc-pipeline}
 \end{figure}
 
+\medskip\noindent
+\textbf{From product to search.} Before bringing fairness constraints into the picture in Section~\ref{sec:ltl-mc-fairness}, we first examine how $\mathcal{M} \times \mathcal{A}_{\neg\varphi}$ is searched on the fly when every execution of $\mathcal{M}$ is admissible.
+
+% =======================================================================
+\section{Direct Algorithms and SCC Search}
+\label{sec:ltl-mc-direct}
+
+The product construction gives the conceptual answer, but real tools rarely
+build the whole product explicitly.  They search it on the fly, because the
+product can be enormous even when the original model is small.
+
+\subsection{On-the-fly emptiness checking}
+
+The direct algorithm is the model-checking analogue of the B\"uchi emptiness
+test from Part~I.  It explores the reachable portion of the product graph
+and looks for a reachable accepting cycle.
+
+\begin{enumerate}
+  \item Start from an initial product state.
+  \item Explore successors depth-first, generating product states only when
+        they are needed.
+  \item When an accepting state is encountered (nested DFS), launch a second
+        depth-first search to check whether that state can reach itself again.
+  \item If it can, record the prefix on the first stack and the cycle on the
+        second stack as a concrete lasso counterexample.
+\end{enumerate}
+
+This is why the algorithm is often described as \emph{direct}.  The checker
+never needs the full product in memory; it only needs enough information to
+continue the current search and to reconstruct a witness when one is found.
+
+\begin{example}[A lasso counterexample]
+\label{ex:ltl-lasso-counterexample}
+Consider the property
+\[
+  \varphi = \mathbf{G}(r \rightarrow \mathbf{F}g)
+\]
+over a system where a request $r$ may become true and then remain pending
+forever if no grant $g$ occurs.  The negation is $\neg\varphi = \mathbf{F}(r \land \mathbf{G}\neg g)$:
+there is some point after which a request is never followed by a grant.
+
+Suppose the system has a path
+\[
+  s_0 \to s_1 \to s_1 \to s_1 \to \cdots
+\]
+where $r$ becomes true in $s_1$ and $g$ never appears again.  The product
+with $\mathcal{A}_{\neg\varphi}$ contains a reachable accepting cycle on the
+pair corresponding to $s_1$.  The checker reports the witness as the lasso
+\[
+  s_0 \to s_1 \to (s_1)^\omega.
+\]
+The finite prefix gets us to the bad region; the cycle shows that we can stay
+there forever.
+\end{example}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+      st/.style={vv state, minimum size=10mm},
+      bad/.style={vv accepting, minimum size=10mm},
+      arr/.style={vv edge},
+      tag/.style={font=\scriptsize\sffamily, align=center}
+    ]
+    \node[st] (s0) at (0,0) {$s_0$};
+    \node[bad] (s1) at (3.0,0) {$s_1$};
+    \node[tag] at (0,-1.1) {prefix\\no request yet};
+    \node[tag, text=vvcounter!80!black] at (3.0,-1.2)
+      {bad cycle\\$r$ true, $g$ absent};
+
+    \draw[arr] (s0) -- node[above=3pt, font=\scriptsize] {request appears} (s1);
+    \draw[arr, vvcounter!85!black] (s1) edge[loop right]
+      node[right=2pt, font=\scriptsize] {no grant} (s1);
+    \draw[decorate, decoration={brace, amplitude=5pt}, vvgray]
+      (-0.45,0.65) -- node[above=5pt, font=\scriptsize\sffamily]
+      {finite prefix} (1.2,0.65);
+    \draw[decorate, decoration={brace, amplitude=5pt}, vvcounter]
+      (2.25,0.85) -- node[above=5pt, font=\scriptsize\sffamily]
+      {repeated forever} (3.75,0.85);
+  \end{tikzpicture}
+  \caption{A lasso counterexample to
+           $\mathbf{G}(r \rightarrow \mathbf{F}g)$.  The prefix reaches a
+           state with a pending request; the orange accepting cycle witnesses
+           that no grant is forced afterwards.}
+  \label{fig:request-grant-lasso}
+\end{figure}
+
+\medskip\noindent
+\textbf{Why the witness is a lasso.}  The product graph is finite.  Any
+infinite path in a finite graph repeats a state, and once a state repeats we
+can separate the path into a finite prefix and a cycle.  That is exactly the
+shape of a B\"uchi witness: a finite prefix that reaches an accepting cycle,
+followed by that cycle repeated forever.
+
+\subsection{Strongly connected components}
+
+The graph-theoretic view becomes cleaner if we compress the reachable part of
+the product into strongly connected components.
+
+\begin{definition}[Accepting SCC]
+An SCC of $\mathcal{M}\times\mathcal{A}_{\neg\varphi}$ is \emph{accepting} if
+it is reachable from an initial product state, contains at least one
+accepting automaton state, and contains a directed cycle (either at least two
+nodes or a single node with a self-loop).
+\end{definition}
+
+\begin{proposition}[SCC criterion for counterexamples]
+The model $\mathcal{M}$ violates $\varphi$ if and only if the reachable part
+of $\mathcal{M}\times\mathcal{A}_{\neg\varphi}$ contains an accepting SCC.
+\end{proposition}
+
+\begin{proof}[Sketch]
+Any accepting run eventually stays inside one SCC, because the product graph
+is finite.  If the SCC contains an accepting state, the run visits it
+infinitely often, so the SCC yields a lasso.  Conversely, every accepting
+lasso obviously sits inside a reachable SCC.
+\end{proof}
+
+\medskip\noindent
+The SCC criterion is the same structural idea that we used for B\"uchi
+emptiness in Part~I and for LTL satisfiability in Chapter~\ref{ch:ltl}.  The
+difference is only where the graph comes from: here it is a product of a
+system and an automaton rather than a standalone automaton.
+
+\subsection{Complexity}
+
+\begin{proposition}[Complexity of LTL model checking]
+\label{prop:ltl-mc-pspace}
+LTL model checking is \textsf{PSPACE}-complete (in the combined size of the Kripke structure $\mathcal{M}$ and formula $\varphi$), and linear in $|\mathcal{M}|$ when $\varphi$ is fixed.
+\end{proposition}
+
+\begin{catalyst}{How can searching an exponentially large product stay in polynomial space?}
+If the tableau or B\"uchi automaton for $\neg\varphi$ has $2^{\mathcal{O}(|\varphi|)}$ states, then $\mathcal{M} \times \mathcal{A}_{\neg\varphi}$ can have $|\mathcal{M}| \cdot 2^{\mathcal{O}(|\varphi|)}$ nodes.  Storing the entire graph takes exponential space---so how do we keep memory polynomial?
+\end{catalyst}
+
+\begin{walkthrough}{Why LTL model checking sits in \textsf{PSPACE}}
+\wtstep{Nondeterministic guessing}{Guess an accepting state $(s^*, A^*)$ and trace a path from an initial pair to $(s^*, A^*)$ and back to $(s^*, A^*)$ one step at a time, storing only the current state, the target $(s^*, A^*)$, and a step counter bounded by $|\mathcal{M}| \cdot 2^{|\mathrm{Cl}(\neg\varphi)|}$.}{Only $\mathcal{O}(\log |\mathcal{M}| + |\varphi|)$ bits are held in memory at any instant; successor legality is checked on the fly without materializing the graph.}
+\wtstep{Determinization via Savitch}{By Savitch's theorem ($\textsf{NPSPACE} = \textsf{PSPACE}$), the nondeterministic polynomial-space search can be simulated deterministically with quadratic overhead in space.}{Total deterministic space stays $\mathcal{O}\big((\log |\mathcal{M}| + |\varphi|)^2\big)$, which is polynomial in both $|\mathcal{M}|$ and $|\varphi|$.}
+\wtstep{PSPACE-hardness lower bound}{Reduce LTL general satisfiability (\cref{ch:ltl}) to model checking on a universal clique Kripke structure $\mathcal{M}_{\mathrm{univ}}$ over $AP$ that permits every possible trace.}{Since $\mathcal{M}_{\mathrm{univ}} \models \varphi \iff \neg\varphi$ is unsatisfiable, model checking cannot be easier than satisfiability.}
+\end{walkthrough}
+
+\begin{takeaway}
+Although explicit model-checking algorithms run in time $\mathcal{O}(|\mathcal{M}| \cdot 2^{\mathcal{O}(|\varphi|)})$---exponential in the (usually tiny) specification $\varphi$ and linear in the system $\mathcal{M}$---the decision problem itself is \textsf{PSPACE}-complete because paths can be verified on the fly.
+\end{takeaway}
+
+\paragraph{Bridge to fairness.}
+The on-the-fly SCC procedure above solves LTL model checking when no fairness assumptions restrict the scheduler.  Once transition-based justice and compassion sets $(\mathcal{J}, \mathcal{C})$ are present, encoding them inside $\neg\varphi$ inflates $\mathcal{A}_{\neg\varphi}$ exponentially in $|\mathcal{J}| + |\mathcal{C}|$ (\cref{fig:fairness-implication-regions}).  Section~\ref{sec:ltl-mc-fairness} therefore develops the Manna--Pnueli direct algorithm: it pairs $G_P$ with a pruned tableau $T_\psi$ in the behavior graph $B(P,\psi)$ and filters fairness directly on strongly connected subgraphs.
+
+% =======================================================================
+\section{Fairness and Manna--Pnueli Checking}
+\label{sec:ltl-mc-fairness}
+
+Chapter~\ref{ch:reactive-smv} introduced fairness as a way to ignore
+unrealistic scheduler behaviours.  Here we use the same idea algorithmically:
+fairness is a path filter that discards executions in which an enabled
+process is unfairly starved before the property is judged.
+
+Suppose a system has several processes competing for the next transition.  A
+path that permanently starves one enabled transition is usually an artifact
+of asynchronous interleaving rather than a real hardware bug.  Fairness says
+that such paths should not count as counterexamples.
+
+
 \subsection{The Pruned Tableau and the Behavior Graph}
 \label{subsec:pruned-tableau-behavior-graph}
 
@@ -615,9 +777,7 @@ We want to check whether \texttt{LOOP} satisfies $\varphi = \Box\Diamond(x = 3)$
   \item $\{(s_0, A_7)\}$, $\{(s_1, A_7)\}$, and $\{(s_2, A_7)\}$: each singleton has a $\tau_I$ self-loop and is \emph{fulfilling} (since $\Box(x \neq 3) \in A_7$), and $(s_2, A_7)$ cannot take $\tau$ to $s_3$ because $s_3 \not\models (x \neq 3)$.  However, none of these three singletons is \emph{just}, because $\tau \in \mathcal{J}$ is enabled on $s_0, s_1, s_2$ but never taken inside any singleton.
   \item $\{(s_3, A_6)\}$: a trivial (edgeless) transient node---it has no self-loop because $\delta(A_6) = \{A_7\}$ and $s_3$ is inconsistent with $A_7$---so it cannot sustain an infinite cycle at all.
 \end{itemize}
-Thus $B(\texttt{LOOP}, \psi)$ has no fair, fulfilling cycle: \texttt{LOOP} has no fair computation satisfying $\psi = \Diamond\Box(x \neq 3)$, which proves $\texttt{LOOP} \models \Box\Diamond(x = 3)$.
-
-By contrast, if we check $\varphi = \Box\Diamond(x = 3)$ directly for $P$-satisfiability in $B(\texttt{LOOP}, \varphi)$ (whose pruned tableau $T_\varphi$ keeps two atoms $B_0$ asserting $x = 3$ and $B_1$ asserting $x \neq 3$, both containing $\Diamond(x = 3)$), the subgraph $S = \{(s_0, B_1), (s_1, B_1), (s_2, B_1), (s_3, B_0)\}$ is both fair ($\tau$ is taken in $S$) and fulfilling ($x = 3 \in B_0$), directly witnessing the periodic fair computation $\sigma = (s_0 s_1 s_2 s_3)^\omega \models \Box\Diamond(x = 3)$.
+Thus $B(\texttt{LOOP}, \psi)$ has no cycle that is simultaneously fair and fulfilling, showing that $\texttt{LOOP}$ admits no fair computation satisfying $\psi = \Diamond\Box(x \neq 3)$ (and hence $\texttt{LOOP} \models \Box\Diamond(x = 3)$ once we formalize transition-based fairness and adequate subgraphs in the next two subsections).
 \end{example}
 
 \begin{figure}[H]
@@ -706,6 +866,64 @@ By contrast, if we check $\varphi = \Box\Diamond(x = 3)$ directly for $P$-satisf
   \label{fig:loop-behavior-graph}
 \end{figure}
 
+\subsection{Transition-Based Justice and Compassion}
+
+In the Manna--Pnueli formalism taught in this course, fairness is defined over \emph{transitions} ($\tau$) rather than states (whereas NuSMV in Chapter~\ref{ch:reactive-smv} attaches \texttt{JUSTICE}/\texttt{COMPASSION} predicates to states; the two formulations translate directly via $\mathrm{en}(\tau)$ and $\mathrm{taken}(\tau)$).  We restate the two fairness notions at the level of strongly connected subgraphs (SCSs) in the behavior graph.
+
+\begin{definition}[Transition-based Justice and Compassion]
+\label{def:transition-justice-compassion}
+Let $S \subseteq B(P, \psi)$ be a strongly connected subgraph (SCS) of the behavior graph, where $P$ has justice set $\mathcal{J}$ and compassion set $\mathcal{C}$.
+\begin{itemize}
+  \item A transition $\tau$ is \emph{enabled} on a node $(s, A)$ if $\tau$ is enabled on state $s$ in $G_P$ (i.e., there exists some outgoing $\tau$-edge from $s$ in $G_P$).
+  \item A transition $\tau$ is \emph{taken} in $S$ if there exist nodes $(s, A), (s', A') \in S$ with a $\tau$-labeled edge $(s, A) \xrightarrow{\tau} (s', A')$ inside $S$.
+  \item \textbf{Justice (Weak Fairness):} $S$ is \emph{just} if every $\tau \in \mathcal{J}$ is either taken in $S$, or disabled on \emph{some} node in $S$.
+  \item \textbf{Compassion (Strong Fairness):} $S$ is \emph{compassionate} if every $\tau \in \mathcal{C}$ is either taken in $S$, or disabled on \emph{all} nodes in $S$.
+  \item $S$ is \emph{fair} if it is both just and compassionate.
+\end{itemize}
+\end{definition}
+
+\medskip\noindent
+\textbf{Operational meaning of Justice ($\Box\Diamond(\neg \mathrm{en}(\tau) \lor \mathrm{taken}(\tau))$).}  If you cycle inside $S$ forever, visiting every node infinitely often, a just transition $\tau \in \mathcal{J}$ is respected if you either take it during the cycle or visit at least one state where it is disabled (so $\tau$ is not \emph{continuously} enabled).  Only if $\tau$ is enabled at \emph{every} node of $S$ yet never taken does the cycle violate justice.
+
+\medskip\noindent
+\textbf{Operational meaning of Compassion ($\Box\Diamond\,\mathrm{en}(\tau) \to \Box\Diamond\,\mathrm{taken}(\tau)$).}  If you cycle inside $S$ forever, a compassionate transition $\tau \in \mathcal{C}$ is respected if you either take it during the cycle or never see it enabled anywhere in $S$.  If $\tau$ is enabled in \emph{even one} node of $S$, then a cycle visiting every node of $S$ infinitely often sees $\tau$ enabled infinitely often; never taking it violates compassion.
+
+\subsection{The Adequate Subgraph}
+
+On a finite graph, every infinite path eventually settles inside a single strongly connected subgraph---the set of nodes it visits infinitely often---and traverses every edge of that subgraph infinitely often.  That is the exact point where fairness and tableau fulfillment fuse into one finite-graph criterion.
+
+\begin{definition}[Adequate Subgraph]
+\label{def:adequate-subgraph}
+A strongly connected subgraph $S$ of the behavior graph $B(P, \psi)$ (reachable from an initial $\psi$-node) is \emph{adequate} if it contains at least one edge and satisfies three conditions:
+\begin{enumerate}
+  \item \textbf{Fulfilling:} For every promising formula (such as $\Diamond\chi$ or $\alpha\,\mathcal{U}\,\beta$) appearing in some atom $A$ with $(s, A) \in S$, there exists a node $(s', A') \in S$ whose atom $A'$ fulfills that promise.
+  \item \textbf{Just:} Every transition $\tau \in \mathcal{J}$ is either taken in $S$ or disabled on some node of $S$.
+  \item \textbf{Compassionate:} Every transition $\tau \in \mathcal{C}$ is either taken in $S$ or disabled on all nodes of $S$.
+\end{enumerate}
+\end{definition}
+
+\begin{proposition}[Adequate SCS characterization of $P$-satisfiability]
+\label{prop:adequate-scs}
+A finite-state program $P$ has a fair computation $\sigma$ satisfying an LTL formula $\psi$ if and only if the behavior graph $B(P, \psi)$ contains an adequate strongly connected subgraph $S$.
+\end{proposition}
+
+\begin{catalyst}{How can a single static subgraph capture both infinite fairness and temporal promises?}
+Both fairness ($\Box\Diamond$) and tableau fulfillment ($\Diamond\chi$) depend only on what occurs \emph{infinitely often} in the tail of a path.  Because $B(P,\psi)$ is finite, the infinity set $\mathrm{Inf}(\pi)$ of any infinite path forms a strongly connected subgraph---collapsing dynamic path properties into static properties of a finite node-and-edge set $S$.
+\end{catalyst}
+
+\begin{proof}[Idea]
+If $S$ is an adequate SCS reachable from an initial $\psi$-node, construct an infinite path $\pi$ that follows a finite prefix from an initial $\psi$-node into $S$, and then traverses a closed Euler-like walk visiting every node and every edge of $S$ infinitely often.  Because $S$ is fulfilling, $\theta_\pi$ is a fulfilling trail; because $S$ is just and compassionate, $\sigma_\pi$ is a fair computation of $P$.  By Proposition~\ref{prop:behavior-graph-paths}, $\sigma_\pi \models \psi$.  Conversely, the set of nodes visited infinitely often by any fair, fulfilling path $\pi$ in $B(P, \psi)$ forms an adequate SCS.
+\end{proof}
+
+\begin{takeaway}
+Searching for an infinite fair computation satisfying $\psi$ reduces cleanly to finding a reachable, strongly connected subgraph $S \subseteq B(P,\psi)$ that is simultaneously fulfilling, just, and compassionate.
+\end{takeaway}
+
+\begin{example}[Positive witness on \texttt{LOOP} via adequate subgraphs]
+\label{ex:loop-positive-witness}
+Returning to \cref{ex:loop-system}, suppose instead we test $\varphi = \Box\Diamond(x = 3)$ directly for $P$-satisfiability in $B(\texttt{LOOP}, \varphi)$ (\cref{fig:loop-positive-sat}).  Its pruned tableau $T_\varphi$ keeps just two atoms $B_0$ (asserting $x = 3$, fulfilling $\Diamond(x=3)$) and $B_1$ (asserting $x \neq 3$, postponing via $\bigcirc\Diamond(x=3)$).  In $B(\texttt{LOOP}, \varphi)$, the reachable $4$-node cycle $S = \{(s_0, B_1), (s_1, B_1), (s_2, B_1), (s_3, B_0)\}$ is both fair ($\tau$ is taken in $S$) and fulfilling ($x = 3 \in B_0$), hence \emph{adequate}---directly witnessing the periodic fair computation $\sigma = (s_0 s_1 s_2 s_3)^\omega \models \Box\Diamond(x = 3)$.
+\end{example}
+
 \begin{figure}[H]
   \centering
   \resizebox{0.96\linewidth}{!}{%
@@ -764,214 +982,6 @@ By contrast, if we check $\varphi = \Box\Diamond(x = 3)$ directly for $P$-satisf
   \caption{Dual positive $P$-satisfiability check for $\varphi = \Box\Diamond(x = 3)$ on \texttt{LOOP}.  Unlike $B(\texttt{LOOP}, \Diamond\Box(x \neq 3))$, the entire 4-node cycle $S = \{(s_0,B_1), (s_1,B_1), (s_2,B_1), (s_3,B_0)\}$ is adequate, directly exhibiting the fair periodic run $(s_0 s_1 s_2 s_3)^\omega$.}
   \label{fig:loop-positive-sat}
 \end{figure}
-
-\begin{example}[A lasso counterexample]
-\label{ex:ltl-lasso-counterexample}
-Consider the property
-\[
-  \varphi = \mathbf{G}(r \rightarrow \mathbf{F}g)
-\]
-over a system where a request $r$ may become true and then remain pending
-forever if no grant $g$ occurs.  The negation is $\neg\varphi = \mathbf{F}(r \land \mathbf{G}\neg g)$:
-there is some point after which a request is never followed by a grant.
-
-Suppose the system has a path
-\[
-  s_0 \to s_1 \to s_1 \to s_1 \to \cdots
-\]
-where $r$ becomes true in $s_1$ and $g$ never appears again.  The product
-with $\mathcal{A}_{\neg\varphi}$ contains a reachable accepting cycle on the
-pair corresponding to $s_1$.  The checker reports the witness as the lasso
-\[
-  s_0 \to s_1 \to (s_1)^\omega.
-\]
-The finite prefix gets us to the bad region; the cycle shows that we can stay
-there forever.
-\end{example}
-
-\begin{figure}[H]
-  \centering
-  \begin{tikzpicture}[
-      st/.style={vv state, minimum size=10mm},
-      bad/.style={vv accepting, minimum size=10mm},
-      arr/.style={vv edge},
-      tag/.style={font=\scriptsize\sffamily, align=center}
-    ]
-    \node[st] (s0) at (0,0) {$s_0$};
-    \node[bad] (s1) at (3.0,0) {$s_1$};
-    \node[tag] at (0,-1.1) {prefix\\no request yet};
-    \node[tag, text=vvcounter!80!black] at (3.0,-1.2)
-      {bad cycle\\$r$ true, $g$ absent};
-
-    \draw[arr] (s0) -- node[above=3pt, font=\scriptsize] {request appears} (s1);
-    \draw[arr, vvcounter!85!black] (s1) edge[loop right]
-      node[right=2pt, font=\scriptsize] {no grant} (s1);
-    \draw[decorate, decoration={brace, amplitude=5pt}, vvgray]
-      (-0.45,0.65) -- node[above=5pt, font=\scriptsize\sffamily]
-      {finite prefix} (1.2,0.65);
-    \draw[decorate, decoration={brace, amplitude=5pt}, vvcounter]
-      (2.25,0.85) -- node[above=5pt, font=\scriptsize\sffamily]
-      {repeated forever} (3.75,0.85);
-  \end{tikzpicture}
-  \caption{A lasso counterexample to
-           $\mathbf{G}(r \rightarrow \mathbf{F}g)$.  The prefix reaches a
-           state with a pending request; the orange accepting cycle witnesses
-           that no grant is forced afterwards.}
-  \label{fig:request-grant-lasso}
-\end{figure}
-
-\medskip\noindent
-\textbf{Why the witness is a lasso.}  The product graph is finite.  Any
-infinite path in a finite graph repeats a state, and once a state repeats we
-can separate the path into a finite prefix and a cycle.  That is exactly the
-shape of a B\"uchi witness: a finite prefix that reaches an accepting cycle,
-followed by that cycle repeated forever.
-
-% =======================================================================
-\section{Direct Algorithms and SCC Search}
-\label{sec:ltl-mc-direct}
-
-The product construction gives the conceptual answer, but real tools rarely
-build the whole product explicitly.  They search it on the fly, because the
-product can be enormous even when the original model is small.
-
-\subsection{On-the-fly emptiness checking}
-
-The direct algorithm is the model-checking analogue of the B\"uchi emptiness
-test from Part~I.  It explores the reachable portion of the product graph
-and looks for a reachable accepting cycle.
-
-\begin{enumerate}
-  \item Start from an initial product state.
-  \item Explore successors depth-first, generating product states only when
-        they are needed.
-  \item When an accepting state is encountered (nested DFS), launch a second
-        depth-first search to check whether that state can reach itself again.
-  \item If it can, record the prefix on the first stack and the cycle on the
-        second stack as a concrete lasso counterexample.
-\end{enumerate}
-
-This is why the algorithm is often described as \emph{direct}.  The checker
-never needs the full product in memory; it only needs enough information to
-continue the current search and to reconstruct a witness when one is found.
-
-\subsection{Strongly connected components}
-
-The graph-theoretic view becomes cleaner if we compress the reachable part of
-the product into strongly connected components.
-
-\begin{definition}[Accepting SCC]
-An SCC of $\mathcal{M}\times\mathcal{A}_{\neg\varphi}$ is \emph{accepting} if
-it is reachable from an initial product state, contains at least one
-accepting automaton state, and contains a directed cycle (either at least two
-nodes or a single node with a self-loop).
-\end{definition}
-
-\begin{proposition}[SCC criterion for counterexamples]
-The model $\mathcal{M}$ violates $\varphi$ if and only if the reachable part
-of $\mathcal{M}\times\mathcal{A}_{\neg\varphi}$ contains an accepting SCC.
-\end{proposition}
-
-\begin{proof}[Sketch]
-Any accepting run eventually stays inside one SCC, because the product graph
-is finite.  If the SCC contains an accepting state, the run visits it
-infinitely often, so the SCC yields a lasso.  Conversely, every accepting
-lasso obviously sits inside a reachable SCC.
-\end{proof}
-
-\medskip\noindent
-The SCC criterion is the same structural idea that we used for B\"uchi
-emptiness in Part~I and for LTL satisfiability in Chapter~\ref{ch:ltl}.  The
-difference is only where the graph comes from: here it is a product of a
-system and an automaton rather than a standalone automaton.
-
-\subsection{Complexity}
-
-\begin{proposition}[Complexity of LTL model checking]
-\label{prop:ltl-mc-pspace}
-LTL model checking is \textsf{PSPACE}-complete (in the combined size of the Kripke structure $\mathcal{M}$ and formula $\varphi$), and linear in $|\mathcal{M}|$ when $\varphi$ is fixed.
-\end{proposition}
-
-\begin{catalyst}{How can searching an exponentially large product stay in polynomial space?}
-If the tableau or B\"uchi automaton for $\neg\varphi$ has $2^{\mathcal{O}(|\varphi|)}$ states, then $\mathcal{M} \times \mathcal{A}_{\neg\varphi}$ can have $|\mathcal{M}| \cdot 2^{\mathcal{O}(|\varphi|)}$ nodes.  Storing the entire graph takes exponential space---so how do we keep memory polynomial?
-\end{catalyst}
-
-\begin{walkthrough}{Why LTL model checking sits in \textsf{PSPACE}}
-\wtstep{Nondeterministic guessing}{Guess an accepting state $(s^*, A^*)$ and trace a path from an initial pair to $(s^*, A^*)$ and back to $(s^*, A^*)$ one step at a time, storing only the current state, the target $(s^*, A^*)$, and a step counter bounded by $|\mathcal{M}| \cdot 2^{|\mathrm{Cl}(\neg\varphi)|}$.}{Only $\mathcal{O}(\log |\mathcal{M}| + |\varphi|)$ bits are held in memory at any instant; successor legality is checked on the fly without materializing the graph.}
-\wtstep{Determinization via Savitch}{By Savitch's theorem ($\textsf{NPSPACE} = \textsf{PSPACE}$), the nondeterministic polynomial-space search can be simulated deterministically with quadratic overhead in space.}{Total deterministic space stays $\mathcal{O}\big((\log |\mathcal{M}| + |\varphi|)^2\big)$, which is polynomial in both $|\mathcal{M}|$ and $|\varphi|$.}
-\wtstep{PSPACE-hardness lower bound}{Reduce LTL general satisfiability (\cref{ch:ltl}) to model checking on a universal clique Kripke structure $\mathcal{M}_{\mathrm{univ}}$ over $AP$ that permits every possible trace.}{Since $\mathcal{M}_{\mathrm{univ}} \models \varphi \iff \neg\varphi$ is unsatisfiable, model checking cannot be easier than satisfiability.}
-\end{walkthrough}
-
-\begin{takeaway}
-Although explicit model-checking algorithms run in time $\mathcal{O}(|\mathcal{M}| \cdot 2^{\mathcal{O}(|\varphi|)})$---exponential in the (usually tiny) specification $\varphi$ and linear in the system $\mathcal{M}$---the decision problem itself is \textsf{PSPACE}-complete because paths can be verified on the fly.
-\end{takeaway}
-
-% =======================================================================
-\section{Fairness}
-\label{sec:ltl-mc-fairness}
-
-Chapter~\ref{ch:reactive-smv} introduced fairness as a way to ignore
-unrealistic scheduler behaviours.  Here we use the same idea algorithmically:
-fairness is a path filter that discards executions in which an enabled
-process is unfairly starved before the property is judged.
-
-Suppose a system has several processes competing for the next transition.  A
-path that permanently starves one enabled transition is usually an artifact
-of asynchronous interleaving rather than a real hardware bug.  Fairness says
-that such paths should not count as counterexamples.
-
-\subsection{Transition-Based Justice and Compassion}
-
-In the Manna--Pnueli formalism taught in this course, fairness is defined over \emph{transitions} ($\tau$) rather than states (whereas NuSMV in Chapter~\ref{ch:reactive-smv} attaches \texttt{JUSTICE}/\texttt{COMPASSION} predicates to states; the two formulations translate directly via $\mathrm{en}(\tau)$ and $\mathrm{taken}(\tau)$).  We restate the two fairness notions at the level of strongly connected subgraphs (SCSs) in the behavior graph.
-
-\begin{definition}[Transition-based Justice and Compassion]
-\label{def:transition-justice-compassion}
-Let $S \subseteq B(P, \psi)$ be a strongly connected subgraph (SCS) of the behavior graph, where $P$ has justice set $\mathcal{J}$ and compassion set $\mathcal{C}$.
-\begin{itemize}
-  \item A transition $\tau$ is \emph{enabled} on a node $(s, A)$ if $\tau$ is enabled on state $s$ in $G_P$ (i.e., there exists some outgoing $\tau$-edge from $s$ in $G_P$).
-  \item A transition $\tau$ is \emph{taken} in $S$ if there exist nodes $(s, A), (s', A') \in S$ with a $\tau$-labeled edge $(s, A) \xrightarrow{\tau} (s', A')$ inside $S$.
-  \item \textbf{Justice (Weak Fairness):} $S$ is \emph{just} if every $\tau \in \mathcal{J}$ is either taken in $S$, or disabled on \emph{some} node in $S$.
-  \item \textbf{Compassion (Strong Fairness):} $S$ is \emph{compassionate} if every $\tau \in \mathcal{C}$ is either taken in $S$, or disabled on \emph{all} nodes in $S$.
-  \item $S$ is \emph{fair} if it is both just and compassionate.
-\end{itemize}
-\end{definition}
-
-\medskip\noindent
-\textbf{Operational meaning of Justice ($\Box\Diamond(\neg \mathrm{en}(\tau) \lor \mathrm{taken}(\tau))$).}  If you cycle inside $S$ forever, visiting every node infinitely often, a just transition $\tau \in \mathcal{J}$ is respected if you either take it during the cycle or visit at least one state where it is disabled (so $\tau$ is not \emph{continuously} enabled).  Only if $\tau$ is enabled at \emph{every} node of $S$ yet never taken does the cycle violate justice.
-
-\medskip\noindent
-\textbf{Operational meaning of Compassion ($\Box\Diamond\,\mathrm{en}(\tau) \to \Box\Diamond\,\mathrm{taken}(\tau)$).}  If you cycle inside $S$ forever, a compassionate transition $\tau \in \mathcal{C}$ is respected if you either take it during the cycle or never see it enabled anywhere in $S$.  If $\tau$ is enabled in \emph{even one} node of $S$, then a cycle visiting every node of $S$ infinitely often sees $\tau$ enabled infinitely often; never taking it violates compassion.
-
-\subsection{The Adequate Subgraph}
-
-On a finite graph, every infinite path eventually settles inside a single strongly connected subgraph---the set of nodes it visits infinitely often---and traverses every edge of that subgraph infinitely often.  That is the exact point where fairness and tableau fulfillment fuse into one finite-graph criterion.
-
-\begin{definition}[Adequate Subgraph]
-\label{def:adequate-subgraph}
-A strongly connected subgraph $S$ of the behavior graph $B(P, \psi)$ (reachable from an initial $\psi$-node) is \emph{adequate} if it contains at least one edge and satisfies three conditions:
-\begin{enumerate}
-  \item \textbf{Fulfilling:} For every promising formula (such as $\Diamond\chi$ or $\alpha\,\mathcal{U}\,\beta$) appearing in some atom $A$ with $(s, A) \in S$, there exists a node $(s', A') \in S$ whose atom $A'$ fulfills that promise.
-  \item \textbf{Just:} Every transition $\tau \in \mathcal{J}$ is either taken in $S$ or disabled on some node of $S$.
-  \item \textbf{Compassionate:} Every transition $\tau \in \mathcal{C}$ is either taken in $S$ or disabled on all nodes of $S$.
-\end{enumerate}
-\end{definition}
-
-\begin{proposition}[Adequate SCS characterization of $P$-satisfiability]
-\label{prop:adequate-scs}
-A finite-state program $P$ has a fair computation $\sigma$ satisfying an LTL formula $\psi$ if and only if the behavior graph $B(P, \psi)$ contains an adequate strongly connected subgraph $S$.
-\end{proposition}
-
-\begin{catalyst}{How can a single static subgraph capture both infinite fairness and temporal promises?}
-Both fairness ($\Box\Diamond$) and tableau fulfillment ($\Diamond\chi$) depend only on what occurs \emph{infinitely often} in the tail of a path.  Because $B(P,\psi)$ is finite, the infinity set $\mathrm{Inf}(\pi)$ of any infinite path forms a strongly connected subgraph---collapsing dynamic path properties into static properties of a finite node-and-edge set $S$.
-\end{catalyst}
-
-\begin{proof}[Idea]
-If $S$ is an adequate SCS reachable from an initial $\psi$-node, construct an infinite path $\pi$ that follows a finite prefix from an initial $\psi$-node into $S$, and then traverses a closed Euler-like walk visiting every node and every edge of $S$ infinitely often.  Because $S$ is fulfilling, $\theta_\pi$ is a fulfilling trail; because $S$ is just and compassionate, $\sigma_\pi$ is a fair computation of $P$.  By Proposition~\ref{prop:behavior-graph-paths}, $\sigma_\pi \models \psi$.  Conversely, the set of nodes visited infinitely often by any fair, fulfilling path $\pi$ in $B(P, \psi)$ forms an adequate SCS.
-\end{proof}
-
-\begin{takeaway}
-Searching for an infinite fair computation satisfying $\psi$ reduces cleanly to finding a reachable, strongly connected subgraph $S \subseteq B(P,\psi)$ that is simultaneously fulfilling, just, and compassionate.
-\end{takeaway}
 
 \subsection{Why MSCSs Are Not Enough and Algorithm \texttt{ADEQUATE-SUB}}
 \label{subsec:adequate-sub}
