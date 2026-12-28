@@ -318,11 +318,13 @@ window.Quarto = {
   border-color: var(--pt-primary);
   color: #06222e;
 }
-.pt-letter { display: none; }
-body.pt-use-letters .pt-symbol { display: none; }
-body.pt-use-letters .pt-letter { display: inline; }
-.pt-notation-display .pt-letter { display: none; }
-body.pt-use-letters .pt-notation-display .pt-letter { display: block; }
+.pt-letter { display: inline; }
+.pt-symbol { display: none; }
+body:not(.pt-use-letters) .pt-letter { display: none; }
+body:not(.pt-use-letters) .pt-symbol { display: inline; }
+.pt-notation-display .pt-letter { display: block; }
+body:not(.pt-use-letters) .pt-notation-display .pt-letter { display: none; }
+body:not(.pt-use-letters) .pt-notation-display .pt-symbol { display: block; }
 .pt-lab {
   background: var(--pt-bg);
   border: 1px solid var(--pt-border);
@@ -736,7 +738,9 @@ svg#pt-graph { width: 100%; height: auto; display: block; }
 
 <script>
 (function() {
-  let letterNotation = true;
+  const defaultBtn = document.querySelector('#pt-notation-toggle .pt-toggle-btn.active');
+  let letterNotation = defaultBtn ? defaultBtn.dataset.mode === 'letters' : true;
+  document.body.classList.toggle('pt-use-letters', letterNotation);
   function notation() {
     return letterNotation
       ? { X: 'X', F: 'F', G: 'G', XFG: 'XFG', XG: 'XG', FG: 'FG', GF: 'GF' }
