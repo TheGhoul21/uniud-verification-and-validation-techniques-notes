@@ -620,7 +620,7 @@ Given the complete tableau for an LTL formula $\psi$, the \emph{pruned tableau} 
 
 Pruning does not lose any infinite path starting from an initial $\psi$-atom, because no infinite path can ever enter a dead-end atom or visit an unreachable one.  At the same time, pruning shrinks the tableau dramatically before we multiply it by $G_P$.
 
-To see pruning in action, take the negated liveness property $\psi = \Diamond\Box(x \neq 3)$ (the negation of $\varphi = \Box\Diamond(x = 3)$).  Its three basic formulas are $b_2 = \bigcirc\Diamond\Box(x \neq 3)$, $b_1 = \bigcirc\Box(x \neq 3)$, and $b_0 = (x \neq 3)$, giving $2^3 = 8$ atoms $A_0, \dots, A_7$ in the complete tableau (\cref{tab:pruned-tableau-psi}).
+To see pruning in action, take the negated liveness property $\psi = \Diamond\Box(x \neq 3)$ (the negation of $\varphi = \Box\Diamond(x = 3)$).  Recall from the tableau construction of Chapter~\ref{ch:ltl} (\cref{sec:ltl-tableau}) that a $\psi$-atom is a locally consistent subset of the closure $\mathrm{Cl}(\psi)$ determined bottom-up by the truth values of the closure's \emph{basic} formulas---atomic propositions and next-step formulas $\bigcirc\chi$---so $k$ basic formulas yield at most $2^k$ atoms.  Its three basic formulas are $b_2 = \bigcirc\Diamond\Box(x \neq 3)$, $b_1 = \bigcirc\Box(x \neq 3)$, and $b_0 = (x \neq 3)$, giving $2^3 = 8$ atoms $A_0, \dots, A_7$ in the complete tableau (\cref{tab:pruned-tableau-psi}); the remaining columns are reconstructed via the unrollings $\Box(x \neq 3) \equiv b_0 \land b_1$ and $\Diamond\Box(x \neq 3) \equiv \Box(x \neq 3) \lor b_2$.
 
 \begin{table}[H]
   \centering
