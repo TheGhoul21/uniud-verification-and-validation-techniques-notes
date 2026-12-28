@@ -586,6 +586,41 @@ svg#pt-graph { width: 100%; height: auto; display: block; }
 }
 .pt-detail-arrow.ok .pt-arrow-label { color: var(--pt-teal); }
 .pt-detail-arrow.bad .pt-arrow-label { color: var(--pt-red); }
+.pt-bit-legend {
+  margin-top: 12px;
+}
+.pt-legend-title {
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--pt-muted);
+  margin-bottom: 6px;
+}
+.pt-legend-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.82rem;
+}
+.pt-legend-table th, .pt-legend-table td {
+  border: 1px solid var(--pt-border);
+  padding: 6px 9px;
+  text-align: left;
+  vertical-align: top;
+}
+.pt-legend-table th {
+  background: #eef0f4;
+  color: var(--pt-muted);
+  text-transform: uppercase;
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+}
+.pt-legend-table td:first-child {
+  font-family: ui-monospace, monospace;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.pt-formula { font-family: ui-monospace, monospace; white-space: nowrap; }
 .pt-detail-title {
   font-size: 0.76rem;
   font-weight: 700;
@@ -666,6 +701,7 @@ svg#pt-graph { width: 100%; height: auto; display: block; }
     <div id="pt-matrix"></div>
   </div>
   <div class="pt-note" id="pt-matrix-note"></div>
+  <div class="pt-bit-legend" id="pt-bit-legend"></div>
   <div class="pt-matrix-detail" id="pt-matrix-detail"></div>
 </div>
 
@@ -852,7 +888,44 @@ svg#pt-graph { width: 100%; height: auto; display: block; }
       `Row Aᵢ → column Aⱼ: <b>1</b> means Aⱼ ∈ δ(Aᵢ), <b>·</b> means no transition. ` +
       `A column atom qualifies when its ${nt.G} column equals the row's b₁ and its ${nt.FG} column equals the row's b₂. ` +
       `Diagonal 1s are outlined self-loops. Click any cell to see why.`;
+    renderBitLegend();
     renderMatrixDetail();
+  }
+
+  function renderBitLegend() {
+    const nt = notation();
+    const rows = [
+      {
+        bit: 'b₂',
+        formula: `${nt.XFG}(x ≠ 3)`,
+        meaning: 'From the next state onward, x ≠ 3 will eventually become true and stay true forever.'
+      },
+      {
+        bit: 'b₁',
+        formula: `${nt.XG}(x ≠ 3)`,
+        meaning: 'From the next state onward, x ≠ 3 is true at every step.'
+      },
+      {
+        bit: 'b₀',
+        formula: 'x ≠ 3',
+        meaning: 'Right now, x ≠ 3.'
+      }
+    ];
+    document.getElementById('pt-bit-legend').innerHTML = `
+      <div class="pt-legend-title">What the three bits mean</div>
+      <table class="pt-legend-table">
+        <thead>
+          <tr><th>Bit</th><th>LTL formula</th><th>In plain words</th></tr>
+        </thead>
+        <tbody>
+          ${rows.map(r => `<tr>
+            <td>${r.bit}</td>
+            <td class="pt-formula">${r.formula}</td>
+            <td>${r.meaning}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    `;
   }
 
   function renderMatrixDetail() {
