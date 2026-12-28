@@ -299,27 +299,45 @@ svg#pt-graph { width: 100%; height: auto; display: block; }
 }
 .pt-legend span { display: inline-flex; align-items: center; gap: 5px; }
 .pt-swatch { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+.pt-matrix-wrap { overflow-x: auto; }
+.pt-matrix {
+  border-collapse: separate;
+  border-spacing: 3px;
+  font-family: ui-monospace, monospace;
+  font-size: 0.78rem;
+}
+.pt-matrix th, .pt-matrix td {
+  width: 30px;
+  height: 30px;
+  text-align: center;
+  border-radius: 6px;
+}
+.pt-matrix th { background: #eef0f4; color: var(--pt-muted); font-weight: 700; }
+.pt-matrix td.none { color: #c7c7ce; background: #f7f7f9; }
+.pt-matrix td.edge { background: #dff5f1; color: #075e53; font-weight: 700; }
+.pt-matrix td.self-edge { outline: 2px solid var(--pt-teal); }
 </style>
+```
 
+## How the complete tableau is generated
+
+Starting from $\psi$, the construction of Chapter 11 runs in three steps before any pruning happens:
+
+1. **Close and unroll.** Put $p = (x \neq 3)$. The tableau closure adds the subformulas needed by the unrolling laws:
+   <span class="pt-symbol">◇□p ≡ □p ∨ ○◇□p and □p ≡ p ∧ ○□p</span><span class="pt-letter">FGp ≡ Gp ∨ XFGp and Gp ≡ p ∧ XGp</span>.
+   Exactly three *basic* formulas remain: <span class="pt-symbol">b₂ = ○◇□p, b₁ = ○□p, b₀ = p</span><span class="pt-letter">b₂ = XFGp, b₁ = XGp, b₀ = p</span>.
+2. **Assign truth values to the basic formulas.** Every combination $b_2b_1b_0 \in \{0,1\}^3$ gives one atom $A_i$. The non-basic columns are reconstructed bottom-up from the bits: <span class="pt-symbol">□p ≡ b₀ ∧ b₁ and ◇□p ≡ □p ∨ b₂</span><span class="pt-letter">Gp ≡ b₀ ∧ b₁ and FGp ≡ Gp ∨ b₂</span>.
+3. **Connect matching atoms.** Add an edge $A_i \xrightarrow{} A_j$ iff every next-step formula of $A_i$ is matched by its body in $A_j$ (Chapter 11's edge condition $\bigcirc\chi \in A_i \iff \chi \in A_j$). Here this means the successor's derived columns must equal the row atom's next-step bits: <span class="pt-symbol">□p ∈ A_j ⇔ b₁ = 1 and ◇□p ∈ A_j ⇔ b₂ = 1</span><span class="pt-letter">Gp ∈ A_j ⇔ b₁ = 1 and FGp ∈ A_j ⇔ b₂ = 1</span>.
+
+The matrix below computes every transition of the complete tableau directly from that rule; the atom table lets you inspect one row at a time.
+
+```{=html}
 <div class="pt-lab" id="pt-inspector-widget">
   <div class="pt-workspace">
     <div class="pt-panel">
       <h4>Complete tableau atoms — click any row</h4>
       <div class="pt-table-wrap">
-        <table id="pt-table">
-          <thead>
-            <tr>
-              <th>Atom</th>
-              <th id="pt-th-b2">○◇□<br>x ≠ 3</th>
-              <th id="pt-th-b1">○□<br>x ≠ 3</th>
-              <th>x ≠ 3</th>
-              <th id="pt-th-g">□<br>x ≠ 3</th>
-              <th id="pt-th-fg">◇□<br>x ≠ 3</th>
-              <th>Status in T<sub>ψ</sub></th>
-            </tr>
-          </thead>
-          <tbody id="pt-tbody"></tbody>
-        </table>
+        <div id="pt-table-container"></div>
       </div>
       <div class="pt-note" id="pt-derived-note">
         Atom index is the binary word b₂b₁b₀. Derived columns:
@@ -332,6 +350,16 @@ svg#pt-graph { width: 100%; height: auto; display: block; }
       <div id="pt-inspector-body"></div>
     </div>
   </div>
+</div>
+
+<div class="pt-lab" id="pt-matrix-widget">
+  <h4 style="margin:0 0 10px;font-size:0.82rem;color:var(--pt-muted);text-transform:uppercase;letter-spacing:0.05em;">
+    Complete tableau — all 8 atoms and every transition
+  </h4>
+  <div class="pt-matrix-wrap">
+    <div id="pt-matrix"></div>
+  </div>
+  <div class="pt-note" id="pt-matrix-note"></div>
 </div>
 
 <div class="pt-lab" id="pt-prune-widget">
@@ -409,33 +437,41 @@ svg#pt-graph { width: 100%; height: auto; display: block; }
   }
 
   let selected = 4;
-  const tbody = document.getElementById('pt-tbody');
   function renderTable() {
     const nt = notation();
-    document.getElementById('pt-th-b2').innerHTML = `${nt.XFG}<br>x ≠ 3`;
-    document.getElementById('pt-th-b1').innerHTML = `${nt.XG}<br>x ≠ 3`;
-    document.getElementById('pt-th-g').innerHTML = `${nt.G}<br>x ≠ 3`;
-    document.getElementById('pt-th-fg').innerHTML = `${nt.FG}<br>x ≠ 3`;
+    const container = document.getElementById('pt-table-container');
     document.getElementById('pt-derived-note').innerHTML =
       `Atom index is the binary word b₂b₁b₀. Derived columns: ` +
       `${nt.G} = b₀ ∧ b₁ &nbsp;·&nbsp; ${nt.FG} = ${nt.G} ∨ b₂.`;
-    tbody.innerHTML = nodes.map(n => {
-      const cls = n.i === selected ? ' class="selected"' : '';
-      const removedCls = (n.i <= 3) ? ' removed-row' : '';
-      const cell = (v, extra) => `<td><span class="pt-bit ${v ? 'one' : 'zero'} ${extra || ''}">${v}</span></td>`;
+    const rows = nodes.map(n => {
+      const classes = [];
+      if (n.i === selected) classes.push('selected');
+      if (n.i <= 3) classes.push('removed-row');
+      const cls = classes.length ? ` class="${classes.join(' ')}"` : '';
+      const cell = (v) => `<td><span class="pt-bit ${v ? 'one' : 'zero'}">${v}</span></td>`;
       const status = statusText(n);
       const statusCls = n.i <= 3 ? 'pt-status-pruned' : 'pt-status-kept';
-      return `<tr data-atom="${n.i}"${cls}${removedCls ? ' class="removed-row"' : ''}>
+      return `<tr data-atom="${n.i}"${cls}>
         <td><strong>A${n.i}</strong></td>
         ${cell(n.b2)}${cell(n.b1)}${cell(n.b0)}${cell(n.box)}${cell(n.dia)}
         <td class="${statusCls}">${status}</td>
       </tr>`;
     }).join('');
-    if (selected <= 3) {
-      const row = tbody.querySelector(`tr[data-atom="${selected}"]`);
-      if (row) row.classList.add('selected');
-    }
-    tbody.querySelectorAll('tr').forEach(tr => {
+    container.innerHTML = `<table id="pt-table">
+      <thead>
+        <tr>
+          <th>Atom</th>
+          <th>${nt.XFG}<br>x ≠ 3</th>
+          <th>${nt.XG}<br>x ≠ 3</th>
+          <th>x ≠ 3</th>
+          <th>${nt.G}<br>x ≠ 3</th>
+          <th>${nt.FG}<br>x ≠ 3</th>
+          <th>Status in T<sub>ψ</sub></th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+    container.querySelectorAll('tbody tr').forEach(tr => {
       tr.addEventListener('click', () => {
         selected = parseInt(tr.dataset.atom, 10);
         renderTable();
@@ -479,8 +515,31 @@ svg#pt-graph { width: 100%; height: auto; display: block; }
     `;
   }
 
+  function renderMatrix() {
+    const nt = notation();
+    const table = document.getElementById('pt-matrix');
+    let html = '<thead><tr><th></th>' + nodes.map(n => `<th>A${n.i}</th>`).join('') + '</tr></thead><tbody>';
+    nodes.forEach(row => {
+      html += `<tr><th>A${row.i}</th>`;
+      nodes.forEach(col => {
+        const hasEdge = row.succ.includes(col.i);
+        const isSelf = hasEdge && row.i === col.i;
+        html += `<td class="${hasEdge ? 'edge' : 'none'}${isSelf ? ' self-edge' : ''}" ` +
+          `title="A${row.i} → A${col.i}: ${hasEdge ? 'edge' : 'no edge'}">${hasEdge ? '1' : '·'}</td>`;
+      });
+      html += '</tr>';
+    });
+    html += '</tbody>';
+    table.innerHTML = `<table class="pt-matrix" aria-label="Complete tableau transition matrix">${html}</table>`;
+    document.getElementById('pt-matrix-note').innerHTML =
+      `Row Aᵢ → column Aⱼ: 1 means Aⱼ ∈ δ(Aᵢ). ` +
+      `The successor must match the row atom's next-step bits: ${nt.G} truth = b₁ and ${nt.FG} truth = b₂. ` +
+      `Diagonal 1s are outlined self-loops.`;
+  }
+
   renderTable();
   renderInspector();
+  renderMatrix();
 
   // ---------- Pruning replay ----------
   const STEPS = [
@@ -649,6 +708,7 @@ svg#pt-graph { width: 100%; height: auto; display: block; }
       toggleButtons.forEach(b => b.classList.toggle('active', b === btn));
       renderTable();
       renderInspector();
+      renderMatrix();
       renderStepUI();
     });
   });
