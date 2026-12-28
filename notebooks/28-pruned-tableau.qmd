@@ -23,16 +23,27 @@ format:
 
 Chapter 12 builds the pruned tableau $T_\psi$ for the negated liveness property
 
-$$\psi = \Diamond\Box(x \neq 3) \qquad (\text{the negation of } \varphi = \Box\Diamond(x = 3))$$
+<div class="pt-notation-display">
+<div class="pt-symbol">$$\psi = \Diamond\Box(x \neq 3) \qquad (\text{the negation of } \varphi = \Box\Diamond(x = 3))$$</div>
+<div class="pt-letter">$$\psi = \mathbf{F}\mathbf{G}(x \neq 3) \qquad (\text{the negation of } \varphi = \mathbf{G}\mathbf{F}(x = 3))$$</div>
+</div>
 
 on the modulo-4 counter **LOOP**. This notebook drills into the three-column table behind that construction:
 
 1. **Generate** the $2^3 = 8$ complete-tableau atoms $A_0, \dots, A_7$ from the three basic formulas
-   $b_2 = \bigcirc\Diamond\Box(x \neq 3)$, $b_1 = \bigcirc\Box(x \neq 3)$, and $b_0 = (x \neq 3)$.
+   <span class="pt-symbol">b₂ = ○◇□(x ≠ 3), b₁ = ○□(x ≠ 3)</span><span class="pt-letter">b₂ = XFG(x ≠ 3), b₁ = XG(x ≠ 3)</span>, and $b_0 = (x \neq 3)$.
 2. **Reconstruct** the derived columns using the unrollings
-   $\Box(x \neq 3) \equiv b_0 \land b_1$ and $\Diamond\Box(x \neq 3) \equiv \Box(x \neq 3) \lor b_2$.
+   <span class="pt-symbol">□(x ≠ 3) ≡ b₀ ∧ b₁ and ◇□(x ≠ 3) ≡ □(x ≠ 3) ∨ b₂</span><span class="pt-letter">G(x ≠ 3) ≡ b₀ ∧ b₁ and FG(x ≠ 3) ≡ G(x ≠ 3) ∨ b₂</span>.
 3. **Replay pruning**: drop unreachable atoms, then dead ends, until only $A_4, A_5, A_6, A_7$ survive.
 4. **Connect to trails**: reason about which infinite paths in $T_\psi$ are fulfilling trails over LOOP runs.
+
+```{=html}
+<div class="pt-notation-toggle" id="pt-notation-toggle">
+  <span class="pt-toggle-label">Notation</span>
+  <button class="pt-toggle-btn active" data-mode="symbol">◇ □ ○</button>
+  <button class="pt-toggle-btn" data-mode="letters">F G X</button>
+</div>
+```
 
 ```{=html}
 <style>
@@ -49,6 +60,41 @@ on the modulo-4 counter **LOOP**. This notebook drills into the three-column tab
   --pt-red: #b23a2b;
   --pt-violet: #7e57c2;
 }
+.pt-notation-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 1.1rem 0 0.4rem;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+.pt-toggle-label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--pt-muted);
+}
+.pt-toggle-btn {
+  border: 1px solid var(--pt-border);
+  background: var(--pt-bg);
+  color: var(--pt-text);
+  border-radius: 999px;
+  padding: 5px 13px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pt-toggle-btn.active {
+  background: var(--pt-primary);
+  border-color: var(--pt-primary);
+  color: #06222e;
+}
+.pt-letter { display: none; }
+body.pt-use-letters .pt-symbol { display: none; }
+body.pt-use-letters .pt-letter { display: inline; }
+.pt-notation-display .pt-letter { display: none; }
+body.pt-use-letters .pt-notation-display .pt-letter { display: block; }
 .pt-lab {
   background: var(--pt-bg);
   border: 1px solid var(--pt-border);
@@ -264,18 +310,18 @@ svg#pt-graph { width: 100%; height: auto; display: block; }
           <thead>
             <tr>
               <th>Atom</th>
-              <th>○◇□<br>x ≠ 3</th>
-              <th>○□<br>x ≠ 3</th>
+              <th id="pt-th-b2">○◇□<br>x ≠ 3</th>
+              <th id="pt-th-b1">○□<br>x ≠ 3</th>
               <th>x ≠ 3</th>
-              <th>□<br>x ≠ 3</th>
-              <th>◇□<br>x ≠ 3</th>
+              <th id="pt-th-g">□<br>x ≠ 3</th>
+              <th id="pt-th-fg">◇□<br>x ≠ 3</th>
               <th>Status in T<sub>ψ</sub></th>
             </tr>
           </thead>
           <tbody id="pt-tbody"></tbody>
         </table>
       </div>
-      <div class="pt-note">
+      <div class="pt-note" id="pt-derived-note">
         Atom index is the binary word b₂b₁b₀. Derived columns:
         □ = b₀ ∧ b₁ &nbsp;·&nbsp; ◇□ = □ ∨ b₂.
       </div>
@@ -319,6 +365,16 @@ svg#pt-graph { width: 100%; height: auto; display: block; }
 
 <script>
 (function() {
+  let letterNotation = false;
+  function notation() {
+    return letterNotation
+      ? { X: 'X', F: 'F', G: 'G', XFG: 'XFG', XG: 'XG', FG: 'FG', GF: 'GF' }
+      : { X: '○', F: '◇', G: '□', XFG: '○◇□', XG: '○□', FG: '◇□', GF: '□◇' };
+  }
+  function nfmt(str) {
+    const n = notation();
+    return str.replace(/\[\[(XFG|XG|FG|GF|F|G|X)\]\]/g, (_, k) => n[k]);
+  }
   const nodes = [];
   for (let i = 0; i < 8; i++) {
     const b2 = (i >> 2) & 1;
@@ -355,6 +411,14 @@ svg#pt-graph { width: 100%; height: auto; display: block; }
   let selected = 4;
   const tbody = document.getElementById('pt-tbody');
   function renderTable() {
+    const nt = notation();
+    document.getElementById('pt-th-b2').innerHTML = `${nt.XFG}<br>x ≠ 3`;
+    document.getElementById('pt-th-b1').innerHTML = `${nt.XG}<br>x ≠ 3`;
+    document.getElementById('pt-th-g').innerHTML = `${nt.G}<br>x ≠ 3`;
+    document.getElementById('pt-th-fg').innerHTML = `${nt.FG}<br>x ≠ 3`;
+    document.getElementById('pt-derived-note').innerHTML =
+      `Atom index is the binary word b₂b₁b₀. Derived columns: ` +
+      `${nt.G} = b₀ ∧ b₁ &nbsp;·&nbsp; ${nt.FG} = ${nt.G} ∨ b₂.`;
     tbody.innerHTML = nodes.map(n => {
       const cls = n.i === selected ? ' class="selected"' : '';
       const removedCls = (n.i <= 3) ? ' removed-row' : '';
@@ -386,6 +450,7 @@ svg#pt-graph { width: 100%; height: auto; display: block; }
 
   function renderInspector() {
     const n = nodes[selected];
+    const nt = notation();
     const completeSucc = n.succ.length ? n.succ.map(i => 'A' + i).join(', ') : '∅ (dead end)';
     const prunedSucc = surviving.includes(n.i)
       ? n.succ.filter(i => surviving.includes(i)).map(i => 'A' + i).join(', ')
@@ -396,20 +461,20 @@ svg#pt-graph { width: 100%; height: auto; display: block; }
         A${n.i} = (b₂,b₁,b₀) = (${n.b2},${n.b1},${n.b0})₂
       </div>
       <div class="pt-inspector-row">
-        ${chip('b₂ ○◇□', n.b2)}
-        ${chip('b₁ ○□', n.b1)}
+        ${chip('b₂ ' + nt.XFG, n.b2)}
+        ${chip('b₁ ' + nt.XG, n.b1)}
         ${chip('b₀ x≠3', n.b0)}
-        ${chip('□', n.box)}
-        ${chip('◇□', n.dia)}
+        ${chip(nt.G, n.box)}
+        ${chip(nt.FG, n.dia)}
       </div>
       <div class="pt-kv">
         <div><b>state(A${n.i})</b> = ${n.state}</div>
-        <div><b>ψ = ◇□ holds?</b> ${n.isInitial ? 'yes — initial ψ-atom' : 'no'}</div>
+        <div><b>ψ = ${nt.FG} holds?</b> ${n.isInitial ? 'yes — initial ψ-atom' : 'no'}</div>
         <div><b>δ(A${n.i}) complete</b> = { ${completeSucc} }</div>
         <div><b>δ(A${n.i}) in Tψ</b> = { ${prunedSucc} }</div>
       </div>
       <p style="font-size:0.78rem;color:var(--pt-muted);margin:10px 0 0;line-height:1.45;">
-        Edge rule: A → B iff □ ∈ B has truth value b₁ of A and ◇□ ∈ B has truth value b₂ of A.
+        Edge rule: A → B iff ${nt.G} ∈ B has truth value b₁ of A and ${nt.FG} ∈ B has truth value b₂ of A.
       </p>
     `;
   }
@@ -421,14 +486,14 @@ svg#pt-graph { width: 100%; height: auto; display: block; }
   const STEPS = [
     {
       title: '0 · Complete tableau',
-      text: 'All 8 truth assignments to (b₂,b₁,b₀). The complete tableau keeps every locally consistent atom; the derived columns □ and ◇□ are recomputed from the three bits. Notice that A₆ and A₇ also have edges into A₃ before pruning.',
+      text: 'All 8 truth assignments to (b₂,b₁,b₀). The complete tableau keeps every locally consistent atom; the derived columns [[G]] and [[FG]] are recomputed from the three bits. Notice that A₆ and A₇ also have edges into A₃ before pruning.',
       removed: [],
       initial: [],
       highlightFulfill: false
     },
     {
       title: '1 · Initial ψ-atoms',
-      text: 'An atom is an initial ψ-atom iff it contains ψ = ◇□(x ≠ 3), i.e. the derived ◇□ column is 1. That selects A₃, A₄, A₅, A₆, A₇ (purple rings). A₀, A₁, A₂ cannot start a ψ-path.',
+      text: 'An atom is an initial ψ-atom iff it contains ψ = [[FG]](x ≠ 3), i.e. the derived [[FG]] column is 1. That selects A₃, A₄, A₅, A₆, A₇ (purple rings). A₀, A₁, A₂ cannot start a ψ-path.',
       removed: [],
       initial: [3, 4, 5, 6, 7],
       highlightFulfill: false
@@ -442,7 +507,7 @@ svg#pt-graph { width: 100%; height: auto; display: block; }
     },
     {
       title: '3 · Delete dead-end atoms',
-      text: 'A₃ has δ(A₃)=∅: b₁=1 demands □ true in its successor, while b₂=0 demands ◇□ false. But □ implies ◇□, so no atom can satisfy both. Second pruning pass: delete A₃ and all edges pointing to it.',
+      text: 'A₃ has δ(A₃)=∅: b₁=1 demands [[G]] true in its successor, while b₂=0 demands [[FG]] false. But [[G]] implies [[FG]], so no atom can satisfy both. Second pruning pass: delete A₃ and all edges pointing to it.',
       removed: [0, 1, 2, 3],
       initial: [4, 5, 6, 7],
       highlightFulfill: false
@@ -456,7 +521,7 @@ svg#pt-graph { width: 100%; height: auto; display: block; }
     },
     {
       title: '5 · Fulfillment',
-      text: 'Only A₇ contains the fulfillment □(x ≠ 3) of ψ. A trail in Tψ is fulfilling only if it visits A₇ infinitely often. On LOOP, the fair cycle (A₅ A₅ A₅ A₄)^ω never enters A₇, so it is not fulfilling; only paths reaching and staying in A₇ fulfill ψ.',
+      text: 'Only A₇ contains the fulfillment [[G]](x ≠ 3) of ψ. A trail in Tψ is fulfilling only if it visits A₇ infinitely often. On LOOP, the fair cycle (A₅ A₅ A₅ A₄)^ω never enters A₇, so it is not fulfilling; only paths reaching and staying in A₇ fulfill ψ.',
       removed: [0, 1, 2, 3],
       initial: [],
       highlightFulfill: true
@@ -548,7 +613,7 @@ svg#pt-graph { width: 100%; height: auto; display: block; }
   function renderStepUI() {
     const st = STEPS[step];
     document.getElementById('pt-step-title').textContent = st.title;
-    document.getElementById('pt-step-text').textContent = st.text;
+    document.getElementById('pt-step-text').textContent = nfmt(st.text);
     document.getElementById('pt-step-label').textContent = `step ${step} / ${STEPS.length - 1}`;
     document.getElementById('pt-step-dots').innerHTML = STEPS.map((_, i) =>
       `<span class="pt-step-dot ${i === step ? 'active' : (i < step ? 'done' : '')}"></span>`
@@ -576,6 +641,18 @@ svg#pt-graph { width: 100%; height: auto; display: block; }
     step = 0; renderStepUI();
   });
 
+  const toggleButtons = document.querySelectorAll('#pt-notation-toggle .pt-toggle-btn');
+  toggleButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      letterNotation = btn.dataset.mode === 'letters';
+      document.body.classList.toggle('pt-use-letters', letterNotation);
+      toggleButtons.forEach(b => b.classList.toggle('active', b === btn));
+      renderTable();
+      renderInspector();
+      renderStepUI();
+    });
+  });
+
   renderStepUI();
 })();
 </script>
@@ -583,9 +660,9 @@ svg#pt-graph { width: 100%; height: auto; display: block; }
 
 ## What to notice
 
-- **Three bits, not eight formulas.** In the closure of $\psi$, every atom is fixed by the truth values of the basic formulas $b_2,b_1,b_0$; the compound columns $\Box(x\neq 3)$ and $\Diamond\Box(x\neq 3)$ are recomputed bottom-up. That is why the complete tableau has exactly $2^3=8$ rows, and why the atom index $i$ is simply the binary number $b_2b_1b_0$.
+- **Three bits, not eight formulas.** In the closure of $\psi$, every atom is fixed by the truth values of the basic formulas $b_2,b_1,b_0$; the compound columns <span class="pt-symbol">□(x ≠ 3) and ◇□(x ≠ 3)</span><span class="pt-letter">G(x ≠ 3) and FG(x ≠ 3)</span> are recomputed bottom-up. That is why the complete tableau has exactly $2^3=8$ rows, and why the atom index $i$ is simply the binary number $b_2b_1b_0$.
 - **Reachability removes the bottom component.** Atoms $A_0,A_1,A_2$ form a closed component with $\psi$ false; no path from an initial $\psi$-atom can ever enter it.
 - **Dead ends remove the contradictory initial atom.** $A_3$ is an initial $\psi$-atom, yet $\delta(A_3)=\emptyset$: its next-step commitments cannot be met by any atom. Pruning deletes it, and the edges $A_6\to A_3$, $A_7\to A_3$ disappear with it.
 - **Trails and fulfillment.** After pruning, the four atoms $A_4,A_5,A_6,A_7$ and their $\delta$-edges are the ones used to form the behavior graph $B(\texttt{LOOP},\psi)$ in Chapter 12. State consistency links each atom to LOOP states through $\mathrm{state}(A_4)=\mathrm{state}(A_6)=(x=3)$ and $\mathrm{state}(A_5)=\mathrm{state}(A_7)=(x\neq 3)$; only trails that visit $A_7$ infinitely often fulfill $\psi$.
 
-> **Compare with the book:** Chapter 12, Section *Fairness and Manna–Pnueli Checking* (Table 12.1 and the pruning figure for $\psi = \Diamond\Box(x \neq 3)$) contains the static version of these same eight rows, the pruning fate, and the four-state pruned tableau $T_\psi$. The notebook's step 5 also previews why the fair LOOP cycle $(A_5A_5A_5A_4)^\omega$ is not fulfilling.
+> **Compare with the book:** Chapter 12, Section *Fairness and Manna–Pnueli Checking* (Table 12.1 and the pruning figure for <span class="pt-symbol">ψ = ◇□(x ≠ 3)</span><span class="pt-letter">ψ = FG(x ≠ 3)</span>) contains the static version of these same eight rows, the pruning fate, and the four-state pruned tableau $T_\psi$. The notebook's step 5 also previews why the fair LOOP cycle $(A_5A_5A_5A_4)^\omega$ is not fulfilling.
