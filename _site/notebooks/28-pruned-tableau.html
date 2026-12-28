@@ -251,6 +251,11 @@ window.Quarto = {
   "learningResourceType": "Interactive Notebook"
 }
 </script>
+<script>
+// Single default parameter for notation: 'letters' (XFG / XG / FG / G) or 'symbol' (○◇□ / ○□ / ◇□ / □).
+window.NB28_NOTATION_DEFAULT = 'letters';
+document.body.classList.toggle('pt-use-letters', window.NB28_NOTATION_DEFAULT === 'letters');
+</script>
 <section id="pruned-tableau-deep-dive" class="level1">
 <h1>Pruned Tableau Deep Dive</h1>
 <p>Chapter 12 builds the pruned tableau <span class="math inline">\(T_\psi\)</span> for the negated liveness property</p>
@@ -272,7 +277,7 @@ window.Quarto = {
 <div class="pt-notation-toggle" id="pt-notation-toggle">
   <span class="pt-toggle-label">Notation</span>
   <button class="pt-toggle-btn" data-mode="symbol">◇ □ ○</button>
-  <button class="pt-toggle-btn active" data-mode="letters">F G X</button>
+  <button class="pt-toggle-btn" data-mode="letters">F G X</button>
 </div>
 <style>
 :root {
@@ -738,9 +743,11 @@ svg#pt-graph { width: 100%; height: auto; display: block; }
 
 <script>
 (function() {
-  const defaultBtn = document.querySelector('#pt-notation-toggle .pt-toggle-btn.active');
-  let letterNotation = defaultBtn ? defaultBtn.dataset.mode === 'letters' : true;
+  const defaultMode = window.NB28_NOTATION_DEFAULT === 'letters' ? 'letters' : 'symbol';
+  let letterNotation = defaultMode === 'letters';
   document.body.classList.toggle('pt-use-letters', letterNotation);
+  const toggleButtons = document.querySelectorAll('#pt-notation-toggle .pt-toggle-btn');
+  toggleButtons.forEach(btn => btn.classList.toggle('active', btn.dataset.mode === defaultMode));
   function notation() {
     return letterNotation
       ? { X: 'X', F: 'F', G: 'G', XFG: 'XFG', XG: 'XG', FG: 'FG', GF: 'GF' }
@@ -1143,7 +1150,6 @@ svg#pt-graph { width: 100%; height: auto; display: block; }
     step = 0; renderStepUI();
   });
 
-  const toggleButtons = document.querySelectorAll('#pt-notation-toggle .pt-toggle-btn');
   toggleButtons.forEach(btn => {
     btn.addEventListener('click', () => {
       letterNotation = btn.dataset.mode === 'letters';

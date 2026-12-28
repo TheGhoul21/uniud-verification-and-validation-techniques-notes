@@ -19,6 +19,14 @@ format:
 </script>
 ```
 
+```{=html}
+<script>
+// Single default parameter for notation: 'letters' (XFG / XG / FG / G) or 'symbol' (○◇□ / ○□ / ◇□ / □).
+window.NB28_NOTATION_DEFAULT = 'letters';
+document.body.classList.toggle('pt-use-letters', window.NB28_NOTATION_DEFAULT === 'letters');
+</script>
+```
+
 # Pruned Tableau Deep Dive
 
 Chapter 12 builds the pruned tableau $T_\psi$ for the negated liveness property
@@ -41,7 +49,7 @@ on the modulo-4 counter **LOOP**. This notebook drills into the three-column tab
 <div class="pt-notation-toggle" id="pt-notation-toggle">
   <span class="pt-toggle-label">Notation</span>
   <button class="pt-toggle-btn" data-mode="symbol">◇ □ ○</button>
-  <button class="pt-toggle-btn active" data-mode="letters">F G X</button>
+  <button class="pt-toggle-btn" data-mode="letters">F G X</button>
 </div>
 ```
 
@@ -516,9 +524,11 @@ The matrix below lists every pair of atoms: a cell is `1` when the column atom s
 
 <script>
 (function() {
-  const defaultBtn = document.querySelector('#pt-notation-toggle .pt-toggle-btn.active');
-  let letterNotation = defaultBtn ? defaultBtn.dataset.mode === 'letters' : true;
+  const defaultMode = window.NB28_NOTATION_DEFAULT === 'letters' ? 'letters' : 'symbol';
+  let letterNotation = defaultMode === 'letters';
   document.body.classList.toggle('pt-use-letters', letterNotation);
+  const toggleButtons = document.querySelectorAll('#pt-notation-toggle .pt-toggle-btn');
+  toggleButtons.forEach(btn => btn.classList.toggle('active', btn.dataset.mode === defaultMode));
   function notation() {
     return letterNotation
       ? { X: 'X', F: 'F', G: 'G', XFG: 'XFG', XG: 'XG', FG: 'FG', GF: 'GF' }
@@ -921,7 +931,6 @@ The matrix below lists every pair of atoms: a cell is `1` when the column atom s
     step = 0; renderStepUI();
   });
 
-  const toggleButtons = document.querySelectorAll('#pt-notation-toggle .pt-toggle-btn');
   toggleButtons.forEach(btn => {
     btn.addEventListener('click', () => {
       letterNotation = btn.dataset.mode === 'letters';
