@@ -586,12 +586,41 @@ svg#pt-graph { width: 100%; height: auto; display: block; }
 }
 .pt-detail-arrow.ok .pt-arrow-label { color: var(--pt-teal); }
 .pt-detail-arrow.bad .pt-arrow-label { color: var(--pt-red); }
+.pt-detail-title {
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--pt-muted);
+  margin-bottom: 8px;
+}
+.pt-detail-checks {
+  margin-top: 10px;
+  display: grid;
+  gap: 6px;
+}
+.pt-detail-check {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  padding: 7px 10px;
+  border-radius: 7px;
+  background: #f4f5f7;
+}
+.pt-detail-check.pass { background: #eaf8f4; }
+.pt-detail-check.fail { background: #fff4ea; }
+.pt-check-mark { font-weight: 800; }
+.pt-detail-check.pass .pt-check-mark { color: #0b7a69; }
+.pt-detail-check.fail .pt-check-mark { color: var(--pt-red); }
 .pt-detail-reason {
   margin-top: 10px;
-  font-size: 0.84rem;
+  font-size: 0.86rem;
   line-height: 1.5;
   padding: 8px 10px;
   border-radius: 7px;
+  font-weight: 600;
 }
 .pt-detail-reason.ok { background: #dff5f1; color: #075e53; }
 .pt-detail-reason.bad { background: #fff1e6; color: #8a3a18; }
@@ -606,9 +635,9 @@ svg#pt-graph { width: 100%; height: auto; display: block; }
 <ol type="1">
 <li><strong>Close and unroll.</strong> Put <span class="math inline">\(p = (x \neq 3)\)</span>. The tableau closure adds the subformulas needed by the unrolling laws: <span class="pt-symbol">◇□p ≡ □p ∨ ○◇□p and □p ≡ p ∧ ○□p</span><span class="pt-letter">FGp ≡ Gp ∨ XFGp and Gp ≡ p ∧ XGp</span>. Exactly three <em>basic</em> formulas remain: <span class="pt-symbol">b₂ = ○◇□p, b₁ = ○□p, b₀ = p</span><span class="pt-letter">b₂ = XFGp, b₁ = XGp, b₀ = p</span>.</li>
 <li><strong>Assign truth values to the basic formulas.</strong> Every combination <span class="math inline">\(b_2b_1b_0 \in \{0,1\}^3\)</span> gives one atom <span class="math inline">\(A_i\)</span>. The non-basic columns are reconstructed bottom-up from the bits: <span class="pt-symbol">□p ≡ b₀ ∧ b₁ and ◇□p ≡ □p ∨ b₂</span><span class="pt-letter">Gp ≡ b₀ ∧ b₁ and FGp ≡ Gp ∨ b₂</span>.</li>
-<li><strong>Connect matching atoms.</strong> Add an edge <span class="math inline">\(A_i \xrightarrow{} A_j\)</span> iff every next-step formula of <span class="math inline">\(A_i\)</span> is matched by its body in <span class="math inline">\(A_j\)</span> (Chapter 11’s edge condition <span class="math inline">\(\bigcirc\chi \in A_i \iff \chi \in A_j\)</span>). Here this means the successor’s derived columns must equal the row atom’s next-step bits: <span class="pt-symbol">□p ∈ A_j ⇔ b₁ = 1 and ◇□p ∈ A_j ⇔ b₂ = 1</span><span class="pt-letter">Gp ∈ A_j ⇔ b₁ = 1 and FGp ∈ A_j ⇔ b₂ = 1</span>.</li>
+<li><strong>Connect matching atoms.</strong> Think of an atom’s next-step bits as requirements on its successor: if <span class="math inline">\(b_1 = 1\)</span> the successor must make <span class="pt-symbol">□p</span><span class="pt-letter">Gp</span> true, if <span class="math inline">\(b_1 = 0\)</span> it must make it false; <span class="math inline">\(b_2\)</span> does the same for <span class="pt-symbol">◇□p</span><span class="pt-letter">FGp</span>. Add an edge <span class="math inline">\(A_i \to A_j\)</span> iff <span class="math inline">\(A_j\)</span>’s derived columns satisfy both requirements (Chapter 11’s edge condition <span class="math inline">\(\bigcirc\chi \in A_i \iff \chi \in A_j\)</span>): <span class="pt-symbol">□p ∈ A_j ⇔ b₁ = 1 and ◇□p ∈ A_j ⇔ b₂ = 1</span><span class="pt-letter">Gp ∈ A_j ⇔ b₁ = 1 and FGp ∈ A_j ⇔ b₂ = 1</span>.</li>
 </ol>
-<p>The matrix below computes every transition of the complete tableau directly from that rule; the atom table lets you inspect one row at a time.</p>
+<p>The matrix below lists every pair of atoms: a cell is <code>1</code> when the column atom satisfies the row atom’s two requirements, <code>·</code> when at least one requirement fails. Click any cell to see the two atoms side by side and check each requirement individually.</p>
 <div class="pt-lab" id="pt-inspector-widget">
   <div class="pt-workspace">
     <div class="pt-panel">
@@ -820,9 +849,9 @@ svg#pt-graph { width: 100%; height: auto; display: block; }
       });
     });
     document.getElementById('pt-matrix-note').innerHTML =
-      `Row Aᵢ → column Aⱼ: 1 means Aⱼ ∈ δ(Aᵢ). ` +
-      `The successor must match the row atom's next-step bits: ${nt.G} truth = b₁ and ${nt.FG} truth = b₂. ` +
-      `Diagonal 1s are outlined self-loops. Click any cell to justify that transition.`;
+      `Row Aᵢ → column Aⱼ: <b>1</b> means Aⱼ ∈ δ(Aᵢ), <b>·</b> means no transition. ` +
+      `A column atom qualifies when its ${nt.G} column equals the row's b₁ and its ${nt.FG} column equals the row's b₂. ` +
+      `Diagonal 1s are outlined self-loops. Click any cell to see why.`;
     renderMatrixDetail();
   }
 
@@ -834,38 +863,43 @@ svg#pt-graph { width: 100%; height: auto; display: block; }
     const okG = t.box === s.b1;
     const okFG = t.dia === s.b2;
     const box = document.getElementById('pt-matrix-detail');
-    let reason;
-    if (hasEdge) {
-      reason = `Because A${t.i} has ${nt.G} = ${t.box} (matching b₁ = ${s.b1} of A${s.i}) ` +
-        `and ${nt.FG} = ${t.dia} (matching b₂ = ${s.b2} of A${s.i}), ` +
-        `the next-step formula of A${s.i} is matched in A${t.i}: A${t.i} ∈ δ(A${s.i}).`;
-    } else {
-      const mismatches = [];
-      if (!okG) mismatches.push(`${nt.G} in A${t.i} is ${t.box}, but b₁ of A${s.i} is ${s.b1}`);
-      if (!okFG) mismatches.push(`${nt.FG} in A${t.i} is ${t.dia}, but b₂ of A${s.i} is ${s.b2}`);
-      reason = `No transition: ${mismatches.join('; ')}. ` +
-        `Every next-step requirement must match, so A${t.i} ∉ δ(A${s.i}).`;
-    }
+    const checkRow = (pass, bitLabel, bitValue, colLabel, colValue) => `
+      <div class="pt-detail-check ${pass ? 'pass' : 'fail'}">
+        <span class="pt-check-mark">${pass ? '✓' : '✗'}</span>
+        <span>
+          A${s.i} has <b>${bitLabel} = ${bitValue}</b>, so the next atom must have
+          <b>${colLabel} = ${bitValue}</b>.
+          A${t.i} has <b>${colLabel} = ${colValue}</b> — ${pass ? 'matches' : 'does not match'}.
+        </span>
+      </div>`;
+    const verdict = hasEdge
+      ? `Both requirements are met, so A${t.i} can follow A${s.i}: A${t.i} ∈ δ(A${s.i}).`
+      : `At least one requirement fails, so A${t.i} cannot follow A${s.i}: A${t.i} ∉ δ(A${s.i}).`;
     box.innerHTML = `
+      <div class="pt-detail-title">Why A${s.i} → A${t.i}?</div>
       <div class="pt-detail-nodes">
         <div class="pt-detail-node source">
-          <div class="pt-node-title">A${s.i} (source)</div>
+          <div class="pt-node-title">A${s.i} — current atom</div>
           <div class="pt-node-bits">(b₂,b₁,b₀) = (${s.b2},${s.b1},${s.b0}) · state ${s.state}</div>
           <div class="pt-node-line">${nt.XFG} = ${s.b2} · ${nt.XG} = ${s.b1} · x ≠ 3 = ${s.b0}</div>
-          <div class="pt-node-line"><b>next step requires</b> ${nt.G} = ${s.b1}, ${nt.FG} = ${s.b2}</div>
+          <div class="pt-node-line"><b>requires in next atom</b> ${nt.G} = ${s.b1}, ${nt.FG} = ${s.b2}</div>
         </div>
         <div class="pt-detail-arrow ${hasEdge ? 'ok' : 'bad'}">
-          <div class="pt-arrow-symbol">${hasEdge ? '⟶' : '⟶'}</div>
-          <div class="pt-arrow-label">${hasEdge ? 'in δ' : 'not in δ'}</div>
+          <div class="pt-arrow-symbol">⟶</div>
+          <div class="pt-arrow-label">${hasEdge ? `in δ(A${s.i})` : `not in δ(A${s.i})`}</div>
         </div>
         <div class="pt-detail-node target">
-          <div class="pt-node-title">A${t.i} (successor)</div>
+          <div class="pt-node-title">A${t.i} — candidate next atom</div>
           <div class="pt-node-bits">(b₂,b₁,b₀) = (${t.b2},${t.b1},${t.b0}) · state ${t.state}</div>
           <div class="pt-node-line">${nt.G} = ${t.box} · ${nt.FG} = ${t.dia}</div>
-          <div class="pt-node-line"><b>derived from bits</b> ${nt.G} = b₀ ∧ b₁, ${nt.FG} = ${nt.G} ∨ b₂</div>
+          <div class="pt-node-line"><b>computed from bits</b> ${nt.G} = b₀ ∧ b₁, ${nt.FG} = ${nt.G} ∨ b₂</div>
         </div>
       </div>
-      <div class="pt-detail-reason ${hasEdge ? 'ok' : 'bad'}">${reason}</div>
+      <div class="pt-detail-checks">
+        ${checkRow(okG, 'b₁', s.b1, nt.G, t.box)}
+        ${checkRow(okFG, 'b₂', s.b2, nt.FG, t.dia)}
+      </div>
+      <div class="pt-detail-reason ${hasEdge ? 'ok' : 'bad'}">${verdict}</div>
     `;
   }
 
