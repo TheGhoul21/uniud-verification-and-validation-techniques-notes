@@ -316,6 +316,61 @@ svg#pt-graph { width: 100%; height: auto; display: block; }
 .pt-matrix td.none { color: #c7c7ce; background: #f7f7f9; }
 .pt-matrix td.edge { background: #dff5f1; color: #075e53; font-weight: 700; }
 .pt-matrix td.self-edge { outline: 2px solid var(--pt-teal); }
+.pt-matrix td { cursor: pointer; transition: transform 0.1s ease, box-shadow 0.1s ease; }
+.pt-matrix td:hover { transform: scale(1.08); }
+.pt-matrix td.picked { box-shadow: 0 0 0 3px var(--pt-violet); }
+.pt-matrix-detail {
+  margin-top: 14px;
+  background: var(--pt-bg);
+  border: 1px solid var(--pt-border);
+  border-radius: 10px;
+  padding: 12px;
+}
+.pt-detail-nodes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+}
+.pt-detail-node {
+  border: 1px solid var(--pt-border);
+  border-radius: 9px;
+  padding: 10px 12px;
+  background: #f4f5f7;
+  font-family: ui-monospace, monospace;
+  font-size: 0.78rem;
+  line-height: 1.55;
+}
+.pt-detail-node.source { border-left: 4px solid var(--pt-violet); }
+.pt-detail-node.target { border-right: 4px solid var(--pt-teal); }
+.pt-node-title { font-size: 1rem; font-weight: 700; margin-bottom: 2px; }
+.pt-node-bits { color: var(--pt-muted); margin-bottom: 4px; }
+.pt-node-line b { font-family: system-ui, sans-serif; color: var(--pt-muted); }
+.pt-detail-arrow { text-align: center; min-width: 108px; }
+.pt-arrow-symbol { font-size: 2rem; font-weight: 700; line-height: 1; }
+.pt-detail-arrow.ok .pt-arrow-symbol { color: var(--pt-teal); }
+.pt-detail-arrow.bad .pt-arrow-symbol { color: var(--pt-red); }
+.pt-arrow-label {
+  font-family: ui-monospace, monospace;
+  font-size: 0.7rem;
+  margin-top: 3px;
+  font-weight: 700;
+}
+.pt-detail-arrow.ok .pt-arrow-label { color: var(--pt-teal); }
+.pt-detail-arrow.bad .pt-arrow-label { color: var(--pt-red); }
+.pt-detail-reason {
+  margin-top: 10px;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  padding: 8px 10px;
+  border-radius: 7px;
+}
+.pt-detail-reason.ok { background: #dff5f1; color: #075e53; }
+.pt-detail-reason.bad { background: #fff1e6; color: #8a3a18; }
+@media (max-width: 620px) {
+  .pt-detail-nodes { grid-template-columns: 1fr; }
+  .pt-detail-arrow { transform: rotate(90deg); margin: 2px auto; }
+}
 </style>
 ```
 
@@ -360,6 +415,7 @@ The matrix below computes every transition of the complete tableau directly from
     <div id="pt-matrix"></div>
   </div>
   <div class="pt-note" id="pt-matrix-note"></div>
+  <div class="pt-matrix-detail" id="pt-matrix-detail"></div>
 </div>
 
 <div class="pt-lab" id="pt-prune-widget">
@@ -437,6 +493,7 @@ The matrix below computes every transition of the complete tableau directly from
   }
 
   let selected = 4;
+  let matrixPick = { from: 4, to: 5 };
   function renderTable() {
     const nt = notation();
     const container = document.getElementById('pt-table-container');
@@ -524,17 +581,70 @@ The matrix below computes every transition of the complete tableau directly from
       nodes.forEach(col => {
         const hasEdge = row.succ.includes(col.i);
         const isSelf = hasEdge && row.i === col.i;
-        html += `<td class="${hasEdge ? 'edge' : 'none'}${isSelf ? ' self-edge' : ''}" ` +
+        const picked = matrixPick.from === row.i && matrixPick.to === col.i;
+        const cls = [hasEdge ? 'edge' : 'none', isSelf ? 'self-edge' : '', picked ? 'picked' : '']
+          .filter(Boolean).join(' ');
+        html += `<td class="${cls}" data-from="${row.i}" data-to="${col.i}" ` +
           `title="A${row.i} → A${col.i}: ${hasEdge ? 'edge' : 'no edge'}">${hasEdge ? '1' : '·'}</td>`;
       });
       html += '</tr>';
     });
     html += '</tbody>';
     table.innerHTML = `<table class="pt-matrix" aria-label="Complete tableau transition matrix">${html}</table>`;
+    table.querySelectorAll('td[data-from]').forEach(td => {
+      td.addEventListener('click', () => {
+        matrixPick = { from: parseInt(td.dataset.from, 10), to: parseInt(td.dataset.to, 10) };
+        renderMatrix();
+      });
+    });
     document.getElementById('pt-matrix-note').innerHTML =
       `Row Aᵢ → column Aⱼ: 1 means Aⱼ ∈ δ(Aᵢ). ` +
       `The successor must match the row atom's next-step bits: ${nt.G} truth = b₁ and ${nt.FG} truth = b₂. ` +
-      `Diagonal 1s are outlined self-loops.`;
+      `Diagonal 1s are outlined self-loops. Click any cell to justify that transition.`;
+    renderMatrixDetail();
+  }
+
+  function renderMatrixDetail() {
+    const nt = notation();
+    const s = nodes[matrixPick.from];
+    const t = nodes[matrixPick.to];
+    const hasEdge = s.succ.includes(t.i);
+    const okG = t.box === s.b1;
+    const okFG = t.dia === s.b2;
+    const box = document.getElementById('pt-matrix-detail');
+    let reason;
+    if (hasEdge) {
+      reason = `Because A${t.i} has ${nt.G} = ${t.box} (matching b₁ = ${s.b1} of A${s.i}) ` +
+        `and ${nt.FG} = ${t.dia} (matching b₂ = ${s.b2} of A${s.i}), ` +
+        `the next-step formula of A${s.i} is matched in A${t.i}: A${t.i} ∈ δ(A${s.i}).`;
+    } else {
+      const mismatches = [];
+      if (!okG) mismatches.push(`${nt.G} in A${t.i} is ${t.box}, but b₁ of A${s.i} is ${s.b1}`);
+      if (!okFG) mismatches.push(`${nt.FG} in A${t.i} is ${t.dia}, but b₂ of A${s.i} is ${s.b2}`);
+      reason = `No transition: ${mismatches.join('; ')}. ` +
+        `Every next-step requirement must match, so A${t.i} ∉ δ(A${s.i}).`;
+    }
+    box.innerHTML = `
+      <div class="pt-detail-nodes">
+        <div class="pt-detail-node source">
+          <div class="pt-node-title">A${s.i} (source)</div>
+          <div class="pt-node-bits">(b₂,b₁,b₀) = (${s.b2},${s.b1},${s.b0}) · state ${s.state}</div>
+          <div class="pt-node-line">${nt.XFG} = ${s.b2} · ${nt.XG} = ${s.b1} · x ≠ 3 = ${s.b0}</div>
+          <div class="pt-node-line"><b>next step requires</b> ${nt.G} = ${s.b1}, ${nt.FG} = ${s.b2}</div>
+        </div>
+        <div class="pt-detail-arrow ${hasEdge ? 'ok' : 'bad'}">
+          <div class="pt-arrow-symbol">${hasEdge ? '⟶' : '⟶'}</div>
+          <div class="pt-arrow-label">${hasEdge ? 'in δ' : 'not in δ'}</div>
+        </div>
+        <div class="pt-detail-node target">
+          <div class="pt-node-title">A${t.i} (successor)</div>
+          <div class="pt-node-bits">(b₂,b₁,b₀) = (${t.b2},${t.b1},${t.b0}) · state ${t.state}</div>
+          <div class="pt-node-line">${nt.G} = ${t.box} · ${nt.FG} = ${t.dia}</div>
+          <div class="pt-node-line"><b>derived from bits</b> ${nt.G} = b₀ ∧ b₁, ${nt.FG} = ${nt.G} ∨ b₂</div>
+        </div>
+      </div>
+      <div class="pt-detail-reason ${hasEdge ? 'ok' : 'bad'}">${reason}</div>
+    `;
   }
 
   renderTable();
@@ -709,6 +819,7 @@ The matrix below computes every transition of the complete tableau directly from
       renderTable();
       renderInspector();
       renderMatrix();
+      renderMatrixDetail();
       renderStepUI();
     });
   });
