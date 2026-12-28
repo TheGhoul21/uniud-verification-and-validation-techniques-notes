@@ -1,0 +1,591 @@
+---
+title: "Notebook 28: Pruned Tableau Deep Dive"
+pagetitle: "NB 28: Pruned Tableau Deep Dive — ◇□(x ≠ 3) | VVT UniUD"
+description: "Generate the eight atoms of ψ = ◇□(x ≠ 3) from three basic formulas, compute tableau edges, and replay the pruning steps that leave A4, A5, A6, A7."
+format:
+  html:
+    toc: true
+    toc-depth: 2
+---
+
+```{=html}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "LearningResource",
+  "name": "Notebook 28: Pruned Tableau Deep Dive",
+  "learningResourceType": "Interactive Notebook"
+}
+</script>
+```
+
+# Pruned Tableau Deep Dive
+
+Chapter 12 builds the pruned tableau $T_\psi$ for the negated liveness property
+
+$$\psi = \Diamond\Box(x \neq 3) \qquad (\text{the negation of } \varphi = \Box\Diamond(x = 3))$$
+
+on the modulo-4 counter **LOOP**. This notebook drills into the three-column table behind that construction:
+
+1. **Generate** the $2^3 = 8$ complete-tableau atoms $A_0, \dots, A_7$ from the three basic formulas
+   $b_2 = \bigcirc\Diamond\Box(x \neq 3)$, $b_1 = \bigcirc\Box(x \neq 3)$, and $b_0 = (x \neq 3)$.
+2. **Reconstruct** the derived columns using the unrollings
+   $\Box(x \neq 3) \equiv b_0 \land b_1$ and $\Diamond\Box(x \neq 3) \equiv \Box(x \neq 3) \lor b_2$.
+3. **Replay pruning**: drop unreachable atoms, then dead ends, until only $A_4, A_5, A_6, A_7$ survive.
+4. **Connect to trails**: reason about which infinite paths in $T_\psi$ are fulfilling trails over LOOP runs.
+
+```{=html}
+<style>
+:root {
+  --pt-primary: #30bced;
+  --pt-primary-dark: #1f8fb7;
+  --pt-bg: #fffaff;
+  --pt-panel: #f8f9fb;
+  --pt-border: #d7d7dc;
+  --pt-text: #050401;
+  --pt-muted: #5c5c66;
+  --pt-teal: #00897b;
+  --pt-orange: #e07a2f;
+  --pt-red: #b23a2b;
+  --pt-violet: #7e57c2;
+}
+.pt-lab {
+  background: var(--pt-bg);
+  border: 1px solid var(--pt-border);
+  border-radius: 12px;
+  padding: 18px;
+  margin: 1.2rem 0 2rem;
+  font-family: system-ui, -apple-system, sans-serif;
+  color: var(--pt-text);
+}
+.pt-controls {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.pt-btn {
+  border: 1px solid var(--pt-primary);
+  background: var(--pt-primary);
+  color: #06222e;
+  border-radius: 8px;
+  padding: 8px 15px;
+  font-weight: 700;
+  cursor: pointer;
+  font-size: 0.88rem;
+}
+.pt-btn.secondary { background: var(--pt-bg); color: var(--pt-primary-dark); }
+.pt-btn:disabled { opacity: 0.4; cursor: default; }
+.pt-workspace {
+  display: grid;
+  grid-template-columns: minmax(380px, 1.25fr) minmax(250px, 0.75fr);
+  gap: 16px;
+  align-items: start;
+}
+.pt-prune-grid {
+  display: grid;
+  grid-template-columns: minmax(420px, 1.35fr) minmax(250px, 0.65fr);
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .pt-workspace, .pt-prune-grid { grid-template-columns: 1fr; }
+}
+.pt-panel {
+  background: var(--pt-panel);
+  border: 1px solid var(--pt-border);
+  border-radius: 10px;
+  padding: 14px;
+}
+.pt-panel h4 {
+  margin: 0 0 10px;
+  font-size: 0.82rem;
+  color: var(--pt-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.pt-table-wrap { overflow-x: auto; }
+#pt-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.82rem;
+}
+#pt-table th, #pt-table td {
+  padding: 6px 8px;
+  text-align: center;
+  border-bottom: 1px solid #e6e6ea;
+}
+#pt-table th {
+  font-size: 0.7rem;
+  color: var(--pt-muted);
+  white-space: nowrap;
+  background: #f0f1f4;
+}
+#pt-table tbody tr { cursor: pointer; transition: background 0.12s ease; }
+#pt-table tbody tr:hover { background: #eaf8fd; }
+#pt-table tbody tr.selected { background: #d6f1fb; outline: 2px solid var(--pt-primary); }
+#pt-table tbody tr.removed-row td { color: #9a9aa2; }
+.pt-bit { font-weight: 700; }
+.pt-bit.one { color: var(--pt-teal); }
+.pt-bit.zero { color: #999; }
+.pt-status-kept { color: var(--pt-teal); font-weight: 700; }
+.pt-status-pruned { color: var(--pt-red); font-weight: 700; }
+.pt-note {
+  margin-top: 10px;
+  font-size: 0.78rem;
+  color: var(--pt-muted);
+  font-family: ui-monospace, monospace;
+}
+.pt-inspector-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 10px;
+}
+.pt-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--pt-border);
+  background: var(--pt-bg);
+  font-family: ui-monospace, monospace;
+  font-size: 0.75rem;
+}
+.pt-chip.true { border-color: var(--pt-teal); background: #dff5f1; color: #075e53; font-weight: 700; }
+.pt-chip.false { color: #9a9aa2; }
+.pt-kv {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8rem;
+  line-height: 1.65;
+}
+.pt-kv b { font-family: system-ui, sans-serif; color: var(--pt-muted); font-weight: 700; }
+.pt-prune-side p {
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: #2e2e36;
+}
+.pt-step-dots {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.pt-step-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #d9dbe0;
+}
+.pt-step-dot.active { background: var(--pt-primary); transform: scale(1.25); }
+.pt-step-dot.done { background: var(--pt-primary-dark); }
+.pt-atom-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.pt-atom-pill {
+  font-family: ui-monospace, monospace;
+  font-size: 0.74rem;
+  padding: 3px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--pt-border);
+  background: var(--pt-bg);
+}
+.pt-atom-pill.removed { opacity: 0.35; text-decoration: line-through; }
+.pt-atom-pill.kept { border-color: var(--pt-teal); background: #e4f6f3; color: #075e53; font-weight: 700; }
+svg#pt-graph { width: 100%; height: auto; display: block; }
+.pt-graph-node circle {
+  fill: #f4f5f7;
+  stroke: #4d4d57;
+  stroke-width: 2;
+  transition: opacity 0.25s ease, fill 0.25s ease, stroke 0.25s ease;
+}
+.pt-graph-node text {
+  font-family: ui-monospace, monospace;
+  font-size: 14px;
+  font-weight: 700;
+  text-anchor: middle;
+  fill: #202027;
+  pointer-events: none;
+}
+.pt-graph-node.dead circle { stroke: var(--pt-orange); stroke-dasharray: 5 3; fill: #fff1e6; }
+.pt-graph-node.fulfill circle { stroke: var(--pt-teal); fill: #dff5f1; stroke-width: 2.7; }
+.pt-graph-node.initial circle { stroke: var(--pt-violet); stroke-width: 3.2; }
+.pt-graph-node.removed { opacity: 0.15; }
+.pt-graph-edge {
+  fill: none;
+  stroke: #4d4d57;
+  stroke-width: 2;
+  marker-end: url(#pt-arrow);
+  transition: opacity 0.25s ease, stroke 0.25s ease;
+}
+.pt-graph-edge.to-dead { stroke: #a9a9b2; stroke-dasharray: 4 3; }
+.pt-graph-edge.hidden { opacity: 0.06; }
+.pt-graph-edge.fulfill { stroke: var(--pt-teal); stroke-width: 2.8; }
+.pt-unreach-box {
+  fill: #fff8f6;
+  stroke: #e5a08f;
+  stroke-width: 1.5;
+  stroke-dasharray: 7 4;
+}
+.pt-unreach-label {
+  font-family: system-ui, sans-serif;
+  font-size: 11px;
+  fill: var(--pt-red);
+  font-weight: 700;
+}
+.pt-unreach-note {
+  font-family: ui-monospace, monospace;
+  font-size: 9.5px;
+  fill: #9a4a3b;
+}
+.pt-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 0.76rem;
+  color: var(--pt-muted);
+  margin-top: 8px;
+}
+.pt-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.pt-swatch { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+</style>
+
+<div class="pt-lab" id="pt-inspector-widget">
+  <div class="pt-workspace">
+    <div class="pt-panel">
+      <h4>Complete tableau atoms — click any row</h4>
+      <div class="pt-table-wrap">
+        <table id="pt-table">
+          <thead>
+            <tr>
+              <th>Atom</th>
+              <th>○◇□<br>x ≠ 3</th>
+              <th>○□<br>x ≠ 3</th>
+              <th>x ≠ 3</th>
+              <th>□<br>x ≠ 3</th>
+              <th>◇□<br>x ≠ 3</th>
+              <th>Status in T<sub>ψ</sub></th>
+            </tr>
+          </thead>
+          <tbody id="pt-tbody"></tbody>
+        </table>
+      </div>
+      <div class="pt-note">
+        Atom index is the binary word b₂b₁b₀. Derived columns:
+        □ = b₀ ∧ b₁ &nbsp;·&nbsp; ◇□ = □ ∨ b₂.
+      </div>
+    </div>
+
+    <div class="pt-panel" id="pt-inspector">
+      <h4>Atom inspector</h4>
+      <div id="pt-inspector-body"></div>
+    </div>
+  </div>
+</div>
+
+<div class="pt-lab" id="pt-prune-widget">
+  <div class="pt-controls">
+    <button class="pt-btn secondary" id="pt-prev">← Prev</button>
+    <button class="pt-btn" id="pt-next">Next →</button>
+    <button class="pt-btn secondary" id="pt-reset">Reset</button>
+    <span id="pt-step-label" style="font-size:0.82rem;color:var(--pt-muted);font-family:ui-monospace,monospace;"></span>
+  </div>
+
+  <div class="pt-prune-grid">
+    <div class="pt-panel">
+      <h4>Tableau graph</h4>
+      <svg id="pt-graph" viewBox="0 0 790 470" role="img" aria-label="Complete tableau graph and its pruning steps"></svg>
+      <div class="pt-legend">
+        <span><i class="pt-swatch" style="background:#f4f5f7;border:2px solid #4d4d57;"></i>surviving atom</span>
+        <span><i class="pt-swatch" style="background:#fff1e6;border:2px dashed var(--pt-orange);"></i>dead end</span>
+        <span><i class="pt-swatch" style="background:#dff5f1;border:2px solid var(--pt-teal);"></i>fulfills ψ</span>
+        <span><i class="pt-swatch" style="background:#f0e9fb;border:2px solid var(--pt-violet);"></i>initial ψ-atom</span>
+      </div>
+    </div>
+
+    <div class="pt-panel pt-prune-side">
+      <h4 id="pt-step-title">Step 0</h4>
+      <div class="pt-step-dots" id="pt-step-dots"></div>
+      <p id="pt-step-text"></p>
+      <div class="pt-atom-list" id="pt-atom-list"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const nodes = [];
+  for (let i = 0; i < 8; i++) {
+    const b2 = (i >> 2) & 1;
+    const b1 = (i >> 1) & 1;
+    const b0 = i & 1;
+    const box = b0 & b1;
+    const dia = box | b2;
+    nodes.push({
+      i,
+      b2,
+      b1,
+      b0,
+      box,
+      dia,
+      state: b0 ? 'x ≠ 3' : 'x = 3',
+      isInitial: dia === 1
+    });
+  }
+  nodes.forEach(n => {
+    n.succ = nodes.filter(m => m.box === n.b1 && m.dia === n.b2).map(m => m.i);
+  });
+
+  const surviving = [4, 5, 6, 7];
+  const unreachable = [0, 1, 2];
+  const deadEnd = 3;
+
+  function statusText(n) {
+    if (n.i === 2) return 'pruned — unreachable & dead end';
+    if (n.i <= 1) return 'pruned — unreachable';
+    if (n.i === 3) return 'pruned — dead end';
+    return 'kept';
+  }
+
+  let selected = 4;
+  const tbody = document.getElementById('pt-tbody');
+  function renderTable() {
+    tbody.innerHTML = nodes.map(n => {
+      const cls = n.i === selected ? ' class="selected"' : '';
+      const removedCls = (n.i <= 3) ? ' removed-row' : '';
+      const cell = (v, extra) => `<td><span class="pt-bit ${v ? 'one' : 'zero'} ${extra || ''}">${v}</span></td>`;
+      const status = statusText(n);
+      const statusCls = n.i <= 3 ? 'pt-status-pruned' : 'pt-status-kept';
+      return `<tr data-atom="${n.i}"${cls}${removedCls ? ' class="removed-row"' : ''}>
+        <td><strong>A${n.i}</strong></td>
+        ${cell(n.b2)}${cell(n.b1)}${cell(n.b0)}${cell(n.box)}${cell(n.dia)}
+        <td class="${statusCls}">${status}</td>
+      </tr>`;
+    }).join('');
+    if (selected <= 3) {
+      const row = tbody.querySelector(`tr[data-atom="${selected}"]`);
+      if (row) row.classList.add('selected');
+    }
+    tbody.querySelectorAll('tr').forEach(tr => {
+      tr.addEventListener('click', () => {
+        selected = parseInt(tr.dataset.atom, 10);
+        renderTable();
+        renderInspector();
+      });
+    });
+  }
+
+  function chip(label, val) {
+    return `<span class="pt-chip ${val ? 'true' : 'false'}">${label}: ${val ? '1' : '0'}</span>`;
+  }
+
+  function renderInspector() {
+    const n = nodes[selected];
+    const completeSucc = n.succ.length ? n.succ.map(i => 'A' + i).join(', ') : '∅ (dead end)';
+    const prunedSucc = surviving.includes(n.i)
+      ? n.succ.filter(i => surviving.includes(i)).map(i => 'A' + i).join(', ')
+      : '— (removed in Tψ)';
+    const body = document.getElementById('pt-inspector-body');
+    body.innerHTML = `
+      <div style="font-size:1.05rem;font-weight:700;font-family:ui-monospace,monospace;margin-bottom:4px;">
+        A${n.i} = (b₂,b₁,b₀) = (${n.b2},${n.b1},${n.b0})₂
+      </div>
+      <div class="pt-inspector-row">
+        ${chip('b₂ ○◇□', n.b2)}
+        ${chip('b₁ ○□', n.b1)}
+        ${chip('b₀ x≠3', n.b0)}
+        ${chip('□', n.box)}
+        ${chip('◇□', n.dia)}
+      </div>
+      <div class="pt-kv">
+        <div><b>state(A${n.i})</b> = ${n.state}</div>
+        <div><b>ψ = ◇□ holds?</b> ${n.isInitial ? 'yes — initial ψ-atom' : 'no'}</div>
+        <div><b>δ(A${n.i}) complete</b> = { ${completeSucc} }</div>
+        <div><b>δ(A${n.i}) in Tψ</b> = { ${prunedSucc} }</div>
+      </div>
+      <p style="font-size:0.78rem;color:var(--pt-muted);margin:10px 0 0;line-height:1.45;">
+        Edge rule: A → B iff □ ∈ B has truth value b₁ of A and ◇□ ∈ B has truth value b₂ of A.
+      </p>
+    `;
+  }
+
+  renderTable();
+  renderInspector();
+
+  // ---------- Pruning replay ----------
+  const STEPS = [
+    {
+      title: '0 · Complete tableau',
+      text: 'All 8 truth assignments to (b₂,b₁,b₀). The complete tableau keeps every locally consistent atom; the derived columns □ and ◇□ are recomputed from the three bits. Notice that A₆ and A₇ also have edges into A₃ before pruning.',
+      removed: [],
+      initial: [],
+      highlightFulfill: false
+    },
+    {
+      title: '1 · Initial ψ-atoms',
+      text: 'An atom is an initial ψ-atom iff it contains ψ = ◇□(x ≠ 3), i.e. the derived ◇□ column is 1. That selects A₃, A₄, A₅, A₆, A₇ (purple rings). A₀, A₁, A₂ cannot start a ψ-path.',
+      removed: [],
+      initial: [3, 4, 5, 6, 7],
+      highlightFulfill: false
+    },
+    {
+      title: '2 · Delete unreachable atoms',
+      text: 'A₀, A₁, A₂ have ψ false and form a closed component unreachable from the initial ψ-atoms (δ(A₀)=δ(A₁)={A₀,A₁,A₂}, δ(A₂)=∅). First pruning pass: delete them.',
+      removed: [0, 1, 2],
+      initial: [3, 4, 5, 6, 7],
+      highlightFulfill: false
+    },
+    {
+      title: '3 · Delete dead-end atoms',
+      text: 'A₃ has δ(A₃)=∅: b₁=1 demands □ true in its successor, while b₂=0 demands ◇□ false. But □ implies ◇□, so no atom can satisfy both. Second pruning pass: delete A₃ and all edges pointing to it.',
+      removed: [0, 1, 2, 3],
+      initial: [4, 5, 6, 7],
+      highlightFulfill: false
+    },
+    {
+      title: '4 · Pruned tableau Tψ',
+      text: 'Fixpoint reached: Tψ keeps A₄, A₅, A₆, A₇ with δ(A₄)=δ(A₅)={A₄,A₅,A₆}, δ(A₆)={A₇}, δ(A₇)={A₇}. This is exactly the four-atom tableau used in Chapter 12.',
+      removed: [0, 1, 2, 3],
+      initial: [],
+      highlightFulfill: false
+    },
+    {
+      title: '5 · Fulfillment',
+      text: 'Only A₇ contains the fulfillment □(x ≠ 3) of ψ. A trail in Tψ is fulfilling only if it visits A₇ infinitely often. On LOOP, the fair cycle (A₅ A₅ A₅ A₄)^ω never enters A₇, so it is not fulfilling; only paths reaching and staying in A₇ fulfill ψ.',
+      removed: [0, 1, 2, 3],
+      initial: [],
+      highlightFulfill: true
+    }
+  ];
+
+  let step = 0;
+
+  const svg = document.getElementById('pt-graph');
+  const pos = {
+    0: [68, 88],
+    1: [170, 88],
+    2: [119, 148],
+    3: [440, 84],
+    4: [305, 225],
+    5: [305, 385],
+    6: [540, 305],
+    7: [695, 305]
+  };
+  const coreEdges = [
+    { id: 'e44', from: 4, to: 4, d: 'M 280 207 C 264 166, 346 166, 330 207' },
+    { id: 'e55', from: 5, to: 5, d: 'M 280 403 C 264 444, 346 444, 330 403' },
+    { id: 'e45', from: 4, to: 5, d: 'M 282 250 C 248 285, 248 325, 282 360' },
+    { id: 'e54', from: 5, to: 4, d: 'M 328 360 C 362 325, 362 285, 328 250' },
+    { id: 'e46', from: 4, to: 6, d: 'M 332 232 L 510 292' },
+    { id: 'e56', from: 5, to: 6, d: 'M 332 378 L 510 318' },
+    { id: 'e67', from: 6, to: 7, d: 'M 567 305 L 668 305' },
+    { id: 'e77', from: 7, to: 7, d: 'M 722 285 C 770 270, 770 340, 722 325' },
+    { id: 'e63', from: 6, to: 3, d: 'M 525 278 C 495 210, 470 145, 450 112', toDead: true },
+    { id: 'e73', from: 7, to: 3, d: 'M 692 278 C 645 160, 545 90, 468 82', toDead: true }
+  ];
+
+  function renderGraph() {
+    const st = STEPS[step];
+    const removedSet = new Set(st.removed);
+    const initialSet = new Set(st.initial);
+
+    let html = `
+      <defs>
+        <marker id="pt-arrow" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+          <path d="M0,0 L0,6 L8,3 z" fill="context-stroke"></path>
+        </marker>
+      </defs>
+      <rect class="pt-unreach-box" x="18" y="30" width="220" height="155" rx="12" style="opacity:${removedSet.has(0) ? 0.18 : 1};transition:opacity .25s ease;"/>
+      <text class="pt-unreach-label" x="128" y="19" text-anchor="middle">unreachable component (ψ = 0)</text>
+    `;
+
+    // Unreachable nodes
+    [0, 1, 2].forEach(i => {
+      const [x, y] = pos[i];
+      const cls = removedSet.has(i) ? 'removed' : '';
+      html += `<g class="pt-graph-node ${cls}" id="node-${i}" style="opacity:${removedSet.has(i) ? 0.12 : 1};transition:opacity .25s ease;">
+        <circle cx="${x}" cy="${y}" r="23"></circle>
+        <text x="${x}" y="${y + 5}">A${i}</text>
+      </g>`;
+    });
+    html += `<text class="pt-unreach-note" x="128" y="204" text-anchor="middle" style="opacity:${removedSet.has(0) ? 0.18 : 0.9};transition:opacity .25s ease;">δ(A₀)=δ(A₁)={A₀,A₁,A₂}, δ(A₂)=∅</text>`;
+
+    // Core edges
+    coreEdges.forEach(e => {
+      const endpointsRemoved = removedSet.has(e.from) || removedSet.has(e.to);
+      let cls = 'pt-graph-edge';
+      if (endpointsRemoved) cls += ' hidden';
+      if (e.toDead) cls += ' to-dead';
+      if (st.highlightFulfill && (e.from === 7 || e.to === 7)) cls += ' fulfill';
+      const opacity = endpointsRemoved ? 0.06 : 1;
+      html += `<path class="${cls}" d="${e.d}" style="opacity:${opacity};transition:opacity .25s ease;"></path>`;
+    });
+
+    // Core nodes: 3..7
+    [3, 4, 5, 6, 7].forEach(i => {
+      const [x, y] = pos[i];
+      const isRemoved = removedSet.has(i);
+      let cls = 'pt-graph-node';
+      if (i === deadEnd) cls += ' dead';
+      if (i === 7) cls += ' fulfill';
+      if (initialSet.has(i)) cls += ' initial';
+      if (isRemoved) cls += ' removed';
+      const opacity = isRemoved ? 0.12 : 1;
+      html += `<g class="${cls}" id="node-${i}" style="opacity:${opacity};transition:opacity .25s ease;">
+        <circle cx="${x}" cy="${y}" r="${i === 7 ? 30 : 27}"></circle>
+        <text x="${x}" y="${y + 5}">A${i}</text>
+      </g>`;
+    });
+
+    svg.innerHTML = html;
+  }
+
+  function renderStepUI() {
+    const st = STEPS[step];
+    document.getElementById('pt-step-title').textContent = st.title;
+    document.getElementById('pt-step-text').textContent = st.text;
+    document.getElementById('pt-step-label').textContent = `step ${step} / ${STEPS.length - 1}`;
+    document.getElementById('pt-step-dots').innerHTML = STEPS.map((_, i) =>
+      `<span class="pt-step-dot ${i === step ? 'active' : (i < step ? 'done' : '')}"></span>`
+    ).join('');
+
+    const removedSet = new Set(st.removed);
+    document.getElementById('pt-atom-list').innerHTML = nodes.map(n => {
+      const removed = removedSet.has(n.i);
+      const cls = removed ? 'removed' : (surviving.includes(n.i) && step >= 3 ? 'kept' : '');
+      return `<span class="pt-atom-pill ${cls}">A${n.i}</span>`;
+    }).join('');
+
+    document.getElementById('pt-prev').disabled = step === 0;
+    document.getElementById('pt-next').disabled = step === STEPS.length - 1;
+    renderGraph();
+  }
+
+  document.getElementById('pt-next').addEventListener('click', () => {
+    if (step < STEPS.length - 1) { step++; renderStepUI(); }
+  });
+  document.getElementById('pt-prev').addEventListener('click', () => {
+    if (step > 0) { step--; renderStepUI(); }
+  });
+  document.getElementById('pt-reset').addEventListener('click', () => {
+    step = 0; renderStepUI();
+  });
+
+  renderStepUI();
+})();
+</script>
+```
+
+## What to notice
+
+- **Three bits, not eight formulas.** In the closure of $\psi$, every atom is fixed by the truth values of the basic formulas $b_2,b_1,b_0$; the compound columns $\Box(x\neq 3)$ and $\Diamond\Box(x\neq 3)$ are recomputed bottom-up. That is why the complete tableau has exactly $2^3=8$ rows, and why the atom index $i$ is simply the binary number $b_2b_1b_0$.
+- **Reachability removes the bottom component.** Atoms $A_0,A_1,A_2$ form a closed component with $\psi$ false; no path from an initial $\psi$-atom can ever enter it.
+- **Dead ends remove the contradictory initial atom.** $A_3$ is an initial $\psi$-atom, yet $\delta(A_3)=\emptyset$: its next-step commitments cannot be met by any atom. Pruning deletes it, and the edges $A_6\to A_3$, $A_7\to A_3$ disappear with it.
+- **Trails and fulfillment.** After pruning, the four atoms $A_4,A_5,A_6,A_7$ and their $\delta$-edges are the ones used to form the behavior graph $B(\texttt{LOOP},\psi)$ in Chapter 12. State consistency links each atom to LOOP states through $\mathrm{state}(A_4)=\mathrm{state}(A_6)=(x=3)$ and $\mathrm{state}(A_5)=\mathrm{state}(A_7)=(x\neq 3)$; only trails that visit $A_7$ infinitely often fulfill $\psi$.
+
+> **Compare with the book:** Chapter 12, Section *Fairness and Manna–Pnueli Checking* (Table 12.1 and the pruning figure for $\psi = \Diamond\Box(x \neq 3)$) contains the static version of these same eight rows, the pruning fate, and the four-state pruned tableau $T_\psi$. The notebook's step 5 also previews why the fair LOOP cycle $(A_5A_5A_5A_4)^\omega$ is not fulfilling.
