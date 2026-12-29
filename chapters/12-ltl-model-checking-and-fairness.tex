@@ -893,19 +893,48 @@ Thus $B(\texttt{LOOP}, \psi)$ has no cycle that is simultaneously fair and fulfi
 
 \subsection{Transition-Based Justice and Compassion}
 
-In the Manna--Pnueli formalism taught in this course, fairness is defined over \emph{transitions} ($\tau$) rather than states (whereas NuSMV in Chapter~\ref{ch:reactive-smv} attaches \texttt{JUSTICE}/\texttt{COMPASSION} predicates to states; the two formulations translate directly via $\mathrm{en}(\tau)$ and $\mathrm{taken}(\tau)$).  We restate the two fairness notions at the level of strongly connected subgraphs (SCSs) in the behavior graph.
+In \cref{ex:loop-system}, we did not have to test infinitely many infinite paths of \texttt{LOOP} one by one: inspecting a handful of cycles in $B(\texttt{LOOP}, \psi)$ settled the entire problem.  That simplification is general.  Because $B(P, \psi)$ is \emph{finite}, any infinite path $\pi$ eventually stops discovering new nodes.  After a finite warm-up prefix, $\pi$ becomes trapped forever inside a single \emph{strongly connected subgraph} (SCS) $S \subseteq B(P, \psi)$ and loops around $S$ in a tour visiting \textbf{every node} and \textbf{every edge} of $S$ infinitely often.
+
+Inside such a finite cycle-blob $S$, dynamic properties about the infinite future (``infinitely often'', ``from some point onward'') collapse into \emph{static} questions about the nodes and edges of $S$.  Before testing fairness on $S$, however, we must separate two deceptively similar words---\textbf{enabled} vs.\ \textbf{taken}---which play completely opposite roles.
+
+\medskip\noindent
+\textbf{Step 1: Exit temptation (\emph{enabled}) vs.\ loop step (\emph{taken}).}
+Suppose you are spinning forever inside $S$:
+\begin{itemize}
+  \item \textbf{\emph{Enabled} on a node $(s, A) \in S$ (local temptation in $G_P$):} Stand at node $(s, A)$ and ask $G_P$: \emph{``Could transition $\tau$ fire from state $s$?''} Crucially, that outgoing $\tau$-arrow in $G_P$ does \textbf{not} have to stay inside $S$---it may exit $S$, or even be blocked by a tableau incompatibility.  Think of $\mathrm{en}(\tau)$ at a node as an \textbf{open exit door} tempting the scheduler whenever the loop passes through $(s, A)$.
+  \item \textbf{\emph{Taken} in $S$ (internal arrow inside $S$):} Ask $S$ itself: \emph{``Does $S$ contain a $\tau$-labeled edge $(s, A) \xrightarrow{\tau} (s', A')$ whose source \emph{and} target both lie inside $S$?''} Because $S$ is strongly connected, any internal $\tau$-edge can be reached back from everywhere in $S$, so we can traverse every edge of $S$ infinitely often ($\Box\Diamond\,\mathrm{taken}(\tau)$).  Conversely, if $\tau$ has \emph{no} edge inside $S$, it fires zero times once a path stays in $S$.
+\end{itemize}
+
+\medskip\noindent
+\textbf{Step 2: When is a loop allowed to ignore an untaken transition? (The Alibi Rule.)}
+If $\tau$ \emph{is} taken inside $S$, both justice and compassion are automatically satisfied ($\tau$ runs infinitely often).  The whole difference between \textbf{just} and \textbf{compassionate} appears when $\tau$ is \textbf{not taken} inside $S$: what \emph{excuse} (alibi) lets the scheduler ignore $\tau$ forever around the cycle?
+\begin{itemize}
+  \item \textbf{Justice ($\tau \in \mathcal{J}$, weak fairness) --- ``Give me just \emph{one} alibi node'':}
+        Recall $\Box\Diamond(\neg\mathrm{en}(\tau) \lor \mathrm{taken}(\tau))$: weak fairness only objects if $\tau$ stays enabled \emph{continuously without interruption}.  Since each tour around $S$ visits every node of $S$, \textbf{a single node in $S$ where $\tau$ is disabled} ($\exists\,\neg\mathrm{en}(\tau)$) breaks continuous enablement on every lap.  Only if $\tau$ is enabled at \emph{every single node} of $S$ yet never taken inside $S$ does the cycle violate justice.
+  \item \textbf{Compassion ($\tau \in \mathcal{C}$, strong fairness) --- ``Zero tolerance for ignored temptations'':}
+        Recall $\Box\Diamond\,\mathrm{en}(\tau) \to \Box\Diamond\,\mathrm{taken}(\tau)$: even if $\tau$ blinks enabled only \emph{once in a while}, seeing it infinitely often forces it to run infinitely often.  Because a cycle covering $S$ returns to every node infinitely often, \textbf{even a single enabled node inside $S$ triggers $\Box\Diamond\,\mathrm{en}(\tau)$}!  No partial alibi works: when $\tau$ is not taken in $S$, compassion holds only if $\tau$ is disabled on \textbf{all} nodes of $S$ (the scheduler never sees an open $\tau$-door anywhere in $S$).
+  \item \textbf{Fair:} $S$ respects the entire scheduler when it is both \emph{just} (for every $\tau \in \mathcal{J}$) and \emph{compassionate} (for every $\tau \in \mathcal{C}$).
+\end{itemize}
 
 \begin{definition}[Transition-based Justice and Compassion]
 \label{def:transition-justice-compassion}
-Let $S \subseteq B(P, \psi)$ be a strongly connected subgraph (SCS) of the behavior graph, where $P$ has justice set $\mathcal{J}$ and compassion set $\mathcal{C}$.
+Let $S \subseteq B(P, \psi)$ be a strongly connected subgraph (SCS) of the behavior graph, where $P$ has justice set $\mathcal{J}$ and compassion set $\mathcal{C}$ (in the Manna--Pnueli formalism, fairness attaches to transitions $\tau$, which translates directly to NuSMV's state predicates of Chapter~\ref{ch:reactive-smv} via $\mathrm{en}(\tau)$ and $\mathrm{taken}(\tau)$).
 \begin{itemize}
-  \item A transition $\tau$ is \emph{enabled} on a node $(s, A)$ if $\tau$ is enabled on state $s$ in $G_P$ (i.e., there exists some outgoing $\tau$-edge from $s$ in $G_P$).
+  \item A transition $\tau$ is \emph{enabled} on a node $(s, A)$ if $\tau$ is enabled on state $s$ in $G_P$ (i.e., there exists some outgoing $\tau$-edge from $s$ in $G_P$, possibly exiting $S$).
   \item A transition $\tau$ is \emph{taken} in $S$ if there exist nodes $(s, A), (s', A') \in S$ with a $\tau$-labeled edge $(s, A) \xrightarrow{\tau} (s', A')$ inside $S$.
-  \item \textbf{Justice (Weak Fairness):} $S$ is \emph{just} if every $\tau \in \mathcal{J}$ is either taken in $S$, or disabled on \emph{some} node in $S$.
-  \item \textbf{Compassion (Strong Fairness):} $S$ is \emph{compassionate} if every $\tau \in \mathcal{C}$ is either taken in $S$, or disabled on \emph{all} nodes in $S$.
+  \item \textbf{Justice (Weak Fairness):} $S$ is \emph{just} if every $\tau \in \mathcal{J}$ is either taken in $S$, or disabled on \emph{some} node in $S$ ($\exists$).
+  \item \textbf{Compassion (Strong Fairness):} $S$ is \emph{compassionate} if every $\tau \in \mathcal{C}$ is either taken in $S$, or disabled on \emph{all} nodes in $S$ ($\forall$).
   \item $S$ is \emph{fair} if it is both just and compassionate.
 \end{itemize}
 \end{definition}
+
+\begin{catalyst}{If a node has two enabled edges, how do we know the internal $\tau$-edge is actually taken?}
+Look at both directions of the equivalence (Proposition~\ref{prop:adequate-scs}):
+\begin{itemize}
+  \item \textbf{From an SCS $S$ to a fair path (building a witness):} Having a $\tau$-edge inside $S$ does \emph{not} force every path in $S$ to take $\tau$---another branch at the same state might ignore it!  Wait---we are testing \emph{existential} $P$-satisfiability ($\exists\text{ fair path}$): since $S$ is strongly connected, we are free to \emph{choose} a periodic walk that traverses every node and every edge of $S$ infinitely often, so \emph{that} witness path genuinely takes $\tau$ infinitely often.
+  \item \textbf{From a fair path $\pi$ to its infinity set $S$ (why no witness is missed):} In the reverse direction, define $S$ by the nodes and edges that a given fair path $\pi$ traverses infinitely often.  If $\tau$ triggers justice (enabled at all of $S$) or compassion (enabled at some node of $S$), restricting to \emph{fair} paths guarantees $\pi$ took $\tau$ infinitely often---so at least one $\tau$-edge must sit inside $S$.
+\end{itemize}
+\end{catalyst}
 
 \begin{figure}[H]
   \centering
@@ -923,27 +952,27 @@ Let $S \subseteq B(P, \psi)$ be a strongly connected subgraph (SCS) of the behav
       hdr/.style={font=\footnotesize\sffamily\bfseries}
     ]
     % Card 1: Enabled on (s, A)
-    \draw[card] (0, 2.55) rectangle (4.5, 5.15);
-    \node[hdr, text=graphite, anchor=north west] at (0.18, 5.02) {1.\ \textbf{Enabled} on $(s,A)$};
-    \draw[scs] (0.30, 3.05) rectangle (2.35, 4.35);
-    \node[lbl, text=accent!80!black, anchor=north west, font=\tiny\sffamily] at (0.40, 4.28) {$S$};
-    \node[en] (e1) at (1.35, 3.60) {$s,A$};
-    \draw[earr] (e1) -- (4.05, 3.60) node[above=2pt, pos=0.68, font=\scriptsize\sffamily, text=vvcounter!85!black] {$\tau$ (may exit $S$)};
-    \node[lbl, text=graphite!85, anchor=south] at (2.25, 2.60) {$\exists$ outgoing $\tau$-edge from $s$ in $G_P$};
+    \draw[card] (0, 2.55) rectangle (4.5, 5.20);
+    \node[hdr, text=graphite, anchor=north west] at (0.18, 5.07) {1.\ \textbf{Enabled} on $(s,A)$};
+    \draw[scs] (0.30, 3.08) rectangle (2.35, 4.38);
+    \node[lbl, text=accent!80!black, anchor=north west, font=\tiny\sffamily] at (0.40, 4.31) {$S$};
+    \node[en] (e1) at (1.35, 3.63) {$s,A$};
+    \draw[earr] (e1) -- (4.10, 3.63) node[above=2pt, pos=0.68, font=\scriptsize\sffamily, text=vvcounter!85!black] {$\tau$ (may exit $S$)};
+    \node[lbl, text=graphite!85, anchor=south] at (2.25, 2.61) {Open door at $s$ in $G_P$ ($\exists$ outgoing $\tau$)};
 
     % Card 2: Taken in S
-    \draw[card] (4.85, 2.55) rectangle (9.35, 5.15);
-    \node[hdr, text=vvteal!80!black, anchor=north west] at (5.03, 5.02) {2.\ \textbf{Taken} in $S$};
-    \draw[scs] (5.25, 3.05) rectangle (8.95, 4.35);
-    \node[lbl, text=accent!80!black, anchor=north west, font=\tiny\sffamily] at (5.35, 4.28) {$S$};
-    \node[dis] (t1) at (6.15, 3.60) {};
-    \node[dis] (t2) at (8.05, 3.60) {};
-    \draw[tarr] (t1) -- node[above=2pt, font=\scriptsize\sffamily, text=vvteal!80!black] {$\tau$ inside $S$} (t2);
-    \node[lbl, text=graphite!85, anchor=south] at (7.10, 2.60) {$\exists$ $\tau$-edge $(u,v)$ with both $u,v \in S$};
+    \draw[card] (4.85, 2.55) rectangle (9.75, 5.20);
+    \node[hdr, text=vvteal!80!black, anchor=north west] at (5.03, 5.07) {2.\ \textbf{Taken} in $S$};
+    \draw[scs] (5.45, 3.08) rectangle (9.15, 4.38);
+    \node[lbl, text=accent!80!black, anchor=north west, font=\tiny\sffamily] at (5.55, 4.31) {$S$};
+    \node[dis] (t1) at (6.35, 3.63) {};
+    \node[dis] (t2) at (8.25, 3.63) {};
+    \draw[tarr] (t1) -- node[above=2pt, font=\scriptsize\sffamily, text=vvteal!80!black] {$\tau$ stays inside $S$} (t2);
+    \node[lbl, text=graphite!85, anchor=south] at (7.30, 2.61) {Step inside $S$ ($\tau$ runs i.o.)};
 
     % Card 3: Just (weak fairness)
-    \draw[card] (0, -0.35) rectangle (4.5, 2.30);
-    \node[hdr, text=vvteal!80!black, anchor=north west] at (0.18, 2.17) {3.\ \textbf{Just} ($\forall \tau \in \mathcal{J}$)};
+    \draw[card] (0, -0.38) rectangle (4.5, 2.30);
+    \node[hdr, text=vvteal!80!black, anchor=north west] at (0.18, 2.17) {3.\ \textbf{Just} ($\forall \tau \in \mathcal{J}$): 1 alibi suffices};
     \draw[scs] (0.30, 0.25) rectangle (2.15, 1.55);
     \node[dis] (j1a) at (0.80, 0.85) {};
     \node[dis] (j1b) at (1.68, 0.85) {};
@@ -954,38 +983,34 @@ Let $S \subseteq B(P, \psi)$ be a strongly connected subgraph (SCS) of the behav
     \node[en]  (j2b) at (3.78, 0.85) {};
     \draw[earr] (j2b) -- ++(0.38, 0.35) node[right=0pt, pos=0.85, font=\tiny\sffamily, text=vvcounter!85!black] {$\tau$};
     \node[lbl, text=vvteal!80!black, anchor=north, font=\tiny\sffamily] at (3.08, 0.62) {$\neg\mathrm{en}$};
-    \node[lbl, text=graphite!85, anchor=south] at (2.25, -0.30) {taken in $S$, or $\exists$ disabled node in $S$};
+    \node[lbl, text=graphite!85, anchor=south] at (2.25, -0.32) {taken in $S$, or \textbf{$\ge 1$} disabled node ($\exists$)};
 
     % Card 4: Compassionate (strong fairness)
-    \draw[card] (4.85, -0.35) rectangle (9.35, 2.30);
-    \node[hdr, text=vvcounter!85!black, anchor=north west] at (5.03, 2.17) {4.\ \textbf{Compassionate} ($\forall \tau \in \mathcal{C}$)};
-    \draw[scs] (5.15, 0.25) rectangle (7.00, 1.55);
-    \node[dis] (c1a) at (5.65, 0.85) {};
-    \node[dis] (c1b) at (6.53, 0.85) {};
+    \draw[card] (4.85, -0.38) rectangle (9.75, 2.30);
+    \node[hdr, text=vvcounter!85!black, anchor=north west] at (5.03, 2.17) {4.\ \textbf{Compassionate} ($\forall \tau \in \mathcal{C}$): 0 exits};
+    \draw[scs] (5.30, 0.25) rectangle (7.15, 1.55);
+    \node[dis] (c1a) at (5.80, 0.85) {};
+    \node[dis] (c1b) at (6.68, 0.85) {};
     \draw[tarr] (c1a) -- node[above=1pt, font=\tiny\sffamily, text=vvteal!80!black] {$\tau$} (c1b);
-    \node[lbl, font=\scriptsize\sffamily\bfseries, text=graphite] at (7.23, 0.90) {or};
-    \draw[scs] (7.45, 0.25) rectangle (9.10, 1.55);
-    \node[dis] (c2a) at (7.93, 0.85) {};
-    \node[dis] (c2b) at (8.63, 0.85) {};
-    \node[lbl, text=vvteal!80!black, anchor=north, font=\tiny\sffamily] at (8.28, 0.62) {all $\neg\mathrm{en}$};
-    \node[lbl, text=graphite!85, anchor=south] at (7.10, -0.30) {taken in $S$, or $\forall$ nodes in $S$ disabled};
+    \node[lbl, font=\scriptsize\sffamily\bfseries, text=graphite] at (7.38, 0.90) {or};
+    \draw[scs] (7.60, 0.25) rectangle (9.35, 1.55);
+    \node[dis] (c2a) at (8.10, 0.85) {};
+    \node[dis] (c2b) at (8.85, 0.85) {};
+    \node[lbl, text=vvteal!80!black, anchor=north, font=\tiny\sffamily] at (8.475, 0.62) {all $\neg\mathrm{en}$};
+    \node[lbl, text=graphite!85, anchor=south] at (7.30, -0.32) {taken in $S$, or \textbf{all} nodes disabled ($\forall$)};
 
     % Bottom Banner 5: Fair = Just + Compassionate
     \draw[draw=vvteal!80!black, fill=vvteal!7, rounded corners=6pt, thick]
-      (0, -1.25) rectangle (9.35, -0.55);
-    \node[lbl, text=graphite, font=\footnotesize\sffamily] at (4.675, -0.90)
+      (0, -1.28) rectangle (9.75, -0.58);
+    \node[lbl, text=graphite, font=\footnotesize\sffamily] at (4.875, -0.93)
       {\textbf{5.\ \color{vvteal!80!black}Fair} $\;\Longleftrightarrow\;$ \textbf{Just} (for every $\tau \in \mathcal{J}$) $\;\land\;$ \textbf{Compassionate} (for every $\tau \in \mathcal{C}$)};
   \end{tikzpicture}%
   }
-  \caption{Visual guide to the five notions in \cref{def:transition-justice-compassion}.  Being \emph{enabled} is a local property of a state (the edge may leave $S$), whereas being \emph{taken} requires an edge inside $S$.  Justice needs only one disabled escape node ($\exists$), while compassion demands that every node disable $\tau$ ($\forall$) unless $\tau$ is taken inside $S$.}
+  \caption{Visual anatomy of \cref{def:transition-justice-compassion}.  Being \emph{enabled} is an outgoing transition option in $G_P$ (it may exit $S$), whereas being \emph{taken} requires an internal edge of $S$.  When $\tau$ is untaken in $S$, justice accepts a single disabled ``alibi'' node ($\exists\,\neg\mathrm{en}$), while compassion demands that every node disable $\tau$ ($\forall\,\neg\mathrm{en}$).}
   \label{fig:enabled-taken-just-compassionate-fair}
 \end{figure}
 
-\medskip\noindent
-\textbf{Operational meaning of Justice ($\Box\Diamond(\neg \mathrm{en}(\tau) \lor \mathrm{taken}(\tau))$).}  If you cycle inside $S$ forever, visiting every node infinitely often, a just transition $\tau \in \mathcal{J}$ is respected if you either take it during the cycle or visit at least one state where it is disabled (so $\tau$ is not \emph{continuously} enabled).  Only if $\tau$ is enabled at \emph{every} node of $S$ yet never taken does the cycle violate justice.
-
-\medskip\noindent
-\textbf{Operational meaning of Compassion ($\Box\Diamond\,\mathrm{en}(\tau) \to \Box\Diamond\,\mathrm{taken}(\tau)$).}  If you cycle inside $S$ forever, a compassionate transition $\tau \in \mathcal{C}$ is respected if you either take it during the cycle or never see it enabled anywhere in $S$.  If $\tau$ is enabled in \emph{even one} node of $S$, then a cycle visiting every node of $S$ infinitely often sees $\tau$ enabled infinitely often; never taking it violates compassion (\cref{fig:scs-justice-vs-compassion}).
+Figure~\ref{fig:scs-justice-vs-compassion} turns this contrast into a concrete litmus test on a three-node cycle $S = \{v_1, v_2, v_3\}$ in which transition $\tau$ is \emph{not} taken inside $S$.  Because $v_1$ disables $\tau$ while $v_3$ enables it via an outgoing arrow leaving $S$, the very same loop $S$ \textbf{passes justice} (thanks to $v_1$) yet \textbf{fails compassion} (because cycling infinitely often returns to $v_3$ infinitely often, seeing the $\tau$-door open over and over without ever taking it).
 
 \begin{figure}[H]
   \centering
@@ -995,54 +1020,96 @@ Let $S \subseteq B(P, \psi)$ be a strongly connected subgraph (SCS) of the behav
       dis/.style={st, draw=vvteal!80!black, fill=vvteal!14},
       en/.style={st, draw=vvcounter!85!black, fill=vvcounter!14},
       arr/.style={vv edge},
+      earr/.style={-Stealth, very thick, dashed, draw=vvcounter!85!black},
       pref/.style={-Stealth, thick, decorate, decoration={snake, amplitude=1.2pt, segment length=6.5pt}, draw=graphite!75},
       lbl/.style={font=\scriptsize\sffamily, align=center},
       hdr/.style={font=\footnotesize\sffamily\bfseries}
     ]
     % Left: Behavior graph B with prefix path into SCS S
     \draw[rounded corners=16pt, draw=graphite!70, fill=graphite!3, thick]
-      (-4.6, -1.92) rectangle (2.6, 1.75);
-    \node[hdr, text=graphite, anchor=north west] at (-4.35, 1.62) {$B(P, \psi)$};
+      (-4.6, -2.28) rectangle (3.55, 2.28);
+    \node[hdr, text=graphite, anchor=north west] at (-4.35, 2.15) {$B(P, \psi)$};
 
     % Initial node and squiggly finite prefix
-    \node[st] (init) at (-3.75, -0.62) {};
+    \node[st] (init) at (-3.75, -0.58) {};
     \node[lbl, below=2pt of init, text=graphite!85] {initial\\node};
 
     % SCS S inside B
     \draw[rounded corners=12pt, draw=accent!75!black, fill=accent!6, thick]
-      (-1.25, -1.30) rectangle (2.25, 1.35);
-    \node[hdr, text=accent!80!black, anchor=north west] at (-1.05, 1.25) {SCS $S$};
+      (-1.55, -1.52) rectangle (1.85, 1.72);
+    \node[hdr, text=accent!80!black, anchor=north west] at (-1.38, 1.62) {SCS $S$ ($\tau$ not taken)};
 
-    \node[dis] (v1) at (-0.35, 0.05) {$v_1$};
-    \node[st]  (v2) at (1.35, 0.65)  {$v_2$};
-    \node[en]  (v3) at (1.35, -0.55) {$v_3$};
+    \node[dis] (v1) at (-0.65, 0.02) {$v_1$};
+    \node[st]  (v2) at (0.85, 0.56)  {$v_2$};
+    \node[en]  (v3) at (0.85, -0.58) {$v_3$};
+
+    \node[lbl, below=1pt of v1, font=\tiny\sffamily, text=vvteal!80!black] {$\neg\mathrm{en}(\tau)$};
+    \node[lbl, below=1pt of v3, font=\tiny\sffamily, text=vvcounter!85!black] {$\mathrm{en}(\tau)$};
 
     \draw[pref] (init) -- node[lbl, above left=1pt, text=graphite!80] {prefix} (v1);
-    \draw[arr] (v1) to[bend left=18] node[lbl, above left=1pt] {$\tau$?} (v2);
+    \draw[arr] (v1) to[bend left=18] (v2);
     \draw[arr] (v2) to[bend left=16] (v3);
     \draw[arr] (v3) to[bend left=18] (v1);
 
-    % Right: Side comparison of Justice vs Compassion on S
-    \node[draw=vvteal!75!black, fill=vvteal!5, rounded corners=5pt,
-          text width=6.8cm, align=left, font=\scriptsize\sffamily, inner sep=7pt, anchor=north west]
-      at (3.1, 1.55)
-      {\textbf{\color{vvteal!80!black}Justice} ($\Box\Diamond(\neg\mathrm{en}(\tau)\lor\mathrm{taken}(\tau))$):\\
-       either some edge in $S$ takes $\tau$, or $\exists$ node (like $v_1$) where $\tau$ is disabled ($\neg\mathrm{en}(\tau)$).};
+    % Outgoing enabled tau exiting S cleanly into B
+    \draw[earr] (v3.east) -- (3.15, -0.58)
+      node[above=2pt, pos=0.72, font=\tiny\sffamily, text=vvcounter!85!black] {$\tau$ exits $S$};
+
+    % Right: Verdict comparison of Justice vs Compassion on this exact loop S
+    \node[draw=vvteal!75!black, fill=vvteal!6, rounded corners=5pt,
+          text width=6.2cm, align=left, font=\scriptsize\sffamily, inner sep=7pt, anchor=north west]
+      at (3.95, 2.22)
+      {\textbf{\color{vvteal!80!black}Justice} ($\Box\Diamond(\neg\mathrm{en}(\tau)\lor\mathrm{taken}(\tau))$): \textbf{PASSES on $S$!}\\
+       Even though $\tau$ is never taken inside $S$, node $v_1$ disables $\tau$ ($\neg\mathrm{en}(\tau)$) on every turn around the cycle---one alibi suffices.};
 
     \node[draw=vvcounter!80!black, fill=vvcounter!6, rounded corners=5pt,
-          text width=6.8cm, align=left, font=\scriptsize\sffamily, inner sep=7pt, anchor=south west]
-      at (3.1, -1.55)
-      {\textbf{\color{vvcounter!85!black}Compassion} ($\Box\Diamond\,\mathrm{en}(\tau) \to \Box\Diamond\,\mathrm{taken}(\tau)$):\\
-       because the cycle visits \emph{every} node in $S$ i.o., a single enabled node (like $v_3$) triggers $\mathbf{G}\mathbf{F}\,\mathrm{en}(\tau)$---forcing $\tau$ to be taken in $S$, or disabled on \emph{all} nodes of $S$.};
+          text width=6.2cm, align=left, font=\scriptsize\sffamily, inner sep=7pt, anchor=south west]
+      at (3.95, -2.22)
+      {\textbf{\color{vvcounter!85!black}Compassion} ($\Box\Diamond\,\mathrm{en}(\tau) \to \Box\Diamond\,\mathrm{taken}(\tau))$): \textbf{FAILS on $S$!}\\
+       Visiting $v_3$ infinitely often makes $\Box\Diamond\,\mathrm{en}(\tau)$ true while $\tau$ is never taken inside $S$.  Compassion fails whenever \emph{any} node enables an untaken $\tau$.};
   \end{tikzpicture}%
   }
-  \caption{Whiteboard geometry of transition-based fairness inside $B(P,\psi)$: an infinite path follows a finite prefix into an SCS $S$ and visits every node and edge of $S$ infinitely often, turning $\mathbf{G}\mathbf{F}(\mathrm{en}) \to \mathbf{G}\mathbf{F}(\mathrm{tk})$ into a static condition on the nodes and edges of $S$.}
+  \caption{Same cycle $S = \{v_1, v_2, v_3\}$ with no internal $\tau$-edge: $v_1$ gives an alibi that satisfies \emph{justice}, whereas the outgoing option at $v_3$ traps an infinite loop in $\Box\Diamond\,\mathrm{en}(\tau)$ and breaks \emph{compassion}.}
   \label{fig:scs-justice-vs-compassion}
 \end{figure}
 
+In practice, it helps to memorize both the passing rule and its dual \emph{failure test} (which directly drives the verification algorithm in Section~\ref{subsec:adequate-sub}):
+
+\begin{table}[H]
+\centering
+\caption{How to test an SCS $S$ by eye for a transition $\tau$ (positive check vs.\ failure test).}
+\label{tab:justice-compassion-test}
+\footnotesize
+\begin{tabular}{@{}llp{0.23\linewidth}p{0.24\linewidth}@{}}
+\toprule
+\textbf{Notion} & \textbf{Temporal rule} & \textbf{PASSES on $S$ iff \dots} & \textbf{FAILS on $S$ iff \dots} \\
+\midrule
+\textbf{Justice} ($\tau \in \mathcal{J}$)
+  & {\scriptsize$\Box\Diamond(\neg\mathrm{en}(\tau) \lor \mathrm{taken}(\tau))$}
+  & $\tau$ taken in $S$, or $\exists$ node disabling $\tau$
+  & $\tau$ \textbf{not} taken in $S$, and enabled everywhere \\
+\addlinespace[4pt]
+\textbf{Compassion} ($\tau \in \mathcal{C}$)
+  & {\scriptsize$\Box\Diamond\,\mathrm{en}(\tau) \to \Box\Diamond\,\mathrm{taken}(\tau)$}
+  & $\tau$ taken in $S$, or $\forall$ nodes disable $\tau$
+  & $\tau$ \textbf{not} taken in $S$, and enabled at $\exists$ node \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \subsection{The Adequate Subgraph}
 
-On a finite graph, every infinite path eventually settles inside a single strongly connected subgraph---the set of nodes it visits infinitely often---and traverses every edge of that subgraph infinitely often.  That is the exact point where fairness and tableau fulfillment fuse into one finite-graph criterion.
+Checking that an SCS $S$ is \textbf{fair} is still only half the job.  As we saw in $S_1 = \{(s_0, A_5), (s_1, A_5), (s_2, A_5), (s_3, A_4)\}$ of \cref{ex:loop-system}, a loop can take every fair transition cleanly and still fail to witness $\psi$!  Why? Because fairness only polices the \emph{program scheduler} ($\mathcal{J}$ and $\mathcal{C}$); it says nothing about whether the \emph{LTL tableau atoms} inside $S$ actually kept their temporal promises.
+
+Recall how the tableau $T_\psi$ expands eventualities such as $\Diamond\chi$ or $\alpha\,\mathcal{U}\,\beta$: an atom $A$ containing $\Diamond\chi$ may either fulfill the promise immediately ($\chi \in A$) or postpone it to tomorrow ($\bigcirc\Diamond\chi \in A$).  Around a cycle $S$, a run can abuse that postponement rule forever---saying ``tomorrow, tomorrow'' at every step without ever landing on a fulfilling atom.
+
+This adds the second gatekeeper, \textbf{fulfilling}, alongside two structural sanity checks:
+\begin{enumerate}
+  \item \textbf{Reachable + at least one edge:} $S$ must be reachable from an initial $\psi$-node (so a run can start properly and enter $S$) and contain at least one edge (so it can loop forever, ruling out transient singletons like $(s_3, A_6)$).
+  \item \textbf{Fulfilling (Logic Gatekeeper):} Whenever any node $(s, A) \in S$ holds an active promise ($\Diamond\chi$ or $\alpha\,\mathcal{U}\,\beta$), some node $(s', A') \in S$ fulfills that promise ($\chi \in A'$ or $\beta \in A'$).  Notice why the position of $(s', A')$ along the cycle does not matter: because $S$ is strongly connected and nontrivial, cycling over all of $S$ reaches $(s', A')$ infinitely many times \emph{after} every visit to $(s, A)$.
+  \item \textbf{Fair = Just + Compassionate (Scheduler Gatekeeper):} Every $\tau \in \mathcal{J}$ is just in $S$ and every $\tau \in \mathcal{C}$ is compassionate in $S$.
+\end{enumerate}
+An SCS clearing all three hurdles is called \textbf{adequate}.
 
 \begin{definition}[Adequate Subgraph]
 \label{def:adequate-subgraph}
@@ -1067,7 +1134,7 @@ A strongly connected subgraph $S$ of the behavior graph $B(P, \psi)$ (reachable 
       hdr/.style={font=\footnotesize\sffamily\bfseries}
     ]
     % Left panel: Fulfilling in S
-    \node[hdr, text=vvteal!80!black] at (-3.15, 2.05) {1.\ \textbf{Fulfilling} inside $S$};
+    \node[hdr, text=vvteal!80!black] at (-3.15, 2.05) {1.\ \textbf{Fulfilling} inside $S$ (Logic Gatekeeper)};
     \draw[scs] (-5.75, -1.35) rectangle (-0.55, 1.65);
     \node[lbl, text=accent!80!black, anchor=south west] at (-5.55, -1.25) {SCS $S$};
 
@@ -1084,23 +1151,23 @@ A strongly connected subgraph $S$ of the behavior graph $B(P, \psi)$ (reachable 
     \draw[arr] (p2) to[bend left=18] (p3);
     \draw[arr] (p3) to[bend left=18] (p1);
 
-    \node[lbl, text=graphite!85] at (-3.15, -1.78)
-      {Every active promise in $S$ has a fulfilling witness in $S$};
+    \node[lbl, text=graphite!85, anchor=north] at (-3.15, -1.52)
+      {Loop visits $(s',A')$ i.o.\ after $(s,A)$:\\no promise stalls forever};
 
     % Right panel: Adequate = Nontrivial + Fulfilling + Fair
-    \node[hdr, text=vvlogic!85!black] at (3.75, 2.05) {2.\ \textbf{Adequate} SCS = Logic + Scheduler};
+    \node[hdr, text=vvlogic!85!black] at (3.95, 2.05) {2.\ \textbf{Adequate} SCS = Logic + Scheduler};
     \node[draw=vvteal!75!black, fill=vvteal!7, rounded corners=5pt,
-          minimum width=3.1cm, minimum height=0.72cm, lbl] (c1) at (1.85, 1.15)
+          minimum width=3.1cm, minimum height=0.72cm, lbl] (c1) at (2.05, 1.15)
       {\textbf{Fulfilling}\\{\tiny discharges tableau promises}};
     \node[draw=accent!80!black, fill=accent!8, rounded corners=5pt,
-          minimum width=3.1cm, minimum height=0.72cm, lbl] (c2) at (1.85, 0.15)
+          minimum width=3.1cm, minimum height=0.72cm, lbl] (c2) at (2.05, 0.15)
       {\textbf{Just} ($\mathcal{J}$)\\{\tiny taken or $\exists$ disabled}};
     \node[draw=vvcounter!85!black, fill=vvcounter!8, rounded corners=5pt,
-          minimum width=3.1cm, minimum height=0.72cm, lbl] (c3) at (1.85, -0.85)
+          minimum width=3.1cm, minimum height=0.72cm, lbl] (c3) at (2.05, -0.85)
       {\textbf{Compassionate} ($\mathcal{C}$)\\{\tiny taken or $\forall$ disabled}};
 
     \node[draw=vvlogic!85!black, fill=vvlogic!10, rounded corners=8pt,
-          minimum width=2.45cm, minimum height=1.55cm, lbl, line width=1pt] (ad) at (5.45, 0.15)
+          minimum width=2.45cm, minimum height=1.55cm, lbl, line width=1pt] (ad) at (5.65, 0.15)
       {\textbf{Adequate SCS $S$}\\[3pt]
        {\tiny reachable from $s_0,\psi$}\\
        {\tiny contains $\ge 1$ edge}\\[3pt]
@@ -1110,8 +1177,8 @@ A strongly connected subgraph $S$ of the behavior graph $B(P, \psi)$ (reachable 
     \draw[arr] (c2.east) -- (ad.west);
     \draw[arr] (c3.east) -- ([yshift=-14pt]ad.west);
 
-    \node[lbl, text=graphite!85] at (3.75, -1.78)
-      {Fairness filters the scheduler; fulfillment filters the LTL tableau};
+    \node[lbl, text=graphite!85, anchor=north] at (3.95, -1.52)
+      {Fairness filters the scheduler;\\fulfillment filters the LTL tableau};
   \end{tikzpicture}%
   }
   \caption{Visual intuition for \emph{Fulfilling} and \emph{Adequate} (\cref{def:adequate-subgraph}).  An SCS $S$ is fulfilling when no temporal promise is postponed around the cycle forever without visiting a fulfilling atom $(s',A')\in S$; combining fulfillment with justice and compassion yields an adequate SCS.}
@@ -1202,11 +1269,15 @@ Returning to \cref{ex:loop-system}, suppose instead we test $\varphi = \Box\Diam
 \subsection{Why MSCSs Are Not Enough and Algorithm \texttt{ADEQUATE-SUB}}
 \label{subsec:adequate-sub}
 
-At first glance, Proposition~\ref{prop:adequate-scs} seems to suggest a one-shot algorithm: decompose $B(P, \psi)$ into its Maximal Strongly Connected Subgraphs (MSCSs) and check whether any MSCS is adequate.  Surprisingly, \textbf{checking MSCSs alone is not enough}.  The obstruction comes from the quantifier structure of the three adequacy conditions when passing from a smaller SCS $S'$ to a larger SCS $S \supset S'$:
+Proposition~\ref{prop:adequate-scs} reduces LTL model checking under fairness to finding an adequate SCS in $B(P, \psi)$.  Wait---inside a single cycle-cluster of $n$ nodes, almost every subset of overlapping loops forms another SCS, so a graph can have \emph{exponentially many} strongly connected subgraphs.  We cannot test all of them one by one!
+
+Instead, linear-time graph algorithms (Tarjan's or Kosaraju's) partition $B(P, \psi)$ in $O(|V|+|E|)$ time into its \textbf{Maximal Strongly Connected Subgraphs (MSCSs)}---the \emph{largest possible} strongly connected islands (adding any outside node breaks mutual reachability).  Because MSCSs are pairwise disjoint and few, an appealing one-shot algorithm suggests itself: \emph{compute the MSCSs of $B(P, \psi)$ once, check whether any MSCS is adequate, and stop if none is}.
+
+Surprisingly, \textbf{checking MSCSs alone is not enough}.  To see exactly why, picture a smaller cycle $S'$ nested inside a larger outer MSCS $S$ ($S' \subset S \subseteq B(P, \psi)$, \cref{fig:mscs-nested-monotonicity}), and ask the reverse question: \emph{if the inner cycle $S'$ already passes a condition, can absorbing extra outer nodes $S \setminus S'$ ever break it?}
 \begin{itemize}
-  \item \textbf{Fulfilling ($\exists$ witness node in $S$):} $S'$ fulfilling $\implies S$ fulfilling, because adding nodes can only preserve or add fulfilling atoms.  By \emph{contraposition}, if an MSCS $S$ is not fulfilling, then no subgraph $S' \subseteq S$ can be fulfilling---we can discard $S$ immediately without recursing inside it.
-  \item \textbf{Just ($\exists$ edge taking $\tau$ or $\exists$ node disabling $\tau$):} $S'$ just $\implies S$ just, because any $\tau \in \mathcal{J}$ taken in $S'$ is still taken in $S$, and any $\tau \in \mathcal{J}$ disabled at some node of $S'$ remains disabled at that node in $S$.  Again, by \emph{contraposition}, if an MSCS $S$ fails justice, no subgraph $S' \subseteq S$ can be just---we stop immediately.
-  \item \textbf{Compassionate ($\exists$ edge taking $\tau$ or $\forall$ nodes disabling $\tau$):} $S'$ compassionate $\not\implies S$ compassionate!  The universal clause ``disabled on \emph{all} nodes of $S$'' breaks upward monotonicity: enlarging $S'$ to $S$ can bring in an extra node where $\tau \in \mathcal{C}$ is enabled.  Contrapositively, a non-compassionate MSCS $S$ \emph{can} still contain a strictly smaller adequate SCS $S' \subset S$, so we must recurse inside $S$ (\cref{fig:mscs-nested-monotonicity}).
+  \item \textbf{Fulfilling survives enlargement (upward-monotone):} If $S'$ is fulfilling, so is $S$.  Every witness node in $S'$ stays in $S$.  (And what if an outer node $u \in S \setminus S'$ brings in a new promise $\Diamond\chi$? Because $S$ is strongly connected, any path from $u$ back into $S'$ either fulfills $\chi$ on the way inside $S$ or carries the promise into $S'$, where $S'$ fulfills it.)  \emph{Contrapositive payoff:} if the outer MSCS $S$ fails fulfillment, \textbf{no} inner sub-cycle $S' \subseteq S$ can be fulfilling---discard $S$ immediately!
+  \item \textbf{Justice survives enlargement (upward-monotone):} If $S'$ is just, so is $S$.  Justice is purely existential ($\exists$ internal $\tau$-edge, or $\exists$ node disabling $\tau$), and growing $S'$ to $S$ cannot delete edges or flip a disabled node into an enabled one.  \emph{Contrapositive payoff:} if the outer MSCS $S$ fails justice, \textbf{no} inner sub-cycle $S' \subseteq S$ can be just---discard $S$ immediately!
+  \item \textbf{Compassion can BREAK on enlargement (NOT upward-monotone!):} When $\tau \in \mathcal{C}$ is not taken inside $S$, compassion requires $\tau$ to be disabled on \textbf{all} nodes of $S$.  That universal clause ($\forall$) is vulnerable to outer nodes: even if the inner circle $S'$ disables $\tau$ everywhere, \textbf{adding a single outer node in $S \setminus S'$ where $\tau$ is enabled (say, via an arrow exiting $S$) poisons the entire MSCS $S$!}  Contrapositively, an MSCS $S$ that fails compassion \emph{can still hide a clean, adequate sub-cycle $S' \subset S$ inside it}---so we must look inside $S$ (\cref{fig:mscs-nested-monotonicity}).
 \end{itemize}
 
 \begin{figure}[H]
@@ -1217,6 +1288,7 @@ At first glance, Proposition~\ref{prop:adequate-scs} seems to suggest a one-shot
       goodst/.style={st, draw=vvteal!80!black, fill=vvteal!16},
       badst/.style={st, draw=vvcounter!85!black, fill=vvcounter!16},
       arr/.style={vv edge},
+      earr/.style={-Stealth, very thick, dashed, draw=vvcounter!85!black},
       pref/.style={-Stealth, thick, decorate, decoration={snake, amplitude=1.1pt, segment length=6pt}, draw=graphite!70},
       lbl/.style={font=\scriptsize\sffamily, align=center},
       hdr/.style={font=\footnotesize\sffamily\bfseries}
@@ -1252,41 +1324,43 @@ At first glance, Proposition~\ref{prop:adequate-scs} seems to suggest a one-shot
       {Contrapositive: MSCS $S$ fails $\implies$ no $S' \subseteq S$ works (stop!)};
 
     % Right panel: Universal clause (Compassionate)
-    \node[hdr, text=vvcounter!85!black] at (4.05, 2.30) {2.\ Universal ($\forall$): \textbf{Compassionate} breaks on $S \setminus S'$};
+    \node[hdr, text=vvcounter!85!black] at (4.55, 2.30) {2.\ Universal ($\forall$): outer node in $S \setminus S'$ poisons \textbf{Compassion}};
     \draw[rounded corners=14pt, draw=graphite!65, fill=graphite!3, thick]
-      (0.75, -1.55) rectangle (7.35, 1.85);
+      (0.75, -1.55) rectangle (8.35, 1.85);
     \node[lbl, text=graphite, anchor=north west] at (0.95, 1.72) {$B$};
 
     \node[st] (ri) at (1.45, -0.95) {};
     % Outer MSCS S (violates compassion)
     \draw[rounded corners=12pt, draw=vvcounter!85!black, fill=vvcounter!6, dashed, thick]
-      (2.95, -1.25) rectangle (6.95, 1.45);
-    \node[lbl, text=vvcounter!85!black, anchor=north west] at (3.15, 1.35) {MSCS $S$ (not comp.)};
+      (2.75, -1.25) rectangle (6.65, 1.45);
+    \node[lbl, text=vvcounter!85!black, anchor=north west] at (2.95, 1.35) {MSCS $S$ (poisoned)};
 
     % Inner SCS S' (compassionate)
     \draw[rounded corners=9pt, draw=vvteal!80!black, fill=vvteal!12, thick]
-      (3.35, -0.85) rectangle (5.35, 0.90);
-    \node[lbl, text=vvteal!80!black, anchor=north west] at (3.48, 0.82) {$S'$ (comp.)};
+      (3.15, -0.85) rectangle (5.15, 0.90);
+    \node[lbl, text=vvteal!80!black, anchor=north west] at (3.28, 0.82) {$S'$ (clean)};
 
-    \node[goodst] (ra) at (3.90, 0.05) {};
-    \node[goodst] (rb) at (4.85, 0.25) {};
-    \node[goodst] (rc) at (4.55, -0.45) {};
+    \node[goodst] (ra) at (3.70, 0.05) {};
+    \node[goodst] (rb) at (4.65, 0.25) {};
+    \node[goodst] (rc) at (4.35, -0.45) {};
     \draw[pref] (ri) -- (ra);
     \draw[arr] (ra) to[bend left=18] (rb);
     \draw[arr] (rb) to[bend left=15] (rc);
     \draw[arr] (rc) to[bend left=15] (ra);
 
     % Bad node in S \ S' enabling tau
-    \node[badst] (rbad) at (6.25, 0.05) {};
+    \node[badst] (rbad) at (5.95, 0.05) {};
     \node[lbl, text=vvcounter!85!black, below=2pt of rbad, font=\tiny\sffamily] {$\mathrm{en}(\tau)$!};
     \draw[arr, draw=vvcounter!85!black, dashed] (rb) to[bend left=18] (rbad);
     \draw[arr, draw=vvcounter!85!black, dashed] (rbad) to[bend left=18] (rc);
+    \draw[earr] (rbad.east) -- (7.75, 0.35);
+    \node[lbl, text=vvcounter!85!black, font=\tiny\sffamily, anchor=south] at (7.45, 0.42) {$\tau$ exits $S$};
 
-    \node[lbl, text=vvcounter!85!black] at (4.05, -1.98)
+    \node[lbl, text=vvcounter!85!black] at (4.55, -1.98)
       {MSCS $S$ fails $\not\implies$ $S'$ fails $\implies$ delete $\mathrm{EN}(T,S)$ and recurse};
   \end{tikzpicture}%
   }
-  \caption{Whiteboard comparison of nested subgraphs $S' \subset S \subseteq B$.  Because \emph{Fulfilling} and \emph{Just} are existential, any witness inside $S'$ remains inside $S$, so failing them on an MSCS $S$ rules out every $S' \subseteq S$.  Because \emph{Compassionate} requires $\tau$ to be disabled on \emph{all} nodes, adding an outer state in $S \setminus S'$ where $\mathrm{en}(\tau)$ holds (right) breaks compassion for $S$ even when $S'$ is adequate.}
+  \caption{Whiteboard comparison of nested subgraphs $S' \subset S \subseteq B$.  Because \emph{Fulfilling} and \emph{Just} are existential, any witness inside $S'$ guarantees success for the enclosing MSCS $S$, so failing them on $S$ rules out every $S' \subseteq S$.  Because \emph{Compassionate} requires an untaken $\tau \in \mathcal{C}$ to be disabled on \emph{all} nodes, a single outer ``poison'' node in $S \setminus S'$ where $\tau$ is enabled (and exits $S$) breaks compassion for $S$ even when $S'$ is adequate.}
   \label{fig:mscs-nested-monotonicity}
 \end{figure}
 
@@ -1340,13 +1414,52 @@ Thus an MSCS $S$ can fail adequacy even when it contains a strictly smaller adeq
   \label{fig:compassion-nonmonotone}
 \end{figure}
 
-To recover any adequate subgraph hidden inside a non-compassionate SCS $S$, we introduce the enabled-node set
+How do we find any hidden adequate subgraph $S' \subset S$ without brute-forcing all sub-cycles of $S$?  We eliminate only the \emph{poison nodes} that break compassion.  Define the enabled-node set
 \[
   \mathrm{EN}(\tau, S) \;=\; \{\, (s, A) \in S \mid \tau \text{ is enabled on } s \,\},
   \qquad
   \mathrm{EN}(T, S) \;=\; \bigcup_{\tau \in T} \mathrm{EN}(\tau, S)
 \]
-for a transition $\tau$ and a set of transitions $T \subseteq \mathcal{C}$.  If $S$ is fulfilling and just but not compassionate, let $T \subseteq \mathcal{C}$ be the set of compassionate transitions that are \emph{not taken} in $S$ yet are enabled on at least one node of $S$ (so $\mathrm{EN}(T, S) \neq \emptyset$).  Any adequate subgraph $S' \subseteq S$ cannot take any $\tau \in T$ (since $\tau$ is not taken even in $S$), so $S'$ must avoid every node in $\mathrm{EN}(T, S)$.  We therefore delete $\mathrm{EN}(T, S)$ from $S$, decompose the remainder $U = S \setminus \mathrm{EN}(T, S)$ into its nontrivial MSCSs $U_1, \dots, U_k$ (each having at least one edge), and recurse on each $U_i$.  This yields Algorithm~\ref{alg:adequate-sub}.
+for a transition $\tau$ and a set of transitions $T \subseteq \mathcal{C}$.  Suppose $S$ passes fulfillment and justice, yet fails compassion because some subset $T \subseteq \mathcal{C}$ of compassionate transitions are \emph{not taken} anywhere in $S$ while still enabled at one or more nodes of $S$ ($\mathrm{EN}(T, S) \neq \emptyset$).  Any adequate subgraph $S' \subset S$ contains a subset of $S$'s edges, so $S'$ cannot take any $\tau \in T$ either!  Therefore, the only way $S'$ can stay compassionate is to disable every $\tau \in T$ on \emph{all} of its nodes---which forbids $S'$ from touching any node in $\mathrm{EN}(T, S)$.
+
+Deleting $\mathrm{EN}(T, S)$ slices out all offending nodes, splits the remainder $U = S \setminus \mathrm{EN}(T, S)$ into its new (smaller) nontrivial MSCSs $U_1, \dots, U_k$, and repeats the exact same three-question test on each $U_i$.  (See \cref{fig:fairness-terms-ladder} for how all seven notions stack together from local transitions up to recursive MSCS search.)  This gives Algorithm~\ref{alg:adequate-sub}.
+
+\begin{figure}[H]
+  \centering
+  \resizebox{0.96\linewidth}{!}{%
+  \begin{tikzpicture}[
+      layer/.style={rounded corners=6pt, align=left, font=\scriptsize\sffamily, inner sep=6pt, text width=11.6cm},
+      arr/.style={-Stealth, very thick, draw=graphite!60}
+    ]
+    \node[layer, draw=graphite!60, fill=graphite!4] (L0) at (0, 3.45)
+      {\textbf{\color{graphite}Layer 1 --- Raw graph mechanics of an SCS $S$:}\quad
+       \textbf{Enabled} on $(s,A)$ = open exit door in $G_P$ (arrow may leave $S$).\quad
+       \textbf{Taken} in $S$ = internal arrow staying inside $S$ ($\tau$ runs i.o.).};
+
+    \node[layer, draw=vvteal!75!black, fill=vvteal!6] (L1) at (0, 2.05)
+      {\textbf{\color{vvteal!80!black}Layer 2 --- Scheduler gatekeeper (\emph{Fair}):}\quad
+       \textbf{Just} ($\tau\in\mathcal{J}$): taken in $S$ or \emph{$\exists$ disabled node} ($\ge 1$ alibi).\quad
+       \textbf{Compassionate} ($\tau\in\mathcal{C}$): taken in $S$ or \emph{disabled on all nodes} ($0$ temptations).\quad
+       \textbf{Fair} = \textbf{Just} $\land$ \textbf{Compassionate}.};
+
+    \node[layer, draw=vvlogic!80!black, fill=vvlogic!7] (L2) at (0, 0.60)
+      {\textbf{\color{vvlogic!85!black}Layer 3 --- Witness criterion (\emph{Adequate}):}\quad
+       \textbf{Fulfilling} = every tableau promise in $S$ is discharged in $S$ (no infinite ``tomorrow'').\quad
+       \textbf{Adequate} = reachable + $\ge 1$ edge + \textbf{Fulfilling} + \textbf{Fair}.};
+
+    \node[layer, draw=vvcounter!80!black, fill=vvcounter!6] (L3) at (0, -0.95)
+      {\textbf{\color{vvcounter!85!black}Layer 4 --- Fast search (\emph{Maximal SCS / MSCS}):}\quad
+       Check only largest disjoint islands (MSCSs).  Fails \textbf{Fulfilling} or \textbf{Just}? \textbf{Stop} ($\exists$ cannot hide inside).\quad
+       Fails only \textbf{Compassion}? \textbf{Delete} $\mathrm{EN}(T,S)$, re-split into smaller MSCSs, and recurse.};
+
+    \draw[arr] (L0.south) -- (L1.north);
+    \draw[arr] (L1.south) -- (L2.north);
+    \draw[arr] (L2.south) -- (L3.north);
+  \end{tikzpicture}%
+  }
+  \caption{Four-layer cheat map of Lecture~18's terminology: from local transitions (\emph{enabled}/\emph{taken}), through scheduler rules (\emph{just}/\emph{compassionate}/\emph{fair}) and tableau witnesses (\emph{fulfilling}/\emph{adequate}), to recursive pruning on \emph{maximal} strongly connected subgraphs (MSCSs).}
+  \label{fig:fairness-terms-ladder}
+\end{figure}
 
 \begin{algorithm}[H]
 \SetAlgoLined
